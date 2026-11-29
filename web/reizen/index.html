@@ -142,6 +142,7 @@ input[type=file]{display:none}
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
 <script src="xlsx.js"></script>
+<script src="samenvoegen.js"></script>
 <script src="tickets.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
@@ -225,7 +226,7 @@ function renderList() {
     (up.length ? `<div class="list">${up.map(row).join('')}</div>` : '<p class="muted">Geen komende reizen.</p>') +
     (past.length ? `<h2>Geweest <small>${past.length}</small></h2><div class="list past">${past.map(row).join('')}</div>` : '') +
     `<div class="btns xl"><button class="btn q" data-act="xlsx" type="button">${icon('upload')}Uit Excel laden</button><button class="btn q" data-act="xlsxtpl" type="button">${icon('file')}Invulbestand</button></div>
-    <p class="muted small">Vul reizen, gegevens, paklijst en te-regelen in Excel in en laad ze hier in één keer. Bestaat een reis al (zelfde naam), dan wordt hij bijgewerkt.</p>`;
+    <p class="muted small">Vul reizen, gegevens, paklijst en te-regelen in Excel in en laad ze hier in één keer. Bestaat een reis al (zelfde naam), dan wordt hij bijgewerkt met wat in het bestand staat. Ook te delen vanuit een andere app: Delen › W2 Apps.</p>`;
 }
 
 function checklist(list, kind) {
@@ -431,7 +432,15 @@ async function addDocs(t, list) {
 async function fromShare() {
   const s = await W2.shared.ready();
   if (!s) return;
-  const files = W2.shared.files();
+  let files = W2.shared.files();
+  // Excel (Reizen-bestand): meteen laden, zonder te vragen bij welke reis.
+  const excel = files.filter(isExcel);
+  if (excel.length) {
+    W2.shared.clear();
+    for (const f of excel) await importExcel(f);
+    files = files.filter(f => !isExcel(f));
+    if (!files.length) return;
+  }
   const text = [s.subject && !(s.text || '').includes(s.subject) ? s.subject : '', s.text || ''].filter(Boolean).join('\n').trim();
   if (!files.length && !text) { W2.shared.clear(); toast('Er zat niets bruikbaars bij.'); return; }
   const now = D.date.today();
@@ -455,6 +464,9 @@ async function fromShare() {
     setTab('plan');
     toast('Bij Planning gezet');
   }
+}
+function isExcel(f) {
+  return /\.xlsx?$/i.test(f.name || '') || /spreadsheetml|ms-excel/.test(f.type || '');
 }
 function guessKind(n) {
   n = n.toLowerCase();
@@ -779,80 +791,42 @@ async function fsShow() {
 }
 
 // ---------------------------------------------------------------- Excel-import
-const nkey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
-const isEmoji = s => /\p{Extended_Pictographic}/u.test(s) && s.length <= 8 && !/[a-z]{2}/i.test(s);
-function guessEmoji(src) {
-  if (src.sjablonen.includes('zon')) return '🏝️';
-  if (src.sjablonen.includes('kou')) return '🏔️';
-  if (src.sjablonen.includes('stad')) return '🏙️';
-  return '✈️';
-}
+const nkey = ReisSamenvoegen.nkey;
 
-/** Eén reis uit Excel samenvoegen met wat er al is: invullen en aanvullen, nooit iets weggooien. */
-function mergeTrip(src, dry) {
-  const old = data.trips.find(x => nkey(x.naam) === nkey(src.naam));
-  const t = old ? (dry ? JSON.parse(JSON.stringify(old)) : old)
-    : { id: D.uid(), naam: src.naam, emoji: '', bestemming: '', van: '', tot: '', notities: '', docs: [], codes: [], tickets: [], pak: [], todo: [], made: Date.now() };
-  const n = { nieuw: !old, codes: 0, pak: 0, todo: 0 };
-  if (isEmoji(src.emoji)) t.emoji = src.emoji; else if (!old) t.emoji = guessEmoji(src);
-  if (src.bestemming) t.bestemming = src.bestemming;
-  if (src.van) t.van = src.van;
-  if (src.tot) t.tot = src.tot;
-  if (t.van && (!t.tot || t.tot < t.van)) t.tot = t.van;
-  if (src.notities) {
-    const cur = (t.notities || '').trim();
-    if (!cur) t.notities = src.notities;
-    else if (!cur.includes(src.notities.trim())) t.notities = cur + '\n\n' + src.notities;
-  }
-  src.codes.forEach(c => {
-    const same = t.codes.find(x => nkey(x.label) === nkey(c.label) && (nkey(c.label) !== 'gegeven' || x.waarde === c.waarde));
-    if (same) { if (same.waarde !== c.waarde) { same.waarde = c.waarde; n.codes++; } }
-    else { t.codes.push({ label: c.label, waarde: c.waarde }); n.codes++; }
-  });
-  const addList = (kind, items) => items.forEach(it => {
-    const same = t[kind].find(x => nkey(x.t) === nkey(it.t));
-    if (same) {
-      if (it.ok && !same.ok) same.ok = true;
-      if (it.dl && same.dl !== it.dl) same.dl = it.dl;
-      if (it.info && same.info !== it.info) same.info = it.info;
-    } else {
-      const x = { t: it.t, ok: !!it.ok };
-      if (it.dl) x.dl = it.dl;
-      if (it.info) x.info = it.info;
-      t[kind].push(x); n[kind]++;
-    }
-  });
-  const tpl = [];
-  src.sjablonen.forEach(k => (TEMPLATES[k] || []).forEach(x => tpl.push({ t: x, ok: false })));
-  addList('pak', tpl.concat(src.pak));
-  addList('todo', !old && !src.todo.length ? TODO.map(x => ({ t: x, ok: false })) : src.todo);
-  if (!old && !dry) data.trips.push(t);
-  n.trip = t;
-  return n;
+/** Eén reis uit Excel verwerken (zie samenvoegen.js): 'vervang' = bestand is leidend, 'aanvul' = alleen aanvullen. */
+function mergeTrip(src, dry, mode) {
+  return ReisSamenvoegen.verwerk(data.trips, src, { mode, dry, templates: TEMPLATES, todo: TODO, uid: D.uid });
 }
 
 $('#pickx').addEventListener('change', async e => {
   const file = (e.target.files || [])[0];
   e.target.value = '';
-  if (!file) return;
+  if (file) await importExcel(file);
+});
+
+/** Excel-bestand laden (uit de bestandskiezer of via Delen naar W2). */
+async function importExcel(file) {
   let res;
   try { res = await XLSX.parse(await file.arrayBuffer()); }
   catch (err) { toast('Inlezen lukte niet: ' + err.message, 6000); return; }
   if (!res.trips.length) { toast('Geen reizen gevonden in ' + file.name + '.', 5000); return; }
-  const prev = res.trips.map(src => mergeTrip(src, true));
-  const what = p => [p.codes && `${p.codes} gegevens`, p.pak && `${p.pak} paklijst`, p.todo && `${p.todo} te regelen`].filter(Boolean).join(' · ') || 'niets nieuws';
+  const prev = res.trips.map(src => mergeTrip(src, true, 'vervang'));
+  const what = p => p.nieuw ? [p.codes && `${p.codes} gegevens`, p.pak && `${p.pak} paklijst`, p.todo && `${p.todo} te regelen`].filter(Boolean).join(' · ') || 'leeg'
+    : [p.codes && `${p.codes} gegevens`, p.pak && `${p.pak} paklijst`, p.todo && `${p.todo} te regelen`].filter(Boolean).map(x => x + ' nieuw of anders').concat(p.notities ? ['notities'] : [], p.weg ? [`${p.weg} weg`] : []).join(' · ') || 'niets veranderd';
+  const bestaand = prev.some(p => !p.nieuw);
   const r = await sheet('Uit Excel laden', `<div class="imp">
     <p class="muted small" style="margin-top:0">${esc(file.name)}</p>
     <div class="list">${prev.map(p => `<div class="row"><span class="ico">${p.trip.emoji || '✈️'}</span><span class="grow"><b>${esc(p.trip.naam)}</b><span class="sub">${p.nieuw ? 'Nieuw' : 'Bijwerken'} · ${esc(whenText(p.trip))}<br>${what(p)}</span></span></div>`).join('')}</div>
     ${res.warnings.length ? `<div class="warn"><b>Let op</b>${res.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : ''}
-    <p class="muted small">Bestaande reizen worden aangevuld; er gaat niets weg. Tickets voeg je daarna per reis toe bij Documenten.</p></div>`,
-  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: res.trips.length > 1 ? `${res.trips.length} reizen laden` : 'Laden', value: 'ok' }]).done;
-  if (r.value !== 'ok') return;
-  const done = res.trips.map(src => mergeTrip(src, false));
+    <p class="muted small">${bestaand ? 'Het bestand is leidend: gegevens, paklijst, te regelen en notities worden vervangen door wat erin staat. Wat je al had afgevinkt blijft afgevinkt; documenten en tickets blijven staan. Liever niets weggooien? Kies <b style="color:var(--text)">Alleen aanvullen</b>.' : 'Tickets voeg je daarna per reis toe bij Documenten.'}</p></div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }].concat(bestaand ? [{ label: 'Alleen aanvullen', value: 'aanvul', kind: 'q' }] : [],
+    [{ label: bestaand ? 'Bijwerken' : res.trips.length > 1 ? `${res.trips.length} reizen laden` : 'Laden', value: 'vervang' }])).done;
+  if (r.value !== 'vervang' && r.value !== 'aanvul') return;
+  const done = res.trips.map(src => mergeTrip(src, false, r.value));
   await save();
-  toast(done.length > 1 ? `${done.length} reizen geladen` : `${done[0].trip.naam} geladen`);
+  toast(done.length > 1 ? `${done.length} reizen bijgewerkt` : `${done[0].trip.naam} ${done[0].nieuw ? 'geladen' : 'bijgewerkt'}`);
   if (done.length === 1) open(done[0].trip.id); else render();
-});
+}
 
 async function saveTemplate() {
   try {

@@ -182,22 +182,23 @@
     b.href = '../samen/index.html' + (S.slot ? '?r=' + encodeURIComponent(S.slot) : '');
     const css = document.createElement('style');
     css.textContent = '.deelst{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;background:var(--panel);color:var(--muted);text-decoration:none;flex:none;white-space:nowrap}' +
-      '.deelst i{width:8px;height:8px;border-radius:4px;background:var(--muted)}.deelst.live i{background:var(--ok)}.deelst.verbinden i{background:#ffc83d}.deelst.fout{color:var(--danger)}.deelst.fout i{background:var(--danger)}';
+      '.deelst i{width:8px;height:8px;border-radius:4px;background:var(--muted)}.deelst.live i{background:var(--ok)}.deelst.verbinden i{background:#ffc83d}.deelst.fout{color:var(--danger)}.deelst.fout i{background:var(--danger)}.deelst.half{color:#ffb020}.deelst.half i{background:#ffb020}';
     document.head.appendChild(css);
     const h1 = top.querySelector('h1');
     h1 && h1.nextSibling ? top.insertBefore(b, h1.nextSibling) : top.appendChild(b);
     const draw = () => {
       if (!S.cfg) { b.className = 'deelst'; b.innerHTML = '<i></i>Niet gedeeld'; b.title = 'Koppel Samen om dit met je partner te delen'; return; }
       const st = S.status;
-      b.className = 'deelst ' + st.status;
-      b.innerHTML = '<i></i>' + (st.status === 'live' ? 'Gedeeld' : st.status === 'offline' ? 'Offline' : st.status === 'fout' ? 'Fout' : 'Verbinden…');
+      const half = st.status === 'live' && (st.niet || []).length;
+      b.className = 'deelst ' + (half ? 'half' : st.status);
+      b.innerHTML = '<i></i>' + (half ? 'Niet alles gedeeld' : st.status === 'live' ? 'Gedeeld' : st.status === 'offline' ? 'Offline' : st.status === 'fout' ? 'Fout' : 'Verbinden…');
       b.title = st.msg || '';
     };
     b.addEventListener('click', e => {
       if (!S.cfg) return;   // naar Samen om te koppelen
       e.preventDefault();
       const st = S.status;
-      const t = st.status === 'fout' ? st.msg : st.status === 'live' ? 'Gedeeld met ' + Object.values(S.data.leden).map(m => m.naam).join(' & ') + '. Wijzigingen gaan meteen naar de anderen.'
+      const t = st.status === 'live' && (st.niet || []).length ? nietTekst(st.niet) : st.status === 'fout' ? st.msg : st.status === 'live' ? 'Gedeeld met ' + Object.values(S.data.leden).map(m => m.naam).join(' & ') + '. Wijzigingen gaan meteen naar de anderen.'
         : st.status === 'offline' ? 'Geen internet. Wijzigingen gaan mee zodra je weer online bent.' : 'Bezig met verbinden…';
       window.UI ? UI.toast(t, 4500) : alert(t);
     });
@@ -205,5 +206,12 @@
     draw();
   }
 
-  window.W2Deel = { koppel, badge, hash, stable };
+  /** Uitleg bij wat niet gedeeld kon worden. */
+  function nietTekst(lijst) {
+    const naam = n => { const w = S.data[n.k] && S.data[n.k][n.id]; const o = w && (w.o || w); return (o && (o.naam || o.titel || o.tekst)) || n.k; };
+    return 'Niet gedeeld: ' + lijst.map(n => `"${naam(n)}" (${n.waarom === 'groot' ? 'te groot, ' + (Math.round(n.grootte / 100000) / 10) + ' MB' : 'geweigerd door de database'})`).join(', ') +
+      '. De rest wordt wel gedeeld. ' + (lijst.some(n => n.waarom === 'groot') ? 'Haal grote tickets of foto\'s eruit, of werk de app bij.' : 'Plak de nieuwste database-regels (Samen › tandwiel).');
+  }
+
+  window.W2Deel = { koppel, badge, hash, stable, nietTekst };
 })();

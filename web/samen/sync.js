@@ -124,6 +124,9 @@
     const seenV = {};                                // kind/id -> v die al ontsleuteld is
     let synced = false;                              // eerste volledige stand binnen?
     let status = 'uit', statusMsg = '', lastSync = D.get(K('samen-last'), 0) || 0;
+    // Wat niet gedeeld kon worden: 'soort/id' → {k, id, waarom: 'groot'|'geweigerd', grootte?}
+    const niet = D.get(K('samen-niet'), {}) || {};
+    const MAX_V = 990000;
     let es = null, esFails = 0, esGotData = false, pollT = null, retryT = null, flushing = false, backoff = 2000;
     let rulesOld = false;   // database-regels kennen de nieuwe soorten nog niet
 
@@ -289,9 +292,13 @@
           const obj = data[q.k] && data[q.k][q.id];
           if (obj) {
             const v = await seal(keys.key, obj);
+            // Te groot voor de database (regels: v < 1.000.000 tekens): niet versturen, anders blokkeert het alles
+            // wat in dezelfde zending zit. Wordt gemeld; bij de volgende wijziging wordt het opnieuw geprobeerd.
+            if (v.length >= MAX_V) { niet[tag] = { k: q.k, id: q.id, waarom: 'groot', grootte: v.length }; continue; }
+            delete niet[tag];
             groups[g][tag] = { v, t: obj.t || Date.now() };
             seenV[tag] = v;
-          } else if (q.del) groups[g][tag] = null;
+          } else if (q.del) { groups[g][tag] = null; delete niet[tag]; }
           // anders: inhoud niet meer bekend (app herstart); deel.js stuurt het later opnieuw
         }
         const done = new Set();
@@ -300,19 +307,33 @@
           if (!sentN[g].size) continue;
           if (g === 1 && rulesOld && Date.now() - rulesOld < 60000) continue;
           if (Object.keys(groups[g]).length) {
-            const st = await send(groups[g]);
+            let st = await send(groups[g]);
+            let ok = groups[g];
+            // Geweigerd en er zat meer dan één ding in: één voor één proberen, zodat één fout item (te groot,
+            // onbekend onderdeel) de rest niet tegenhoudt.
+            if (g === 1 && (st === 401 || st === 403 || st === 400) && Object.keys(groups[g]).length > 1) {
+              ok = {};
+              for (const [tag, val] of Object.entries(groups[g])) {
+                const s1 = await send({ [tag]: val });
+                if (s1 >= 200 && s1 < 300) { ok[tag] = val; delete niet[tag]; }
+                else if (s1 === 401 || s1 === 403 || s1 === 400) { const [k, id] = tag.split('/'); niet[tag] = { k, id, waarom: 'geweigerd' }; }
+                else throw new Error('fout ' + s1);
+              }
+              st = Object.keys(ok).length ? 200 : st;
+            }
             if (st === 401 || st === 403 || st === 400) {
               if (g === 1) { rulesOld = Date.now(); refused = 'De database-regels in Firebase kennen een nieuw onderdeel (bv. weekmenu of kosten) nog niet. Kopieer de nieuwe regels via Samen › tandwiel › database-regels kopiëren en plak ze in Firebase.'; continue; }
               setStatus('fout', 'Opslaan geweigerd door de database. Kloppen de regels in Firebase?'); flushing = false; return;
             }
             if (st < 200 || st >= 300) throw new Error('fout ' + st);
             if (g === 1) rulesOld = false;
-            Object.entries(groups[g]).forEach(([tag, val]) => { const [k, id] = tag.split('/'); if (val) raw[k][id] = val; else delete raw[k][id]; });
+            Object.entries(ok).forEach(([tag, val]) => { const [k, id] = tag.split('/'); if (val) raw[k][id] = val; else delete raw[k][id]; });
           }
           sentN[g].forEach(n => done.add(n));
         }
         queue = queue.filter(q => !done.has(q.n));
         saveQueue();
+        D.set(K('samen-niet'), niet);
         flushing = false;
         if (refused) { setStatus('fout', refused); clearTimeout(flush._t); flush._t = setTimeout(flush, 60000); }
         emit('sync');
@@ -515,7 +536,7 @@
       try { if (canWatch()) N.samenWatch(JSON.stringify({ on: false })); } catch (e) {}
       cfg = null; keys = null; started = false; synced = false;
       data = emptyData(); queue = []; raw = emptyData();
-      [K('samen-cfg'), K('samen-data'), K('samen-queue'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) {} });
+      [K('samen-cfg'), K('samen-data'), K('samen-queue'), K('samen-niet'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) {} });
       setStatus('uit');
     }
 
@@ -554,7 +575,7 @@
       key: K,
       get cfg() { return cfg; },
       get data() { return data; },
-      get status() { return { status, msg: statusMsg, pending: pending(), lastSync, synced }; },
+      get status() { return { status, msg: statusMsg, pending: pending(), lastSync, synced, niet: Object.values(niet) }; },
       /** Staat dit item echt in Firebase (laatst bekende stand van de server, ook als het nog niet ontsleuteld is)? */
       onServer: (kind, id) => !!(raw[kind] && raw[kind][id]),
       /** Wacht er voor dit item nog iets op versturen? */

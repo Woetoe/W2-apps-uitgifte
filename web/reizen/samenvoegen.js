@@ -60,6 +60,8 @@
         const dub = nieuw.find(x => nkey(x.label) === nkey(label) && (nkey(label) !== 'gegeven' || x.waarde === c.waarde));
         if (dub) dub.waarde = c.waarde; else nieuw.push({ label, waarde: c.waarde });
       });
+      // Gegevens die uit een foto komen (ophaalpunt, boeking) blijven staan, tenzij het bestand hetzelfde noemt
+      t.codes.filter(x => x.foto && !nieuw.some(y => nkey(y.label) === nkey(x.label))).forEach(x => nieuw.push(x));
       n.codes = verschil(t.codes, nieuw, x => nkey(x.label) + '=' + x.waarde);
       n.weg += weg(t.codes, nieuw, x => nkey(x.label));
       t.codes = nieuw;

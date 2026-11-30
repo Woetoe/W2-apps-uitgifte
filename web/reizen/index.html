@@ -86,6 +86,14 @@
 .imp .warn{margin-top:10px;font-size:13px;color:var(--muted);max-height:120px;overflow:auto}
 .imp .warn div{padding:2px 0}
 input[type=file]{display:none}
+.fotobtn{width:100%;margin:4px 0 2px;justify-content:center;gap:8px}
+.fotobtn svg{width:20px;height:20px}
+.chk{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:600;cursor:pointer}
+.chk small{display:block;color:var(--muted);font-weight:500}
+.lees{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0;text-align:center}
+.lees .sp{width:30px;height:30px;border-radius:15px;border:3px solid var(--line);border-top-color:var(--acc);animation:lsp 1s linear infinite}
+@keyframes lsp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lees .sp{animation:none}}
 /* Tickets (wallet) */
 .seg button{font-size:13px}
 .tk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:18px;padding:14px 12px 14px 14px;margin:0 0 10px;color:#fff;cursor:pointer;
@@ -136,6 +144,7 @@ input[type=file]{display:none}
 <main class="page" id="app"></main>
 <button class="fab" id="fab" type="button" aria-label="Nieuwe reis" hidden></button>
 <input type="file" id="pick" multiple accept="application/pdf,image/*,.pkpass,application/vnd.apple.pkpass,.html,.txt,.doc,.docx,.ics">
+<input type="file" id="pickfoto" accept="image/*">
 <input type="file" id="pickx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
@@ -143,6 +152,7 @@ input[type=file]{display:none}
 <script src="../w2ui.js"></script>
 <script src="xlsx.js"></script>
 <script src="samenvoegen.js"></script>
+<script src="foto.js"></script>
 <script src="tickets.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
@@ -283,8 +293,8 @@ function renderTrip(t) {
   else if (tab === 'todo') body = `<div class="sec"><h2>Te regelen <small>${t.todo.length ? (t.todo.length - open) + '/' + t.todo.length + ' geregeld' : ''}${late ? ` · <span class="late-n">${late} te laat</span>` : ''}</small></h2></div>${todoList(t)}`;
   else if (tab === 'pak') body = `<div class="sec"><h2>Paklijst <small>${t.pak.length ? pk + '/' + t.pak.length + ' ingepakt' : ''}</small></h2><button class="btn q" data-act="tpl" type="button">Lijst erbij</button></div>
     ${t.pak.length ? `<div class="bar"><i style="width:${Math.round(pk / t.pak.length * 100)}%"></i></div>` : ''}${checklist(t.pak, 'pak')}`;
-  else body = `<div class="sec"><h2>Planning</h2><button class="btn q" data-act="notes" type="button">${icon('edit')}Bewerken</button></div>
-    <div class="card">${t.notities ? planHtml(t) : '<span class="muted small">Dagplanning, adressen, telefoonnummers… Regels als "vr 5 feb · Husky-tocht" worden per dag getoond.</span>'}</div>`;
+  else body = `<div class="sec"><h2>Planning</h2><span class="btns" style="margin:0"><button class="btn q" data-act="foto" type="button">${icon('camera')}Foto</button><button class="btn q" data-act="notes" type="button">${icon('edit')}Bewerken</button></span></div>
+    <div class="card">${t.notities ? planHtml(t) : '<span class="muted small">Dagplanning, adressen, telefoonnummers… Regels als "vr 5 feb · Husky-tocht" worden per dag getoond. Met <b>Foto</b> zet Claude een boeking of ophaalpunt er vanzelf in.</span>'}</div>`;
   app.innerHTML = (tab === 'info' ? heroHtml(t) : '') + seg + body;
 }
 function heroHtml(t) {
@@ -303,8 +313,11 @@ function tripInfo(t) {
     <div class="card todo next">${next.map(i => { const x = t.todo[i]; return `<div class="check"><span class="box" data-tick="todo:${i}" role="checkbox" aria-checked="false"></span><span class="t" data-todo="${i}"><b>${esc(x.t)}</b>${dlText(x)}</span></div>`; }).join('')}
     ${nOpen > next.length ? `<button class="more" data-tab="todo" type="button">Alle ${nOpen} open taken →</button>` : ''}</div>` : ''}
 
+    <button class="btn fotobtn" data-act="foto" type="button">${icon('camera')}Foto of screenshot lezen</button>
+    <p class="muted small" style="margin:2px 0 0;text-align:center">Boeking, voucher of ophaalpunt: Claude zet het in Planning en Gegevens.</p>
+
     <div class="sec"><h2>Belangrijke gegevens</h2><button class="btn q" data-act="addcode" type="button">${icon('plus')}Toevoegen</button></div>
-    <div class="card">${t.codes.map((c, i) => `<div class="code"><div class="kv"><span class="k">${esc(c.label)}</span><span class="v">${esc(c.waarde)}</span></div><button data-copy="${i}" type="button" aria-label="Kopieer">${icon('copy')}</button><button data-codemenu="${i}" type="button" aria-label="Bewerken">${icon('more')}</button></div>`).join('') || '<span class="muted small">Vluchtnummer, boekingscode, adres van het hotel, huurauto…</span>'}</div>
+    <div class="card">${t.codes.map((c, i) => `<div class="code"><div class="kv"><span class="k">${esc(c.label)}</span><span class="v">${esc(c.waarde)}</span></div>${c.kaart ? `<button data-kaart="${i}" type="button" aria-label="Op de kaart" style="font-size:19px">📍</button>` : ''}<button data-copy="${i}" type="button" aria-label="Kopieer">${icon('copy')}</button><button data-codemenu="${i}" type="button" aria-label="Bewerken">${icon('more')}</button></div>`).join('') || '<span class="muted small">Vluchtnummer, boekingscode, adres van het hotel, huurauto…</span>'}</div>
 
     <div class="sec"><h2>Documenten <small>${t.docs.length || ''}</small></h2><button class="btn" data-act="adddoc" type="button">${icon('upload')}Toevoegen</button></div>
     ${t.docs.length ? '' : '<p class="muted small" style="margin:-6px 0 0">Tickets, instapkaarten, hotelboeking. Kies ze uit je Google Drive of telefoon; ze worden versleuteld bewaard en werken ook zonder internet.</p>'}
@@ -457,6 +470,13 @@ async function fromShare() {
   if (!t) { W2.shared.clear(); return; }
   W2.shared.clear();
   open(t.id);
+  // Foto of screenshot: laten lezen (planning, ophaalpunt) of gewoon als document
+  if (files.length && files.every(f => /^image\//.test(f.type || '')) && ReisFoto.klaar()) {
+    const k = await sheet(files.length > 1 ? files.length + " foto's" : 'Foto', `<div class="muted">Wil je dat Claude ${files.length > 1 ? 'ze leest' : 'hem leest'} en in de reis zet (Planning, ophaalpunt, boekingscode), of alleen bewaren bij Documenten?</div>`,
+      [{ label: 'Alleen bewaren', value: 'doc', kind: 'q' }, { label: 'Laten lezen', value: 'lees' }]).done;
+    if (k.value === 'lees') { for (const f of files) await fotoLees(t, f); return; }
+    if (!k.value) return;
+  }
   if (files.length) await addDocs(t, files);
   else {
     t.notities = ((t.notities || '').replace(/\s+$/, '') + (t.notities ? '\n\n' : '') + text).slice(0, 20000);
@@ -478,7 +498,7 @@ function guessKind(n) {
 }
 
 app.addEventListener('click', async e => {
-  const el = e.target.closest('[data-act],[data-open],[data-doc],[data-docmenu],[data-tick],[data-del],[data-addbtn],[data-copy],[data-codemenu],[data-todo],[data-tab],[data-ticket]');
+  const el = e.target.closest('[data-act],[data-open],[data-doc],[data-docmenu],[data-tick],[data-del],[data-addbtn],[data-copy],[data-kaart],[data-codemenu],[data-todo],[data-tab],[data-ticket]');
   if (!el) return;
   const t = cur && trip(cur);
   const ds = el.dataset;
@@ -513,6 +533,7 @@ app.addEventListener('click', async e => {
   if (ds.addbtn) return addItem(t, ds.addbtn);
   if (ds.todo != null) return todoForm(t, +ds.todo);
   if (ds.copy != null) { copy(t.codes[+ds.copy].waarde); return; }
+  if (ds.kaart != null) { const url = ReisFoto.kaartLink(t.codes[+ds.kaart].kaart); if (!W2.openLink(url)) window.open(url, '_blank'); return; }
   if (ds.codemenu != null) return codeForm(t, +ds.codemenu);
   switch (ds.act) {
     case 'edit': {
@@ -524,6 +545,7 @@ app.addEventListener('click', async e => {
     case 'donetoggle': showDone = !showDone; return render();
     case 'adddoc': pickFor = t.id; $('#pick').click(); return;
     case 'addcode': return codeForm(t, -1);
+    case 'foto': return fotoKies(t);
     case 'addticket': pickFor = t.id; $('#pick').click(); return;
     case 'scandocs': return zoekCodes(t, t.docs.filter(scanbaar), false);
     case 'widget': return widgetUitleg();
@@ -584,7 +606,7 @@ async function codeForm(t, i) {
     <label class="f">Wat<input class="in" name="label" list="sug" value="${esc(c.label)}" placeholder="Bijv. Boekingscode"><datalist id="sug">${sug.map(x => `<option value="${x}">`).join('')}</datalist></label>
     <label class="f">Waarde<input class="in" name="waarde" value="${esc(c.waarde)}" placeholder="Bijv. KL1234 of ABC12D" autocomplete="off"></label>`,
   (i >= 0 ? [{ label: 'Verwijderen', value: 'del', kind: 'danger' }] : [{ label: 'Annuleren', value: null, kind: 'q' }]).concat([{ label: 'Bewaren', value: 'ok', check: f => !f.label.trim() || !f.waarde.trim() ? 'Vul beide in.' : '' }]), { focus: true }).done;
-  if (r.value === 'ok') { const n = { label: r.form.label.trim(), waarde: r.form.waarde.trim() }; i >= 0 ? (t.codes[i] = n) : t.codes.push(n); }
+  if (r.value === 'ok') { const n = { label: r.form.label.trim(), waarde: r.form.waarde.trim() }; i >= 0 ? (t.codes[i] = Object.assign({}, c, n)) : t.codes.push(n); }
   else if (r.value === 'del') t.codes.splice(i, 1);
   else return;
   await save(); render();
@@ -790,6 +812,95 @@ async function fsShow() {
     ${fs.list.length > 1 ? '<div class="fs-nav"><button type="button" data-fs="prev">‹ Vorige</button><button type="button" data-fs="next">Volgende ›</button></div>' : '<div class="fs-nav"></div>'}`;
 }
 
+// ---------------------------------------------------------------- foto of screenshot laten lezen (Claude)
+async function fotoKies(t) {
+  if (!ReisFoto.klaar()) return geenSleutel();
+  const r = await sheet('Foto lezen', `<div class="muted">Maak een foto van een boeking, voucher of scherm, of kies een screenshot (bv. een bevestigingsmail). Claude haalt eruit wat, wanneer en waar, en jij controleert het voordat het in <b style="color:var(--text)">${esc(t.naam)}</b> komt.</div>`,
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Screenshot kiezen', value: 'gal', kind: 'q' }, { label: 'Foto maken', value: 'cam' }]).done;
+  if (!r.value) return;
+  const f = await kiesFoto(r.value === 'cam');
+  if (f) await fotoLees(t, f);
+}
+function kiesFoto(camera) {
+  return new Promise(res => {
+    const inp = $('#pickfoto');
+    inp.value = '';
+    if (camera) inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+    inp.onchange = () => res((inp.files || [])[0] || null);
+    inp.click();
+  });
+}
+async function geenSleutel() {
+  if (!W2.inApp) return toast('Foto\'s laten lezen kan alleen in de app op je telefoon.', 4500);
+  const r = await sheet('Claude-sleutel nodig', `<div class="muted">Het lezen van foto's gaat via je eigen Claude-sleutel, dezelfde als bij de <b style="color:var(--text)">Voorraadkast</b>. Die staat nog niet op deze telefoon. Een foto kost ± 1 à 2 cent.</div>`,
+    [{ label: 'Later', value: null, kind: 'q' }, { label: 'Sleutel instellen', value: 'ok' }]).done;
+  if (r.value === 'ok') location.href = '../voorraad/index.html#instellingen';
+}
+async function fotoLees(t, file) {
+  let url;
+  try { url = await ReisFoto.verklein(file); } catch (e) { toast('Deze foto kon niet gelezen worden.'); return; }
+  const bezig = sheet('Foto lezen', '<div class="lees"><div class="sp"></div><b>Claude leest de foto…</b><span class="muted small">Dit duurt meestal 5 à 15 seconden.</span></div>', [{ label: 'Annuleren', value: null, kind: 'q' }]);
+  let res, weg = false;
+  bezig.done.then(() => { weg = true; });
+  try { res = await ReisFoto.lees(url, { naam: t.naam, bestemming: t.bestemming, van: t.van, tot: t.tot }); }
+  catch (e) { if (!weg) bezig.close(null); if (!weg) toast(e.message, 6000); return; }
+  if (weg) return;
+  bezig.close(null);
+  if (!res.items.length) {
+    if (await confirm('Claude vond op deze foto niets voor de reis. Wel als document bewaren?', 'Bewaren')) { await fotoDoc(t, url, 'Foto', 'Document'); await save(); render(); }
+    return;
+  }
+  let doc = false, plan = false;
+  const tel = { gegevens: 0, pak: 0, n: 0 };
+  for (const it of res.items) {
+    const r = await sheet(`${ReisFoto.SOORT_EMOJI[it.soort] || '📌'} Klopt dit?`, fotoForm(t, it), [{ label: res.items.length > 1 ? 'Overslaan' : 'Annuleren', value: null, kind: 'q' }, { label: 'In de reis zetten', value: 'ok', check: f => f.titel.trim() ? '' : 'Geef het een naam.' }]).done;
+    if (r.value !== 'ok') continue;
+    const f = r.form;
+    it.titel = f.titel.replace(/[:·]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (f.datum) it.datum = f.datum; else delete it.datum;
+    if (f.tijd) it.tijd = f.tijd; else delete it.tijd;
+    it.plek = f.plek.trim(); if (!it.plek) delete it.plek;
+    it.uitleg = f.uitleg.trim(); if (!it.uitleg) delete it.uitleg;
+    const n = ReisFoto.zetInReis(t, it, { plan: f.plan, gegevens: f.gegevens, pak: f.pak });
+    plan = plan || n.plan; tel.gegevens += n.gegevens; tel.pak += n.pak; tel.n++;
+    if (f.doc && !doc) { await fotoDoc(t, url, it.titel, ReisFoto.SOORT_DOC[it.soort]); doc = true; }
+  }
+  if (!tel.n) return;
+  await save();
+  if (plan) tab = 'plan';
+  render();
+  toast(['In de reis gezet', plan && 'Planning', tel.gegevens && tel.gegevens + ' gegevens', tel.pak && tel.pak + ' op de paklijst', doc && 'foto bij Documenten'].filter(Boolean).join(' · '), 4500);
+}
+function fotoForm(t, it) {
+  const chk = (name, on, titel, sub) => `<label class="chk"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span>${titel}${sub ? `<small>${esc(sub)}</small>` : ''}</span></label>`;
+  const extra = [it.aanbieder, it.personen && it.personen + ' pers.', it.boekingscode && 'boeking ' + it.boekingscode, it.annuleren && 'gratis annuleren tot ' + ReisFoto.dagKop(it.annuleren.slice(0, 10)) + it.annuleren.slice(10)].filter(Boolean).join(' · ');
+  return `
+    <label class="f">Wat<input class="in" name="titel" value="${esc(it.titel)}" maxlength="40" autocomplete="off"></label>
+    <div class="grid2"><label class="f">Datum<input class="in" type="date" name="datum" value="${esc(it.datum || '')}" ${t.van ? `min="${esc(t.van)}" max="${esc(t.tot || t.van)}"` : ''}></label><label class="f">Tijd<input class="in" type="time" name="tijd" value="${esc(it.tijd || '')}"></label></div>
+    <label class="f">Waar verzamelen<input class="in" name="plek" value="${esc(it.plek || it.adres || '')}" autocomplete="off"></label>
+    ${it.pluscode ? `<div class="muted small" style="margin-top:-4px">📍 ${esc(it.pluscode)}</div>` : ''}
+    <label class="f">Uitleg<textarea class="in" name="uitleg" style="min-height:70px">${esc(it.uitleg || '')}</textarea></label>
+    ${extra ? `<div class="muted small">${esc(extra)}</div>` : ''}
+    ${it.inbegrepen ? `<div class="muted small">Inbegrepen: ${esc(it.inbegrepen.join(', '))}</div>` : ''}
+    ${it.datum ? '' : '<div class="muted small" style="color:#ffb020">Geen datum op de foto. Kies er een, anders komt het onderaan Planning.</div>'}
+    <div style="display:grid;gap:8px;margin-top:4px">
+      ${chk('plan', true, 'In Planning', it.datum ? ReisFoto.dagKop(it.datum) : 'onderaan, zonder dag')}
+      ${chk('gegevens', !!(it.plek || it.adres || it.pluscode || it.boekingscode || it.telefoon || it.annuleren), 'Bij Gegevens', [it.plek || it.adres || it.pluscode ? 'ophaalpunt met kaart' : '', it.boekingscode ? 'boekingscode' : '', it.annuleren ? 'annuleren' : ''].filter(Boolean).join(', '))}
+      ${it.meenemen ? chk('pak', true, 'Meenemen op de paklijst', it.meenemen.join(', ')) : ''}
+      ${chk('doc', true, 'Foto bij Documenten', '')}
+    </div>`;
+}
+/** De (verkleinde) foto als document bij de reis. */
+async function fotoDoc(t, url, titel, soort) {
+  try {
+    const blob = await (await fetch(url)).blob();
+    const f = await D.files.put(AREA, new File([blob], (titel || 'Foto').replace(/[\\/:*?"<>|]/g, ' ') + '.jpg', { type: 'image/jpeg' }));
+    f.titel = titel || 'Foto';
+    f.soort = soort || 'Document';
+    t.docs.push(f);
+  } catch (e) { toast('Foto bewaren lukte niet: ' + e.message); }
+}
+
 // ---------------------------------------------------------------- Excel-import
 const nkey = ReisSamenvoegen.nkey;
 
@@ -870,16 +981,26 @@ function start() {
   });
 }
 // ---------------------------------------------------------------- delen met je partner (Samen)
+/** Wat van een reis gedeeld wordt: alles, behalve de uitsnede (foto) van tickets waarvan de code zelf te tekenen is,
+    en hele grote uitsnedes. Die maken een reis te groot voor de database (max. 1 MB per reis). */
+function deelKopie(t) {
+  if (!(t.tickets || []).some(x => x.crop)) return t;
+  return Object.assign({}, t, { tickets: t.tickets.map(x => x.crop && (Tickets.kanTekenen(x) || x.crop.length > 150000) ? Object.assign({}, x, { crop: '' }) : x) });
+}
 function koppelDeel() {
   if (deel || !window.W2Deel) return;
   deel = W2Deel.koppel({
     kind: 'reizen',
-    lees: async () => Object.fromEntries(data.trips.map(t => [t.id, t])),
+    lees: async () => Object.fromEntries(data.trips.map(t => [t.id, deelKopie(t)])),
     // Nieuwe stand van de ander: objecten op hun plek bijwerken, zodat een open venster zijn reis niet kwijtraakt
     schrijf: async map => {
       const old = Object.fromEntries(data.trips.map(t => [t.id, t]));
+      // Uitsnedes van tickets gaan niet mee (te groot); die van dit apparaat bewaren
+      const crops = {};
+      data.trips.forEach(t => (t.tickets || []).forEach(x => { if (x.crop) crops[x.id] = x.crop; }));
       data.trips = Object.entries(map).map(([id, o]) => {
         const nu = JSON.parse(JSON.stringify(o)), t = old[id];
+        (nu.tickets || []).forEach(x => { if (!x.crop && crops[x.id]) x.crop = crops[x.id]; });
         if (!t) return nu;
         Object.keys(t).forEach(k => delete t[k]);
         return Object.assign(t, nu);

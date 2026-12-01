@@ -285,5 +285,6 @@
     return { trips: list, warnings };
   }
 
-  window.XLSX = { parse, unzip, _toDate: toDate };
+  // workbook/text/toDate/yes ook voor de Takenlijst (taken/logica.js).
+  window.XLSX = { parse, unzip, workbook, text, toDate, yes, _toDate: toDate };
 })();

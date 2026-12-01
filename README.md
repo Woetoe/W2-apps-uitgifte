@@ -2,7 +2,7 @@
 
 Hier haalt de app W2 Apps zijn updates vandaan. De broncode staat in een privé repository.
 
-**Nieuwste versie: 1.0.62**
+**Nieuwste versie: 1.0.63**
 
 ## App installeren
 

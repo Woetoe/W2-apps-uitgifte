@@ -129,7 +129,28 @@
     return true;
   }
 
-  const api = { inHoofd, verdeel, saldi, verrekenen, leesBedrag, geld, naarEuro, koers, dagkoersen, koersenBijwerken, SYMBOOL, START_KOERS };
+  /** Per persoon in centen: wat hij betaalde, zijn deel (wat voor hem was) en terugbetalingen.
+      Saldo = betaald − deel + terugGegeven − terugGekregen (gelijk aan saldi). Zo is te zien waaróm iemand iets krijgt:
+      een uitgave "voor" één persoon telt helemaal voor die persoon, niet half. */
+  function overzicht(groep, uitgaven) {
+    const o = {};
+    const p = id => (o[id] = o[id] || { betaald: 0, deel: 0, terugGegeven: 0, terugGekregen: 0 });
+    (groep.mensen || []).forEach(m => p(m.id));
+    uitgaven.forEach(u => {
+      const c = inHoofd(u, groep), v = verdeel(c, u.voor || {});
+      if (u.soort === 'terug') { p(u.betaald).terugGegeven += c; Object.entries(v).forEach(([id, x]) => { p(id).terugGekregen += x; }); }
+      else { p(u.betaald).betaald += c; Object.entries(v).forEach(([id, x]) => { p(id).deel += x; }); }
+    });
+    return o;
+  }
+
+  /** Een "uitgave" die eigenlijk een terugbetaling is (Verrekenen, Tikkie, overgemaakt…). */
+  const TERUG_WOORDEN = /verreken|terug ?beta|aflos|overgemaakt|overboek|tikkie|schuld|quitte|gelijk ?trekken|settle|pay ?back/i;
+  const lijktTerug = u => !!u && u.soort !== 'terug' && TERUG_WOORDEN.test(u.wat || '');
+  /** …en dan fout staat: wie betaalde krijgt zelf ook een deel, dus het telt maar half (of minder). */
+  const terugFout = u => lijktTerug(u) && (u.voor || {})[u.betaald] > 0;
+
+  const api = { inHoofd, verdeel, saldi, verrekenen, leesBedrag, geld, naarEuro, koers, dagkoersen, koersenBijwerken, overzicht, lijktTerug, terugFout, SYMBOOL, START_KOERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Kosten = api;
 })(typeof window !== 'undefined' ? window : globalThis);

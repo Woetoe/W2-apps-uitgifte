@@ -172,7 +172,7 @@ function renderUitgaven(g) {
   u.forEach(x => {
     if (x.datum !== last) { html += `<div class="day">${esc(x.datum ? D.date.nice(x.datum, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Zonder datum')}</div>`; last = x.datum; }
     const voor = Object.keys(x.voor || {}).filter(id => x.voor[id] > 0);
-    const wie = x.soort === 'terug' ? `${esc(naam(g, x.betaald))} → ${esc(naam(g, voor[0]))}` : `${esc(naam(g, x.betaald))} betaalde · ${voor.length === g.mensen.length ? 'voor iedereen' : 'voor ' + voor.map(id => esc(naam(g, id))).join(', ')}`;
+    const wie = x.soort === 'terug' ? `${esc(naam(g, x.betaald))} → ${esc(naam(g, voor[0]))}` : `${K.terugFout(x) ? '⚠️ ' : ''}${esc(naam(g, x.betaald))} betaalde · ${voor.length === g.mensen.length ? 'voor iedereen' : 'voor ' + voor.map(id => esc(naam(g, id))).join(', ')}`;
     html += `<button class="row u${x.soort === 'terug' ? ' terug' : ''}" data-u="${x.id}" type="button"><span class="ico">${x.soort === 'terug' ? '↩️' : x.cat || '💶'}</span><span class="grow"><b>${esc(x.soort === 'terug' ? 'Terugbetaald' : x.wat)}</b><span class="sub">${wie}</span></span>
       <span class="end"><b>${K.geld(x.bedrag, x.valuta || g.valuta)}</b>${x.valuta && x.valuta !== g.valuta ? K.geld(K.inHoofd(x, g), g.valuta) : ''}</span></button>`;
   });
@@ -181,18 +181,35 @@ function renderUitgaven(g) {
 
 function renderSaldo(g) {
   const u = uitVan(g), s = K.saldi(g, u), tr = K.verrekenen(s), mx = Math.max(1, ...Object.values(s).map(Math.abs));
-  const me = ik(g);
-  const echte = u.filter(x => x.soort !== 'terug');
-  const betaald = {}; echte.forEach(x => { betaald[x.betaald] = (betaald[x.betaald] || 0) + K.inHoofd(x, g); });
+  const me = ik(g), ov = K.overzicht(g, u);
+  const fout = u.filter(K.terugFout);
+  const regel = id => {
+    const o = ov[id] || { betaald: 0, deel: 0, terugGegeven: 0, terugGekregen: 0 }, t = o.terugGegeven - o.terugGekregen;
+    return `betaalde ${K.geld(o.betaald, g.valuta)} · ${id === me ? 'jouw' : 'zijn'} deel ${K.geld(o.deel, g.valuta)}${t ? ` · ${t > 0 ? 'terugbetaald' : 'terug gekregen'} ${K.geld(Math.abs(t), g.valuta)}` : ''}`;
+  };
   app.innerHTML = `
-    <div class="card">${g.mensen.map(m => { const c = s[m.id] || 0; return `<div class="bal"><div class="grow"><b>${esc(m.naam)}${m.id === me ? ' (jij)' : ''}</b><div class="muted small">betaalde ${K.geld(betaald[m.id] || 0, g.valuta)}</div>
+    ${fout.length ? `<div class="card" style="border-color:var(--danger)"><b>⚠️ Klopt dit?</b><div class="muted small" style="margin-top:4px">${fout.map(x => `<b>${esc(x.wat)}</b>`).join(', ')} staat als gewone uitgave waar ${esc(naam(g, fout[0].betaald))} zelf ook een deel van draagt. Een terugbetaling telt dan maar half. Tik erop en maak er een terugbetaling van.</div></div>` : ''}
+    <div class="card">${g.mensen.map(m => { const c = s[m.id] || 0; return `<div class="bal"><div class="grow"><b>${esc(m.naam)}${m.id === me ? ' (jij)' : ''}</b><div class="muted small">${regel(m.id)}</div>
       <div class="bar2"><i style="${c >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(c) / mx * 50}%;background:${c >= 0 ? 'var(--ok)' : 'var(--danger)'}"></i></div></div>
       <b class="${c > 0 ? 'plus' : c < 0 ? 'min' : ''}" style="font:800 18px var(--f-display);min-width:96px;text-align:right">${c === 0 ? 'quitte' : (c > 0 ? '+' : '') + K.geld(c, g.valuta)}</b></div>`; }).join('')}</div>
     <h2>Zo maak je het gelijk</h2>
     ${tr.length ? `<div class="card">${tr.map((t, i) => `<div class="tr"><div class="grow"><b>${esc(naam(g, t.van))}</b> betaalt <b>${esc(naam(g, t.naar))}</b><div style="font:800 20px var(--f-display);margin-top:2px">${K.geld(t.bedrag, g.valuta)}</div></div><button class="btn q" data-pay="${i}" type="button">${icon('check')}Betaald</button></div>`).join('')}</div>
-      <p class="muted small">Zo weinig mogelijk overboekingen. Tik op <b>Betaald</b> als het geld is overgemaakt; dan komt het als terugbetaling in de lijst.</p>` :
+      <p class="muted small">Saldo = wat iemand betaalde min zijn deel. Iets dat <i>voor één persoon</i> was, telt helemaal voor die persoon; reken het dus niet zelf uit met "verschil gedeeld door twee". Tik op <b>Betaald</b> als het geld is overgemaakt; dan komt het als terugbetaling in de lijst.</p>` :
       `<div class="card acc"><b>Iedereen staat quitte 🎉</b></div>`}`;
   app._tr = tr;
+}
+
+// ---------------------------------------------------------------- wie voegde toe / wie wijzigde
+function stempel(g, u, isNew) {
+  const me = ik(g), wie = me ? naam(g, me) : '';
+  if (isNew) u.van = wie;
+  else { u.gewijzigdDoor = wie; u.gewijzigd = Date.now(); }
+}
+function wieWijzigde(g, u) {
+  const t = [];
+  if (u.van) t.push('toegevoegd door ' + esc(u.van));
+  if (u.gewijzigd) t.push('laatst gewijzigd' + (u.gewijzigdDoor ? ' door ' + esc(u.gewijzigdDoor) : '') + ', ' + esc(new Date(u.gewijzigd).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })));
+  return t.length ? `<div class="muted small">${t.join(' · ').replace(/^./, c => c.toUpperCase())}</div>` : '';
 }
 
 // ---------------------------------------------------------------- formulieren
@@ -243,7 +260,8 @@ async function uitForm(g, u) {
     <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Betaald door</div><div class="who" id="bet">${g.mensen.map(m => `<button type="button" data-b="${m.id}" class="${m.id === betaald ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
     <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Voor wie (gelijk verdeeld)</div><div class="who" id="voor">${g.mensen.map(m => `<button type="button" data-v="${m.id}" class="${voor.has(m.id) ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
     <div class="cats">${CATS.map(c => `<button type="button" data-c="${c}" class="${c === cat ? 'on' : ''}">${c}</button>`).join('')}</div>
-    <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum || '')}"></label>`,
+    <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum || '')}"></label>
+    ${wieWijzigde(g, u)}`,
   (isNew ? [{ label: 'Annuleren', value: null, kind: 'q' }] : [{ label: icon('trash'), value: 'del', kind: 'danger' }]).concat([{ label: 'Bewaren', value: 'ok', check: f => !f.wat.trim() ? 'Waar was het voor?' : !(K.leesBedrag(f.bedrag) > 0) ? 'Vul een bedrag in.' : !voor.size ? 'Kies voor wie het was.' : '' }]), { focus: isNew });
   s.el.addEventListener('click', e => {
     const b = e.target.closest('[data-b]'), v = e.target.closest('[data-v]'), c = e.target.closest('[data-c]'), mu = e.target.closest('[data-munt]'), mk = e.target.closest('[data-m]');
@@ -258,7 +276,17 @@ async function uitForm(g, u) {
   if (r.value === 'del') { if (await confirm(`<b>${esc(u.wat)}</b> verwijderen?`, 'Verwijderen', true)) { data.uitgaven = data.uitgaven.filter(x => x !== u); save(); render(); } return; }
   if (r.value !== 'ok') return;
   Object.assign(u, { wat: r.form.wat.trim(), bedrag: K.leesBedrag(r.form.bedrag), valuta: r.form.valuta, betaald, voor: Object.fromEntries([...voor].map(id => [id, 1])), datum: r.form.datum, cat });
+  stempel(g, u, isNew);
   if (isNew) { u.id = D.uid(); u.groep = g.id; u.t = Date.now(); data.uitgaven.push(u); }
+  // "Verrekenen", "Tikkie", "overgemaakt"…: eigenlijk een terugbetaling. Als uitgave voor iedereen telt het maar half.
+  if (K.lijktTerug(u)) {
+    const anderen = Object.keys(u.voor).filter(id => id !== u.betaald);
+    const naar = anderen.length === 1 ? anderen[0] : g.mensen.length === 2 ? g.mensen.find(m => m.id !== u.betaald).id : '';
+    if (naar && await confirm(`<b>${esc(u.wat)}</b> lijkt een terugbetaling. Bewaren als terugbetaling van <b>${esc(naam(g, u.betaald))}</b> aan <b>${esc(naam(g, naar))}</b>? ${u.voor[u.betaald] ? 'Nu telt het maar voor de helft mee.' : 'Dan staat het ook zo in de lijst.'}`, 'Terugbetaling')) {
+      Object.assign(u, { soort: 'terug', bedrag: K.inHoofd(u, g), valuta: g.valuta, voor: { [naar]: 1 } });
+      delete u.cat;
+    }
+  }
   if (u.valuta !== g.valuta) {
     const nieuw = !((g.koersen || {})[u.valuta] > 0);
     if (K.koersenBijwerken(g, [u], dag && dag.k) || nieuw) {
@@ -277,11 +305,13 @@ async function terugForm(g, u, pre) {
     <div class="grid2"><label class="f">Van<select class="in" name="van">${g.mensen.map(m => `<option value="${m.id}" ${m.id === u.betaald ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
       <label class="f">Aan<select class="in" name="naar">${g.mensen.map(m => `<option value="${m.id}" ${m.id === naar ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label></div>
     <label class="f">Bedrag (${esc(g.valuta)})<input class="in" name="bedrag" inputmode="decimal" value="${(u.bedrag / 100).toFixed(2).replace('.', ',')}"></label>
-    <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum)}"></label>`,
+    <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum)}"></label>
+    ${wieWijzigde(g, u)}`,
   (isNew ? [{ label: 'Annuleren', value: null, kind: 'q' }] : [{ label: icon('trash'), value: 'del', kind: 'danger' }]).concat([{ label: 'Bewaren', value: 'ok', check: f => f.van === f.naar ? 'Van en aan zijn dezelfde.' : !(K.leesBedrag(f.bedrag) > 0) ? 'Vul een bedrag in.' : '' }])).done;
   if (r.value === 'del') { data.uitgaven = data.uitgaven.filter(x => x !== u); save(); return render(); }
   if (r.value !== 'ok') return;
   Object.assign(u, { betaald: r.form.van, voor: { [r.form.naar]: 1 }, bedrag: K.leesBedrag(r.form.bedrag), valuta: g.valuta, datum: r.form.datum });
+  stempel(g, u, isNew);
   if (isNew) { u.id = D.uid(); u.groep = g.id; u.t = Date.now(); data.uitgaven.push(u); }
   save(); render();
   if (isNew) toast('Terugbetaling bijgeschreven.');

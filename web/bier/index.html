@@ -102,12 +102,23 @@ details summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 0}
 .gl span{display:block;color:var(--muted);font-size:13px}
 .bh .bh-t{margin:6px 0 4px}.bh .bh-t>b{display:block}.bh .bh-t>span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.bh .pill{font-size:11px;padding:2px 8px;vertical-align:middle}
 label.toggle .grow>b,label.toggle .grow>span{display:block}
+#tabs{gap:2px}#tabs button{font-size:13px;padding:0 2px;white-space:nowrap}
+.iz-rij{display:grid;grid-template-columns:1fr 92px 34px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.iz-rij:last-child{border-bottom:0}
+.iz-rij b{display:block;font-size:15px}.iz-rij small{display:block;color:var(--muted);font-size:12px}
+.iz-rij em{font-style:normal;font-weight:800;text-align:right;font-family:var(--f-display)}.iz-rij em.l-top{color:var(--acc)}.iz-rij em.l-ko,.iz-rij em.l-nee{color:#ff8a7a}.iz-rij em.l-matig{color:var(--muted)}
+.iz-open{padding:4px 0 12px;border-bottom:1px solid var(--line)}
+.iz-wie{font-size:13px;color:var(--muted);margin:6px 0}
+.iz-duim{display:flex;gap:8px;align-items:center;margin-top:8px}.iz-duim span{flex:1;font-size:14px}
+.iz-duim button{width:48px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:19px;cursor:pointer}
+.iz-duim button.on{background:var(--acc);border-color:var(--acc)}
+.iz-prof{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.iz-prof div{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--muted)}.iz-prof b{display:block;color:var(--text);font-size:16px}
 </style>
 </head>
 <body>
 <div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Bierkeuze</h1><button class="ib r" id="inst" type="button" aria-label="Scoring"></button></div>
 <main class="page">
-  <div class="seg" id="tabs"><button type="button" data-tab="thuis" class="on">🏠 Thuis</button><button type="button" data-tab="rest">🍽️ Restaurant</button><button type="button" data-tab="kast">🗄️ Voorraad</button></div>
+  <div class="seg" id="tabs"><button type="button" data-tab="thuis" class="on">🏠 Thuis</button><button type="button" data-tab="rest">🍽️ Restaurant</button><button type="button" data-tab="kast">🗄️ Voorraad</button><button type="button" data-tab="inzicht">📊 Inzicht</button></div>
 
   <section id="t-thuis">
     <div class="card" id="g-thuis"></div>
@@ -127,6 +138,7 @@ label.toggle .grow>b,label.toggle .grow>span{display:block}
     <div id="hist"></div>
   </section>
 
+  <section id="t-inzicht" hidden></section>
   <section id="t-score" hidden></section>
   <section id="t-beheer" hidden></section>
 </main>
@@ -340,7 +352,7 @@ function toon(t) {
   if (t === 'beheer' && !isBeheerder()) t = 'score';
   if (t !== 'score' && t !== 'beheer') vorigeTab = t;
   tab = t;
-  ['thuis', 'rest', 'kast', 'score', 'beheer'].forEach(x => { $('#t-' + x).hidden = x !== t; });
+  ['thuis', 'rest', 'kast', 'inzicht', 'score', 'beheer'].forEach(x => { $('#t-' + x).hidden = x !== t; });
   $('#tabs').hidden = t === 'score' || t === 'beheer';
   $$('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#titel').textContent = t === 'score' ? 'Scoring' : t === 'beheer' ? 'Beheer' : 'Bierkeuze';
@@ -358,6 +370,7 @@ function render() {
   else if (tab === 'rest') { renderKaart(); renderGerecht($('#g-rest')); renderUitslag('rest'); }
   else if (tab === 'kast') renderKast();
   else if (tab === 'beheer') renderBeheer();
+  else if (tab === 'inzicht') renderInzicht();
   else renderScoring();
 }
 
@@ -827,6 +840,119 @@ $('#kast-plus').onclick = async () => {
   save(); renderKast(); toast(nieuw.naam + ' staat in de voorraad.');
 };
 
+
+
+// ---------------------------------------------------------------- inzicht: per gerecht en per bier, om te zien of je het eens bent
+// Per gerecht: welke biertypes en bekende bieren het best en het minst passen. Per bier: bij welke gerechten het best en het minst.
+// Bij elke combinatie: de score met uitleg, wat anderen (👥) en Tessa (✔) ervan vonden, en jouw 👍/👎 (gaat als voorstel naar Tessa).
+let iz = Object.assign({ modus: 'gerecht', gerecht: '', bier: '', open: '' }, D.get('bier-inzicht', null) || {});
+const izSave = () => D.set('bier-inzicht', iz);
+function izGerecht(naam) {
+  const auto = S.gerechtUitTekst(naam, BD.GERECHTEN), m = S.metGeleerd(data.geleerd, naam, auto, ied());
+  return { naam, p: m.bron ? m.p : auto.p, sleutel: S.gerechtSleutel(naam), basis: m.basis || auto.gevonden[0] || '', zeker: auto.zeker };
+}
+function izScore(b, g) {
+  return S.kies([{ naam: b.naam, stijl: b.stijl, profiel: b.profiel }], g.p, instNu(), 'restaurant', null, { ervaring: data.ervaring, gerecht: { sleutel: g.sleutel, basis: g.basis }, iedereen: ied() }).alle[0].s;
+}
+/** Wat anderen en Tessa van deze combinatie vonden. */
+function izWie(bierNaam, g) {
+  const nb = S.norm(bierNaam);
+  const e = ((iedereen && iedereen.e) || []).filter(x => x.gerecht === g.sleutel && S.norm(x.bier) === nb);
+  const t = Object.values(kennisNu.e || {}).find(x => x.gerecht === g.sleutel && S.norm(x.bier) === nb);
+  const mijn = data.ervaring[ervId(bierNaam, g.sleutel)];
+  return { plus: e.filter(x => x.oordeel > 0).length, min: e.filter(x => x.oordeel < 0).length, tessa: t ? t.oordeel : 0, mijn: mijn ? mijn.oordeel : 0 };
+}
+const izBieren = () => {
+  const m = new Map();
+  data.kast.forEach(k => { if (k.profiel) m.set(S.norm(k.naam), { naam: k.naam, stijl: k.stijl, profiel: k.profiel, bron: 'voorraad' }); });
+  BD.BIEREN.forEach(b => { if (!m.has(S.norm(b.naam))) m.set(S.norm(b.naam), { naam: b.naam, stijl: b.stijl, profiel: S.bierP(BD.profielVan(b)), bron: b.tessa ? 'tessa' : 'lijst' }); });
+  return [...m.values()];
+};
+function izRij(id, titel, sub, s, w) {
+  const kl = s.ko.length ? 'l-ko' : 'l-' + s.label.id;
+  const teken = (w.tessa ? (w.tessa > 0 ? ' ✔👍' : ' ✔👎') : '') + (w.plus || w.min ? ` 👥${w.plus ? w.plus + '👍' : ''}${w.min ? w.min + '👎' : ''}` : '') + (w.mijn ? (w.mijn > 0 ? ' · jij 👍' : ' · jij 👎') : '');
+  return `<div class="iz-rij" data-iz="${esc(id)}"><div><b>${esc(titel)}</b><small>${esc(sub)}${esc(teken)}</small></div>
+    <div class="bar"><i style="width:${s.totaal}%"></i></div><em class="${kl}">${s.totaal}</em></div>`;
+}
+function izDetail(id, b, g, s, w) {
+  if (iz.open !== id) return '';
+  const p = b.profiel || {};
+  return `<div class="iz-open">
+    <div class="iz-wie">${s.ko.length ? '✗ ' + esc(s.ko.join(' · ')) + '<br>' : ''}${w.tessa ? `✔ ${TESSA} vindt dat het ${w.tessa > 0 ? 'past' : 'niet past'}. ` : ''}${w.plus || w.min ? `👥 Anderen: ${w.plus}× 👍, ${w.min}× 👎.` : 'Nog niemand anders gaf hier een oordeel over.'}</div>
+    <div class="delen">${s.delen.map(d => `<span>${esc(d.naam)}</span><div class="bar"><i style="width:${d.max ? Math.round(d.punten / d.max * 100) : 0}%"></i></div><em>${komma(d.punten)}/${d.max}</em>`).join('')}</div>
+    <details class="why"><summary>Waarom zo?</summary>${s.delen.map(d => `<h4>${esc(d.naam)}</h4><ul>${d.uitleg.map(u => `<li>${esc(u)}</li>`).join('')}</ul>`).join('')}</details>
+    <div class="muted small" style="margin-top:6px"><b>${esc(b.naam)}</b>: ${komma(p.abv || 0)}% · body ${p.body} · koolzuur ${p.koolzuur} · ${S.SMAKEN.filter(x => p[x]).map(x => S.SMAAK[x].naam.toLowerCase() + ' ' + p[x]).join(', ') || 'geen uitgesproken smaak'}${Object.keys(p.aroma || {}).length ? ' · ' + Object.keys(p.aroma).map(a => S.AROMA[a] ? S.AROMA[a].naam.toLowerCase() : a).join(', ') : ''}</div>
+    <div class="muted small"><b>${esc(g.naam)}</b>: intensiteit ${g.p.i} · ${S.SMAKEN.filter(x => g.p[x]).map(x => S.SMAAK[x].naam.toLowerCase() + ' ' + g.p[x]).join(', ')}</div>
+    <div class="iz-duim"><span>Ben je het eens? Past ${esc(b.naam)} bij ${esc(g.naam)}?</span>
+      <button type="button" class="${w.mijn > 0 ? 'on' : ''}" data-izo="1" data-izb="${esc(b.naam)}" data-izs="${esc(b.stijl || '')}" data-izg="${esc(g.naam)}">👍</button>
+      <button type="button" class="${w.mijn < 0 ? 'on' : ''}" data-izo="-1" data-izb="${esc(b.naam)}" data-izs="${esc(b.stijl || '')}" data-izg="${esc(g.naam)}">👎</button></div>
+  </div>`;
+}
+function renderInzicht() {
+  const host = $('#t-inzicht');
+  const kop = `<div class="seg" id="iz-modus"><button type="button" data-izm="gerecht" class="${iz.modus === 'gerecht' ? 'on' : ''}">🍽️ Per gerecht</button><button type="button" data-izm="bier" class="${iz.modus === 'bier' ? 'on' : ''}">🍺 Per bier</button></div>`;
+  let h = kop;
+  if (iz.modus === 'gerecht') {
+    if (!iz.gerecht && (nu.naam || nu.tekst)) iz.gerecht = nu.naam || nu.tekst;
+    h += `<div class="card"><div class="gq"><input class="in" id="iz-g" list="gerechten" placeholder="Kies of typ een gerecht" value="${esc(iz.gerecht)}" autocomplete="off" enterkeyhint="go"><button class="btn" type="button" data-izzoek="g">${icon('search')}</button></div>
+      <div class="muted small" style="margin-top:8px">Zie welke bieren de app het best en het minst vindt passen, en waarom. Niet eens? Tik op een bier en geef 👍 of 👎; dat telt voor jou en gaat als voorstel naar ${TESSA}.</div></div>`;
+    if (iz.gerecht) {
+      const g = izGerecht(iz.gerecht);
+      const stijlen = BD.STIJLEN.map(st => ({ b: { naam: st.naam, stijl: st.id, profiel: S.bierP(st.p) } })).map(x => Object.assign(x, { s: izScore(x.b, g), w: izWie(x.b.naam, g) })).sort((a, c) => c.s.totaal - a.s.totaal);
+      const bieren = izBieren().map(b => ({ b })).map(x => Object.assign(x, { s: izScore(x.b, g), w: izWie(x.b.naam, g) })).sort((a, c) => c.s.totaal - a.s.totaal);
+      const lijst = (xs, pre) => xs.map(x => { const id = pre + S.norm(x.b.naam); return izRij(id, x.b.naam, pre === 's:' ? (BD.STIJL[x.b.stijl] || {}).kort || '' : `${stijlNaam(x.b.stijl)} · ${komma(x.b.profiel.abv)}%`, x.s, x.w) + izDetail(id, x.b, g, x.s, x.w); }).join('');
+      h += `<div class="card"><b>${esc(g.naam)}</b><div class="prof">${smaakChips(g.p)}</div><div class="muted small" style="margin-top:6px">Intensiteit ${g.p.i} van 5${g.zeker ? '' : ' · niet herkend, profiel geschat'}</div></div>
+        <h2>Biertypes die het best passen</h2><div class="card">${lijst(stijlen.slice(0, 8), 's:')}</div>
+        <h2>Bekende bieren die het best passen</h2><div class="card">${lijst(bieren.slice(0, 8), 'b:')}</div>
+        <h2>Past het minst</h2><div class="card">${lijst(stijlen.slice(-5).reverse(), 's:')}</div>`;
+    }
+  } else {
+    const bieren = izBieren();
+    h += `<div class="card"><div class="gq"><input class="in" id="iz-b" list="iz-bierlijst" placeholder="Kies of typ een bier of bierstijl" value="${esc(iz.bier)}" autocomplete="off" enterkeyhint="go"><button class="btn" type="button" data-izzoek="b">${icon('search')}</button></div>
+      <datalist id="iz-bierlijst">${bieren.map(b => `<option value="${esc(b.naam)}">`).join('')}${BD.STIJLEN.map(st => `<option value="${esc(st.naam)}">`).join('')}</datalist>
+      <div class="muted small" style="margin-top:8px">Zie het smaakprofiel van een bier en bij welke gerechten het volgens de app het best en het minst past.</div></div>`;
+    if (iz.bier) {
+      let b = bieren.find(x => S.norm(x.naam) === S.norm(iz.bier));
+      if (!b) { const st = BD.STIJLEN.find(x => S.norm(x.naam) === S.norm(iz.bier)); if (st) b = { naam: st.naam, stijl: st.id, profiel: S.bierP(st.p), bron: 'stijl' }; }
+      if (!b) { const r = S.bierUitRegel(iz.bier, BD.BIEREN, BD.STIJLEN); if (r) b = { naam: iz.bier, stijl: r.stijl, profiel: r.profiel, bron: 'stijl' }; }
+      if (!b) h += `<div class="empty"><b>Dit bier ken ik niet</b>Typ een bierstijl erbij (bv. "IPA" of "tripel"), of zet het bier in je voorraad met een foto.</div>`;
+      else {
+        const p = b.profiel, t = BB.bierVanTessa(kennisNu, b);
+        const gs = BD.GERECHTEN.map(gr => izGerecht(gr.naam)).map(g => ({ g, s: izScore(b, g), w: izWie(b.naam, g) })).sort((a, c) => c.s.totaal - a.s.totaal);
+        const lijst = xs => xs.map(x => { const id = 'g:' + x.g.sleutel; return izRij(id, x.g.naam, `intensiteit ${x.g.p.i}`, x.s, x.w) + izDetail(id, b, x.g, x.s, x.w); }).join('');
+        h += `<div class="card"><b>${esc(b.naam)}</b><div class="muted small">${esc(stijlNaam(b.stijl))}${t ? ` · ✔ profiel van ${TESSA}` : b.bron === 'voorraad' ? ' · uit je voorraad' : ''}</div>
+          <div class="iz-prof"><div><b>${komma(p.abv)}%</b>alcohol</div><div><b>${p.body}</b>body (1–5)</div><div><b>${p.koolzuur}</b>koolzuur (1–5)</div></div>
+          <div class="prof">${smaakChips(p)}</div>
+          ${Object.keys(p.aroma || {}).length ? `<div class="kens">${Object.entries(p.aroma).map(([a, n]) => `<span class="pill">${esc(S.AROMA[a] ? S.AROMA[a].naam : a)} ${'●'.repeat(n)}</span>`).join('')}</div>` : ''}</div>
+          <h2>Past het best bij</h2><div class="card">${lijst(gs.slice(0, 8))}</div>
+          <h2>Past het minst bij</h2><div class="card">${lijst(gs.slice(-5).reverse())}</div>`;
+      }
+    }
+  }
+  host.innerHTML = h;
+  const zoek = w => { const v = $(w === 'g' ? '#iz-g' : '#iz-b', host).value.trim(); if (w === 'g') iz.gerecht = v; else iz.bier = v; iz.open = ''; izSave(); renderInzicht(); };
+  ['#iz-g', '#iz-b'].forEach(sel => { const el = $(sel, host); if (!el) return; el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); zoek(sel === '#iz-g' ? 'g' : 'b'); } }); el.addEventListener('change', () => zoek(sel === '#iz-g' ? 'g' : 'b')); });
+}
+$('#t-inzicht').addEventListener('click', e => {
+  const m = e.target.closest('[data-izm]');
+  if (m) { iz.modus = m.dataset.izm; iz.open = ''; izSave(); return renderInzicht(); }
+  const z = e.target.closest('[data-izzoek]');
+  if (z) { const v = $(z.dataset.izzoek === 'g' ? '#iz-g' : '#iz-b').value.trim(); if (z.dataset.izzoek === 'g') iz.gerecht = v; else iz.bier = v; iz.open = ''; izSave(); return renderInzicht(); }
+  const o = e.target.closest('[data-izo]');
+  if (o) {
+    const g = izGerecht(o.dataset.izg), bier = o.dataset.izb, v = +o.dataset.izo, id = ervId(bier, g.sleutel);
+    if (data.ervaring[id] && data.ervaring[id].oordeel === v) { delete data.ervaring[id]; stuurIedereen('e', id, null); toast('Oordeel weggehaald.'); }
+    else {
+      data.ervaring[id] = { id, bier, stijl: o.dataset.izs || '', gerecht: g.sleutel, gerechtNaam: g.naam, basis: g.basis, oordeel: v, t: Date.now() };
+      stuurOordeel(data.ervaring[id]);
+      toast(`${v > 0 ? '👍' : '👎'} Onthouden. Telt nu voor jou${meedoen() ? `; ${TESSA} beslist of het voor iedereen telt` : ''}.`, 3500);
+    }
+    save(); return renderInzicht();
+  }
+  if (e.target.closest('details, .iz-open')) return;
+  const r = e.target.closest('[data-iz]');
+  if (r) { iz.open = iz.open === r.dataset.iz ? '' : r.dataset.iz; izSave(); renderInzicht(); }
+});
 
 // ---------------------------------------------------------------- Claude: foto's en inspreken
 const KENM = S.KENMERKEN.map(x => x[0]).concat(S.AROMAS.map(a => a.id));
@@ -1361,7 +1487,7 @@ async function profielSheet(naam, p) {
 // ---------------------------------------------------------------- start
 koppelDeel();
 const start = (location.hash || '').slice(1);
-toon(['thuis', 'rest', 'kast', 'score', 'beheer'].includes(start) ? start : (data.kast.length ? 'thuis' : 'kast'));
+toon(['thuis', 'rest', 'kast', 'inzicht', 'score', 'beheer'].includes(start) ? start : (data.kast.length ? 'thuis' : 'kast'));
 laadKennis((D.get('bier-iedereen', null) || {}).raw).then(render);
 setTimeout(() => { verstuurIedereen(); verstuurBesluiten(); haalIedereen(); }, 300);
 </script>

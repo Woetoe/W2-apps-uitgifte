@@ -7,7 +7,29 @@
   window.W2WEB = 1;
   var here = document.currentScript && document.currentScript.src;
   if ('serviceWorker' in navigator && here) {
-    try { navigator.serviceWorker.register(new URL('sw.js', here).href, { scope: new URL('./', here).href }).catch(function () {}); } catch (e) {}
+    try {
+      // Was er al een versie actief? Dan is een nieuwe service worker een update (geen eerste keer).
+      var hadVersie = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register(new URL('sw.js', here).href, { scope: new URL('./', here).href }).then(function (reg) {
+        // Een webapp op het beginscherm van een iPhone blijft dagen open staan: kijk bij terugkomen en elk half uur of er een nieuwe versie is.
+        var kijk = function () { try { reg.update().catch(function () {}); } catch (e) {} };
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') kijk(); });
+        setInterval(kijk, 30 * 60000);
+      }).catch(function () {});
+      // Nieuwe versie binnen: op de startpagina meteen herladen, elders een balk om te vernieuwen (niet midden in een spel of formulier).
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadVersie) { hadVersie = true; return; }
+        var start = /\/web\/(index\.html)?$/.test(location.pathname);
+        if (start && document.visibilityState === 'visible' && !document.querySelector('.sheet')) { location.reload(); return; }
+        if (document.getElementById('w2-update')) return;
+        var b = document.createElement('button');
+        b.id = 'w2-update'; b.type = 'button';
+        b.textContent = '✨ Nieuwe versie klaar · tik om te vernieuwen';
+        b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483002;border:0;border-radius:16px;padding:12px 18px;font:700 15px system-ui;background:#7fd1ff;color:#062233;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+        b.onclick = function () { location.reload(); };
+        (document.body || document.documentElement).appendChild(b);
+      });
+    } catch (e) {}
   }
   try {
     var st = document.createElement('style');

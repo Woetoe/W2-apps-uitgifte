@@ -39,6 +39,7 @@ h2{margin:26px 2px 4px;font-size:15px;color:var(--muted)}
   <div class="f">Wat is het?<div class="seg" id="soort"></div></div>
   <label class="f">Waarover?<select class="in" id="onderdeel"></select></label>
   <label class="f">Vertel<textarea class="in" id="tekst" maxlength="4000" placeholder="Bv. bij Woordbord wordt het woord QI niet goedgekeurd. Of: handig als ik in Boodschappen ook een foto kan toevoegen."></textarea><span class="tel" id="tel"></span></label>
+  <div id="spreek"></div>
   <label class="f">Je naam (mag leeg)<input class="in" id="naam" maxlength="30" autocomplete="given-name"></label>
   <div class="err" id="err" hidden></div>
   <button class="btn wide" id="stuur" type="button" style="margin-top:16px">Versturen</button>
@@ -51,6 +52,20 @@ h2{margin:26px 2px 4px;font-size:15px;color:var(--muted)}
 <script src="zegel.js"></script>
 <script src="post.js"></script>
 <script>
+// Inspreken: in de app en in browsers die het kunnen een knop; anders (iPhone) uitleg over de 🎤 van het toetsenbord.
+(function () {
+  const host = document.getElementById('spreek'), veld = document.getElementById('tekst');
+  if (UI.spraak && UI.spraak.kan()) {
+    host.innerHTML = '<button class="btn q wide" type="button">🎤 Inspreken in plaats van typen</button>';
+    host.firstChild.onclick = async () => {
+      const r = await UI.spraak.luister('Vertel maar…');
+      if (r && r.ok && r.tekst) UI.spraak.invoegen(veld, r.tekst);
+      else if (r && r.fout && r.fout !== 'geannuleerd') UI.toast(r.fout, 3500);
+    };
+  } else {
+    host.innerHTML = '<div class="notice" style="margin-top:8px"><b>🎤 Liever inspreken?</b> Tik in het vak hierboven en dan op de microfoon van je toetsenbord (op een iPhone links of rechts onderin, naast de spatiebalk). Praat gewoon; de tekst komt vanzelf in het vak.</div>';
+  }
+})();
 const { esc, $, $$, icon, toast } = UI;
 const D = W2D, F = W2Feedback;
 $('#back').innerHTML = icon('back');

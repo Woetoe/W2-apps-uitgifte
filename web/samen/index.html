@@ -108,6 +108,7 @@
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../ai.js"></script>
 <script>window.W2_GROEPEN = 1;   // ?r=<groep>: een extra groep (bv. met een maat) in plaats van je eerste Samen</script>
 <script src="sync.js"></script>
 <script src="boodschappen.js"></script>
@@ -484,14 +485,34 @@ function renderLijst(first) {
     markSeen(l.id);
     next = { wie: '', datum: '', herhaal: '' }; showDone = false;
     const ph = l.soort === 'boodschappen' ? 'Wat moet er in huis?' : l.soort === 'todo' ? 'Nieuwe taak' : 'Toevoegen';
-    app.innerHTML = `<div class="add"><form id="addf" autocomplete="off"><input class="in" id="addin" placeholder="${ph}" enterkeyhint="done" maxlength="120"><button class="btn" type="submit" aria-label="Toevoegen">${icon('plus')}</button></form><div class="chips" id="chips"></div></div>
+    const mic = UI.spraak && UI.spraak.kan();
+    app.innerHTML = `<div class="add"><form id="addf" autocomplete="off"><input class="in" id="addin" placeholder="${ph}" enterkeyhint="done" maxlength="120" data-geen-spraak>${mic ? `<button class="btn q" type="button" id="addmic" aria-label="Inspreken">🎤</button>` : ''}<button class="btn" type="submit" aria-label="Toevoegen">${icon('plus')}</button></form><div class="chips" id="chips"></div></div>
       <div id="body"></div>`;
     $('#addf').onsubmit = e => { e.preventDefault(); addItem(l, $('#addin').value); };
+    if (mic) $('#addmic').onclick = () => inspreekLijst(l);
     $('#addin').addEventListener('input', () => renderChips(l));
     $('#chips').addEventListener('click', e => onChip(l, e));
   }
   renderChips(l);
   renderItems(l);
+}
+
+/** Inspreken: boodschappen worden losse regels (met Claude als die aan staat, anders op komma's en "en"); bij andere lijsten één regel. */
+async function inspreekLijst(l) {
+  const r = await UI.spraak.luister(l.soort === 'boodschappen' ? 'Wat moet er in huis?' : 'Wat moet er gebeuren?');
+  if (!r || !r.ok || !r.tekst) { if (r && r.fout && r.fout !== 'geannuleerd') toast(r.fout, 3500); return; }
+  let regels;
+  if (l.soort === 'boodschappen' && window.W2AI && W2AI.klaar()) {
+    toast('Even ordenen…', 15000);
+    try {
+      const x = await W2AI.tool({ tool: W2AI.LIJST_TOOL, tekst: W2AI.lijstVraag(r.tekst), max_tokens: 1024, model: 'claude-haiku-5-5', timeout: 30000 });
+      regels = (x.regels || []).map(g => ((+g.aantal > 1 ? g.aantal + ' ' : '') + String(g.tekst || '')).trim()).filter(Boolean);
+    } catch (e) { regels = W2AI.splitsRegels(r.tekst); }
+    toast('');
+  } else regels = l.soort === 'boodschappen' && window.W2AI ? W2AI.splitsRegels(r.tekst) : [r.tekst];
+  if (!regels.length) return toast('Niets verstaan: «' + r.tekst + '»', 3500);
+  regels.slice(0, 30).forEach(x => addItem(l, x));
+  if (regels.length > 1) toast(`${regels.length} erbij: ${regels.join(', ')}`, 4000);
 }
 
 function addItem(l, raw) {

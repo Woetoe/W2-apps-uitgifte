@@ -152,6 +152,7 @@ input[type=file]{display:none}
 <script src="../w2ui.js"></script>
 <script src="xlsx.js"></script>
 <script src="samenvoegen.js"></script>
+<script src="../ai.js"></script>
 <script src="foto.js"></script>
 <script src="tickets.js"></script>
 <script src="../samen/sync.js"></script>
@@ -832,9 +833,9 @@ function kiesFoto(camera) {
 }
 async function geenSleutel() {
   if (!W2.inApp) return toast('Foto\'s laten lezen kan alleen in de app op je telefoon.', 4500);
-  const r = await sheet('Claude-sleutel nodig', `<div class="muted">Het lezen van foto's gaat via je eigen Claude-sleutel, dezelfde als bij de <b style="color:var(--text)">Voorraadkast</b>. Die staat nog niet op deze telefoon. Een foto kost ± 1 à 2 cent.</div>`,
-    [{ label: 'Later', value: null, kind: 'q' }, { label: 'Sleutel instellen', value: 'ok' }]).done;
-  if (r.value === 'ok') location.href = '../voorraad/index.html#instellingen';
+  const r = await sheet('Claude aanzetten', `<div class="muted">Het lezen van foto's gaat via Claude. Zet hem eenmalig aan met de code van Wouter (of een eigen sleutel). Een foto kost ± 1 à 2 cent.</div>`,
+    [{ label: 'Later', value: null, kind: 'q' }, { label: 'Aanzetten', value: 'ok' }]).done;
+  if (r.value === 'ok' && window.W2AI) await W2AI.instellen();
 }
 async function fotoLees(t, file) {
   let url;

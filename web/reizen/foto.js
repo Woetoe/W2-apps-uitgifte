@@ -5,7 +5,7 @@
    Daarna zet de app het (na controle) in de reis: een regel in Planning, het ophaalpunt bij Gegevens (met kaart),
    wat je meeneemt op de paklijst en de foto bij Documenten.
 
-   De sleutel is dezelfde als bij de Voorraadkast (W2D 'voorraad-ai' = {key, model}, alleen op dit apparaat).
+   Claude via W2AI (ai.js): code van Wouter of eigen sleutel, alleen op dit apparaat.
    Het rekenwerk staat los zodat het in Node te testen is (tests/reisfoto.test.js); in de pagina window.ReisFoto. */
 (function (root) {
   'use strict';
@@ -232,10 +232,9 @@
 
   // ================================================================ in de app / browser
   const D = root.W2D;
-  const AI = 'voorraad-ai';
   root.ReisFoto = Object.assign(api, {
-    sleutel: () => Object.assign({ key: '', model: 'claude-sonnet-5-5' }, (D && D.get(AI, null)) || {}),
-    klaar: () => !!root.ReisFoto.sleutel().key,
+    sleutel: () => root.W2AI ? W2AI.get() : { key: '', model: 'claude-sonnet-5-5' },
+    klaar: () => !!(root.W2AI && W2AI.klaar()),
     /** Bestand (foto) → jpeg data-URL, hooguit 1568 px aan de lange kant (meer kijkt Claude niet). */
     async verklein(file) {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
@@ -247,25 +246,11 @@
     },
     /** Foto (data-URL) laten lezen. reis = {naam, bestemming, van, tot}. Geeft {items}; gooit een Error met uitleg. */
     async lees(dataUrl, reis) {
-      const cfg = root.ReisFoto.sleutel();
-      if (!cfg.key) throw new Error('Nog geen Claude-sleutel. Vul hem in bij Voorraadkast › tandwiel.');
+      if (!root.W2AI || !W2AI.klaar()) throw new Error('Claude staat nog niet aan. Zet hem aan bij Instellingen › Claude (met de code van Wouter of een eigen sleutel).');
       const b64 = String(dataUrl).replace(/^data:[^,]*,/, '');
-      const body = verzoek(b64, { reis, vandaag: D.date.today(), model: cfg.model });
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 120000);
-      let r;
-      try {
-        r = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: ctl.signal,
-          headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-          body: JSON.stringify(body)
-        });
-      } catch (e) {
-        clearTimeout(timer);
-        throw new Error(e && e.name === 'AbortError' ? 'Claude deed er te lang over. Probeer het opnieuw.' : navigator.onLine === false ? 'Geen internet. Probeer het straks opnieuw.' : 'Kon Claude niet bereiken. Heb je internet?');
-      }
-      const txt = await r.text().catch(() => '');
-      clearTimeout(timer);
-      return antwoord(r.status, txt);
+      const r = await W2AI.post(verzoek(b64, { reis, vandaag: D.date.today(), model: W2AI.get().model }));
+      if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) {} throw new Error(W2AI.foutTekst(r.status, j, r.viaCode)); }
+      return antwoord(r.status, r.txt);
     }
   });
 })(typeof window !== 'undefined' ? window : this);

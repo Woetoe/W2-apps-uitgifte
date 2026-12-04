@@ -136,5 +136,77 @@
 
   const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' kB';
 
-  window.UI = { esc, $, $$, icon, sheet, confirm, toast, gate, outdated, fmtSize };
+  // ------------------------------------------------------------------ inspreken in elk tekstveld
+  // Staat er een tekstveld in focus en kan deze telefoon inspreken (W2.spraak), dan verschijnt rechts in het veld een 🎤.
+  // Tik erop, spreek, en de tekst komt op de plek van de cursor. Niet bij wachtwoorden, codes, getallen
+  // en velden met data-geen-spraak (of spellcheck="false").
+  const spraakOk = el => {
+    if (!el || el.readOnly || el.disabled || el.closest('[data-geen-spraak]') || el.getAttribute('spellcheck') === 'false') return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    if (el.tagName !== 'INPUT') return false;
+    const t = (el.getAttribute('type') || 'text').toLowerCase(), im = (el.getAttribute('inputmode') || '').toLowerCase();
+    return (t === 'text' || t === 'search') && !['numeric', 'decimal', 'tel', 'email', 'url'].includes(im);
+  };
+  /** Tekst invoegen op de plek van de cursor (met een spatie ertussen) en de pagina laten weten dat het veld veranderde. */
+  function spraakInvoegen(el, tekst) {
+    const v = el.value || '', a = el.selectionStart != null ? el.selectionStart : v.length, b = el.selectionEnd != null ? el.selectionEnd : v.length;
+    const voor = v.slice(0, a), na = v.slice(b);
+    const t = (voor && !/\s$/.test(voor) ? ' ' : '') + tekst + (na && !/^\s/.test(na) ? ' ' : '');
+    el.value = voor + t + na;
+    try { el.focus(); el.setSelectionRange(voor.length + t.length, voor.length + t.length); } catch (e) {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  /** Inspreken met een melding zolang de browser luistert (in de app toont Android zelf een venster). */
+  async function luister(prompt) {
+    if (!window.W2 || !W2.spraak || !W2.spraak.kan()) return { ok: false, fout: 'Inspreken kan hier niet. Tik op de 🎤 van je toetsenbord.' };
+    let m = null;
+    if (!W2.spraak.inApp()) {
+      m = document.createElement('div');
+      m.className = 'spraak-luister';
+      m.innerHTML = '<span>🎤</span><b>Luistert…</b><small>Tik om te stoppen</small>';
+      m.onclick = () => W2.spraak.stop();
+      document.body.appendChild(m);
+    }
+    try { return await W2.spraak.luister(prompt); } finally { if (m) m.remove(); }
+  }
+  (function spraakVelden() {
+    if (!window.W2 || !W2.spraak || !W2.spraak.kan()) return;
+    const st = document.createElement('style');
+    st.textContent = '.spraak-mic{position:fixed;z-index:2147483000;width:34px;height:34px;border-radius:17px;border:0;background:var(--acc,#7fd1ff);color:var(--acc-ink,#062233);font-size:17px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0;cursor:pointer}.spraak-mic.on{display:flex}'
+      + '.spraak-luister{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483001;background:var(--panel,#1d2130);color:var(--text,#fff);border:1px solid var(--acc,#7fd1ff);border-radius:18px;padding:12px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.45)}.spraak-luister span{font-size:22px}.spraak-luister small{opacity:.7}';
+    document.head.appendChild(st);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'spraak-mic'; btn.textContent = '🎤'; btn.setAttribute('aria-label', 'Inspreken'); btn.tabIndex = -1;
+    let veld = null, verberg = null;
+    const zet = () => {
+      if (!veld || !document.contains(veld)) { btn.classList.remove('on'); return; }
+      const r = veld.getBoundingClientRect();
+      if (r.width < 90 || r.bottom < 0 || r.top > innerHeight) { btn.classList.remove('on'); return; }
+      const top = veld.tagName === 'TEXTAREA' ? r.bottom - 40 : r.top + (r.height - 34) / 2;
+      btn.style.left = Math.round(r.right - 40) + 'px'; btn.style.top = Math.round(top) + 'px';
+      btn.classList.add('on');
+    };
+    document.addEventListener('focusin', e => {
+      if (!spraakOk(e.target)) return;
+      clearTimeout(verberg); veld = e.target;
+      if (!btn.isConnected) document.body.appendChild(btn);
+      zet();
+    });
+    document.addEventListener('focusout', () => { verberg = setTimeout(() => { if (document.activeElement !== veld) { btn.classList.remove('on'); } }, 180); });
+    addEventListener('scroll', () => { if (btn.classList.contains('on')) zet(); }, { passive: true, capture: true });
+    addEventListener('resize', () => { if (btn.classList.contains('on')) zet(); });
+    btn.addEventListener('pointerdown', e => e.preventDefault());   // focus in het veld houden
+    btn.addEventListener('click', async () => {
+      const el = veld;
+      if (!el) return;
+      btn.classList.remove('on');
+      const r = await luister(el.getAttribute('placeholder') || '');
+      if (r && r.ok && r.tekst) spraakInvoegen(el, r.tekst);
+      else if (r && r.fout && r.fout !== 'geannuleerd') toast(r.fout, 3500);
+    });
+  })();
+  const spraak = { kan: () => !!(window.W2 && W2.spraak && W2.spraak.kan()), luister, invoegen: spraakInvoegen };
+
+  window.UI = { esc, $, $$, icon, sheet, confirm, toast, gate, outdated, fmtSize, spraak };
 })();

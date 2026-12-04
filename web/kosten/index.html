@@ -28,6 +28,9 @@
 .bal{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .bal:last-child{border-bottom:0}
 .bal .grow{flex:1}
+.bt{display:grid;gap:6px;margin-top:6px}
+.bt span{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.bt b{display:block;font:800 15px/1.2 var(--f-display);white-space:nowrap}
 .bal .bar2{height:8px;border-radius:4px;background:var(--line);position:relative;margin-top:6px}
 .bal .bar2 i{position:absolute;top:0;bottom:0;border-radius:4px}
 .tr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -183,18 +186,26 @@ function renderSaldo(g) {
   const u = uitVan(g), s = K.saldi(g, u), tr = K.verrekenen(s), mx = Math.max(1, ...Object.values(s).map(Math.abs));
   const me = ik(g), ov = K.overzicht(g, u);
   const fout = u.filter(K.terugFout);
-  const regel = id => {
-    const o = ov[id] || { betaald: 0, deel: 0, terugGegeven: 0, terugGekregen: 0 }, t = o.terugGegeven - o.terugGekregen;
-    return `betaalde ${K.geld(o.betaald, g.valuta)} · ${id === me ? 'jouw' : 'zijn'} deel ${K.geld(o.deel, g.valuta)}${t ? ` · ${t > 0 ? 'terugbetaald' : 'terug gekregen'} ${K.geld(Math.abs(t), g.valuta)}` : ''}`;
-  };
+  const leeg = { betaald: 0, deel: 0, terugGegeven: 0, terugGekregen: 0 };
+  const metTerug = u.some(x => x.soort === 'terug');
+  const kol = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b></div>`;
   app.innerHTML = `
     ${fout.length ? `<div class="card" style="border-color:var(--danger)"><b>⚠️ Klopt dit?</b><div class="muted small" style="margin-top:4px">${fout.map(x => `<b>${esc(x.wat)}</b>`).join(', ')} staat als gewone uitgave waar ${esc(naam(g, fout[0].betaald))} zelf ook een deel van draagt. Een terugbetaling telt dan maar half. Tik erop en maak er een terugbetaling van.</div></div>` : ''}
-    <div class="card">${g.mensen.map(m => { const c = s[m.id] || 0; return `<div class="bal"><div class="grow"><b>${esc(m.naam)}${m.id === me ? ' (jij)' : ''}</b><div class="muted small">${regel(m.id)}</div>
-      <div class="bar2"><i style="${c >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(c) / mx * 50}%;background:${c >= 0 ? 'var(--ok)' : 'var(--danger)'}"></i></div></div>
-      <b class="${c > 0 ? 'plus' : c < 0 ? 'min' : ''}" style="font:800 18px var(--f-display);min-width:96px;text-align:right">${c === 0 ? 'quitte' : (c > 0 ? '+' : '') + K.geld(c, g.valuta)}</b></div>`; }).join('')}</div>
+    <h2 style="margin-top:4px">Balans</h2>
+    <div class="card">${g.mensen.map(m => {
+      const c = s[m.id] || 0, o = ov[m.id] || leeg, t = o.terugGegeven - o.terugGekregen;
+      return `<div class="bal"><div class="grow"><b>${esc(m.naam)}${m.id === me ? ' (jij)' : ''}</b>
+        <div class="bt" style="grid-template-columns:repeat(${metTerug ? 4 : 3},1fr)">
+          ${kol('Betaald', K.geld(o.betaald, g.valuta))}
+          ${kol('Kosten', K.geld(o.deel, g.valuta))}
+          ${metTerug ? kol(t < 0 ? 'Ontvangen' : 'Overgemaakt', t ? K.geld(Math.abs(t), g.valuta) : '–') : ''}
+          ${kol('Saldo', c === 0 ? 'quitte' : (c > 0 ? '+' : '') + K.geld(c, g.valuta), c > 0 ? 'plus' : c < 0 ? 'min' : '')}
+        </div>
+        <div class="bar2"><i style="${c >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(c) / mx * 50}%;background:${c >= 0 ? 'var(--ok)' : 'var(--danger)'}"></i></div></div></div>`; }).join('')}</div>
+    <p class="muted small"><b>Betaald</b>: wat iemand afrekende. <b>Kosten</b>: wat voor hem was (zijn deel van elke uitgave; iets <i>voor één persoon</i> telt helemaal voor die persoon). <b>Saldo</b> = betaald − kosten${metTerug ? ' + overgemaakt − ontvangen' : ''}. Reken het dus niet uit met "verschil in betaald gedeeld door twee".</p>
     <h2>Zo maak je het gelijk</h2>
     ${tr.length ? `<div class="card">${tr.map((t, i) => `<div class="tr"><div class="grow"><b>${esc(naam(g, t.van))}</b> betaalt <b>${esc(naam(g, t.naar))}</b><div style="font:800 20px var(--f-display);margin-top:2px">${K.geld(t.bedrag, g.valuta)}</div></div><button class="btn q" data-pay="${i}" type="button">${icon('check')}Betaald</button></div>`).join('')}</div>
-      <p class="muted small">Saldo = wat iemand betaalde min zijn deel. Iets dat <i>voor één persoon</i> was, telt helemaal voor die persoon; reken het dus niet zelf uit met "verschil gedeeld door twee". Tik op <b>Betaald</b> als het geld is overgemaakt; dan komt het als terugbetaling in de lijst.</p>` :
+      <p class="muted small">Tik op <b>Betaald</b> als het geld is overgemaakt; dan komt het als terugbetaling in de lijst.</p>` :
       `<div class="card acc"><b>Iedereen staat quitte 🎉</b></div>`}`;
   app._tr = tr;
 }

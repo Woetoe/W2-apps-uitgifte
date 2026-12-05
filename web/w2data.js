@@ -194,7 +194,7 @@
 
   // ---------------------------------------------------------------- back-up (versleuteld met een wachtwoord)
   const AREAS = ['kluis', 'reizen'];
-  const IDBS = ['w2-recepten', 'w2-recepten-foto', 'w2-verzameling', 'w2-verzameling-foto'];
+  const IDBS = ['w2-recepten', 'w2-recepten-foto', 'w2-verzameling', 'w2-verzameling-foto', 'w2-wijn-foto'];
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
   const u8b = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };

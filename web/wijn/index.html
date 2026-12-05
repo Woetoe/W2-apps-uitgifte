@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wijnkelder</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#e0577a;--acc-ink:#2a0711}
+.top .ib.r{margin-left:auto}
+h3{font:800 16px var(--f-display);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.chip i{width:10px;height:10px;border-radius:5px;flex:none}
+.add .kop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.add .kop .grow{flex:1;min-width:0}
+.add .kop b{display:block;font:800 18px var(--f-display)}
+.add .kop span{display:block;color:var(--muted);font-size:14px}
+.add .big{font-size:34px;flex:none}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted)}
+.stat b{color:var(--text)}
+.zoekbalk{display:flex;gap:8px}
+.zoekbalk .in{flex:1;min-width:0}
+.zoekbalk select{flex:none;width:auto}
+.row .ico.glas{background:#0f1118;overflow:hidden;padding:0}
+.row .ico img{width:100%;height:100%;object-fit:cover}
+.row .end{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sc{font:800 17px var(--f-display);color:#ffc83d;white-space:nowrap}
+.sc.leeg{color:var(--muted);font-weight:600;font-size:14px}
+.end small{font-size:12px;white-space:nowrap}
+.hero{display:flex;flex-direction:column;gap:10px}
+.hero .foto{width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#0f1118}
+.hero h2{margin:0;font:800 23px var(--f-display);line-height:1.15}
+.hero .prod{color:var(--muted);font-size:15px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.beo{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.beo:first-of-type{border-top:0;padding-top:0}
+.beo .hd{display:flex;align-items:baseline;gap:10px}
+.beo .hd .wie{font-weight:800;flex:1}
+.beo .groot{font:800 26px var(--f-display);color:#ffc83d}
+.fbar{display:grid;grid-template-columns:96px 1fr 30px;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.fbar .b{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.fbar .b i{display:block;height:100%;background:#ffc83d;border-radius:4px}
+.prof{display:grid;grid-template-columns:62px 1fr 62px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.prof .r{text-align:right}
+.prof .sl{position:relative;height:8px;border-radius:4px;background:var(--panel2)}
+.prof .sl i{position:absolute;top:-3px;width:14px;height:14px;border-radius:7px;background:var(--acc);margin-left:-7px}
+.prof .sl i.ander{background:#7fd1ff;opacity:.85}
+.rat{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);cursor:pointer;color:inherit;text-decoration:none}
+.rat .s{font:800 21px var(--f-display);min-width:62px}
+.rat .s small{font:600 12px var(--f-body);color:var(--muted)}
+.rat .grow{flex:1;min-width:0}
+.rat .grow b{display:block}
+.rat .grow span{display:block;color:var(--muted);font-size:13px}
+.rat svg{width:18px;height:18px;color:var(--muted);flex:none}
+.rats{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.bronnen{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.bronnen button{border:0;background:none;color:var(--muted);text-align:left;padding:3px 0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tekst{font-size:15px;line-height:1.5}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;font:inherit;font-weight:700;text-align:left}
+.kel{display:flex;align-items:center;gap:12px}
+.kel .grow{flex:1;min-width:0}
+.n{display:flex;align-items:center;gap:6px;flex:none}
+.n button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
+.n b{min-width:24px;text-align:center;font-size:18px}
+.wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
+.wacht img{max-width:100%;max-height:30vh;border-radius:14px;opacity:.85}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
+.spin.k{width:20px;height:20px;border-width:3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bezig{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+/* beoordelen */
+.fr{display:flex;flex-direction:column;gap:4px;padding:6px 0}
+.fr .t{display:flex;align-items:baseline;gap:8px}
+.fr .t b{flex:1}
+.fr .t span{color:var(--muted);font-size:13px}
+.str{display:flex;gap:4px}
+.str button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:#5a5d70;font-size:22px;cursor:pointer;padding:0;position:relative;overflow:hidden}
+.str button.on{color:#ffc83d;border-color:#6b5520}
+.str button.half{color:#5a5d70}
+.str button.half::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:#ffc83d;clip-path:inset(0 50% 0 0)}
+.pk{display:flex;gap:4px}
+.pk button{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--muted);font-size:13px;padding:0}
+.pk button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:800}
+.tot{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:14px;padding:12px}
+.tot .groot{font:800 30px var(--f-display);color:#ffc83d}
+.tot .grow{flex:1;font-size:14px;color:var(--muted)}
+.sub2{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
+.seg.k button{font-size:14px}
+#lijsten button{font-size:14px;white-space:nowrap;padding-left:4px;padding-right:4px}
+.zoekbalk select{max-width:42%}
+.warn{background:#3a2a10;color:#ffd77a;border-radius:12px;padding:10px 12px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Wijnkelder</h1><button class="ib r" id="inst" type="button" aria-label="Instellingen"></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Wijn toevoegen"></button>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../ai.js"></script>
+<script src="wijn.js"></script>
+<script>
+const { esc, $, $$, icon, sheet, confirm, toast } = UI;
+const D = W2D, Wn = Wijn;
+$('#back').innerHTML = icon('back');
+$('#inst').innerHTML = icon('gear');
+$('#fab').innerHTML = icon('plus');
+D.recent('wijn');
+
+const KEY = 'wijn';
+const fotos = D.idb('w2-wijn-foto');
+let data = Object.assign({ wijnen: [], beoord: [] }, D.get(KEY, null) || {});
+let lijst = D.get('wijn-lijst', 'alle'), sort = D.get('wijn-sort', 'score'), kleur = '', q = '', open = null, deel = null;
+const bezig = new Set();   // wijnen die nu opgezocht worden
+const app = $('#app');
+const nuJaar = () => new Date().getFullYear();
+const vandaag = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const kopie = o => JSON.parse(JSON.stringify(o));
+
+// ---------------------------------------------------------------- wie ben ik (per persoon een eigen beoordeling)
+const S = () => window.Samen && Samen.cfg ? Samen : null;
+const ik = () => (S() && Samen.cfg.me && Samen.cfg.me.id) || 'ik';
+const mijnNaam = () => (S() && Samen.cfg.me && Samen.cfg.me.naam) || 'Ik';
+function naamVan(b) {
+  if (b.wie === ik()) return 'Jij';
+  const l = S() && Samen.data.leden && Samen.data.leden[b.wie];
+  return (l && l.naam) || b.naam || 'Iemand';
+}
+/** Beoordelingen van vóór Samen (wie = 'ik') horen bij jou zodra je gekoppeld bent. */
+function verhuisIk() {
+  if (ik() === 'ik') return false;
+  let n = 0;
+  data.beoord.forEach(b => { if (b.wie === 'ik' && !data.beoord.some(x => x.wijn === b.wijn && x.wie === ik())) { b.wie = ik(); b.naam = mijnNaam(); n++; } });
+  data.beoord = data.beoord.filter(b => b.wie !== 'ik');
+  return n > 0;
+}
+
+// ---------------------------------------------------------------- opslaan en delen
+function bewaar(zonderTekenen) {
+  D.set(KEY, data);
+  if (deel) deel.push();
+  if (!zonderTekenen) render();
+}
+const wijn = id => data.wijnen.find(w => w.id === id);
+const beoordVan = id => data.beoord.filter(b => b.wijn === id).sort((a, b) => (a.wie === ik() ? -1 : 0) - (b.wie === ik() ? -1 : 0) || (b.t || 0) - (a.t || 0));
+const mijnBeoord = id => data.beoord.find(b => b.wijn === id && b.wie === ik());
+const door = () => (S() && Samen.cfg.me ? Samen.cfg.me.id : '');
+
+function koppelDeel() {
+  if (deel || !window.W2Deel) return;
+  deel = W2Deel.koppel({
+    kind: 'wijn',
+    // wijnen als "w:<id>", beoordelingen als "b:<wijn>:<wie>" (los, zodat twee mensen tegelijk kunnen beoordelen)
+    lees: async () => Object.fromEntries([
+      ...data.wijnen.map(w => ['w:' + w.id, w]),
+      ...data.beoord.map(b => ['b:' + b.wijn + ':' + b.wie, b])
+    ]),
+    schrijf: async (map, changed) => {
+      const oud = new Map(data.wijnen.map(w => [w.id, w]));
+      data.wijnen = Object.entries(map).filter(([k, v]) => k.startsWith('w:') && v).map(([k, v]) => Object.assign(kopie(v), { id: k.slice(2) }));
+      data.beoord = Object.entries(map).filter(([k, v]) => k.startsWith('b:') && v).map(([, v]) => kopie(v));
+      for (const k of changed) {
+        if (!k.startsWith('w:')) continue;
+        const o = oud.get(k.slice(2)), n = map[k];
+        if (o && o.foto && (!n || n.foto !== o.foto)) fotos.del(o.foto).catch(() => {});
+      }
+      if (open && !wijn(open)) open = null;
+      D.set(KEY, data);
+      render();
+    },
+    bestanden: o => o && o.foto && !o.wijn ? [{ id: 'wn-' + o.foto, naam: o.naam, mime: 'image/jpeg', get: async () => (await fotos.get(o.foto)) || '', put: v => fotos.put(o.foto, v) }] : [],
+    bestandBinnen: () => hydrate()
+  });
+  W2Deel.badge();
+}
+
+// ---------------------------------------------------------------- kleine stukjes html
+function glas(kl) {
+  const c = (Wn.KLEUR[kl] || Wn.KLEUR.rood).kl;
+  return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M13 7h14c0 7 1 13-7 15-8-2-7-8-7-15z" fill="${c}"/><path d="M13 7h14" stroke="#ffffff55" stroke-width="1.5"/><path d="M20 22v10M14 33h12" stroke="#d8d8e0" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+const fotoImg = (w, cls) => w.foto ? `<img class="${cls || ''}" data-ph="${esc(w.foto)}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">` : '';
+async function hydrate() {
+  for (const img of $$('img[data-ph]')) { const v = await fotos.get(img.dataset.ph).catch(() => null); if (v) img.src = v; else if (img.classList.contains('foto')) img.remove(); }
+}
+const titel = w => esc(w.naam || 'Wijn') + (w.jaargang ? ' ' + esc(w.jaargang) : '');
+const waar = w => [w.regio, w.land].filter(Boolean).join(', ');
+const sc = s => s == null ? '' : '★ ' + Wn.komma(s);
+function beste(w) {
+  const r = ((w.info || {}).ratings || []).slice().sort((a, b) => (b.bron === 'Vivino') - (a.bron === 'Vivino') || (Wn.naarVijf(b) || 0) - (Wn.naarVijf(a) || 0))[0];
+  return r ? `${r.bron} ${r.score}${r.schaal === 5 ? '' : '/' + r.schaal}` : '';
+}
+
+// ---------------------------------------------------------------- tekenen: lijst
+function render() {
+  if (open && wijn(open)) return renderWijn(wijn(open));
+  open = null;
+  $('#titel').textContent = 'Wijnkelder';
+  $('#fab').hidden = false;
+  const st = Wn.stats(data.wijnen, data.beoord, ik());
+  const drinken = Wn.nuDrinken(data.wijnen, nuJaar()).filter(x => x.st === 'over' || x.st === 'laatste');
+  const n = l => Wn.filter(data.wijnen, { lijst: l }, data.beoord, ik()).length;
+  const ok = Wn.ai.klaar();
+  const items = Wn.filter(data.wijnen, { lijst: lijst === 'alle' ? '' : lijst, kleur, q, sort }, data.beoord, ik());
+  const kleurenAanwezig = Wn.KLEUREN.filter(k => data.wijnen.some(w => w.kleur === k.id));
+  app.innerHTML = `
+    <div class="card add"><div class="kop"><span class="big">🍷</span><div class="grow"><b>Wijn toevoegen</b><span>${ok ? 'Maak een foto van het etiket of zoek op naam. Claude zoekt de beschrijving en de ratings van Vivino en co erbij.' : 'Maak een foto van het etiket of vul hem zelf in. Zet Claude aan om ook de beschrijving en ratings van Vivino en co op te zoeken.'}</span></div></div>
+      <div class="btns"><button class="btn" type="button" data-a="foto">${icon('camera')}Etiket</button><button class="btn q" type="button" data-a="naam">${icon('search')}Op naam</button></div>
+      ${ok ? '' : `<button class="lnk" type="button" data-a="claude">Claude aanzetten</button>`}</div>
+    ${data.wijnen.length ? `<div class="stat">${st.geproefd ? `<span><b>${st.geproefd}</b> geproefd${st.gem != null ? ` · gemiddeld <b>${sc(st.gem)}</b>` : ''}</span>` : ''}${st.kelder ? `<span><b>${st.kelder}</b> ${st.kelder === 1 ? 'fles' : 'flessen'} in de kelder</span>` : ''}${st.druif ? `<span>favoriete druif <b>${esc(st.druif.naam)}</b> (${Wn.komma(st.druif.score)})</span>` : ''}${st.land ? `<span>favoriete land <b>${esc(st.land.naam)}</b> (${Wn.komma(st.land.score)})</span>` : ''}</div>` : ''}
+    ${drinken.length ? `<div class="card acc"><h3>⏳ Op tijd opdrinken</h3><div class="list">${drinken.map(x => `<div class="row" data-w="${esc(x.w.id)}"><div class="ico glas">${glas(x.w.kleur)}</div><div class="grow"><b>${titel(x.w)}</b><span class="sub">${esc(x.tekst)} · ${x.w.kelder.aantal} in de kelder</span></div></div>`).join('')}</div></div>` : ''}
+    <div class="seg" id="lijsten">${[['alle', 'Alle'], ['geproefd', 'Geproefd'], ['kelder', 'Kelder'], ['wil', 'Verlanglijst']].map(([id, t]) => `<button type="button" data-l="${id}" class="${id === lijst ? 'on' : ''}">${t}${id !== 'alle' && n(id) ? ` <span class="muted">${n(id)}</span>` : ''}</button>`).join('')}</div>
+    ${data.wijnen.length ? `<div class="zoekbalk"><input class="in" id="q" type="search" placeholder="Zoeken op naam, druif, land…" autocomplete="off" value="${esc(q)}"><select class="in" id="sort">${[['score', 'Hoogste score'], ['mijn', 'Mijn score'], ['online', 'Beste online'], ['nieuw', 'Nieuwste'], ['naam', 'Naam'], ['jaar', 'Jaargang']].map(([v, t]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+    ${kleurenAanwezig.length > 1 ? `<div class="chips" id="kleuren">${kleurenAanwezig.map(k => `<button type="button" class="chip${k.id === kleur ? ' on' : ''}" data-k="${k.id}"><i style="background:${k.kl}"></i>${k.naam}</button>`).join('')}</div>` : ''}
+    <section class="list" id="lijst">${lijstHtml(items)}</section>`;
+  hydrate();
+}
+function lijstHtml(items) {
+  if (!data.wijnen.length) return `<div class="empty"><b>Nog geen wijnen</b>Drink je een lekkere wijn? Maak een foto van het etiket. Je geeft hem je eigen sterren (geur, smaak, balans, afdronk) en ziet wat Vivino, Wine-Searcher en critici ervan vinden.</div>`;
+  if (!items.length) return `<div class="muted" style="text-align:center;padding:20px">Niets gevonden${q ? ` voor "${esc(q)}"` : ''}.</div>`;
+  return items.map(w => {
+    const mijn = Wn.score(mijnBeoord(w.id)), gem = Wn.gemiddeld(beoordVan(w.id)), on = beste(w), k = (w.kelder || {}).aantal || 0;
+    const sub = [w.producent && w.producent !== w.naam ? esc(w.producent) : '', esc(waar(w))].filter(Boolean).join(' · ');
+    const s = mijn != null ? mijn : gem;
+    return `<div class="row" data-w="${esc(w.id)}"><div class="ico glas">${w.foto ? fotoImg(w) : glas(w.kleur)}</div><div class="grow"><b>${titel(w)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div>
+      <div class="end">${s != null ? `<span class="sc">${sc(s)}</span>` : `<span class="sc leeg">${w.wil ? '♡ wil ik' : 'nog niet geproefd'}</span>`}${on ? `<small>${esc(on)}</small>` : ''}${k ? `<small>🍾 ${k}</small>` : ''}</div></div>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- tekenen: één wijn
+function balk(label, v, max) { return `<div class="fbar"><span>${esc(label)}</span><span class="b"><i style="width:${Math.round((v || 0) / (max || 5) * 100)}%"></i></span><span>${v == null ? '–' : Wn.komma(v, v % 1 ? 1 : 0)}</span></div>`; }
+function profielHtml(p, ander, kl) {
+  return Wn.PROFIEL.filter(x => p[x.id] != null || (ander && ander[x.id] != null)).filter(x => !x.rood || kl === 'rood' || kl === 'versterkt' || p[x.id] != null)
+    .map(x => `<div class="prof"><span>${x.l}</span><span class="sl">${ander && ander[x.id] != null ? `<i class="ander" style="left:${(ander[x.id] - 1) * 25}%" title="online"></i>` : ''}${p[x.id] != null ? `<i style="left:${(p[x.id] - 1) * 25}%"></i>` : ''}</span><span class="r">${x.r}</span></div>`).join('');
+}
+const aromaPills = a => (a || []).length ? `<div class="meta">${a.map(x => `<span class="pill">${esc(Wn.AROMA[x] || x)}</span>`).join('')}</div>` : '';
+const datumNl = d => d ? D.date.nice(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+function renderWijn(w) {
+  $('#titel').textContent = w.naam || 'Wijn';
+  $('#fab').hidden = true;
+  const bs = beoordVan(w.id), mijn = mijnBeoord(w.id), info = w.info, k = w.kelder || {};
+  const kl = Wn.KLEUR[w.kleur] || Wn.KLEUR.rood;
+  const beoHtml = bs.map(b => {
+    const s = Wn.score(b);
+    return `<div class="beo"><div class="hd"><span class="wie">${esc(naamVan(b))}</span>${s != null ? `<span class="groot">${sc(s)}</span><span class="muted small">≈ ${Wn.punten(s)} pnt</span>` : ''}</div>
+      ${Wn.FACTOREN.filter(f => (b.f || {})[f.id] != null).map(f => balk(f.naam, b.f[f.id])).join('')}
+      ${profielHtml(b.p || {}, null, w.kleur)}${aromaPills(b.aromas)}
+      ${b.notitie ? `<div class="tekst">“${esc(b.notitie)}”</div>` : ''}
+      <div class="muted small">${[b.opnieuw ? Wn.OPNIEUW[b.opnieuw] : '', b.bij ? 'bij ' + esc(b.bij) : '', datumNl(b.datum)].filter(Boolean).join(' · ')}</div>
+      ${b.wie === ik() ? `<button class="lnk" type="button" data-a="beoordeel">Aanpassen</button>` : ''}</div>`;
+  }).join('');
+  app.innerHTML = `
+    <div class="card hero">${fotoImg(w, 'foto')}
+      <div><h2>${titel(w)}</h2>${w.producent && w.producent !== w.naam ? `<div class="prod">${esc(w.producent)}</div>` : ''}</div>
+      <div class="meta"><span class="pill" style="color:${kl.kl === '#6b2a1a' || kl.kl === '#9b1d3d' ? '#ff8fa8' : kl.kl}">● ${kl.naam}</span>${w.alcohol ? `<span class="pill">${Wn.komma(w.alcohol, w.alcohol % 1 ? 1 : 0)}%</span>` : ''}${w.prijs ? `<span class="pill">€ ${esc(w.prijs)}</span>` : ''}${w.wil ? '<span class="pill acc">♡ verlanglijst</span>' : ''}</div>
+      ${waar(w) ? `<div class="muted">📍 ${esc(waar(w))}</div>` : ''}
+      ${(w.druiven || []).length ? `<div class="muted">🍇 ${esc(w.druiven.join(', '))}</div>` : ''}
+      ${w.winkel ? `<div class="muted small">Gekocht bij ${esc(w.winkel)}</div>` : ''}
+    </div>
+    <div class="card"><h3>Beoordelingen</h3>${beoHtml || '<div class="muted small" style="margin-bottom:8px">Nog niemand heeft hem beoordeeld.</div>'}
+      ${mijn ? '' : `<button class="btn wide" type="button" data-a="beoordeel">${icon('star')}Beoordelen</button>`}</div>
+    <div class="card" id="online">${onlineHtml(w)}</div>
+    <div class="card"><h3>Kelder</h3>
+      <div class="kel"><div class="grow"><b>${k.aantal || 0} ${k.aantal === 1 ? 'fles' : 'flessen'}</b><div class="muted small">${[k.plek, k.vanaf || k.tot ? 'drinken ' + (k.vanaf ? 'vanaf ' + k.vanaf : '') + (k.vanaf && k.tot ? ' ' : '') + (k.tot ? 'tot ' + k.tot : '') : ''].filter(Boolean).map(esc).join(' · ') || 'Tik op Kelder om plek en drinkvenster in te vullen'}</div></div>
+        <div class="n"><button type="button" data-a="min" aria-label="Eén minder">−</button><b>${k.aantal || 0}</b><button type="button" data-a="plus" aria-label="Eén meer">+</button></div></div>
+      <div class="btns" style="margin-top:10px">${k.aantal ? `<button class="btn" type="button" data-a="open">🍷 Fles open</button>` : ''}<button class="btn q" type="button" data-a="kelder">Kelder</button></div></div>
+    <div class="btns"><button class="btn q" type="button" data-a="wil">${w.wil ? '♥ Van verlanglijst' : '♡ Op verlanglijst'}</button><button class="btn q" type="button" data-a="bewerk">${icon('edit')}Gegevens</button><button class="btn danger" type="button" data-a="weg" aria-label="Verwijderen">${icon('trash')}</button></div>
+    ${w.door && S() && Samen.data.leden && Samen.data.leden[w.door] && w.door !== ik() ? `<div class="muted small">Toegevoegd door ${esc(Samen.data.leden[w.door].naam)}.</div>` : ''}`;
+  hydrate();
+}
+function onlineHtml(w) {
+  const info = w.info, ok = Wn.ai.klaar();
+  if (bezig.has(w.id)) return `<h3>Online</h3><div class="bezig"><span class="spin k"></span><span>Claude zoekt op Vivino, Wine-Searcher en bij critici… Dat duurt meestal een halve minuut. Je kunt gewoon verder.</span></div>`;
+  if (!info) return `<h3>Online</h3><div class="muted small" style="margin-bottom:10px">Nog niet opgezocht. Claude zoekt de beschrijving, het smaakprofiel en de ratings van ${esc(Wn.SITES.split(',').slice(0, 4).join(','))} en anderen.</div>
+    <button class="btn wide" type="button" data-a="${ok ? 'zoek' : 'claude'}">${icon('search')}${ok ? 'Opzoeken (± 5 cent)' : 'Claude aanzetten'}</button>`;
+  const p = info.profiel || {};
+  return `<h3>Online</h3>
+    ${!info.gevonden ? `<div class="warn">Claude vond deze wijn niet zeker terug. Klopt de naam? Pas hem aan bij Gegevens en zoek opnieuw.</div>` : ''}
+    ${info.let_op ? `<div class="warn">⚠️ ${esc(info.let_op)}</div>` : ''}
+    ${info.ratings.length ? `<div class="rats">${info.ratings.map((r, i) => `<div class="rat" data-url="${i}"><div class="s">${esc(r.score)}<small> /${r.schaal}</small></div><div class="grow"><b>${esc(r.bron)}</b><span>${[r.aantal ? r.aantal + ' beoordelingen' : '', r.jaargang ? 'jaargang ' + r.jaargang : ''].filter(Boolean).map(esc).join(' · ') || '≈ ' + Wn.komma(Wn.naarVijf(r)) + ' sterren'}</span></div>${icon('open')}</div>`).join('')}</div>` : info.gevonden ? '<div class="muted small">Geen ratings gevonden die Claude echt kon nalopen.</div>' : ''}
+    ${info.beschrijving ? `<div class="tekst" style="margin:8px 0">${esc(info.beschrijving)}</div>` : ''}
+    ${Object.keys(p).length ? `<div class="sub2">Smaakprofiel</div>${profielHtml(p, null, w.kleur)}` : ''}
+    ${(info.aromas || []).length ? `<div class="sub2">Aroma's</div>${aromaPills(info.aromas)}` : ''}
+    ${(info.eten || []).length ? `<div class="sub2">Past bij</div><div class="tekst">${esc(info.eten.join(' · '))}</div>` : ''}
+    ${info.vanaf || info.tot || info.prijs ? `<div class="sub2">Verder</div><div class="tekst">${[info.vanaf || info.tot ? 'Op dronk ' + (info.vanaf ? 'vanaf ' + info.vanaf : '') + (info.vanaf && info.tot ? ' ' : '') + (info.tot ? 'tot ' + info.tot : '') : '', info.prijs ? 'Prijs ' + info.prijs : ''].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
+    ${info.bronnen.length ? `<details style="margin-top:10px"><summary class="muted small">Bronnen (${info.bronnen.length})</summary><div class="bronnen">${info.bronnen.map((b, i) => `<button type="button" data-bron="${i}">${esc(b.titel)}</button>`).join('')}</div></details>` : ''}
+    <div class="muted small" style="margin-top:8px">Opgezocht ${datumNl(new Date(info.t).toISOString().slice(0, 10))}${ok ? ` · <button class="lnk" type="button" data-a="zoek" style="padding:0">opnieuw</button>` : ''}</div>`;
+}
+
+// ---------------------------------------------------------------- foto
+function pickFoto(camera) {
+  return new Promise(res => {
+    const inp = $('#file');
+    inp.value = '';
+    if (camera) inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return res(null);
+      try {
+        const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(f));
+        const maak = (max, kw) => {
+          const s = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+          c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+          return c.toDataURL('image/jpeg', kw);
+        };
+        // Claude kijkt naar hooguit ± 1568 pixels; voor in de app is 720 genoeg (± 60 kB, gaat mee met Samen).
+        res({ groot: maak(1568, .85), klein: maak(720, .72) });
+      } catch (e) { toast('Deze foto kon niet gelezen worden.'); res(null); }
+    };
+    inp.click();
+  });
+}
+/** Wachtblad terwijl Claude bezig is. Geeft {close(), weg (true als de gebruiker op Stoppen tikte)} */
+function wacht(tekst, sub, img) {
+  const w = sheet(null, `<div class="wacht">${img ? `<img src="${img}" alt="">` : ''}<div class="spin"></div><div><b>${esc(tekst)}</b>${sub ? `<div class="muted small">${esc(sub)}</div>` : ''}</div></div>`, [{ label: 'Stoppen', value: null, kind: 'q' }]);
+  let weg = false; w.done.then(() => { weg = true; });
+  return { close: v => w.close(v || 'ok'), get weg() { return weg; } };
+}
+
+async function viaFoto() {
+  const kies = await sheet('Foto van het etiket', `<div class="muted small">Zorg dat de naam en het jaartal leesbaar zijn.${Wn.ai.klaar() ? ' Claude leest het etiket (± 1 cent).' : ''}</div>`,
+    [{ label: icon('image') + 'Galerij', value: 'gal', kind: 'q' }, { label: icon('camera') + 'Camera', value: 'cam' }]).done;
+  if (!kies.value) return;
+  const f = await pickFoto(kies.value === 'cam');
+  if (!f) return;
+  let w = {};
+  if (Wn.ai.klaar()) {
+    const v = wacht('Claude leest het etiket…', '', f.klein);
+    let fout = null;
+    try { w = await Wn.ai.leesEtiket(f.groot); } catch (e) { fout = e; w = {}; }
+    const gestopt = v.weg;
+    if (!gestopt) v.close();
+    if (gestopt) w = {};                      // gestopt: zelf invullen, de foto blijft
+    else if (fout) toast((fout.message || String(fout)) + ' Vul hem zelf in.', 5000);
+    else if (w.isWijn === false) toast('Claude ziet geen wijnetiket op de foto. Vul hem zelf in, of probeer een andere foto.', 4500);
+    else if (w.zeker != null && w.zeker < .5) toast('Claude twijfelt over het etiket. Kijk de gegevens even na.', 4000);
+  }
+  delete w.isWijn; delete w.zeker;
+  nieuw(w, { foto: f.klein });
+}
+
+async function viaNaam() {
+  const ok = Wn.ai.klaar();
+  const r = await sheet('Wijn zoeken op naam', `<label class="f">Naam (en jaartal)<input class="in" name="q" placeholder="Bv. Marqués de Riscal Reserva 2019" autocomplete="off"></label>
+    <div class="muted small">${ok ? 'Claude zoekt hem op bij Vivino, Wine-Searcher en critici (± 5 cent, duurt een halve minuut).' : 'Claude staat nog niet aan, dus je vult de rest zelf in.'}</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: ok ? 'Zoeken' : 'Verder', value: 'ok', check: f => f.q.trim().length < 3 ? 'Typ de naam van de wijn.' : '' }], { focus: true }).done;
+  if (r.value !== 'ok') return;
+  const t = r.form.q.trim(), m = /\b(19|20)\d\d\b/.exec(t);
+  const w = Wn.schoonWijn({ naam: t.replace(/\s*\b(19|20)\d\d\b\s*/, ' ').trim(), jaargang: m ? m[0] : '' });
+  if (!ok) return nieuw(w, {});
+  const v = wacht('Claude zoekt de wijn op…', 'Vivino, Wine-Searcher, critici. Meestal een halve minuut.');
+  let info = null;
+  try { info = await Wn.ai.zoekOp(w); }
+  catch (e) { if (!v.weg) { v.close('fout'); toast(e.message || String(e), 5000); } return nieuw(w, {}); }
+  if (v.weg) return;
+  v.close();
+  if (!info.gevonden) toast('Claude vond deze wijn niet zeker terug. Kijk de gegevens na.', 4500);
+  const gevonden = info.wijn || {};
+  const samen = Object.assign({}, w, Object.fromEntries(Object.entries(gevonden).filter(([, x]) => x != null && x !== '' && !(Array.isArray(x) && !x.length))));
+  delete info.wijn;
+  nieuw(samen, { info: info.gevonden ? info : null });
+}
+
+// ---------------------------------------------------------------- gegevens (nieuw of bewerken)
+function gegevensHtml(w, isNieuw) {
+  return `
+    <label class="f">Naam<input class="in" name="naam" value="${esc(w.naam || '')}" placeholder="Bv. Reserva, Château Musar"></label>
+    <label class="f">Wijnhuis<input class="in" name="producent" value="${esc(w.producent || '')}" placeholder="Bv. Marqués de Riscal"></label>
+    <div class="grid2"><label class="f">Jaargang<input class="in" name="jaargang" inputmode="numeric" value="${esc(w.jaargang || '')}" placeholder="2019 of NV"></label>
+      <label class="f">Soort<select class="in" name="kleur">${Wn.KLEUREN.map(k => `<option value="${k.id}"${k.id === (w.kleur || 'rood') ? ' selected' : ''}>${k.naam}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f">Land<input class="in" name="land" value="${esc(w.land || '')}" placeholder="Spanje"></label>
+      <label class="f">Streek<input class="in" name="regio" value="${esc(w.regio || '')}" placeholder="Rioja"></label></div>
+    <label class="f">Druiven<input class="in" name="druiven" value="${esc((w.druiven || []).join(', '))}" placeholder="Tempranillo, Graciano"></label>
+    <div class="grid2"><label class="f">Alcohol %<input class="in" name="alcohol" inputmode="decimal" value="${w.alcohol != null ? esc(String(w.alcohol).replace('.', ',')) : ''}"></label>
+      <label class="f">Prijs €<input class="in" name="prijs" inputmode="decimal" value="${esc(w.prijs || '')}"></label></div>
+    <label class="f">Gekocht bij<input class="in" name="winkel" value="${esc(w.winkel || '')}" placeholder="Bv. Gall & Gall, restaurant De Kas"></label>
+    ${isNieuw ? `<div class="sub2">Wat doe je ermee?</div>
+      <div class="seg k" id="doel">${[['proef', '🍷 Nu proeven'], ['kelder', '🍾 In de kelder'], ['wil', '♡ Verlanglijst']].map(([v, t], i) => `<button type="button" data-d="${v}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}</div><input type="hidden" name="doel" value="proef">
+      <label class="f" id="aant" hidden>Aantal flessen<input class="in" name="aantal" inputmode="numeric" value="1"></label>
+      ${Wn.ai.klaar() && !isNieuw.info ? `<label class="check pick on" style="margin-top:6px"><input type="checkbox" name="zoek" checked hidden><span class="box">${icon('check')}</span><span class="t">Opzoeken bij Vivino en co (± 5 cent)</span></label>` : ''}` : ''}`;
+}
+function leesGegevens(f) {
+  const w = Wn.schoonWijn({ naam: f.naam, producent: f.producent, jaargang: f.jaargang, kleur: f.kleur, land: f.land, regio: f.regio, druiven: f.druiven, alcohol: f.alcohol });
+  w.prijs = String(f.prijs || '').trim().replace('.', ',').slice(0, 12);
+  w.winkel = String(f.winkel || '').trim().slice(0, 80);
+  return w;
+}
+function koppelVorm(el) {
+  el.addEventListener('click', e => {
+    const d = e.target.closest('[data-d]');
+    if (d) { $$('#doel button', el).forEach(b => b.classList.toggle('on', b === d)); $('[name=doel]', el).value = d.dataset.d; $('#aant', el).hidden = d.dataset.d !== 'kelder'; }
+    const c = e.target.closest('label.check');
+    if (c) { e.preventDefault(); const i = $('input', c); i.checked = !i.checked; c.classList.toggle('on', i.checked); }
+  });
+}
+
+async function nieuw(w, opts) {
+  opts = opts || {};
+  const s = sheet('Nieuwe wijn', (opts.foto ? `<img src="${opts.foto}" alt="" style="width:100%;max-height:200px;object-fit:contain;border-radius:12px;background:#0f1118;margin-bottom:6px">` : '') + gegevensHtml(w, { info: opts.info }),
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() && !f.producent.trim() ? 'Vul een naam of wijnhuis in.' : '' }], { focus: !w.naam });
+  koppelVorm(s.el);
+  const r = await s.done;
+  if (r.value !== 'ok') return;
+  const g = leesGegevens(r.form), doel = r.form.doel;
+  // Staat hij er al?
+  const al = data.wijnen.find(x => Wn.zelfde(x, g));
+  if (al) {
+    const keuze = await sheet('Staat er al in', `<div style="font-size:17px"><b>${titel(al)}</b>${al.producent ? ' van ' + esc(al.producent) : ''} staat al in je wijnkelder.</div>`,
+      [{ label: 'Toch apart', value: 'nieuw', kind: 'q' }, { label: 'Naar die wijn', value: 'al' }]).done;
+    if (keuze.value === 'al') {
+      if (doel === 'kelder') al.kelder = Object.assign({}, al.kelder, { aantal: ((al.kelder || {}).aantal || 0) + Math.max(1, parseInt(r.form.aantal, 10) || 1) });
+      if (doel === 'wil') al.wil = true;
+      if (opts.foto && !al.foto) { al.foto = D.uid(); await fotos.put(al.foto, opts.foto); }
+      if (opts.info && !al.info) al.info = opts.info;
+      al.t = Date.now(); bewaar(true);
+      return toonWijn(al.id, doel === 'proef');
+    }
+    if (keuze.value !== 'nieuw') return;
+  }
+  const nw = Object.assign(g, { id: D.uid(), t: Date.now(), door: door(), kelder: { aantal: doel === 'kelder' ? Math.max(1, parseInt(r.form.aantal, 10) || 1) : 0 }, wil: doel === 'wil' });
+  if (opts.foto) { nw.foto = D.uid(); await fotos.put(nw.foto, opts.foto); }
+  if (opts.info) { nw.info = opts.info; vulAan(nw, opts.info); }
+  data.wijnen.push(nw);
+  bewaar(true);
+  toonWijn(nw.id, doel === 'proef');
+  if (r.form.zoek) zoekOp(nw.id);
+}
+/** Lege velden aanvullen met wat online gevonden is (nooit iets overschrijven dat er al staat). */
+function vulAan(w, info) {
+  const g = info.wijn || {};
+  ['producent', 'land', 'regio', 'alcohol'].forEach(k => { if ((w[k] == null || w[k] === '') && g[k] != null && g[k] !== '') w[k] = g[k]; });
+  if (!(w.druiven || []).length && (g.druiven || []).length) w.druiven = g.druiven;
+  if (!w.jaargang && g.jaargang) w.jaargang = g.jaargang;
+  if (info.vanaf || info.tot) w.kelder = Object.assign({ aantal: 0 }, w.kelder, { vanaf: (w.kelder || {}).vanaf || info.vanaf || '', tot: (w.kelder || {}).tot || info.tot || '' });
+  delete info.wijn;
+}
+async function bewerk(w) {
+  const s = sheet('Gegevens', gegevensHtml(w, false) + `<div class="btns" style="margin-top:8px"><button class="btn q" type="button" data-foto="1">${icon('camera')}${w.foto ? 'Andere foto' : 'Foto erbij'}</button></div>`,
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() && !f.producent.trim() ? 'Vul een naam of wijnhuis in.' : '' }]);
+  s.el.addEventListener('click', async e => {
+    if (!e.target.closest('[data-foto]')) return;
+    const f = await pickFoto(false);
+    if (!f) return;
+    const oud = w.foto; w.foto = D.uid(); await fotos.put(w.foto, f.klein); if (oud) fotos.del(oud).catch(() => {});
+    w.t = Date.now(); bewaar(true); toast('Foto vervangen.');
+  });
+  const r = await s.done;
+  if (r.value !== 'ok') return render();
+  const g = leesGegevens(r.form), ander = Wn.N(g.naam + g.producent + g.jaargang) !== Wn.N(w.naam + w.producent + w.jaargang);
+  Object.assign(w, g, { t: Date.now() });
+  bewaar();
+  if (ander && w.info && Wn.ai.klaar() && await confirm('De naam of jaargang is veranderd. Opnieuw opzoeken (± 5 cent)?', 'Opzoeken')) zoekOp(w.id);
+}
+
+// ---------------------------------------------------------------- opzoeken (op de achtergrond, je kunt verder)
+async function zoekOp(id) {
+  const w = wijn(id);
+  if (!w || bezig.has(id)) return;
+  if (!Wn.ai.klaar()) { if (await Wn.ai.instellen()) render(); return; }
+  bezig.add(id); render();
+  try {
+    const info = await Wn.ai.zoekOp(w);
+    const nu = wijn(id);
+    if (!nu) return;
+    delete info.zoekopdrachten;
+    vulAan(nu, info);
+    nu.info = info; nu.t = Date.now();
+    bezig.delete(id); bewaar();
+    toast(info.gevonden ? (info.ratings.length ? `Gevonden: ${info.ratings.length} ${info.ratings.length === 1 ? 'rating' : 'ratings'}.` : 'Gevonden, maar zonder ratings.') : 'Niet zeker gevonden. Klopt de naam?', 3500);
+  } catch (e) {
+    bezig.delete(id); render();
+    toast(e.message || String(e), 5000);
+  }
+}
+
+// ---------------------------------------------------------------- beoordelen
+async function beoordeel(w) {
+  const oud = mijnBeoord(w.id);
+  const st = oud ? kopie(oud) : { f: {}, p: {}, aromas: [], eind: null, opnieuw: '', bij: '', notitie: '', datum: vandaag() };
+  st.f = st.f || {}; st.p = st.p || {}; st.aromas = st.aromas || [];
+  const rood = w.kleur === 'rood' || w.kleur === 'versterkt';
+  const mic = !!(UI.spraak && UI.spraak.kan()), ok = Wn.ai.klaar();
+  const sterRij = (naam, v) => `<div class="str" data-ster="${naam}">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-i="${i}" class="${v >= i ? 'on' : v >= i - .5 ? 'half' : ''}">★</button>`).join('')}</div>`;
+  const html = () => {
+    const ber = Wn.berekend(st.f), tot = st.eind != null ? st.eind : ber;
+    return `
+      ${ok ? `<div class="btns" style="margin-bottom:6px">${mic ? `<button class="btn q" type="button" data-x="mic">🎤 Vertel wat je proeft</button>` : ''}<button class="btn q" type="button" data-x="notitie">✨ Uit notitie invullen</button></div>` : ''}
+      ${Wn.FACTOREN.map(f => `<div class="fr"><div class="t"><b>${f.naam}</b><span>${f.vraag}</span></div>${sterRij(f.id, st.f[f.id] || 0)}</div>`).join('')}
+      <div class="tot"><span class="groot">${tot != null ? '★ ' + Wn.komma(tot) : '–'}</span><div class="grow">${tot != null ? `≈ ${Wn.punten(tot)} punten (100-puntsschaal)<br>` : ''}${st.eind != null ? `Eigen eindoordeel${ber != null ? ` (berekend: ${Wn.komma(ber)})` : ''} · <button class="lnk" type="button" data-x="bereken" style="padding:0">berekenen</button>` : 'Berekend uit de factoren'}</div></div>
+      <div class="fr"><div class="t"><b>Eindoordeel</b><span>Zelf kiezen, als je gevoel anders zegt</span></div>${sterRij('eind', st.eind || 0)}</div>
+      <div class="sub2">Smaakprofiel</div>
+      ${Wn.PROFIEL.filter(x => !x.rood || rood || st.p[x.id] != null).map(x => `<div class="fr"><div class="t"><b>${x.naam}</b><span>${x.l} – ${x.r}</span></div><div class="pk" data-prof="${x.id}">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-i="${i}" class="${st.p[x.id] === i ? 'on' : ''}">${i === 1 ? x.l : i === 5 ? x.r : i}</button>`).join('')}</div></div>`).join('')}
+      <div class="sub2">Wat proef en ruik je?</div>
+      <div class="chips" id="ar">${Wn.AROMAS.map(([k, t]) => `<button type="button" class="chip${st.aromas.includes(k) ? ' on' : ''}" data-ar="${k}">${t}</button>`).join('')}</div>
+      <div class="sub2">Weer kopen?</div>
+      <div class="seg k">${Object.entries({ ja: 'Ja', misschien: 'Misschien', nee: 'Nee' }).map(([k, t]) => `<button type="button" data-op="${k}" class="${st.opnieuw === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="f">Gedronken bij<input class="in" name="bij" value="${esc(st.bij || '')}" placeholder="Bv. lamsrack, verjaardag Marieke"></label>
+      <label class="f">Notitie<textarea class="in" name="notitie" rows="3" placeholder="Wat viel je op?">${esc(st.notitie || '')}</textarea></label>
+      <label class="f">Datum<input class="in" name="datum" type="date" value="${esc(st.datum || vandaag())}"></label>`;
+  };
+  const s = sheet(w.naam ? 'Beoordelen: ' + w.naam : 'Beoordelen', html(), [{ label: 'Annuleren', value: null, kind: 'q' }].concat(oud ? [{ label: icon('trash'), value: 'del', kind: 'danger' }] : []).concat([{ label: 'Bewaren', value: 'ok' }]));
+  const body = $('.body', s.el);
+  const velden = () => { ['bij', 'notitie', 'datum'].forEach(n => { const i = $(`[name=${n}]`, body); if (i) st[n] = i.value; }); };
+  const teken = () => { const y = body.scrollTop; velden(); body.innerHTML = html(); body.scrollTop = y; };
+  async function viaClaude(tekst) {
+    if (!tekst || !tekst.trim()) return toast('Er is nog niets om in te vullen.');
+    const v = wacht('Claude vult het in…', '«' + tekst.slice(0, 160) + '»');
+    let res;
+    try { res = await Wn.ai.proef(tekst, w); } catch (e) { if (!v.weg) { v.close('fout'); toast(e.message || String(e), 5000); } return; }
+    if (v.weg) return;
+    v.close();
+    Object.assign(st.f, res.f); Object.assign(st.p, res.p);
+    if (res.eind != null) st.eind = res.eind;
+    st.aromas = [...new Set(st.aromas.concat(res.aromas))];
+    if (res.opnieuw) st.opnieuw = res.opnieuw;
+    if (res.bij && !st.bij) st.bij = res.bij;
+    if (res.notitie) st.notitie = res.notitie;
+    body.innerHTML = html();
+    toast('Ingevuld. Kijk het even na.');
+  }
+  body.addEventListener('click', async e => {
+    const x = e.target.closest('[data-x]');
+    if (x) {
+      velden();
+      if (x.dataset.x === 'bereken') { st.eind = null; return teken(); }
+      if (x.dataset.x === 'notitie') return viaClaude(st.notitie);
+      if (x.dataset.x === 'mic') {
+        const r = await UI.spraak.luister('Vertel wat je proeft, bv. mooie neus van kersen, wat stroef, lange afdronk, een dikke acht');
+        if (r && r.ok && r.tekst) return viaClaude(r.tekst);
+        if (r && r.fout && r.fout !== 'geannuleerd') toast(r.fout);
+        return;
+      }
+    }
+    const ster = e.target.closest('[data-ster] [data-i]');
+    if (ster) {
+      const naam = ster.parentElement.dataset.ster, i = +ster.dataset.i, nu = naam === 'eind' ? st.eind : st.f[naam];
+      // Nog eens op dezelfde ster = halve ster minder; op de halve = weg
+      const v = nu === i ? i - .5 : nu === i - .5 ? null : i;
+      if (naam === 'eind') st.eind = v; else if (v == null) delete st.f[naam]; else st.f[naam] = v;
+      return teken();
+    }
+    const pk = e.target.closest('[data-prof] [data-i]');
+    if (pk) { const id = pk.parentElement.dataset.prof, i = +pk.dataset.i; if (st.p[id] === i) delete st.p[id]; else st.p[id] = i; return teken(); }
+    const ar = e.target.closest('[data-ar]');
+    if (ar) { const k = ar.dataset.ar; st.aromas = st.aromas.includes(k) ? st.aromas.filter(a => a !== k) : st.aromas.concat(k); ar.classList.toggle('on'); return; }
+    const op = e.target.closest('[data-op]');
+    if (op) { st.opnieuw = st.opnieuw === op.dataset.op ? '' : op.dataset.op; return teken(); }
+  });
+  const r = await s.done;
+  if (r.value === 'del') {
+    if (!(await confirm('Je beoordeling van deze wijn weghalen?', 'Weghalen', true))) return beoordeel(w);
+    data.beoord = data.beoord.filter(b => b !== oud);
+    return bewaar();
+  }
+  if (r.value !== 'ok') return;
+  Object.assign(st, { bij: r.form.bij.trim().slice(0, 80), notitie: r.form.notitie.trim().slice(0, 600), datum: r.form.datum || vandaag() });
+  if (Wn.score(st) == null && !st.notitie) return toast('Geef minstens één ster of schrijf een notitie.');
+  const b = Object.assign(st, { wijn: w.id, wie: ik(), naam: mijnNaam(), t: Date.now() });
+  data.beoord = data.beoord.filter(x => !(x.wijn === w.id && x.wie === ik())).concat(b);
+  if (w.wil) w.wil = false;   // geproefd = niet meer op de verlanglijst
+  bewaar();
+  const s2 = Wn.score(b);
+  if (s2 != null) toast(`${sc(s2)} · ≈ ${Wn.punten(s2)} punten`);
+}
+
+// ---------------------------------------------------------------- kelder
+async function kelderBlad(w) {
+  const k = w.kelder || {};
+  const r = await sheet('Kelder', `
+    <label class="f">Aantal flessen<input class="in" name="aantal" inputmode="numeric" value="${k.aantal || 0}"></label>
+    <label class="f">Plek<input class="in" name="plek" list="plekken" value="${esc(k.plek || '')}" placeholder="Wijnrek, kelder…"></label><datalist id="plekken">${Wn.PLEKKEN.map(p => `<option value="${p}">`).join('')}</datalist>
+    <div class="grid2"><label class="f">Drinken vanaf<input class="in" name="vanaf" inputmode="numeric" value="${esc(k.vanaf || '')}" placeholder="${nuJaar()}"></label>
+      <label class="f">Drinken tot<input class="in" name="tot" inputmode="numeric" value="${esc(k.tot || '')}" placeholder="${nuJaar() + 5}"></label></div>
+    ${w.info && (w.info.vanaf || w.info.tot) ? `<div class="muted small">Online: op dronk ${w.info.vanaf ? 'vanaf ' + w.info.vanaf : ''} ${w.info.tot ? 'tot ' + w.info.tot : ''}.</div>` : ''}`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+  if (r.value !== 'ok') return;
+  w.kelder = { aantal: Math.max(0, Math.min(999, parseInt(r.form.aantal, 10) || 0)), plek: r.form.plek.trim().slice(0, 40), vanaf: Wn.jaar(r.form.vanaf) || '', tot: Wn.jaar(r.form.tot) || '' };
+  w.t = Date.now(); bewaar();
+}
+function tel(w, d) {
+  w.kelder = Object.assign({ aantal: 0 }, w.kelder);
+  w.kelder.aantal = Math.max(0, (w.kelder.aantal || 0) + d);
+  w.t = Date.now(); bewaar();
+}
+
+// ---------------------------------------------------------------- navigatie en tikken
+function toonWijn(id, beoordelen) {
+  open = id; render(); scrollTo(0, 0);
+  if (beoordelen) setTimeout(() => { const w = wijn(id); if (w) beoordeel(w); }, 150);
+}
+window.UIback = () => { if (open) { open = null; render(); return true; } return false; };
+$('#back').addEventListener('click', e => { if (open) { e.preventDefault(); open = null; render(); } });
+$('#fab').onclick = () => viaFoto();
+$('#inst').onclick = async () => {
+  const r = await sheet('Wijnkelder', `<div class="muted small">Je beoordeling is van jou; met Samen zie je ook die van de anderen. Foto's en opgezochte informatie worden gedeeld.</div>
+    <div class="muted small">Claude: etiket lezen ± 1 cent, opzoeken op internet ± 5 cent (telt als één of twee vragen van je daglimiet).</div>`,
+  [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Claude instellen', value: 'ai' }]).done;
+  if (r.value === 'ai') { await Wn.ai.instellen('Claude leest het etiket, zoekt de wijn op bij Vivino en co, en begrijpt wat je inspreekt bij het proeven.'); render(); }
+};
+app.addEventListener('click', async e => {
+  const row = e.target.closest('[data-w]');
+  if (row) return toonWijn(row.dataset.w);
+  const l = e.target.closest('[data-l]');
+  if (l) { lijst = l.dataset.l; D.set('wijn-lijst', lijst); return render(); }
+  const kk = e.target.closest('[data-k]');
+  if (kk) { kleur = kleur === kk.dataset.k ? '' : kk.dataset.k; return render(); }
+  const w = open && wijn(open);
+  const u = e.target.closest('[data-url]');
+  if (u && w) { const r = w.info.ratings[+u.dataset.url]; if (r && !W2.openLink(r.url)) toast('Openen lukte niet.'); return; }
+  const br = e.target.closest('[data-bron]');
+  if (br && w) { const b = w.info.bronnen[+br.dataset.bron]; if (b && !W2.openLink(b.url)) toast('Openen lukte niet.'); return; }
+  const a = e.target.closest('[data-a]');
+  if (!a) return;
+  switch (a.dataset.a) {
+    case 'foto': return viaFoto();
+    case 'naam': return viaNaam();
+    case 'claude': if (await Wn.ai.instellen('Claude leest het etiket, zoekt de wijn op bij Vivino en co, en begrijpt wat je inspreekt bij het proeven.')) render(); return;
+    case 'beoordeel': return beoordeel(w);
+    case 'zoek': return zoekOp(w.id);
+    case 'min': return tel(w, -1);
+    case 'plus': return tel(w, 1);
+    case 'open': tel(w, -1); return beoordeel(w);
+    case 'kelder': return kelderBlad(w);
+    case 'wil': w.wil = !w.wil; w.t = Date.now(); return bewaar();
+    case 'bewerk': return bewerk(w);
+    case 'weg':
+      if (!(await confirm(`<b>${titel(w)}</b> verwijderen, met alle beoordelingen?${S() ? ' Ook bij de anderen in Samen.' : ''}`, 'Verwijderen', true))) return;
+      data.wijnen = data.wijnen.filter(x => x !== w);
+      data.beoord = data.beoord.filter(b => b.wijn !== w.id);
+      if (w.foto) fotos.del(w.foto).catch(() => {});
+      open = null; return bewaar();
+  }
+});
+app.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  q = e.target.value;
+  $('#lijst').innerHTML = lijstHtml(Wn.filter(data.wijnen, { lijst: lijst === 'alle' ? '' : lijst, kleur, q, sort }, data.beoord, ik()));
+  hydrate();
+});
+app.addEventListener('change', e => { if (e.target.id === 'sort') { sort = e.target.value; D.set('wijn-sort', sort); render(); } });
+
+// ---------------------------------------------------------------- start
+if (verhuisIk()) D.set(KEY, data);
+const start = location.hash.slice(1);
+if (start === 'foto') setTimeout(viaFoto, 200);
+render();
+koppelDeel();
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Raad het woord</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Raad het woord: een scheurkalender aan de keukenmuur. Rood blok met de maand, een dik wit blaadje met de dag,
+   ringetjes bovenaan, en papier dat je na afloop omslaat om het woord te leren. */
+:root{
+  --room:#1b1512; --room-2:#241c18; --panel:#2e2420; --line:#463830;
+  --paper:#fbf8f1; --paper-2:#f1ebdd; --ink:#26201a; --sub:#8a7b66; --red:#c7372f; --red-2:#a52b24;
+  --accent:#c7372f; --accent-ink:#fff;
+  --text:#f6efe8; --muted:#b7a594; --good:#3f9b5a; --bad:#c7372f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+/* de kalender */
+.kal{position:relative;border-radius:14px;overflow:visible;box-shadow:0 18px 40px #000b;margin-top:10px}
+.ringen{position:absolute;top:-10px;left:0;right:0;display:flex;justify-content:space-around;z-index:3}
+.ringen i{width:12px;height:22px;border-radius:6px;background:linear-gradient(#ddd,#888);box-shadow:0 2px 3px #0008}
+.kop{background:linear-gradient(var(--red),var(--red-2));color:#fff;border-radius:14px 14px 0 0;text-align:center;padding:16px 10px 8px;font-family:var(--f-display);font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:15px}
+.vel{background:var(--paper);color:var(--ink);border-radius:0 0 14px 14px;padding:10px 18px 20px;display:flex;flex-direction:column;gap:14px;position:relative}
+.vel::after{content:"";position:absolute;left:6px;right:6px;bottom:-6px;height:8px;background:var(--paper-2);border-radius:0 0 12px 12px;z-index:-1;box-shadow:0 2px 0 #d9d0bc}
+.datum{display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:2px dashed #e2d8c4;padding-bottom:10px}
+.datum b{font-family:var(--f-display);font-size:68px;line-height:1;color:var(--red)}
+.datum span{display:block;font-weight:700;color:var(--sub);text-transform:capitalize;line-height:1.2}
+.datum small{display:block;color:var(--sub);font-size:13px}
+.soort{align-self:center;background:#f3e2df;color:var(--red-2);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800}
+.vraag{text-align:center;font-weight:700;color:var(--sub)}
+.woord{text-align:center;font-family:var(--f-display);font-weight:800;font-size:clamp(30px,10vw,44px);line-height:1.05;word-break:break-word}
+.def{text-align:center;font-size:19px;line-height:1.4;font-style:italic}
+.opties{display:flex;flex-direction:column;gap:8px}
+.opt{border:2px solid #e2d8c4;background:#fff;color:var(--ink);border-radius:12px;padding:12px 14px;text-align:left;font-size:16px;font-weight:600;min-height:52px}
+.opt.goed{border-color:var(--good);background:#e2f3e6}
+.opt.fout{border-color:var(--bad);background:#f8e1df}
+.opt:disabled{opacity:1}
+.janee{display:flex;gap:10px}
+.janee .opt{flex:1;text-align:center;font-size:18px;font-weight:800}
+.slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:46px}
+.slot{width:30px;height:40px;border-radius:8px;border:2px solid #d9ccb3;background:#fff;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:22px;text-transform:uppercase;color:var(--ink)}
+.slot.vol{border-color:var(--ink)}
+.slots.schud{animation:schud .4s}
+@keyframes schud{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+.stenen{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.steen{width:40px;height:46px;border-radius:9px;border:0;background:var(--ink);color:var(--paper);font-family:var(--f-display);font-weight:800;font-size:22px;text-transform:uppercase;box-shadow:inset 0 -3px 0 #0006}
+.steen:disabled{opacity:.15}
+.klein{font-size:14px;color:var(--sub);text-align:center}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.uitslag h2{font-size:28px}
+.uitslag h2.g{color:var(--good)}.uitslag h2.f{color:var(--bad)}
+.leer{background:#fff;border:1px solid #e2d8c4;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.leer .lw{font-family:var(--f-display);font-weight:800;font-size:28px}
+.leer .lb{font-size:17px}
+.leer .lz{font-style:italic;color:var(--sub)}
+.leer .nep{font-size:14px;color:var(--red-2);font-weight:700}
+.stats{display:flex;justify-content:space-around;text-align:center}
+.stats b{display:block;font-family:var(--f-display);font-size:26px}
+.stats span{font-size:12px;color:var(--muted)}
+.lijst{display:flex;flex-direction:column;gap:8px}
+.item{background:var(--room-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.item b{font-family:var(--f-display);font-size:18px}
+.item span{float:right;font-size:13px}
+.item p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--paper);color:var(--ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.scheur{animation:scheur .5s ease-in}
+@keyframes scheur{0%{transform:none}40%{transform:rotate(-2deg) translateY(-6px)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="woorden.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+'use strict';
+const E = window.RAADW;
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const KEY = 'raadwoord';
+const S = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })() || {};
+S.dagen = S.dagen || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+let ac = null;
+function tone(f, d, vol, delay) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch (e) {}
+}
+const sGoed = () => { tone(660, 0.12); tone(990, 0.25, 0.08, 0.1); };
+const sFout = () => { tone(300, 0.2); tone(220, 0.3, 0.08, 0.12); };
+
+const VD = E.vandaag();
+const B = E.blad(VD);
+let view = 'blad', gelegd = [], schud = false;
+const rec = () => S.dagen[VD] || (S.dagen[VD] = { klaar: false, goed: false, soort: B.soort, woord: B.w.woord, pogingen: 0 });
+
+function antwoord(a) {
+  const r = rec(); if (r.klaar) return;
+  const ok = E.goed(B, a);
+  r.pogingen++;
+  if (B.soort === 'letters' && !ok && r.pogingen < E.POGINGEN) {
+    schud = true; sFout(); buzz([20, 40, 20]); toast('Nog niet goed. Nog ' + (E.POGINGEN - r.pogingen) + (E.POGINGEN - r.pogingen === 1 ? ' poging' : ' pogingen'));
+    gelegd = []; save(); render(); setTimeout(() => { schud = false; }, 450); return;
+  }
+  r.klaar = true; r.goed = ok; r.keuze = a; r.t = Date.now();
+  save();
+  if (ok) { sGoed(); buzz([30, 30, 60]); } else { sFout(); buzz(60); }
+  render();
+}
+
+const IC = {
+  back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  boek: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>'
+};
+function vraagHTML() {
+  const r = rec(), klaar = r.klaar;
+  if (B.soort === 'betekenis') {
+    return `<div class="vraag">${E.VRAAG.betekenis}</div><div class="woord">${esc(B.w.woord)}</div>
+      <div class="opties">${B.opties.map((o, i) => { const c = klaar ? (o === B.w.betekenis ? ' goed' : o === r.keuze ? ' fout' : '') : ''; return `<button class="opt${c}" data-a="kies" data-i="${i}" ${klaar ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
+  }
+  if (B.soort === 'bestaat') {
+    const echt = !B.toonNep;
+    const c = v => klaar ? (v === echt ? ' goed' : v === r.keuze ? ' fout' : '') : '';
+    return `<div class="vraag">${E.VRAAG.bestaat}</div><div class="woord">${esc(B.getoond)}</div>
+      <div class="janee"><button class="opt${c(true)}" data-a="bestaat" data-v="1" ${klaar ? 'disabled' : ''}>Bestaat</button><button class="opt${c(false)}" data-a="bestaat" data-v="0" ${klaar ? 'disabled' : ''}>Verzonnen</button></div>`;
+  }
+  // letters
+  const L = B.letters, n = L.length;
+  const pog = E.POGINGEN - r.pogingen;
+  return `<div class="vraag">${E.VRAAG.letters}</div><div class="def">“${esc(B.w.betekenis)}”</div>
+    ${klaar ? '' : `<div class="slots${schud ? ' schud' : ''}">${Array.from({ length: n }, (_, i) => `<div class="slot${gelegd[i] != null ? ' vol' : ''}">${gelegd[i] != null ? esc(L[gelegd[i]]) : ''}</div>`).join('')}</div>
+    <div class="stenen">${L.map((l, i) => `<button class="steen" data-a="steen" data-i="${i}" ${gelegd.includes(i) ? 'disabled' : ''}>${esc(l)}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn quiet" data-a="terug" ${gelegd.length ? '' : 'disabled'} style="background:#efe6d4;color:var(--ink);border-color:#e2d8c4">Terug</button><button class="btn" data-a="leg" ${gelegd.length === n ? '' : 'disabled'}>Controleren</button></div>
+    <p class="klein">${n} letters · nog ${pog} ${pog === 1 ? 'poging' : 'pogingen'}</p>`}`;
+}
+function leerHTML() {
+  const r = rec(), w = B.w;
+  const titel = r.goed ? ['Goed zo!', 'Knap!', 'Helemaal goed!'][B.nr % 3] : 'Helaas, fout';
+  const nep = B.soort === 'bestaat' && B.toonNep ? `<div class="nep">“${esc(B.getoond)}” bestaat niet. Maar dit woord wél:</div>` : '';
+  return `<div class="uitslag"><h2 class="${r.goed ? 'g' : 'f'}">${titel}</h2></div>
+    <div class="leer">${nep}<div class="lw">${esc(w.woord)}</div><div class="lb">${esc(w.betekenis)}</div><div class="lz">“${esc(w.zin)}”</div></div>
+    <p class="klein">Morgen een nieuw blaadje: ${E.SOORTNAAM[E.blad(E.plusDagen(VD, 1)).soort].toLowerCase()}.</p>`;
+}
+function vBlad() {
+  const r = rec(), k = B.kalender, st = E.statistiek(S.dagen, VD);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button><button class="iconbtn" data-a="lijst" aria-label="Mijn woorden">${IC.boek}</button></div>
+    <h1 style="font-size:36px">Raad het woord</h1>
+    <div class="kal${r.klaar && view === 'blad' && rec().t && Date.now() - rec().t < 600 ? ' scheur' : ''}"><div class="ringen"><i></i><i></i><i></i><i></i></div>
+      <div class="kop">${k.maand} ${k.jaar}</div>
+      <div class="vel">
+        <div class="datum"><b>${k.dag}</b><div><span>${k.weekdag}</span><small>Blaadje #${B.nr}</small></div></div>
+        <div class="soort">${E.SOORTNAAM[B.soort]}</div>
+        ${vraagHTML()}
+        ${r.klaar ? leerHTML() : ''}
+      </div></div>
+    ${r.klaar ? `<button class="btn" data-a="deel">Delen (zonder het antwoord)</button>` : `<p class="muted" style="text-align:center;font-size:14px">Eén woord per dag. Goed of fout: daarna leer je het woord.</p>`}
+    <div class="stats"><div><b>${st.reeks}</b><span>dagen goed op rij</span></div><div><b>${st.goed}</b><span>goed</span></div><div><b>${st.gespeeld}</b><span>woorden geleerd</span></div></div>
+  </div>`;
+}
+function vLijst() {
+  const d = Object.keys(S.dagen).filter(x => S.dagen[x].klaar).sort().reverse();
+  return `<div class="wrap"><div class="top"><button class="back" data-a="blad">${IC.back} Raad het woord</button></div><h1 style="font-size:32px">Mijn woorden</h1>
+    <div class="lijst">${d.length ? d.map(x => { const b = E.blad(x), r = S.dagen[x]; return `<div class="item"><b>${esc(b.w.woord)}</b><span>${r.goed ? '✅' : '❌'} ${E.kalender(x).dag} ${E.kalender(x).maand.slice(0, 3)}</span><p>${esc(b.w.betekenis)}</p></div>`; }).join('') : '<p class="muted">Nog geen woorden. Speel het blaadje van vandaag!</p>'}</div></div>`;
+}
+function render() { app.innerHTML = view === 'lijst' ? vLijst() : vBlad(); }
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  switch (b.dataset.a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'lijst': view = 'lijst'; break;
+    case 'blad': view = 'blad'; break;
+    case 'kies': antwoord(B.opties[+b.dataset.i]); return;
+    case 'bestaat': antwoord(b.dataset.v === '1'); return;
+    case 'steen': { const i = +b.dataset.i; if (!gelegd.includes(i) && gelegd.length < B.letters.length) { gelegd.push(i); tone(900, 0.03, 0.04); } break; }
+    case 'terug': gelegd.pop(); break;
+    case 'leg': if (gelegd.length === B.letters.length) antwoord(gelegd.map(i => B.letters[i]).join('')); return;
+    case 'deel': {
+      const t = E.deelTekst(B, rec());
+      const how = window.W2 && W2.sendText ? await W2.sendText(t) : false;
+      if (how === 'klembord') toast('Gekopieerd, plak het in WhatsApp');
+      else if (!how) { try { await navigator.clipboard.writeText(t); toast('Gekopieerd'); } catch (err) { toast('Delen lukte niet'); } }
+      return;
+    }
+  }
+  render();
+});
+window.__w2back = function () { if (view !== 'blad') { view = 'blad'; render(); return true; } return false; };
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Filmscore</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* Filmscore: bioscoopdonker met de drie bekende kleuren naast elkaar: IMDb-geel, tomatenrood, Metacritic-groen. */
+:root{--acc:#f5c518;--acc-ink:#1a1400}
+.zoek{display:flex;gap:8px}
+.zoek .in{flex:1}
+.zoek .btn{flex:none;padding:10px 16px}
+.film{display:flex;flex-direction:column;gap:12px}
+.kop{display:flex;gap:12px;align-items:flex-start}
+.poster{width:86px;aspect-ratio:2/3;border-radius:10px;background:var(--panel2);flex:none;object-fit:cover;display:grid;place-items:center;font-size:34px;overflow:hidden}
+.kop h2{margin:0 0 4px;font:800 22px/1.1 var(--f-display)}
+.kop .sub{color:var(--muted);font-size:14px;line-height:1.35}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sc{border-radius:14px;padding:10px 8px;text-align:center;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sc b{font:800 26px/1.05 var(--f-display)}
+.sc small{font-size:12px;color:var(--muted)}
+.sc.imdb b{color:#f5c518}.sc.rt b{color:#ff5a3c}.sc.mc b{color:#66cc33}
+.sc b{white-space:nowrap}
+.sc.rt b{font-size:22px}
+.btns.k .btn.ic{flex:none;width:52px;padding:0}
+.sc.leeg b{color:var(--muted);font-size:20px}
+.samen{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--panel2)}
+.samen b{font:800 34px/1 var(--f-display);min-width:54px;text-align:center}
+.samen span{flex:1;font-size:14px;color:var(--muted)}
+.samen span em{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--text)}
+.samen.top{background:#1f3a1a}.samen.top b{color:#7fe07a}
+.samen.goed{background:#21331b}.samen.goed b{color:#a6e06b}
+.samen.ok{background:#33301a}.samen.ok b{color:#f5d54a}
+.samen.twijfel{background:#3a2a17}.samen.twijfel b{color:#ffad5a}
+.samen.slecht{background:#3a1a1a}.samen.slecht b{color:#ff7a6b}
+.plot{font-size:15px;line-height:1.45}
+.plot small{color:var(--muted)}
+.meta{font-size:14px;color:var(--muted);line-height:1.45}
+.meta b{color:var(--text);font-weight:700}
+.btns.k .btn{min-height:42px;font-size:15px}
+.btn.on{background:#1f3a1a;color:#7fe07a;border:1px solid #2f5a28}
+.mini{display:flex;gap:6px;align-items:center;flex:none}
+.mini i{font-style:normal;font-size:12px;font-weight:800;border-radius:8px;padding:3px 6px;background:var(--panel2)}
+.mini i.i{color:#f5c518}.mini i.r{color:#ff5a3c}
+.mini b{font:800 18px var(--f-display);min-width:30px;text-align:right}
+.row .poster{width:40px;border-radius:7px;font-size:18px}
+.kopje{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px -4px}
+.kopje h3{margin:0;font:800 18px var(--f-display)}
+.laden{display:flex;align-items:center;gap:10px;color:var(--muted);justify-content:center;padding:20px}
+.laden i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:draai .8s linear infinite}
+@keyframes draai{to{transform:rotate(360deg)}}
+.uitleg{font-size:14px;color:var(--muted);line-height:1.45}
+.uitleg a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Filmscore</h1><button class="ib" id="gear" type="button" aria-label="Instellingen"></button></div>
+<main class="page">
+  <form class="zoek" id="zoek" autocomplete="off"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Film of serie, bv. Dune 2021" aria-label="Zoek een film of serie"><button class="btn" type="submit" aria-label="Zoeken"></button></form>
+  <div class="seg" id="soort"><button type="button" data-v="" class="on">Alles</button><button type="button" data-v="movie">Films</button><button type="button" data-v="series">Series</button></div>
+  <div id="app"></div>
+</main>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../ai.js"></script>
+<script src="film.js"></script>
+<script>
+const { esc, $, $$, icon, sheet, confirm, toast } = UI;
+const D = W2D, F = FILM, app = $('#app');
+$('#back').innerHTML = icon('back');
+$('#gear').innerHTML = icon('gear');
+$('#zoek .btn').innerHTML = icon('search');
+if (D.recent) D.recent('film');
+if (!D.inApp) $('#back').href = '../index.html#samen';
+
+const KEY = 'film';
+let data = Object.assign({ sleutel: '', lijst: [], recent: [], cache: {} }, D.get(KEY, null) || {});
+const save = () => D.set(KEY, data);
+let soort = '', view = { k: 'thuis', tab: 'kijk' }, bezig = 0;
+
+// ------------------------------------------------------------------ ophalen (tussenstation of eigen sleutel)
+function bron() {
+  const code = window.W2AI && W2AI.leesCode((W2AI.get() || {}).code);
+  if (code) return { soort: 'code', code };
+  if (data.sleutel) return { soort: 'sleutel' };
+  return null;
+}
+async function omdb(params) {
+  const b = bron();
+  if (!b) throw new Error('GEEN_BRON');
+  const q = new URLSearchParams();
+  for (const k in params) if (params[k]) q.set(k, params[k]);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  let r;
+  try {
+    r = b.soort === 'code'
+      ? await fetch(W2AI.proxyUrl(b.code.sub) + '/film?' + q.toString(), { headers: { 'x-w2-code': b.code.code }, signal: ctl.signal })
+      : await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(data.sleutel) + '&' + q.toString(), { signal: ctl.signal });
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? 'Dat duurde te lang. Probeer het opnieuw.' : navigator.onLine === false ? 'Geen internet.' : 'Kon de filmgegevens niet bereiken. Heb je internet?');
+  } finally { clearTimeout(timer); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.Response === 'False') throw new Error(F.foutTekst(r.status, j, b.soort === 'code'));
+  return j;
+}
+const VERS = 7 * 86400000;
+async function details(id, vers) {
+  const c = data.cache[id];
+  if (c && !vers && Date.now() - c.t < VERS) return c.d;
+  const j = await omdb({ i: id, plot: 'short' });
+  const d = F.titel(j);
+  data.cache[id] = { t: Date.now(), d };
+  // cache klein houden
+  const ids = Object.keys(data.cache).sort((a, b) => data.cache[b].t - data.cache[a].t);
+  ids.slice(80).forEach(x => { delete data.cache[x]; });
+  bijwerkenInLijst(d);
+  save();
+  return d;
+}
+function bijwerkenInLijst(d) {
+  const x = data.lijst.find(l => l.id === d.id);
+  if (x) Object.assign(x, { titel: d.titel, jaar: d.jaar, soort: d.soort, poster: d.poster, c: d.c, s: d.s, t: Date.now() });
+}
+function onthoud(d) {
+  data.recent = [d.id].concat(data.recent.filter(x => x !== d.id)).slice(0, 20);
+  save();
+}
+
+// ------------------------------------------------------------------ tekenen
+const posterHTML = (d, cls) => d.poster ? `<img class="poster ${cls || ''}" src="${esc(d.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'poster ${cls || ''}',textContent:'🎬'}))">` : `<div class="poster ${cls || ''}">🎬</div>`;
+const soortTekst = d => F.SOORT[d.soort] || '';
+function filmHTML(d) {
+  const c = d.c, o = F.oordeel(d.s), l = data.lijst.find(x => x.id === d.id);
+  const sub = [d.jaar, soortTekst(d), d.duur, d.keuring, d.seizoenen ? d.seizoenen + ' seizoenen' : ''].filter(Boolean).map(esc).join(' · ');
+  const sc = (cls, naam, waarde, klein) => `<div class="sc ${cls}${waarde == null ? ' leeg' : ''}"><span>${naam}</span><b>${waarde == null ? '–' : waarde}</b><small>${klein || ''}</small></div>`;
+  const rtW = c.rt == null ? null : (c.rt >= 60 ? '🍅' : '🟢') + c.rt + '%';
+  const oneens = F.oneens(c);
+  return `<div class="card film">
+    <div class="kop">${posterHTML(d)}<div><h2>${esc(d.titel)}</h2><div class="sub">${sub}</div>${d.genre ? `<div class="sub">${esc(d.genre)}</div>` : ''}</div></div>
+    <div class="scores">${sc('imdb', 'IMDb', c.imdb == null ? null : c.imdb.toFixed(1).replace('.', ','), c.stemmen ? F.kort(c.stemmen) + ' stemmen' : 'publiek')}${sc('rt', 'Rotten T.', rtW, c.rt == null ? 'geen score' : c.rt >= 60 ? 'vers · critici' : 'rot · critici')}${sc('mc', 'Metacritic', c.mc, c.mc == null ? 'geen score' : 'critici')}</div>
+    <div class="samen ${o.kleur}"><b>${d.s == null ? '?' : d.s}</b><span><em>${esc(o.tekst)}</em>Samen-score: IMDb en Rotten Tomatoes gemiddeld (op 100)</span></div>
+    ${oneens ? `<div class="uitleg">⚖️ ${esc(oneens)}</div>` : ''}
+    ${d.plot ? `<div class="plot">${esc(d.plot)} <small>(Engels, van OMDb)</small></div>` : ''}
+    ${d.regie || d.spelers ? `<div class="meta">${d.regie ? `<b>Regie</b> ${esc(d.regie)}<br>` : ''}${d.spelers ? `<b>Met</b> ${esc(d.spelers)}` : ''}</div>` : ''}
+    <div class="btns k"><button class="btn ${l && l.status === 'kijk' ? 'on' : 'q'}" data-a="kijk" data-id="${esc(d.id)}">${l && l.status === 'kijk' ? '✓ Op kijklijst' : '＋ Kijklijst'}</button><button class="btn ${l && l.status === 'gezien' ? 'on' : 'q'}" data-a="gezien" data-id="${esc(d.id)}">${l && l.status === 'gezien' ? '✓ Gezien' : '👁 Gezien'}</button></div>
+    <div class="btns k"><button class="btn q" data-a="imdb" data-id="${esc(d.id)}">IMDb ↗</button><button class="btn q" data-a="rt" data-t="${esc(d.titel)}">Rotten Tomatoes ↗</button><button class="btn q ic" data-a="ververs" data-id="${esc(d.id)}" aria-label="Opnieuw ophalen">${icon('refresh')}</button></div>
+  </div>`;
+}
+function rijHTML(d, extra) {
+  const c = d.c || {};
+  return `<button class="row" data-a="open" data-id="${esc(d.id)}" type="button">${posterHTML(d)}<div class="grow"><b>${esc(d.titel)}</b><span class="sub">${[d.jaar, soortTekst(d)].filter(Boolean).map(esc).join(' · ')}${extra ? ' · ' + esc(extra) : ''}</span></div>
+    ${d.c ? `<span class="mini">${c.imdb != null ? `<i class="i">${c.imdb.toFixed(1).replace('.', ',')}</i>` : ''}${c.rt != null ? `<i class="r">${c.rt}%</i>` : ''}<b>${d.s == null ? '' : d.s}</b></span>` : ''}</button>`;
+}
+const laden = t => `<div class="laden"><i></i>${esc(t || 'Ophalen…')}</div>`;
+function geenBronHTML() {
+  return `<div class="empty"><b>Nog even instellen</b>Filmscore haalt de cijfers op bij OMDb. Heb je een code van Wouter (Instellingen › Claude), dan werkt het meteen${bron() ? '' : '; die staat nog niet op deze telefoon'}. Of vul een eigen gratis OMDb-sleutel in.<br><button class="btn" data-a="instellen" type="button">Instellen</button></div>`;
+}
+function thuis() {
+  const tab = view.tab;
+  const kijk = data.lijst.filter(x => x.status === 'kijk').sort((a, b) => (b.s == null ? -1 : b.s) - (a.s == null ? -1 : a.s));
+  const gezien = data.lijst.filter(x => x.status === 'gezien').sort((a, b) => (b.wanneer || 0) - (a.wanneer || 0));
+  const recent = data.recent.map(id => data.cache[id] && data.cache[id].d).filter(Boolean);
+  const lijst = tab === 'kijk' ? kijk : tab === 'gezien' ? gezien : recent;
+  const leegTekst = { kijk: ['Je kijklijst is leeg', 'Zoek een film of serie en tik op ＋ Kijklijst. Hier staan ze dan op volgorde van score: bovenaan wat je vanavond het beste kunt kijken.'], gezien: ['Nog niets gezien', 'Tik bij een film op 👁 Gezien.'], recent: ['Nog niets opgezocht', 'Typ hierboven een titel. Je ziet meteen IMDb, Rotten Tomatoes en Metacritic naast elkaar.'] }[tab];
+  app.innerHTML = `${bron() ? '' : geenBronHTML()}
+    <div class="seg" id="tabs"><button type="button" data-tab="kijk" class="${tab === 'kijk' ? 'on' : ''}">Kijklijst${kijk.length ? ' (' + kijk.length + ')' : ''}</button><button type="button" data-tab="gezien" class="${tab === 'gezien' ? 'on' : ''}">Gezien</button><button type="button" data-tab="recent" class="${tab === 'recent' ? 'on' : ''}">Opgezocht</button></div>
+    ${lijst.length ? `<div class="list">${lijst.map(d => rijHTML(d)).join('')}</div>` : `<div class="empty"><b>${leegTekst[0]}</b>${leegTekst[1]}</div>`}`;
+}
+function render() {
+  if (view.k === 'thuis') return thuis();
+  if (view.k === 'laden') { app.innerHTML = laden(view.tekst); return; }
+  if (view.k === 'fout') { app.innerHTML = `<div class="empty"><b>Dat lukte niet</b>${esc(view.tekst)}<br><button class="btn q" data-a="thuis" type="button">Terug</button></div>`; return; }
+  if (view.k === 'film') {
+    const rest = (view.lijst || []).filter(x => x.id !== view.d.id);
+    app.innerHTML = filmHTML(view.d) + (rest.length ? `<div class="kopje"><h3>Of bedoel je…</h3><span class="muted small">tik voor de cijfers</span></div><div class="list">${rest.map(d => rijHTML(d)).join('')}</div>` : '')
+      + '<button class="btn q wide" data-a="thuis" type="button">Naar je lijsten</button>';
+    return;
+  }
+  if (view.k === 'resultaten') {
+    app.innerHTML = `<div class="kopje"><h3>Gevonden</h3><span class="muted small">tik voor de cijfers</span></div><div class="list">${view.lijst.map(d => rijHTML(d)).join('')}</div>`;
+  }
+}
+
+// ------------------------------------------------------------------ zoeken
+async function zoek(tekst) {
+  const z = F.leesZoek(tekst);
+  if (!z.titel) return;
+  if (!bron()) { const ok = await instellen(); if (!ok || !bron()) return; }
+  const nr = ++bezig;
+  view = { k: 'laden', tekst: 'Zoeken naar ' + z.titel + '…' }; render();
+  const p = { y: z.jaar, type: soort };
+  // tegelijk: de beste match met alle cijfers, en de lijst met andere titels
+  let [beste, lijst] = await Promise.allSettled([omdb(Object.assign({ t: z.titel, plot: 'short' }, p)), omdb(Object.assign({ s: z.titel }, p))]);
+  // jaartal hoorde misschien bij de titel ("Wonder Woman 1984"): dan zonder jaartal
+  if (beste.status === 'rejected' && z.jaar && beste.reason.message !== 'GEEN_BRON') [beste] = await Promise.allSettled([omdb({ t: tekst.trim(), type: soort, plot: 'short' })]);
+  if (nr !== bezig) return;
+  const anderen = lijst.status === 'fulfilled' ? (lijst.value.Search || []).map(F.titel).filter(d => d.id) : [];
+  if (beste.status === 'fulfilled') {
+    const d = F.titel(beste.value);
+    data.cache[d.id] = { t: Date.now(), d }; bijwerkenInLijst(d); onthoud(d);
+    view = { k: 'film', d, lijst: anderen.slice(0, 8) };
+  } else if (anderen.length) view = { k: 'resultaten', lijst: anderen };
+  else view = { k: 'fout', tekst: (beste.reason && beste.reason.message === 'GEEN_BRON') ? 'Filmscore is nog niet ingesteld.' : (beste.reason || lijst.reason || {}).message || 'Niets gevonden.' };
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function open(id, vers) {
+  const nr = ++bezig;
+  const vorige = view.k === 'film' || view.k === 'resultaten' ? view.lijst : null;
+  const c = data.cache[id];
+  if (!c || vers) { view = { k: 'laden', tekst: 'Cijfers ophalen…' }; render(); }
+  try {
+    const d = await details(id, vers);
+    if (nr !== bezig) return;
+    onthoud(d);
+    view = { k: 'film', d, lijst: vorige || [] };
+  } catch (e) { if (nr !== bezig) return; view = { k: 'fout', tekst: e.message === 'GEEN_BRON' ? 'Filmscore is nog niet ingesteld.' : e.message }; }
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function zet(id, status) {
+  const d = (data.cache[id] && data.cache[id].d) || (view.d && view.d.id === id ? view.d : null);
+  if (!d) return;
+  let l = data.lijst.find(x => x.id === id);
+  if (l && l.status === status) { data.lijst = data.lijst.filter(x => x !== l); toast(status === 'kijk' ? 'Van je kijklijst gehaald' : 'Niet meer bij Gezien'); }
+  else {
+    if (!l) { l = { id }; data.lijst.push(l); }
+    Object.assign(l, { titel: d.titel, jaar: d.jaar, soort: d.soort, poster: d.poster, c: d.c, s: d.s, status, t: Date.now() });
+    if (status === 'gezien') l.wanneer = Date.now();
+    toast(status === 'kijk' ? 'Op je kijklijst' : 'Bij Gezien gezet');
+  }
+  save(); render();
+}
+
+// ------------------------------------------------------------------ instellen
+async function instellen() {
+  const code = window.W2AI && W2AI.leesCode((W2AI.get() || {}).code);
+  const s = sheet('Filmscore instellen', `
+    <div class="uitleg">De cijfers komen van <b>OMDb</b>, een gratis filmdatabase met IMDb, Rotten Tomatoes en Metacritic erin.</div>
+    <div class="card"><b>1. Code van Wouter</b><div class="uitleg">${code ? '✅ Staat op deze telefoon. Je zoekt via het tussenstation van Wouter (200 keer per dag).' : 'Nog niet ingesteld. Heb je er een gekregen? Zet hem bij Instellingen › Claude (of bij het tandwiel van Voorraadkast/Bierkeuze).'}</div>${code ? '' : '<button class="btn q wide" type="button" id="claude" style="margin-top:8px">Code invullen</button>'}</div>
+    <div class="card"><b>2. Of een eigen gratis sleutel</b><div class="uitleg">Vraag er een aan op <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" id="omdblink">omdbapi.com/apikey.aspx</a> (kies FREE, 1000 per dag), klik op de link in de mail en plak de sleutel hier.${code ? ' Wordt alleen gebruikt als er geen code van Wouter is.' : ''}</div>
+      <input class="in" name="sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bv. 1a2b3c4d" value="${esc(data.sleutel)}" style="margin-top:8px"></div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => f.sleutel.trim() && !/^[a-z0-9]{6,12}$/i.test(f.sleutel.trim()) ? 'Een OMDb-sleutel is 8 letters/cijfers, bv. 1a2b3c4d' : '' }]);
+  const l = $('#omdblink', s.el); if (l) l.onclick = e => { if (window.W2 && W2.openLink && W2.openLink(l.href)) e.preventDefault(); };
+  const cb = $('#claude', s.el); if (cb) cb.onclick = async () => { s.close(null); if (await W2AI.instellen('Met de code van Wouter zoekt Filmscore via zijn tussenstation; Claude leest ook foto\'s in andere onderdelen.')) render(); };
+  const r = await s.done;
+  if (r.value !== 'ok') return false;
+  data.sleutel = (r.form.sleutel || '').trim(); save();
+  if (!code && data.sleutel) {
+    toast('Controleren…', 6000);
+    try { await omdb({ i: 'tt0111161' }); toast('De sleutel werkt'); } catch (e) { toast(e.message, 4500); }
+  }
+  render();
+  return true;
+}
+
+// ------------------------------------------------------------------ bediening
+$('#zoek').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); zoek($('#q').value); });
+$('#soort').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  soort = b.dataset.v; $$('#soort button').forEach(x => x.classList.toggle('on', x === b));
+  if ($('#q').value.trim() && view.k !== 'thuis') zoek($('#q').value);
+});
+$('#gear').onclick = () => instellen();
+const linkOpen = url => { if (!(window.W2 && W2.openLink && W2.openLink(url))) window.open(url, '_blank', 'noopener'); };
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { view = { k: 'thuis', tab: t.dataset.tab }; render(); return; }
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id;
+  if (a === 'open') open(id);
+  else if (a === 'ververs') open(id, true);
+  else if (a === 'kijk') zet(id, 'kijk');
+  else if (a === 'gezien') zet(id, 'gezien');
+  else if (a === 'imdb') linkOpen(F.imdbUrl(id));
+  else if (a === 'rt') linkOpen(F.rtUrl(el.dataset.t));
+  else if (a === 'instellen') instellen();
+  else if (a === 'thuis') { view = { k: 'thuis', tab: view.tab || 'kijk' }; render(); }
+});
+window.UIback = function () {
+  if (view.k !== 'thuis') { view = { k: 'thuis', tab: 'kijk' }; render(); return true; }
+  return false;
+};
+render();
+</script>
+</body>
+</html>

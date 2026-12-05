@@ -117,6 +117,22 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .sheet p{line-height:1.5}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:var(--text);color:var(--room);padding:10px 16px;border-radius:12px;font-weight:700;z-index:40;font-size:15px}
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.world{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:118px;position:relative;overflow:hidden}
+.world .em{font-size:28px;line-height:1}
+.world b{font-size:15px;line-height:1.2}
+.world span{font-size:13px;color:var(--muted)}
+.world .pb{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--line)}
+.world .pb i{display:block;height:100%}
+.lvgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lv{aspect-ratio:1/1.05;border-radius:16px;border:1px solid var(--line);background:var(--room-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text)}
+.lv b{font-family:var(--f-display);font-size:26px;line-height:1}
+.lv .st3{font-size:12px;letter-spacing:1px}
+.lv.dicht{opacity:.38}
+.lv.nu{border-color:var(--gold);box-shadow:0 0 0 2px #f2c14e55}
+.lv.baas{grid-column:span 4;aspect-ratio:auto;flex-direction:row;gap:12px;padding:14px;justify-content:flex-start}
+.lv.baas b{font-size:20px}
+.stars{font-size:40px;letter-spacing:6px;line-height:1}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
 .board{border-radius:18px;background:var(--room-2);border:1px solid var(--line);padding:14px 14px 10px;display:flex;flex-direction:column;gap:8px}
 .board .bh{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -152,6 +168,7 @@ textarea.in{min-height:110px;resize:vertical}
 <script src="meren110.js"></script>
 <script src="plekken.js"></script>
 <script src="engine.js"></script>
+<script src="levels.js"></script>
 <script src="stand.js"></script>
 <script>
 'use strict';
@@ -165,6 +182,7 @@ const KEY = 'wereldprik';
 let S = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })() || {};
 S.dagen = S.dagen || {}; S.beste = S.beste || {}; S.uitdagingen = S.uitdagingen || {}; S.gepost = S.gepost || {};
 if (S.delen == null) S.delen = true;
+S.levels = S.levels || {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 function toast(t) {
@@ -190,6 +208,11 @@ function laad50() {
   return laden50;
 }
 let LANDLIJST = null;              // voor "Landen van de wereld": [{naam, f}]
+let LANDGROOT = null;               // voor de levels: grootste landen eerst
+function landenGroot() {
+  if (!LANDGROOT) LANDGROOT = landen().slice().sort((a, b) => G.geoArea(b.f) - G.geoArea(a.f) || a.naam.localeCompare(b.naam));
+  return LANDGROOT;
+}
 function landen() {
   if (!LANDLIJST) LANDLIJST = LAND50.features.filter(f => E.LANDEN[f.properties.n]).map(f => {
     const c = G.geoCentroid(f);
@@ -433,6 +456,7 @@ function titelVan(puz) {
 }
 async function puzzelVanK(k) {
   if (k.startsWith('oefen:landen:')) { await laad50(); return E.puzzelVan(k, landen()); }
+  if (k.startsWith('level:land-')) { await laad50(); return E.puzzelVan(k, landenGroot()); }
   return E.puzzelVan(k);
 }
 async function daagUit(puz, uit) {
@@ -487,7 +511,7 @@ function uitdagingLijst() {
   const L = Object.entries(S.uitdagingen).filter(([, u]) => u.tegen && u.tegen.length).sort((a, b) => b[1].t - a[1].t).slice(0, 8);
   if (!L.length) return '';
   return L.map(([k, u]) => {
-    let puz = null; try { if (!k.startsWith('oefen:landen:')) puz = E.puzzelVan(k); } catch (e) {}
+    let puz = null; try { if (!k.startsWith('oefen:landen:') && !k.startsWith('level:land-')) puz = E.puzzelVan(k); } catch (e) {}
     const mijn = mijnUit(k), tg = u.tegen.slice().sort((a, b) => b.t - a.t);
     const titel = puz ? titelVan(puz) : 'Landen van de wereld';
     const somP = p => puz ? E.somMaal(puz, p) : p.reduce((a, b) => a + b, 0);
@@ -534,13 +558,15 @@ function thuis() {
       <div class="stat"><b>${stat.reeks}🔥</b><span>reeks</span></div><div class="stat"><b>${stat.gespeeld}</b><span>gespeeld</span></div>
       <div class="stat"><b>${stat.gemiddeld}</b><span>gemiddeld</span></div><div class="stat"><b>${stat.beste}</b><span>beste</span></div></button>` : ''}
     ${dagen.length ? `<div class="sec">Eerdere puzzels</div><div class="days">${dagen.join('')}</div>` : ''}
+    <div class="sec">Levels</div>
+    <div class="worlds">${LV.WERELDEN.map(w => { const v = wereldVoortgang(w); return `<button class="world" data-a="wereld" data-id="${w.id}"><span class="em">${w.emoji}</span><b>${esc(w.naam)}</b><span>⭐ ${v.sterren} / ${v.max}${v.klaar ? ' · klaar 👑' : ' · level ' + v.volgende}</span><i class="pb"><i style="width:${Math.round(100 * v.sterren / v.max)}%;background:${w.kleur}"></i></i></button>`; }).join('')}</div>
     <div class="sec">Uitdagen</div>
     <button class="choice" data-a="uitdaag"><span class="ic">⚔️</span><span><b>Daag iemand uit</b><span>Speel 5 nieuwe plekken en stuur ze door via WhatsApp</span></span></button>
     <button class="choice" data-a="plak"><span class="ic">📩</span><span><b>Uitdaging openen</b><span>Plak het bericht dat je kreeg</span></span></button>
     ${uitdagingLijst()}
     <div class="sec">Reizen door de geschiedenis</div>
     ${P.reizen.map(t => `<button class="trip" data-a="reis" data-id="${t.id}"><i class="stripe" style="background:${t.kleur}"></i><span class="tx"><b>${esc(t.naam)}</b><span>${esc(t.jaar)} · ${t.stops.length} stops</span>${S.beste['reis-' + t.id] != null ? `<em>Beste: ${S.beste['reis-' + t.id]} / ${t.stops.length * 100}</em>` : ''}</span></button>`).join('')}
-    <div class="sec">Oefenen</div>
+    <div class="sec">Vrij oefenen</div>
     ${P.themas.map(t => `<button class="choice" data-a="oefen" data-id="${t.id}"><span class="ic">${ICON[t.id] || '🌍'}</span><span><b>${esc(t.naam)}</b><span>${esc(t.sub)}</span></span>${S.beste['oefen-' + t.id] != null ? `<em>${S.beste['oefen-' + t.id]}</em>` : ''}</button>`).join('')}
     <p class="note" style="text-align:center">Kaart: Natural Earth (publiek domein). Alles werkt zonder internet.</p>
   </div>`;
@@ -553,6 +579,7 @@ function thuis() {
     else if (a === 'tab') { standTab = b.dataset.t; tekenStand(); }
     else if (a === 'delen') { S.delen = !S.delen; save(); tekenStand(); if (S.delen) laadStand(); }
     else if (a === 'uitdaag') nieuweUitdaging();
+    else if (a === 'wereld') wereldScherm(b.dataset.id);
     else if (a === 'plak') plakSheet();
     else if (a === 'ud') { const k = b.dataset.k, u = S.uitdagingen[k], tg = u.tegen.slice().sort((x, y) => y.t - x.t)[0]; openUitdaging({ k, naam: tg.naam, p: tg.p }); }
     else if (a === 'uitleg') uitleg();
@@ -628,6 +655,52 @@ async function oefen(thema) {
     try { await laad50(); } catch (e) { toast('De kaart kon niet laden'); return thuis(); }
   }
   start(E.oefenPuzzel(thema, (Math.random() * 4294967296) >>> 0, thema.landen ? landen() : null));
+}
+
+// ------------------------------------------------------------------ levels
+const LV = window.WP_LEVELS;
+const LANDEN_IN_LEVELS = LV.WERELDEN.find(w => w.landen).aantal;
+// Aantal levels per wereld kennen we ook zonder de landenkaart (landen: 100 landen = 20 levels + eindbaas).
+function levelsVan(w) { return LV.levelsVan(w, w.landen ? (LAND50 ? landenGroot() : Array.from({ length: LANDEN_IN_LEVELS }, () => null)) : null); }
+function wereldVoortgang(w) {
+  const L = levelsVan(w), st = id => (S.levels[id] && S.levels[id].s) || 0;
+  const sterren = L.reduce((a, l) => a + st(l.id), 0);
+  let volgende = L.findIndex(l => st(l.id) === 0); if (volgende < 0) volgende = L.length - 1;
+  return { sterren, max: L.length * 3, volgende: L[volgende].baas ? 'eindbaas' : volgende + 1, klaar: L.every(l => st(l.id) > 0) };
+}
+const sterTekst = n => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+async function wereldScherm(id) {
+  sluitSpel();
+  const w = LV.wereld(id); if (!w) return thuis();
+  if (w.landen && !LAND50) {
+    app.innerHTML = '<div class="wrap"><p class="note" style="text-align:center;margin-top:40vh">Kaart met alle landen laden…</p></div>';
+    try { await laad50(); } catch (e) { toast('De kaart kon niet laden'); return thuis(); }
+  }
+  const L = levelsVan(w), v = wereldVoortgang(w);
+  const nu = L.findIndex((l, i) => LV.open(L, i, S.levels) && !((S.levels[l.id] || {}).s));
+  app.innerHTML = `<div class="wrap">
+    <div class="top"><button class="back" data-a="thuis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Wereldprik</button></div>
+    <div class="hero"><div><h1 style="font-size:34px">${w.emoji} ${esc(w.naam)}</h1><p>⭐ ${v.sterren} van ${v.max} · ${L.length - 1} levels en een eindbaas</p></div></div>
+    <p class="note">Elk level heeft ${w.landen ? '5 landen: tik erin' : '5 plekken'}. Met 1 ster speel je het volgende vrij, met ⭐⭐⭐ (85% van de punten) heb je het helemaal. De eindbaas: ${LV.BAAS} ${w.landen ? 'landen' : 'plekken'} uit deze hele wereld, en strenger.</p>
+    <div class="lvgrid">${L.map((l, i) => { const o = LV.open(L, i, S.levels), x = S.levels[l.id] || {};
+      return l.baas ? `<button class="lv baas${o ? '' : ' dicht'}${i === nu ? ' nu' : ''}" data-a="lv" data-i="${i}"><span style="font-size:30px">${o ? '👑' : '🔒'}</span><span style="text-align:left"><b>Eindbaas</b><br><span class="small">${o ? (x.b != null ? 'Beste ' + x.b + ' · ' + sterTekst(x.s || 0) : LV.BAAS + ' plekken, strenger') : 'Eerst alle levels minstens 1 ster'}</span></span></button>`
+        : `<button class="lv${o ? '' : ' dicht'}${i === nu ? ' nu' : ''}" data-a="lv" data-i="${i}"><b>${o ? l.nr : '🔒'}</b><span class="st3">${o ? sterTekst(x.s || 0) : ''}</span></button>`; }).join('')}</div>
+  </div>`;
+  app.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'thuis') return thuis();
+    if (b.dataset.a === 'lv') {
+      const i = +b.dataset.i;
+      if (!LV.open(L, i, S.levels)) return toast(L[i].baas ? 'Haal eerst in elk level minstens 1 ster' : 'Haal eerst minstens 1 ster in level ' + (i));
+      speelLevel(w, L[i]);
+    }
+  };
+  const knop = app.querySelector('.lv.nu'); if (knop) knop.scrollIntoView({ block: 'center' });
+}
+function speelLevel(w, lv) { start(LV.puzzel(lv, w, (Math.random() * 4294967296) >>> 0)); }
+function volgendLevel(puz) {
+  const w = LV.wereld(puz.wereld), L = levelsVan(w), i = L.findIndex(l => l.id === puz.id);
+  return i >= 0 && i + 1 < L.length && LV.open(L, i + 1, S.levels) ? { w, lv: L[i + 1] } : null;
 }
 
 // ------------------------------------------------------------------ spelen
@@ -727,7 +800,11 @@ function start(puz) {
     else {
       // Een eigen uitdaging (5 plekken) of een uitdaging van iemand anders: je uitslag bewaren om te vergelijken.
       if (S.uitdagingen[K] || puz.soort === 'mix') { S.uitdagingen[K] = Object.assign(S.uitdagingen[K] || { tegen: [] }, { mijn: rec.uit, t: Date.now() }); }
-      if (puz.soort !== 'mix') {
+      if (puz.soort === 'level') {
+        const oud = S.levels[puz.id] || {}, st = LV.sterren(tot, puz.max);
+        S.levels[puz.id] = { b: Math.max(oud.b || 0, tot), s: Math.max(oud.s || 0, st), t: Date.now() };
+        puz.nieuwSter = st > (oud.s || 0) ? st : 0; puz.sterNu = st;
+      } else if (puz.soort !== 'mix') {
         const k = (puz.soort === 'reis' ? 'reis-' : 'oefen-') + puz.id;
         if (S.beste[k] == null || tot > S.beste[k]) S.beste[k] = tot;
       }
@@ -738,7 +815,11 @@ function start(puz) {
   $('prik').onclick = prik;
   app.onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
-    if (b.dataset.a === 'stop') { if (isDag || rec.uit.every(u => !u)) thuis(); else sheet(`<h2>Stoppen?</h2><p>Je oefenronde wordt niet bewaard.</p><div class="btnrow"><button class="btn quiet" data-x>Doorgaan</button><button class="btn" data-a="weg">Stoppen</button></div>`, (sc, dicht) => { sc.querySelector('[data-a="weg"]').onclick = () => { dicht(); thuis(); }; }); }
+    if (b.dataset.a === 'stop') {
+      const terug = () => puz.soort === 'level' ? wereldScherm(puz.wereld) : thuis();
+      if (isDag || rec.uit.every(u => !u)) terug();
+      else sheet(`<h2>Stoppen?</h2><p>${puz.soort === 'level' ? 'Dit level telt dan niet.' : 'Je oefenronde wordt niet bewaard.'}</p><div class="btnrow"><button class="btn quiet" data-x>Doorgaan</button><button class="btn" data-a="weg">Stoppen</button></div>`, (sc, dicht) => { sc.querySelector('[data-a="weg"]').onclick = () => { dicht(); terug(); }; });
+    }
     else if (b.dataset.a === 'in') bol.zoom(1.8);
     else if (b.dataset.a === 'uit') bol.zoom(1 / 1.8);
   };
@@ -754,19 +835,23 @@ function uitslag(puz, uit, nieuw) {
   const vsHtml = tegen.length ? `<div class="vs"><h3>${rang[0].ik ? (rang.length > 1 && rang[1].tot === tot ? 'Gelijkspel!' : 'Jij wint! 🏆') : esc(rang[0].naam) + ' wint'}</h3>
     ${rang.map((m, i) => `<div class="pl${m.ik ? ' ik' : ''}"><span class="nr">${i + 1}</span><span class="nm">${esc(m.naam)}</span><span class="sc">${m.tot}</span></div>`).join('')}</div>` : '';
   const goed = tot / puz.max;
-  const zin = goed >= 0.9 ? 'Wereldreiziger! 🧭' : goed >= 0.75 ? 'Sterk geprikt' : goed >= 0.5 ? 'Netjes' : goed >= 0.3 ? 'De wereld is groot' : isDag ? 'Morgen beter' : 'Volgende keer beter';
+  const isLv = puz.soort === 'level', sterNu = isLv ? (puz.sterNu != null ? puz.sterNu : LV.sterren(tot, puz.max)) : 0;
+  const volg = isLv ? volgendLevel(puz) : null;
+  const zin = isLv ? (sterNu === 3 ? 'Perfect! 🧭' : sterNu === 2 ? 'Mooi gedaan' : sterNu === 1 ? 'Gehaald!' : 'Nog niet gehaald') : goed >= 0.9 ? 'Wereldreiziger! 🧭' : goed >= 0.75 ? 'Sterk geprikt' : goed >= 0.5 ? 'Netjes' : goed >= 0.3 ? 'De wereld is groot' : isDag ? 'Morgen beter' : 'Volgende keer beter';
   app.innerHTML = `<div class="wrap">
-    <div class="top"><button class="back" data-a="thuis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Wereldprik</button></div>
-    <div class="score"><div class="note">${esc(titel)}</div><div class="big">${tot}<small> / ${puz.max}</small></div><h2>${zin}</h2>
+    <div class="top"><button class="back" data-a="${isLv ? 'wereld' : 'thuis'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>${isLv ? esc(LV.wereld(puz.wereld).naam) : 'Wereldprik'}</button></div>
+    <div class="score"><div class="note">${esc(titel)}</div>${isLv ? `<div class="stars">${sterTekst(sterNu)}</div>` : ''}<div class="big">${tot}<small> / ${puz.max}</small></div><h2>${zin}</h2>
+      ${isLv ? `<p class="small">${sterNu === 0 ? 'Haal minstens ' + Math.ceil(puz.max * 0.5) + ' punten voor 1 ster.' : sterNu < 3 ? 'Volgende ster bij ' + Math.ceil(puz.max * (sterNu === 1 ? 0.7 : 0.85)) + ' punten.' : 'Alle drie de sterren.'}${puz.nieuwSter && volg && sterNu >= 1 ? ' ' + (volg.lv.baas ? 'De eindbaas is vrij!' : 'Level ' + volg.lv.nr + ' is vrij!') : ''}</p>` : ''}
       <div class="blocks">${uit.map(u => E.kleur(u ? u.p : 0)).join('')}</div>${isDag ? '<div class="count" id="aftel"></div>' : ''}</div>
     ${vsHtml}
-    <div class="btnrow"><button class="btn" data-a="daag">${tegen.length ? 'Uitslag terugsturen' : puz.soort === 'mix' ? 'Daag iemand uit' : 'Uitdagen'}</button><button class="btn quiet" data-a="deel">Delen</button></div>
-    ${!isDag && puz.soort !== 'mix' ? '<button class="btn quiet" data-a="nog">Nog eens</button>' : ''}
+    ${isLv ? `<div class="btnrow">${volg && sterNu >= 1 ? `<button class="btn" data-a="volgende">${volg.lv.baas ? 'Naar de eindbaas 👑' : 'Level ' + volg.lv.nr}</button>` : ''}<button class="btn${volg && sterNu >= 1 ? ' quiet' : ''}" data-a="nog">Opnieuw</button></div>` : ''}
+    <div class="btnrow"><button class="btn${isLv && !tegen.length ? ' quiet' : ''}" data-a="daag">${tegen.length ? 'Uitslag terugsturen' : puz.soort === 'mix' ? 'Daag iemand uit' : 'Uitdagen'}</button><button class="btn quiet" data-a="deel">Delen</button></div>
+    ${!isDag && puz.soort !== 'mix' && !isLv ? '<button class="btn quiet" data-a="nog">Nog eens</button>' : ''}
     <div class="rows">${puz.rondes.map((r, i) => { const u = uit[i] || { p: 0, km: 0 }; return `<button class="r" data-a="open" style="text-align:left;color:inherit">
       <span class="e">${E.kleur(u.p)}</span><span class="n"><b>${esc(r.naam)}</b><span>${puz.landen ? (u.km === 0 ? 'erin' : E.kmTekst(u.km) + ' van de grens') : E.kmTekst(u.km) + ' ernaast'}${r.wanneer ? ' · ' + esc(r.wanneer) : ''}</span></span>
       <span class="p">${u.p * (r.maal || 1)}${r.maal > 1 ? `<small>${u.p} × ${r.maal}</small>` : ''}${tegen.length ? `<small>${tegen.map(x => esc(x.naam.split(' ')[0]) + ' ' + (x.p[i] || 0) * (r.maal || 1)).join(' · ')}</small>` : ''}</span>${r.verhaal ? `<span class="st" hidden>${esc(r.verhaal)}</span>` : ''}</button>`; }).join('')}</div>
     ${isDag ? `<button class="btn quiet" data-a="stats">Statistiek</button>` : ''}
-    <button class="btn quiet" data-a="thuis">Terug naar Wereldprik</button>
+    <button class="btn quiet" data-a="${isLv ? 'wereld' : 'thuis'}">${isLv ? 'Terug naar ' + esc(LV.wereld(puz.wereld).naam) : 'Terug naar Wereldprik'}</button>
   </div>`;
   if (isDag) aftellen();
   if (nieuw) buzz([15, 50, 15]);
@@ -774,10 +859,13 @@ function uitslag(puz, uit, nieuw) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a;
     if (a === 'thuis') thuis();
+    else if (a === 'wereld') wereldScherm(puz.wereld);
+    else if (a === 'volgende') { const v = volgendLevel(puz); if (v) speelLevel(v.w, v.lv); }
     else if (a === 'deel') deel(puz, uit);
     else if (a === 'daag') daagUit(puz, uit);
     else if (a === 'stats') stats();
     else if (a === 'open') { const st = b.querySelector('.st'); if (st) { st.hidden = !st.hidden; b.classList.toggle('open', !st.hidden); } }
+    else if (a === 'nog' && isLv) { const w = LV.wereld(puz.wereld); speelLevel(w, levelsVan(w).find(l => l.id === puz.id)); }
     else if (a === 'nog') { if (puz.soort === 'reis') start(E.reisPuzzel(P.reizen.find(t => t.id === puz.id))); else oefen(P.themas.find(t => t.id === puz.id)); }
   };
 }

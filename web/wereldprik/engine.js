@@ -100,6 +100,7 @@
     if (puz.soort === 'dag') return 'dag:' + puz.datum;
     if (puz.soort === 'mix') return 'mix:' + puz.seed;
     if (puz.soort === 'oefen') return 'oefen:' + puz.id + ':' + puz.seed;
+    if (puz.soort === 'level') return 'level:' + puz.id + ':' + puz.seed;
     return 'reis:' + puz.id;
   }
   const b64u = t => (typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(t))) : Buffer.from(t, 'utf8').toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -113,7 +114,7 @@
     if (!m) return null;
     try {
       const o = JSON.parse(unb64u(m[1]));
-      if (!o || o.v !== 1 || typeof o.k !== 'string' || !Array.isArray(o.p) || !/^(dag|mix|oefen|reis):/.test(o.k)) return null;
+      if (!o || o.v !== 1 || typeof o.k !== 'string' || !Array.isArray(o.p) || !/^(dag|mix|oefen|reis|level):/.test(o.k)) return null;
       const p = o.p.slice(0, 20).map(x => Math.max(0, Math.min(100, Math.round(+x) || 0)));
       return { code: m[1], k: o.k, naam: String(o.n || 'Iemand').slice(0, 30), p };
     } catch (e) { return null; }
@@ -125,6 +126,10 @@
     if (d[0] === 'mix') return mixPuzzel(+d[1] >>> 0);
     if (d[0] === 'oefen') { const t = P.themas.find(x => x.id === d[1]); return t ? Object.assign(oefenPuzzel(t, +d[2] >>> 0, landen), { seed: +d[2] >>> 0 }) : null; }
     if (d[0] === 'reis') { const r = P.reizen.find(x => x.id === d[1]); return r ? reisPuzzel(r) : null; }
+    if (d[0] === 'level' && root.WP_LEVELS) {
+      const LV = root.WP_LEVELS, w = LV.wereld(String(d[1]).split('-')[0]); if (!w || (w.landen && !landen)) return null;
+      const lv = LV.levelsVan(w, landen).find(l => l.id === d[1]); return lv && lv.items ? LV.puzzel(lv, w, +d[2] >>> 0) : null;
+    }
     return null;
   }
   const somMaal = (puz, p) => p.reduce((s, x, i) => s + x * ((puz.rondes[i] && puz.rondes[i].maal) || 1), 0);

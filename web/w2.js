@@ -51,7 +51,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   }
 
   // ------------------------------------------------------------------ dichtbij of via internet
-  const GAME_NAMES = { dampoe: 'Dampoe Wars', pressure: 'High Pressure', schaken: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', vijfworp: 'Vijfworp', tekenen: 'Teken & Raad', weerwolven: 'Weerwolven der Royalen', verbinding: 'Verbinding testen' };
+  const GAME_NAMES = { dampoe: 'Dampoe Wars', pressure: 'High Pressure', schaken: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', vijfworp: 'Vijfworp', kudde: 'Eenhoornkudde', tekenen: 'Teken & Raad', weerwolven: 'Weerwolven der Royalen', verbinding: 'Verbinding testen' };
   const pageDir = (function () { const p = location.pathname.split('/').filter(Boolean); if (p.length && !/\.html?$/.test(p[p.length - 1])) return p[p.length - 1]; return p.length > 1 ? p[p.length - 2] : ''; })();
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };

@@ -1,4 +1,4 @@
-/* W2 Apps — spelen met twee telefoons, gedeeld door schaken, Chinees dammen, Woordbord, dammen en zeeslag.
+/* W2 Apps — spelen met twee telefoons, gedeeld door schaken, Chinees dammen, Woordbord, dammen, zeeslag en Slagveld.
    De verbinding zelf (dichtbij via Bluetooth/wifi, of via internet met een spelcode; zie w2.js) blijft open als je van spel wisselt; berichten
    dragen daarom altijd de naam van het spel, zodat elk spel alleen zijn eigen stand oppikt.
    Afspraak: wie "Spel maken" kiest is de host (speler 0), wie meedoet speler 1.
@@ -17,7 +17,7 @@
   function writeRole(r) { try { localStorage.setItem('w2-net-role', r); localStorage.setItem('bg-net-role', r); } catch (e) {} }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const GAME_NAMES = { chess: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen' };
+  const GAME_NAMES = { chess: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld' };
 
   // Lobby-opmaak; kleuren komen uit de CSS-variabelen van het spel zelf
   const css = `

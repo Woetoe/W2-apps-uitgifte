@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vijfworp</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Vijfworp: een speeltafel met groen laken, ivoren stenen met donkere ogen, een messing rand en een scorekaart
+   van crèmekleurig karton. Rood voor de stenen die je vasthoudt. */
+:root{
+  --room:#0c1a13; --room-2:#12261b; --panel:#173022; --line:#25452f;
+  --felt:#155a36; --felt-2:#0f4428; --rim:#b48a3c;
+  --die:#fbf6ea; --pip:#1d1a16; --hold:#e0483e;
+  --card:#f6efdd; --card-ink:#2a2216; --card-line:#d9ccae; --card-sub:#7a6b52;
+  --accent:#f2c14e; --accent-ink:#241a04;
+  --text:#eef6f0; --muted:#9cb5a4; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:4px}
+.hero h1{font-size:48px;line-height:.95}
+.hero svg{width:96px;height:96px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:74px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel);color:var(--accent)}
+.choice .ic svg{width:26px;height:26px}
+.resume{display:flex;gap:8px}.resume .btn{flex:1;min-height:44px;padding:10px;font-size:15px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;text-align:center;font-size:14px;color:var(--muted);line-height:1.2}
+.bar .info b{display:block;color:var(--text);font-size:16px}
+/* tafel en stenen */
+.table{background:radial-gradient(120% 90% at 50% 20%,var(--felt),var(--felt-2));border:3px solid var(--rim);border-radius:22px;padding:14px 10px 12px;box-shadow:inset 0 2px 18px #0007,0 10px 26px #0008;display:flex;flex-direction:column;gap:10px}
+.dice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;justify-items:center}
+.die{width:100%;max-width:62px;aspect-ratio:1;border:0;padding:0;background:none;position:relative;transition:transform .18s}
+.die svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 4px #0006)}
+.die.held{transform:translateY(-6px)}
+.die.held svg rect.face{stroke:var(--hold);stroke-width:7}
+.die .tag{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:10px;font-weight:800;letter-spacing:.08em;color:#ffd7d2;opacity:0}
+.die.held .tag{opacity:1}
+.die.roll svg{animation:roll .55s cubic-bezier(.3,.7,.4,1)}
+@keyframes roll{0%{transform:translateY(-26px) rotate(-200deg) scale(.8)}60%{transform:translateY(4px) rotate(20deg)}100%{transform:none}}
+.die.ghost svg{opacity:.18}
+.rollrow{display:flex;gap:10px;align-items:center;margin-top:12px}
+.rollrow .btn{flex:1}
+.pips{display:flex;gap:5px}.pips i{width:10px;height:10px;border-radius:50%;background:#ffffff30}.pips i.on{background:var(--accent)}
+.tstatus{text-align:center;font-weight:700;min-height:22px;font-size:15px}
+/* scorekaart */
+.sc{background:var(--card);color:var(--card-ink);border-radius:16px;overflow:hidden;box-shadow:0 10px 24px #0007}
+.sc table{width:100%;border-collapse:collapse;font-size:14px}
+.sc th,.sc td{padding:6px 6px;border-bottom:1px solid var(--card-line);text-align:center}
+.sc th{font-family:var(--f-display);font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px}
+.sc th.cur{background:#f2c14e55}
+.sc td.nm{text-align:left;font-weight:700;white-space:nowrap}
+.sc td.nm small{display:block;font-weight:500;color:var(--card-sub);font-size:11px;white-space:normal;line-height:1.15}
+.sc tr.sub td{background:#ece2c8;font-weight:800}
+.sc td.cur{background:#f2c14e22}
+.sc td.opt{color:#a08a5d;font-style:italic;cursor:pointer}
+.sc td.opt.z{color:#c3b391}
+.sc td.opt.sel{background:var(--accent);color:var(--accent-ink);font-style:normal;font-weight:800}
+.sc tr.tot td{font-size:16px;font-weight:800;background:#e6d9b8}
+.sc td .jk{font-size:10px;display:block;color:#b0403a;font-style:normal}
+.pick{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);box-shadow:0 8px 24px #000a}
+.netlost{background:#4a1f1a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.netlost button{border:0;background:var(--text);color:#0c1a13;border-radius:10px;padding:9px 12px;font-weight:700}
+.scrim{position:fixed;inset:0;background:#030a06c0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}.group>.t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.list{display:flex;flex-direction:column;gap:8px}
+.players{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.prow input{flex:1;min-width:0;background:var(--room);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;-webkit-user-select:text;user-select:text}
+.prow button{border:1px solid var(--line);background:none;border-radius:10px;padding:8px 10px;min-height:40px;font-weight:600;flex:none}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.result h2{font-size:32px;line-height:1.05}
+.rank{width:100%;display:flex;flex-direction:column;gap:6px}
+.rank div{display:flex;justify-content:space-between;background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700}
+.rank div.w{background:var(--accent);color:var(--accent-ink)}
+.rules p{margin:0 0 8px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--card);color:var(--card-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;text-align:center;max-width:90vw}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2groep.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+'use strict';
+const V = window.VIJF;
+const app = document.getElementById('app');
+const GAME = 'vijfworp';
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+const S = Object.assign({ level: 'normal', cpus: 1, sound: true, vibrate: true, local: null }, store.get('vw-settings', {}));
+const saveS = () => store.set('vw-settings', S);
+const LEVELS = { easy: 'Makkelijk', normal: 'Normaal', strong: 'Sterk' };
+const GKEY = m => 'vw-game-' + m;
+const best = store.get('vw-best', { hoogste: 0, gespeeld: 0, gewonnen: 0 });
+
+let M = null, view = 'home';
+const ui = { sheet: null, sel: null, anim: null, busy: false, token: 0 };
+
+// ------------------------------------------------------------------ geluid
+let ac = null;
+function tone(f, d, type, vol, delay) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch (e) {}
+}
+function sRoll(n) { for (let i = 0; i < 6 + n; i++) tone(180 + Math.random() * 260, 0.035, 'square', 0.05, i * 0.055); }
+const sHold = () => tone(660, 0.05, 'triangle', 0.07);
+const sScore = () => { tone(784, 0.1, 'triangle', 0.1); tone(1047, 0.18, 'triangle', 0.1, 0.08); };
+const sVijf = () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, i * 0.09)); };
+function buzz(p) { if (S.vibrate && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+
+// ------------------------------------------------------------------ spel
+function newMatch(mode, spelers) {
+  return { v: 1, gid: uid(), mode, seq: 0, spelers, kaarten: spelers.map(() => ({})), beurt: 0, stenen: [0, 0, 0, 0, 0], vast: [false, false, false, false, false], worp: 0, over: false, laatste: null };
+}
+const isCpu = p => M.spelers[p].type === 'cpu' || (M.mode === 'net' && M.spelers[p].away && G.role === 'host');
+const ronde = () => Math.min(13, Math.min(...M.kaarten.map(k => V.VAKKEN.filter(v => k[v.id] != null).length)) + 1);
+/** Wie bedien ik op dit toestel? */
+function mijnPlek() {
+  if (!M) return 0;
+  if (M.mode === 'net') return G.myIndex();
+  if (M.mode === 'local') return M.spelers[M.beurt].type === 'human' ? M.beurt : -1;
+  return 0;
+}
+const aanZet = () => M && !M.over && M.beurt === mijnPlek() && !isCpu(M.beurt);
+
+function commit() {
+  M.seq++;
+  if (M.mode !== 'net') store.set(GKEY(M.mode), M);
+  if (M.mode === 'net' && G.role === 'host') G.publish(M);
+  render(); schedule();
+}
+/** Een zet toepassen (alleen op het toestel dat de stand bijhoudt). */
+function apply(p, a) {
+  if (!M || M.over || p !== M.beurt) return false;
+  if (a.k === 'gooi') {
+    if (M.worp >= 3 || (M.worp > 0 && M.vast.every(Boolean))) return false;
+    const nieuw = V.gooi(Math.random, 5);
+    M.stenen = M.stenen.map((x, i) => (M.worp > 0 && M.vast[i]) ? x : nieuw[i]);
+    if (M.worp === 0) M.vast = [false, false, false, false, false];
+    M.worp++;
+    M.anim = { seq: M.seq + 1, rol: M.vast.map(v => !v) };
+    M.laatste = null;
+    sRoll(M.anim.rol.filter(Boolean).length); buzz(15);
+  } else if (a.k === 'vast') {
+    if (M.worp === 0 || M.worp >= 3) return false;
+    const i = a.i | 0; if (i < 0 || i > 4) return false;
+    M.vast[i] = !M.vast[i]; M.anim = null;
+  } else if (a.k === 'vak') {
+    if (M.worp === 0) return false;
+    const kaart = M.kaarten[p];
+    const extraVoor = kaart.extra || 0;
+    if (!V.invullen(kaart, a.id, M.stenen)) return false;
+    M.laatste = { p, id: a.id, punten: kaart[a.id], extra: (kaart.extra || 0) > extraVoor, vijf: V.isVijf(M.stenen) && a.id === 'vw' && kaart.vw === 50 };
+    M.anim = null;
+    melding(M.laatste);
+    // volgende speler
+    if (M.kaarten.every(V.vol)) { M.over = true; ui.sheet = 'result'; eind(); }
+    else { M.beurt = (M.beurt + 1) % M.spelers.length; M.worp = 0; M.vast = [false, false, false, false, false]; }
+  } else return false;
+  commit();
+  return true;
+}
+function eind() {
+  if (M.mode === 'local' && !M.spelers.some(s => s.type === 'human')) return;
+  const plek = M.mode === 'local' ? -1 : mijnPlek();
+  const tot = M.kaarten.map(k => V.totalen(k).totaal);
+  best.gespeeld++;
+  if (plek >= 0) { best.hoogste = Math.max(best.hoogste, tot[plek]); if (tot[plek] === Math.max(...tot)) best.gewonnen++; }
+  else tot.forEach((t, i) => { if (M.spelers[i].type === 'human') best.hoogste = Math.max(best.hoogste, t); });
+  store.set('vw-best', best);
+}
+// eigen zet: zelf toepassen, of naar de host sturen
+function myAct(a) {
+  if (!aanZet()) return;
+  if (M.mode === 'net' && G.role === 'join') {
+    G.act(Object.assign({ gid: M.gid, seq: M.seq }, a));
+    if (a.k === 'vast') { M.vast[a.i] = !M.vast[a.i]; sHold(); render(); }   // alvast laten zien
+    return;
+  }
+  apply(M.beurt, a);
+}
+
+// ------------------------------------------------------------------ computer
+let cpuTimer = null;
+function schedule() {
+  if (!M || view !== 'game' || M.over || ui.busy) return;
+  if (M.mode === 'net' && G.role !== 'host') return;
+  if (!isCpu(M.beurt)) return;
+  ui.busy = true;
+  const gid = M.gid, seq = M.seq, p = M.beurt;
+  clearTimeout(cpuTimer);
+  cpuTimer = setTimeout(() => {
+    ui.busy = false;
+    if (!M || M.gid !== gid || M.seq !== seq || M.beurt !== p) return;
+    const lvl = M.spelers[p].level || 'normal', kaart = M.kaarten[p];
+    if (M.worp === 0) return apply(p, { k: 'gooi' });
+    if (M.worp < 3 && !(lvl !== 'easy' && V.stoppen(kaart, M.stenen))) {
+      const m = V.kiesHouden(kaart, M.stenen, 3 - M.worp, lvl);
+      const want = [0, 1, 2, 3, 4].map(i => !!(m & (1 << i)));
+      const diff = want.findIndex((w, i) => w !== M.vast[i]);
+      if (diff >= 0) {
+        // vasthouden één voor één, zodat je kunt meekijken
+        M.vast = want; M.seq++; if (M.mode === 'net') G.publish(M); render(); sHold();
+        cpuTimer = setTimeout(() => { if (!M || M.gid !== gid || M.beurt !== p) return; if (want.every(Boolean)) apply(p, { k: 'vak', id: V.besteVak(kaart, M.stenen).id }); else apply(p, { k: 'gooi' }); }, 650);
+        return;
+      }
+      if (!want.every(Boolean)) return apply(p, { k: 'gooi' });
+    }
+    const id = V.besteVak(kaart, M.stenen).id;
+    apply(p, { k: 'vak', id });
+  }, M.worp === 0 ? 700 : 950);
+}
+
+// ------------------------------------------------------------------ meer telefoons
+const G = window.W2Groep(GAME, {
+  naam: 'Vijfworp', max: 6,
+  onChange: () => render(),
+  onAct(p, a) {
+    if (!M || !a || a.gid !== M.gid) { if (M) G.publish(M); return; }
+    if (!apply(p, a)) G.publish(M);
+  },
+  onAway(p) { if (M) { M.spelers[p].away = true; commit(); } },
+  onBack(p) { if (M) { M.spelers[p].away = false; M.seq++; } },
+  onState(s) {
+    const prev = M;
+    M = s; view = 'game'; ui.busy = false;
+    if (prev && prev.gid === M.gid) gevolgen(prev);
+    if (M.over) ui.sheet = 'result';
+    render();
+  }
+});
+function melding(l) {
+  const n = M.spelers[l.p].name;
+  if (l.vijf) { sVijf(); buzz([40, 40, 40, 40, 120]); toast('Vijfworp! ' + n + ' +50'); }
+  else if (l.extra) { sVijf(); toast('Extra Vijfworp! ' + n + ' +100'); }
+  else sScore();
+}
+// geluid en meldingen bij een nieuwe stand (voor wie meekijkt)
+function gevolgen(prev) {
+  if (M.anim && M.anim.seq !== (prev.anim && prev.anim.seq)) { sRoll(M.anim.rol.filter(Boolean).length); buzz(15); }
+  if (M.laatste && (!prev.laatste || M.laatste.p !== prev.laatste.p || M.laatste.id !== prev.laatste.id || prev.beurt !== M.beurt)) {
+    melding(M.laatste);
+  }
+  if (!prev.over && M.over) { ui.sheet = 'result'; eind(); }
+  if (prev.beurt !== M.beurt && aanZet()) buzz(25);
+}
+function hostStart() {
+  const sp = G.seats.map(s => ({ name: s.name, type: s.type, level: s.level || S.level, tok: s.tok }));
+  M = newMatch('net', sp);
+  view = 'game'; ui.sheet = null;
+  G.start(M); commit();
+}
+
+// ------------------------------------------------------------------ tekenen
+const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[28, 25], [72, 25], [28, 50], [72, 50], [28, 75], [72, 75]] };
+function dieSVG(n) {
+  const p = (PIPS[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${n === 1 ? 'var(--hold)' : 'var(--pip)'}"/>`).join('');
+  return `<svg viewBox="0 0 100 100"><rect class="face" x="4" y="4" width="92" height="92" rx="20" fill="var(--die)" stroke="#d8cfb9" stroke-width="2"/>${p}</svg>`;
+}
+const IC = {
+  back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 15.5h5"/></svg>',
+  one: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3.5 9v6M20.5 9v6" stroke-linecap="round"/></svg>',
+  host: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="2"/><path d="M5 9a9 9 0 0 0 0 8M19 9a9 9 0 0 1 0 8"/></svg>',
+  join: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5" width="8" height="14" rx="2"/><rect x="13.5" y="5" width="8" height="14" rx="2"/><path d="M10.5 10.5c.8-.6 2.2-.6 3 0M10 13.5c1-.8 3-.8 4 0" stroke-linecap="round"/></svg>'
+};
+function vHome() {
+  const cpu = store.get(GKEY('cpu'), null), loc = store.get(GKEY('local'), null);
+  const going = g => g && !g.over && g.gid;
+  const res = (g, m) => going(g) ? `<div class="resume"><button class="btn quiet" data-a="resume" data-m="${m}">Doorgaan · beurt ${Math.min(13, Math.min(...g.kaarten.map(k => V.VAKKEN.filter(v => k[v.id] != null).length)) + 1)} van 13</button><button class="btn quiet" data-a="new" data-m="${m}">Nieuw</button></div>` : '';
+  const why = G.available() ? 'Tot 6 telefoons; lege plekken kan de computer spelen' : 'Werkt alleen in de app of met internet';
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">${IC.gear}</button></div>
+    <div class="hero"><div><h1>Vijf&shy;worp</h1><p class="muted" style="margin-top:8px">Vijf stenen, drie worpen, dertien vakken</p></div>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="18" fill="var(--felt)" stroke="var(--rim)" stroke-width="3"/>
+        <g transform="translate(14 18) rotate(-12 18 18) scale(.36)">${dieSVG(5).replace(/<\/?svg[^>]*>/g, '')}</g>
+        <g transform="translate(50 14) rotate(10 18 18) scale(.36)">${dieSVG(5).replace(/<\/?svg[^>]*>/g, '')}</g>
+        <g transform="translate(30 52) rotate(4 18 18) scale(.36)">${dieSVG(5).replace(/<\/?svg[^>]*>/g, '')}</g></svg></div>
+    <div class="choices">
+      <button class="choice" data-a="${going(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.cpus === 1 ? 'Eén computer' : S.cpus + ' computers'} · ${LEVELS[S.level].toLowerCase()}</span></span></button>
+      ${res(cpu, 'cpu')}
+      <button class="choice" data-a="${going(loc) ? 'resume' : 'local'}" data-m="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>2 tot 6 spelers, om de beurt gooien</span></span></button>
+      ${res(loc, 'local')}
+      <button class="choice" data-a="host" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.host}</span><span><b>Spel maken</b><span>${why}</span></span></button>
+      <button class="choice" data-a="join" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.join}</span><span><b>Meedoen</b><span>Bij iemand die een spel maakte</span></span></button>
+      <button class="btn quiet" data-a="rules">Spelregels</button>
+      ${best.gespeeld ? `<p class="muted" style="text-align:center;font-size:14px">Jouw hoogste score: <b>${best.hoogste}</b> · ${best.gespeeld} gespeeld</p>` : ''}
+    </div></div>`;
+}
+function vLocalSetup() {
+  const L = S.local || (S.local = [{ name: G.myName() || 'Speler 1', type: 'human' }, { name: 'Speler 2', type: 'human' }]);
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Vijfworp</button></div><h1 style="font-size:34px">Wie doen er mee?</h1>
+    <div class="players">${L.map((p, i) => `<div class="prow">${p.type === 'cpu' ? `<b style="flex:1">Computer · ${LEVELS[p.level || S.level].toLowerCase()}</b><button data-a="lvl" data-i="${i}">Niveau</button>` : `<input data-in="pname" data-i="${i}" value="${esc(p.name)}" maxlength="14">`}${L.length > 2 ? `<button data-a="pdel" data-i="${i}" aria-label="Weghalen">✕</button>` : ''}</div>`).join('')}</div>
+    <div class="btnrow"><button class="btn quiet" data-a="padd" ${L.length >= 6 ? 'disabled' : ''}>+ Speler</button><button class="btn quiet" data-a="pcpu" ${L.length >= 6 ? 'disabled' : ''}>+ Computer</button></div>
+    <button class="btn" data-a="startlocal">Beginnen</button></div>`;
+}
+function vHost() {
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Vijfworp</button></div><h1 style="font-size:34px">Spel maken</h1>
+    ${G.hostHTML({ seatNote: (s) => s.type === 'cpu' ? 'computer · ' + LEVELS[s.level || S.level].toLowerCase() : s.host ? 'jij' : 'doet mee' })}
+    <button class="btn quiet" data-a="addcpu" ${G.seats.length >= 6 ? 'disabled' : ''}>+ Computer erbij</button>
+    <button class="btn" data-a="hoststart" ${G.seats.length >= 2 ? '' : 'disabled'}>Beginnen</button>
+    <p class="muted" style="font-size:14px">Iedereen gooit op zijn eigen telefoon; de anderen kijken live mee.</p></div>`;
+}
+function vJoin() {
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Vijfworp</button></div><h1 style="font-size:34px">Meedoen</h1>${G.joinHTML()}</div>`;
+}
+function scoreTabel() {
+  const me = mijnPlek(), cur = M.beurt;
+  const opts = aanZet() && M.worp > 0 ? V.opties(M.kaarten[cur], M.stenen) : {};
+  const sp = M.spelers;
+  const head = `<tr><th style="text-align:left">Vak</th>${sp.map((s, i) => `<th class="${i === cur && !M.over ? 'cur' : ''}">${esc(s.name)}${i === me && M.mode !== 'local' ? ' ★' : ''}</th>`).join('')}</tr>`;
+  const cel = (i, id) => {
+    const k = M.kaarten[i];
+    if (k[id] != null) return `<td class="${i === cur ? 'cur' : ''}">${k[id]}</td>`;
+    if (i === cur && opts[id]) {
+      const o = opts[id];
+      return `<td class="opt${o.p === 0 ? ' z' : ''}${ui.sel === id ? ' sel' : ''}" data-a="pick" data-id="${id}">${o.p}${o.joker ? '<span class="jk">joker</span>' : ''}</td>`;
+    }
+    return `<td class="${i === cur ? 'cur' : ''}"></td>`;
+  };
+  const rij = v => `<tr><td class="nm">${v.naam}${sp.length <= 3 ? `<small>${V.UITLEG[v.id]}</small>` : ''}</td>${sp.map((_, i) => cel(i, v.id)).join('')}</tr>`;
+  const T = M.kaarten.map(V.totalen);
+  return `<div class="sc"><table>${head}
+    ${V.VAKKEN.slice(0, 6).map(rij).join('')}
+    <tr class="sub"><td class="nm">Bonus<small>${V.BONUS} bij ${V.BONUS_GRENS} of meer boven</small></td>${T.map(t => `<td>${t.bonus ? '+' + t.bonus : t.nogVoorBonus && !M.over ? `<small style="font-weight:600;color:var(--card-sub)">nog ${t.nogVoorBonus}</small>` : ''}</td>`).join('')}</tr>
+    ${V.VAKKEN.slice(6).map(rij).join('')}
+    ${T.some(t => t.extra) ? `<tr class="sub"><td class="nm">Extra Vijfworp</td>${T.map(t => `<td>${t.extra ? '+' + t.extra : ''}</td>`).join('')}</tr>` : ''}
+    <tr class="tot"><td class="nm">Totaal</td>${T.map(t => `<td>${t.totaal}</td>`).join('')}</tr></table></div>`;
+}
+function vGame() {
+  const p = M.beurt, mijn = aanZet(), name = M.spelers[p].name;
+  const lost = M.mode === 'net' ? G.lostHTML() : '';
+  let status;
+  if (M.over) status = 'Afgelopen!';
+  else if (mijn) status = M.worp === 0 ? (M.mode === 'local' ? esc(name) + ', gooi!' : 'Jij bent aan de beurt: gooi!') : M.worp < 3 ? 'Tik op stenen om ze vast te houden, of kies een vak' : 'Kies een vak op de kaart';
+  else status = isCpu(p) ? esc(name) + ' denkt na…' : esc(name) + ' is aan de beurt…';
+  const kanGooien = mijn && M.worp < 3 && !(M.worp > 0 && M.vast.every(Boolean));
+  const anim = M.anim && ui.anim !== M.anim.seq ? M.anim : null;
+  if (anim) setTimeout(() => { ui.anim = anim.seq; }, 0);
+  const dice = M.stenen.map((n, i) => `<button class="die${M.worp > 0 && M.vast[i] ? ' held' : ''}${anim && anim.rol[i] ? ' roll' : ''}${M.worp === 0 ? ' ghost' : ''}" data-a="hold" data-i="${i}" ${mijn && M.worp > 0 && M.worp < 3 ? '' : 'tabindex="-1"'} aria-label="Steen ${n || ''}">${dieSVG(n || 6)}<span class="tag">VAST</span></button>`).join('');
+  const pick = ui.sel && mijn ? (() => { const o = V.opties(M.kaarten[p], M.stenen)[ui.sel]; if (!o) { ui.sel = null; return ''; } const v = V.VAKKEN.find(x => x.id === ui.sel); return `<button class="btn pick" data-a="fill">${o.p} invullen bij ${v.naam}</button>`; })() : '';
+  return `<div class="wrap">
+    <div class="bar"><button class="iconbtn" data-a="home" aria-label="Terug">${IC.back}</button><div class="info"><b>Beurt ${ronde()} van 13</b>${M.mode === 'cpu' ? 'Tegen ' + (M.spelers.length === 2 ? 'de computer' : (M.spelers.length - 1) + ' computers') : M.spelers.length + ' spelers'}</div><button class="iconbtn" data-a="menu" aria-label="Menu">${IC.menu}</button></div>
+    ${lost}
+    <div class="table">
+      <div class="tstatus">${status}</div>
+      <div class="dice">${dice}</div>
+      <div class="rollrow"><div class="pips" aria-label="Worpen">${[0, 1, 2].map(i => `<i class="${i < M.worp ? 'on' : ''}"></i>`).join('')}</div>
+        <button class="btn" data-a="roll" ${kanGooien ? '' : 'disabled'}>${M.worp === 0 ? 'Gooien' : M.worp < 3 ? 'Nog eens gooien (' + (3 - M.worp) + ')' : 'Geen worpen meer'}</button></div>
+    </div>
+    ${scoreTabel()}
+    ${pick}
+  </div>`;
+}
+function segBtns(key, opts) { return `<div class="seg">${opts.map(([v, l]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(S[key]) === String(v)}">${l}</button>`).join('')}</div>`; }
+function tog(key, title) { return `<div class="row"><b>${title}</b><button class="toggle" data-a="tog" data-k="${key}" aria-pressed="${!!S[key]}" aria-label="${title}"></button></div>`; }
+const close = l => `<button class="btn quiet sm" data-a="close">${l}</button>`;
+function sheetSettings() {
+  return `<div class="sheet-head"><h2>Instellingen</h2>${close('Klaar')}</div>
+    <div class="group"><span class="t">Computer</span>${segBtns('level', [['easy', 'Makkelijk'], ['normal', 'Normaal'], ['strong', 'Sterk']])}</div>
+    <div class="group"><span class="t">Tegen de computer: aantal computers</span>${segBtns('cpus', [[1, '1'], [2, '2'], [3, '3']])}</div>
+    <div class="group">${tog('sound', 'Geluid')}${tog('vibrate', 'Trillen')}</div>`;
+}
+function sheetMenu() {
+  return `<div class="sheet-head"><h2>Menu</h2>${close('Sluiten')}</div><div class="list">
+    <button class="btn quiet" data-a="rules">Spelregels</button><button class="btn quiet" data-a="settings">Instellingen</button>
+    ${M.mode !== 'net' ? '<button class="btn quiet" data-a="restart">Opnieuw beginnen</button>' : ''}
+    ${M.mode === 'net' ? '<button class="btn quiet" data-a="leave">Stoppen</button>' : ''}</div>`;
+}
+function sheetRules() {
+  return `<div class="sheet-head"><h2>Spelregels</h2>${close('Sluiten')}</div><div class="rules">
+    <p>Je hebt 13 beurten. Per beurt gooi je maximaal drie keer met vijf stenen. Na elke worp mag je stenen vasthouden (tik erop) en de rest opnieuw gooien.</p>
+    <p>Daarna vul je precies één vak in op je kaart, ook als dat 0 oplevert. Elk vak gebruik je één keer.</p>
+    <p><b>Boven:</b> Enen tot en met Zessen, de som van die ogen. Haal je boven samen ${V.BONUS_GRENS} of meer (gemiddeld drie per getal), dan krijg je ${V.BONUS} bonus.</p>
+    <p><b>Onder:</b> Drie dezelfde en Vier dezelfde tellen alle ogen. Full house (3 + 2 dezelfde) 25, Kleine straat (4 op een rij) 30, Grote straat (5 op een rij) 40, Vijfworp (5 dezelfde) 50, Kans: alle ogen.</p>
+    <p><b>Extra Vijfworp:</b> heb je al 50 bij Vijfworp, dan levert elke volgende vijfworp 100 bonus op. Die worp is dan ook een joker: eerst vul je het bovenvak van dat getal in als het nog vrij is; anders mag je Full house, Kleine of Grote straat met de volle punten nemen, of een ander vrij vak.</p>
+    <p>Wie na 13 beurten de meeste punten heeft, wint.</p></div>`;
+}
+function sheetResult() {
+  if (!M || !M.over) return '';
+  const T = M.kaarten.map((k, i) => ({ i, t: V.totalen(k).totaal })).sort((a, b) => b.t - a.t);
+  const me = mijnPlek(), w = T[0];
+  const title = M.mode === 'local' || me < 0 ? esc(M.spelers[w.i].name) + ' wint!' : w.i === me ? 'Gewonnen!' : esc(M.spelers[w.i].name) + ' wint';
+  return `<div class="result"><h2>${title}</h2><div class="rank">${T.map((x, n) => `<div class="${n === 0 ? 'w' : ''}"><span>${n + 1}. ${esc(M.spelers[x.i].name)}</span><span>${x.t}</span></div>`).join('')}</div></div>
+    <div class="list">${M.mode !== 'net' || G.role === 'host' ? '<button class="btn" data-a="again">Nog een potje</button>' : '<p class="muted" style="text-align:center">Wie het spel maakte, kan een nieuw potje beginnen.</p>'}<button class="btn quiet" data-a="close">Kaart bekijken</button></div>`;
+}
+function render() {
+  let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'localsetup' ? vLocalSetup() : vHome();
+  if (ui.sheet) {
+    const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, result: sheetResult }[ui.sheet];
+    if (inner) html += `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${inner()}</div></div>`;
+  }
+  const f = document.activeElement, fi = f && f.dataset && (f.dataset.in || f.dataset.gpIn) ? [f.dataset.in || f.dataset.gpIn, f.dataset.i, f.selectionStart] : null;
+  app.innerHTML = html;
+  if (fi) { const el = app.querySelector(`[data-in="${fi[0]}"]${fi[1] != null ? `[data-i="${fi[1]}"]` : ''},[data-gp-in="${fi[0]}"]`); if (el) { el.focus(); try { el.setSelectionRange(fi[2], fi[2]); } catch (e) {} } }
+}
+function startCpu() {
+  const sp = [{ name: G.myName() || 'Jij', type: 'human' }];
+  for (let i = 0; i < S.cpus; i++) sp.push({ name: S.cpus === 1 ? 'Computer' : 'Computer ' + (i + 1), type: 'cpu', level: S.level });
+  M = newMatch('cpu', sp); view = 'game'; ui.sheet = null; ui.sel = null; commit();
+}
+function startLocal() {
+  const sp = S.local.map((p, i) => p.type === 'cpu' ? { name: 'Computer', type: 'cpu', level: p.level || S.level } : { name: (p.name || '').trim() || 'Speler ' + (i + 1), type: 'human' });
+  let n = 0; sp.forEach(p => { if (p.type === 'cpu') p.name = 'Computer ' + (++n); });
+  if (n === 1) sp.find(p => p.type === 'cpu').name = 'Computer';
+  M = newMatch('local', sp); view = 'game'; ui.sheet = null; ui.sel = null; commit();
+}
+function goHome() { if (G.role) G.leave(); view = 'home'; ui.sheet = null; ui.sel = null; clearTimeout(cpuTimer); ui.busy = false; M = M && M.mode !== 'net' ? M : null; }
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-a],[data-gp]');
+  if (!el) return;
+  if (G.handleClick(el)) return;
+  const a = el.dataset.a;
+  if (a === 'scrim') { if (e.target.closest('[data-stop]')) return; ui.sheet = null; render(); return; }
+  switch (a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'home': goHome(); break;
+    case 'settings': ui.sheet = 'settings'; break;
+    case 'rules': ui.sheet = 'rules'; break;
+    case 'menu': ui.sheet = 'menu'; break;
+    case 'close': ui.sheet = null; break;
+    case 'set': S[el.dataset.k] = el.dataset.k === 'cpus' ? +el.dataset.v : el.dataset.v; saveS(); break;
+    case 'tog': S[el.dataset.k] = !S[el.dataset.k]; saveS(); break;
+    case 'new': if (el.dataset.m === 'local') { view = 'localsetup'; break; } startCpu(); return;
+    case 'local': view = 'localsetup'; break;
+    case 'resume': M = store.get(GKEY(el.dataset.m), null); if (!M) break; view = 'game'; ui.sheet = M.over ? 'result' : null; ui.anim = M.anim && M.anim.seq; ui.busy = false; render(); schedule(); return;
+    case 'padd': S.local.push({ name: 'Speler ' + (S.local.length + 1), type: 'human' }); saveS(); break;
+    case 'pcpu': S.local.push({ name: 'Computer', type: 'cpu', level: S.level }); saveS(); break;
+    case 'pdel': S.local.splice(+el.dataset.i, 1); saveS(); break;
+    case 'lvl': { const p = S.local[+el.dataset.i]; const ks = Object.keys(LEVELS); p.level = ks[(ks.indexOf(p.level || S.level) + 1) % 3]; saveS(); break; }
+    case 'startlocal': startLocal(); return;
+    case 'host': view = 'host'; G.openHost({ name: G.myName() || 'Jij' }); return;
+    case 'join': view = 'join'; G.openJoin(); return;
+    case 'addcpu': G.addCpu({ level: S.level }); return;
+    case 'hoststart': hostStart(); return;
+    case 'leave': ui.sheet = null; goHome(); break;
+    case 'roll': ui.sel = null; myAct({ k: 'gooi' }); return;
+    case 'hold': if (!aanZet() || M.worp === 0 || M.worp >= 3) return; ui.sel = null; sHold(); buzz(8); myAct({ k: 'vast', i: +el.dataset.i }); return;
+    case 'pick': if (!aanZet()) return; ui.sel = ui.sel === el.dataset.id ? null : el.dataset.id; buzz(8); break;
+    case 'fill': {
+      if (!aanZet() || !ui.sel) return;
+      const id = ui.sel; ui.sel = null;
+      myAct({ k: 'vak', id });
+      return;
+    }
+    case 'restart': ui.sheet = null; if (M.mode === 'cpu') startCpu(); else startLocal(); return;
+    case 'again': ui.sheet = null;
+      if (M.mode === 'net') { M = newMatch('net', M.spelers.map(s => Object.assign({}, s))); G.publish(M); commit(); return; }
+      if (M.mode === 'cpu') startCpu(); else { M = newMatch('local', M.spelers.map(s => Object.assign({}, s))); view = 'game'; commit(); }
+      return;
+  }
+  render();
+});
+app.addEventListener('input', e => {
+  if (G.handleInput(e)) return;
+  if (e.target.dataset.in === 'pname') { S.local[+e.target.dataset.i].name = e.target.value; saveS(); }
+});
+window.__w2back = function () {
+  if (ui.sheet) { ui.sheet = null; render(); return true; }
+  if (view !== 'home') { goHome(); render(); return true; }
+  return false;
+};
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wist je dat?</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Wist je dat?: een oude encyclopedie op een leestafel. Inktblauw papier, gouden opdruk, een gekleurde
+   rug per weekthema en een citaat in handschriftstijl voor op het feestje. */
+:root{
+  --room:#0f1420; --room-2:#161d2d; --panel:#1d2639; --line:#2c3854;
+  --paper:#f7f0e1; --paper-ink:#2b2418; --paper-sub:#7a6b52;
+  --accent:#e8c26a; --accent-ink:#2a1d04; --th:#e8c26a;
+  --text:#eef2fb; --muted:#9aa6c4; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:48px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.head h1{font-size:40px;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;background:color-mix(in srgb,var(--th) 22%,transparent);color:var(--th);border:1px solid color-mix(in srgb,var(--th) 55%,transparent)}
+.blad{background:var(--paper);color:var(--paper-ink);border-radius:18px;padding:18px 18px 16px;box-shadow:0 14px 34px #000a;border-left:10px solid var(--th);display:flex;flex-direction:column;gap:10px;position:relative}
+.blad .meta{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--paper-sub)}
+.blad h2{font-size:26px;line-height:1.1}
+.blad p{margin:0;font-size:17px;line-height:1.5}
+.vertel{background:#fffaf0;border:1px dashed #c9b48a;border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.45}
+.vertel b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-sub);margin-bottom:3px}
+.vertel q{font-style:italic;quotes:"“" "”"}
+.acties{display:flex;gap:8px}
+.acties button{flex:1;border:1px solid #d9ccae;background:#fffaf0;color:var(--paper-ink);border-radius:12px;padding:10px 6px;font-weight:700;font-size:14px;min-height:44px}
+.acties button[aria-pressed="true"]{background:var(--th);border-color:var(--th)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav .btn{min-width:110px}
+.week{display:flex;flex-direction:column;gap:6px}
+.dag{display:flex;align-items:center;gap:10px;background:var(--room-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%;min-height:52px}
+.dag .d{width:46px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;flex:none}
+.dag .n{flex:1;font-weight:700}
+.dag.nu{border-color:var(--th)}
+.dag.dicht{opacity:.5}
+.dag .st{color:var(--th)}
+.sec{display:flex;justify-content:space-between;align-items:baseline}
+.sec h3{font-size:20px}
+.sec span{font-size:13px;color:var(--muted)}
+.feest{position:fixed;inset:0;z-index:30;background:radial-gradient(120% 80% at 50% 10%,#2a1d3d,#0f1420);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);gap:14px}
+.feest .blad{flex:1;overflow:auto;justify-content:center}
+.feest .blad h2{font-size:30px}
+.feest .blad .vertel{font-size:21px}
+.feest .blad p{font-size:18px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:val 2.4s linear forwards}
+@keyframes val{to{transform:translateY(105vh) rotate(540deg)}}
+.themas{display:flex;flex-direction:column;gap:8px}
+.tw{display:flex;align-items:center;gap:12px;background:var(--room-2);border:1px solid var(--line);border-left:6px solid var(--th);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.tw .e{font-size:24px}
+.tw .n{flex:1}
+.tw .n b{display:block}
+.tw .n span{font-size:13px;color:var(--muted)}
+.scrim{position:fixed;inset:0;background:#05070cc0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.note{font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="weetjes.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+'use strict';
+const E = window.WJD;
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const KEY = 'wistjedat';
+const S = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })() || {};
+S.bewaard = S.bewaard || []; S.gelezen = S.gelezen || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+
+const VD = E.vandaag();
+let datum = VD, view = 'dag', sheet = null, feest = null, archiefWeek = null;
+const zie = d => d <= VD;
+
+function blad(w, opts) {
+  opts = opts || {};
+  const bew = S.bewaard.includes(w.id);
+  return `<article class="blad" style="--th:${w.thema.kleur}">
+    <div class="meta"><span>${w.thema.emoji} ${esc(w.thema.naam)}</span><span>${esc(w.j)}</span></div>
+    <h2>${esc(w.t)}</h2>
+    <p>${esc(w.w)}</p>
+    <div class="vertel"><b>Vertel het zo op een verjaardag</b><q>${esc(w.v)}</q></div>
+    ${opts.geenActies ? '' : `<div class="acties"><button data-a="bewaar" data-id="${w.id}" aria-pressed="${bew}">${bew ? '★ Bewaard' : '☆ Voor het feestje'}</button><button data-a="deel" data-id="${w.id}">Delen</button></div>`}
+  </article>`;
+}
+const IC = {
+  back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  ster: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+  boek: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>'
+};
+function vDag() {
+  const w = E.weetjeVan(datum);
+  S.gelezen[w.id] = 1; save();
+  const dagen = E.weekDatums(datum);
+  const i = dagen.indexOf(datum);
+  const vorige = E.dagGetal(datum) > E.dagGetal('2026-11-30') ? E.plusDagen(datum, -1) : null;
+  const volgende = E.plusDagen(datum, 1);
+  return `<div class="wrap" style="--th:${w.thema.kleur}">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button>
+      <div style="display:flex;gap:8px"><button class="iconbtn" data-a="bewaard" aria-label="Bewaard">${IC.ster}</button><button class="iconbtn" data-a="themas" aria-label="Alle weken">${IC.boek}</button></div></div>
+    <div class="head"><h1>Wist je dat?</h1><p class="note" style="margin-top:6px">${datum === VD ? 'Vandaag' : 'Op ' + E.mooi(datum, true)} · week ${w.week}: <span class="chip">${w.thema.emoji} ${esc(w.thema.naam)}</span></p></div>
+    ${blad(w)}
+    <div class="nav"><button class="btn quiet" data-a="naar" data-d="${vorige || ''}" ${vorige ? '' : 'disabled'}>‹ Vorige</button>
+      <span class="note">${E.DAGEN[i]} ${i + 1}/7</span>
+      <button class="btn quiet" data-a="naar" data-d="${volgende}" ${zie(volgende) ? '' : 'disabled'}>${zie(volgende) ? 'Volgende ›' : 'Morgen meer'}</button></div>
+    <button class="btn" data-a="feest">🎉 Feestmodus: weetjes voor op een verjaardag</button>
+    <div class="sec"><h3>Deze week</h3><span>Elke dag één weetje</span></div>
+    <div class="week">${dagen.map((d, k) => { const x = E.weetjeVan(d); const open = zie(d); return `<button class="dag${d === datum ? ' nu' : ''}${open ? '' : ' dicht'}" ${open ? `data-a="naar" data-d="${d}"` : 'disabled'}><span class="d">${E.DAGEN[k].slice(0, 2)}</span><span class="n">${open ? esc(x.t) : '🔒 ' + (d === E.plusDagen(VD, 1) ? 'morgen' : E.DAGEN[k])}</span>${S.bewaard.includes(x.id) ? '<span class="st">★</span>' : ''}</button>`; }).join('')}</div>
+  </div>`;
+}
+function vThemas() {
+  const lijst = E.archief(VD);
+  return `<div class="wrap"><div class="top"><button class="back" data-a="dagview">${IC.back} Wist je dat?</button></div><h1 style="font-size:32px">Alle weken</h1>
+    <p class="note">Elke week een nieuw thema. Tik op een week om de weetjes te lezen die al voorbij zijn.</p>
+    <div class="themas">${lijst.map(x => `<button class="tw" style="--th:${x.thema.kleur}" data-a="naar" data-d="${x.maandag}"><span class="e">${x.thema.emoji}</span><span class="n"><b>${esc(x.thema.naam)}</b><span>Week ${x.week} · vanaf ${E.mooi(x.maandag)}</span></span></button>`).join('')}</div>
+    <p class="note">${E.alle().length} weetjes in ${new Set(E.alle().map(w => w.thema.id)).size} thema's. In de feestmodus kun je ze allemaal tegenkomen.</p></div>`;
+}
+function vBewaard() {
+  const lijst = S.bewaard.map(E.zoek).filter(Boolean);
+  return `<div class="wrap"><div class="top"><button class="back" data-a="dagview">${IC.back} Wist je dat?</button></div><h1 style="font-size:32px">Voor het feestje</h1>
+    ${lijst.length ? `<p class="note">${lijst.length} bewaard. Handig om even door te lezen voor je naar een verjaardag gaat.</p>${lijst.map(w => blad(w)).join('')}` : '<p class="note">Nog niets bewaard. Tik bij een weetje op ☆ Voor het feestje.</p>'}</div>`;
+}
+// feestmodus: een willekeurig weetje uit alles, groot, met confetti
+function nieuwFeest() {
+  const alle = E.alle();
+  const pool = alle.filter(w => !(feest && feest.gehad.includes(w.id)));
+  const lijst = pool.length ? pool : alle;
+  const w = lijst[Math.floor(Math.random() * lijst.length)];
+  feest = feest || { gehad: [] };
+  feest.id = w.id; feest.gehad.push(w.id);
+  if (feest.gehad.length >= alle.length) feest.gehad = [w.id];
+}
+function vFeest() {
+  const w = E.zoek(feest.id);
+  return `<div class="feest" style="--th:${w.thema.kleur}"><div class="top"><button class="iconbtn" data-a="feestuit" aria-label="Sluiten">✕</button><b style="font-family:var(--f-display);font-size:20px">🎉 Feestmodus</b><span style="width:44px"></span></div>
+    ${blad(w)}
+    <button class="btn" data-a="nogeen" style="min-height:60px;font-size:19px">Nog eentje!</button>
+    <div class="confetti" id="conf"></div></div>`;
+}
+function confetti() {
+  const c = document.getElementById('conf'); if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const kl = ['#e8c26a', '#ff8fb1', '#7fd08e', '#5b9bff', '#c58cff', '#ff9a3c'];
+  for (let i = 0; i < 26; i++) { const x = document.createElement('i'); x.style.left = Math.random() * 100 + '%'; x.style.background = kl[i % kl.length]; x.style.animationDelay = Math.random() * 0.6 + 's'; c.appendChild(x); }
+}
+function render() {
+  let h = view === 'themas' ? vThemas() : view === 'bewaard' ? vBewaard() : vDag();
+  if (feest) h += vFeest();
+  app.innerHTML = h;
+}
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  switch (a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'naar': if (b.dataset.d && zie(b.dataset.d)) { datum = b.dataset.d; view = 'dag'; window.scrollTo(0, 0); } break;
+    case 'dagview': view = 'dag'; break;
+    case 'themas': view = 'themas'; window.scrollTo(0, 0); break;
+    case 'bewaard': view = 'bewaard'; window.scrollTo(0, 0); break;
+    case 'bewaar': {
+      const id = b.dataset.id, i = S.bewaard.indexOf(id);
+      if (i >= 0) S.bewaard.splice(i, 1); else { S.bewaard.unshift(id); toast('Bewaard voor het feestje'); buzz(15); }
+      save(); break;
+    }
+    case 'deel': {
+      const w = E.zoek(b.dataset.id); if (!w) return;
+      const t = E.deelTekst(w);
+      const how = window.W2 && W2.sendText ? await W2.sendText(t) : false;
+      if (how === 'klembord') toast('Gekopieerd, plak het in WhatsApp');
+      else if (!how) { try { await navigator.clipboard.writeText(t); toast('Gekopieerd'); } catch (err) { toast('Delen lukte niet'); } }
+      return;
+    }
+    case 'feest': feest = null; nieuwFeest(); render(); confetti(); buzz(20); return;
+    case 'nogeen': nieuwFeest(); render(); confetti(); buzz(15); return;
+    case 'feestuit': feest = null; break;
+  }
+  render();
+});
+window.__w2back = function () {
+  if (feest) { feest = null; render(); return true; }
+  if (view !== 'dag' || datum !== VD) { view = 'dag'; datum = VD; render(); return true; }
+  return false;
+};
+render();
+})();
+</script>
+</body>
+</html>

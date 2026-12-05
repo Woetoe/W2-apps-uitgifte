@@ -18,7 +18,9 @@
 
   const SPELLEN = {
     wereldprik: { naam: 'Wereldprik', titel: 'Puzzel van de dag', href: 'wereldprik/index.html#dag', max: 1000, kleur: '#ff6b4a', emoji: '🌍' },
-    kunstkamer: { naam: 'Kunstkamer', titel: 'Kraak van de dag', href: 'kunstkamer/index.html#kraak', max: 1000, kleur: '#e2b84a', emoji: '🖼️' }
+    kunstkamer: { naam: 'Kunstkamer', titel: 'Kraak van de dag', href: 'kunstkamer/index.html#kraak', max: 1000, kleur: '#e2b84a', emoji: '🖼️' },
+    // Woord van de dag: geraden in 1 beurt = 600 … in 6 beurten = 100, niet geraden = 0; bij gelijke score wint wie eerst was
+    dagwoord: { naam: 'Woord van de dag', titel: 'Woord van de dag', href: 'dagwoord/index.html', max: 600, kleur: '#d4a72c', emoji: '🔤' }
   };
 
   const pad = n => String(n).padStart(2, '0');

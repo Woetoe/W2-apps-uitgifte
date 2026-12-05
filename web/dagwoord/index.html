@@ -99,6 +99,8 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../samen/sync.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
 <script src="woorden.js"></script>
 <script src="engine.js"></script>
 <script src="stand.js"></script>
@@ -184,7 +186,7 @@ function raad() {
     if (r.klaar) {
       if (r.geraden) { winRij = r.gokken.length - 1; sWin(); buzz([30, 40, 30, 40, 80]); toast(['Geniaal!', 'Knap!', 'Heel goed!', 'Mooi zo!', 'Goed gedaan', 'Op het nippertje!'][r.gokken.length - 1]); }
       else toast('Het woord was ' + doel().toUpperCase(), 2600);
-      if (spel.soort === 'dag') laadStand();
+      if (spel.soort === 'dag') { laadStand(); meldHs(); }
     }
     teken();
     setTimeout(() => { winRij = -1; }, 900);
@@ -192,6 +194,17 @@ function raad() {
 }
 function fout(t) { schud = true; toast(t); buzz([20, 40, 20]); teken(); setTimeout(() => { schud = false; }, 450); }
 
+// ------------------------------------------------------------------ highscorelijst (Dagelijkse challenges op Spellen)
+// Alleen een woord dat je op de dag zelf raadde telt (ingehaalde dagen en oefenen niet). 1 beurt = 600 … 6 beurten = 100.
+function meldHs() {
+  const H = window.W2Scores; if (!H) return Promise.resolve();
+  const vd = E.vandaag(), klus = [];
+  for (let i = 0; i < 7; i++) {
+    const d = E.plusDagen(vd, -i), r = S.dagen[d];
+    if (r && r.klaar && !r.laat && !H.mijn('dagwoord', d)) klus.push(H.meld('dagwoord', d, r.geraden ? (7 - r.gokken.length) * 100 : 0, (r.geraden ? r.gokken.length : 'X') + '/6'));
+  }
+  return Promise.all(klus).then(() => H.inhalen()).catch(() => {});
+}
 // ------------------------------------------------------------------ stand met je groepen
 let standTab = 'vandaag', standData = null, standBezig = false;
 async function plaatsOpen() {
@@ -281,7 +294,8 @@ function klaarKaart() {
   return `<div class="card solved"><h2>${r.geraden ? 'Geraden in ' + r.gokken.length + '!' : 'Helaas, niet geraden'}</h2>
     <div class="word">${esc(doel())}</div>
     <p class="small">${vd ? 'Nieuw woord over ' + wachtTot() : 'Ingehaald: ' + E.mooi(spel.datum) + ' (telt niet voor je reeks)'}</p>
-    <div class="btnrow"><button class="btn" data-a="deel">Delen</button><button class="btn quiet" data-a="oefen">Oefenen</button></div></div>
+    <div class="btnrow"><button class="btn" data-a="deel">Delen</button><button class="btn quiet" data-a="oefen">Oefenen</button></div>
+    ${vd ? `<p class="small">${window.W2Speler && W2Speler.get() ? 'Je score staat in de highscores bij Dagelijkse challenges (Spellen).' : 'Wil je in de highscores bij Dagelijkse challenges? <a href="../speler/index.html?terug=' + encodeURIComponent('../dagwoord/index.html') + '" style="color:var(--accent)">Maak je speler</a>.'}</p>` : ''}</div>
     ${vd ? '<div class="card" id="groepstand"></div>' : ''}`;
 }
 function vSpel() {
@@ -385,6 +399,7 @@ setInterval(() => { if (spel.soort === 'dag' && rec().klaar && document.getEleme
 if (!S.gezien) { sheet = 'uitleg'; S.gezien = true; save(); }
 render();
 if (rec().klaar) laadStand();
+meldHs();
 })();
 </script>
 </body>

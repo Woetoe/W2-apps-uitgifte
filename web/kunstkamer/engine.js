@@ -594,13 +594,31 @@
   function useTool(p, id) { if ((p.tools[id] | 0) <= 0) return false; p.tools[id]--; return true; }
 
   /* ================================================================ dagelijkse kraak
-     Elke dag hetzelfde level voor die dag, gekozen uit wat je al gehaald hebt (niet de meesterkraak).
+     Elke dag één level, voor iedereen hetzelfde (dan is de highscorelijst eerlijk), uit alle levels behalve de
+     meesterkraak. Meedoen kan als je er zelf al DAILY_FROM gehaald hebt (dan ken je het spel).
      Eerste keer gehaald die dag: 2 gereedschap en (zolang er nog zijn) een zeldzaam werk. */
   const DAILY_FROM = 3;
+  const DAILY_POOL = LEVELS.filter(l => l.mode !== 'kraak').map(l => l.n);
+  const dailyLevelOf = day => DAILY_POOL[hashStr('kraak' + day) % DAILY_POOL.length];
   function dailyLevel(p, day) {
-    const done = LEVELS.filter(l => l.mode !== 'kraak' && isDone(p, l.n)).map(l => l.n);
-    if (done.length < DAILY_FROM) return null;
-    return done[hashStr('kraak' + day) % done.length];
+    const done = LEVELS.filter(l => l.mode !== 'kraak' && isDone(p, l.n)).length;
+    if (done < DAILY_FROM) return null;
+    return dailyLevelOf(day);
+  }
+  /* Dagscore voor de highscorelijst (max 1000): gehaald 400, elk sterdoel 200, plus tot 200 voor snelheid of
+     weinig zetten (precies op het doel = 100, twee keer zo veel = 0). Elk gebruikt gereedschap −50, nooit onder 100.
+     Niet gehaald: 50 per gehaalde fase. */
+  function dailyScore(l, res, usedTools) {
+    if (!res || !res.won) return Math.min(300, 50 * Math.max(0, res && res.fases | 0));
+    const got = starsFor(l, res);
+    let s = 400 + 200 * got.slice(1).filter(Boolean).length;
+    const doel = l.stars.find(st => st.k === 'time' || st.k === 'moves');
+    if (doel) {
+      const v = doel.k === 'time' ? res.time : res.moves;
+      s += Math.round(200 * Math.max(0, Math.min(1, 1 - v / (2 * doel.v))));
+    }
+    s -= 50 * (usedTools | 0);
+    return Math.max(100, Math.min(1000, s));
   }
   function dailySeed(day) { return hashStr('seed' + day) % 100000 + 1; }
   const prevDay = day => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
@@ -624,6 +642,6 @@
     createSchuif, solveSlide3, isSolvedArr, createKluis, angDist, createGang,
     levelDef, modesOf, toolsFor, starsFor, starText,
     newProgress, fixProgress, starMask, starCount, totalStars, isDone, unlocked, topLevel, toolsUnlocked, finishLevel, addTool, useTool,
-    dailyLevel, dailySeed, finishDaily, prevDay
+    dailyLevel, dailyLevelOf, dailyScore, DAILY_POOL, dailySeed, finishDaily, prevDay
   };
 })(typeof window !== 'undefined' ? window : globalThis);

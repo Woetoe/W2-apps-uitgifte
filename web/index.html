@@ -149,6 +149,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
   </div>
 
   <section class="panel" id="p-spellen" aria-label="Spellen">
+    <div id="dagchallenges"></div>
     <h2>Spellen</h2>
     <div class="tiles">
     <a class="tile bg" href="backgammon/index.html">
@@ -524,5 +525,9 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
   addEventListener('pageshow', () => { draw(); peekAll(); });
 })();
 </script>
+<script src="speler/avatar.js"></script>
+<script src="speler/speler.js"></script>
+<script src="speler/dag.js"></script>
+<script>W2Dag.mount(document.getElementById('dagchallenges'));</script>
 </body>
 </html>

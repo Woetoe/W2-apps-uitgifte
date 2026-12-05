@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Jouw speler</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ffc83d;--acc-ink:#211a02}
+.uitleg{color:var(--muted);font-size:15px;line-height:1.45;margin:0}
+.uitleg b{color:var(--text)}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:700}
+.err{color:var(--danger);font-weight:700;font-size:14px}
+.voet{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
+.klaar{display:flex;align-items:center;gap:14px}
+.klaar b{font:800 22px/1.15 var(--f-display)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#spellen" aria-label="Terug"></a><h1>Jouw speler</h1></div>
+<main class="page">
+  <p class="uitleg" id="uitleg"><b>Doe mee met de dagelijkse challenges.</b> Kies een naam en maak je avatar, zo gek als je wilt. Daarmee kom je in de highscorelijsten en ziet iedereen elke dag wie er wint.</p>
+  <p class="uitleg" style="font-size:13px">Je naam, avatar en dagscores zijn zichtbaar voor iedereen die meedoet. Een bijnaam mag dus ook.</p>
+  <label class="f">Naam<input class="in" id="naam" maxlength="16" autocomplete="nickname" placeholder="Hoe heet je in de lijsten?"></label>
+  <div id="maker"></div>
+  <div class="err" id="err" hidden></div>
+  <div class="voet"><button class="btn wide" id="bewaar" type="button">Opslaan en meedoen</button></div>
+</main>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="avatar.js"></script>
+<script src="speler.js"></script>
+<script>
+'use strict';
+const AV = window.W2AVATAR, SP = window.W2Speler, SC = window.W2Scores;
+// Terug naar waar je vandaan kwam (?terug=../kunstkamer/index.html), alleen binnen de app
+const terug = (() => { const t = new URLSearchParams(location.search).get('terug') || ''; return /^\.\.\/[a-z]+\/index\.html(#[a-z]+)?$|^\.\.\/index\.html(#[a-z]+)?$/.test(t) ? t : '../index.html#spellen'; })();
+document.getElementById('back').href = terug;
+document.getElementById('back').innerHTML = UI.icon('back');
+window.UIback = () => { location.href = terug; return true; };
+
+const ik = SP.get();
+let av = ik ? ik.av : AV.random();
+const naam = document.getElementById('naam');
+naam.value = ik ? ik.naam : (localStorage.getItem('w2-name') || '');
+if (ik) document.getElementById('uitleg').innerHTML = '<b>Je doet mee met de dagelijkse challenges.</b> Pas je naam of avatar aan wanneer je wilt; nieuwe uitslagen krijgen je nieuwe look.';
+document.getElementById('bewaar').textContent = ik ? 'Opslaan' : 'Opslaan en meedoen';
+AV.editor(document.getElementById('maker'), av, { onChange: v => { av = v; } });
+
+document.getElementById('bewaar').onclick = async () => {
+  const err = document.getElementById('err');
+  err.hidden = true;
+  if (!SP.naamOk(naam.value)) { err.textContent = 'Kies een naam van minstens 2 tekens.'; err.hidden = false; naam.focus(); return; }
+  SP.set({ naam: naam.value, av });
+  try { if (window.UI && UI.toast) UI.toast(ik ? 'Bewaard' : 'Je doet mee! 🎉'); } catch (e) {}
+  SC.inhalen().catch(() => {}).finally(() => setTimeout(() => { location.href = terug; }, 450));
+};
+</script>
+</body>
+</html>

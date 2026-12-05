@@ -43,6 +43,11 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .sec{font-family:var(--f-display);font-weight:800;font-size:20px;margin:6px 0 -4px}
 /* kaart van vandaag */
 .today{border-radius:20px;padding:18px;background:radial-gradient(120% 140% at 100% 0%,#1d3d66 0%,#141d34 55%,#111829 100%);border:1px solid #2c4470;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.hsrij{display:flex;gap:12px;align-items:center;background:#141d34;border:1px solid #2c4470;border-radius:16px;padding:10px 14px;color:inherit;text-decoration:none}
+.hsrij svg{flex:none;border-radius:12px}
+.hsrij .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#1d3d66;font-size:22px}
+.hsrij b{display:block;font-size:15px}
+.hsrij span span{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
 .today .k{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 .today h2{font-size:28px;line-height:1.05}
 .today .d{color:var(--muted);font-size:15px}
@@ -170,6 +175,8 @@ textarea.in{min-height:110px;resize:vertical}
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="stand.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
 <script>
 'use strict';
 const E = window.WEPR, P = window.WP_PLEKKEN, G = window.WPGEO;
@@ -403,6 +410,33 @@ async function plaatsOpen() {
   if (iets) save();
   return iets;
 }
+// ------------------------------------------------------------------ highscorelijst (voor iedereen, met je speler)
+// Alleen een puzzel die je op de dag zelf speelde telt; ingehaalde dagen niet.
+function meldHs() {
+  const H = window.W2Scores; if (!H) return Promise.resolve();
+  const vd = E.vandaag(), klus = [];
+  for (let i = 0; i < 7; i++) {
+    const d = E.plusDagen(vd, -i), r = S.dagen[d];
+    if (r && r.klaar && !r.laat && !H.mijn('wereldprik', d)) klus.push(H.meld('wereldprik', d, r.totaal, r.uit.map(u => E.kleur(u ? u.p : 0)).join('')));
+  }
+  return Promise.all(klus).then(() => H.inhalen()).catch(() => {});
+}
+async function tekenHs() {
+  const el = document.getElementById('hsrij'), H = window.W2Scores, SPL = window.W2Speler, AV = window.W2AVATAR;
+  if (!el || !H || !SPL) return;
+  const ik = SPL.get();
+  if (!ik) { el.innerHTML = `<a class="hsrij" href="../speler/index.html?terug=../wereldprik/index.html"><span class="ic">🏆</span><span><b>Doe mee met de highscores</b><span>Maak je speler (naam + gekke avatar) en zie elke dag wie de puzzel wint.</span></span></a>`; return; }
+  await meldHs();
+  let L = null; try { L = await H.haal('wereldprik', E.vandaag()); } catch (e) {}
+  if (!document.body.contains(el)) return;
+  const mij = L && L.find(m => m.ik), top = L && L[0];
+  const tekst = !L ? (navigator.onLine === false ? 'Geen internet: de highscores komen zodra je weer online bent.' : 'Highscores ophalen lukte niet.')
+    : !L.length ? 'Nog niemand heeft vandaag gespeeld. Wie gaat eerst?'
+    : mij ? `Jij staat ${mij.plek === 1 ? 'bovenaan! 👑' : 'op plek ' + mij.plek + ' van ' + L.length} · ${top.ik ? '' : esc(top.naam) + ' leidt met ' + top.s}`
+    : `${esc(top.naam)} leidt met ${top.s} · ${L.length} ${L.length === 1 ? 'speler' : 'spelers'}`;
+  el.innerHTML = `<a class="hsrij" href="../index.html#spellen">${top ? AV.svg(top.av, 44) : '<span class="ic">🏆</span>'}<span><b>Highscores van vandaag</b><span>${tekst}</span></span></a>`;
+}
+
 async function laadStand() {
   if (!ST || !ST.aan() || standBezig) return;
   standBezig = true;
@@ -553,6 +587,7 @@ function thuis() {
       <button class="iconbtn" data-a="uitleg" aria-label="Zo speel je"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button></div>
     <div class="hero"><div><h1>Wereldprik</h1><p>Elke dag vijf plekken, elk met een verhaal. Prik zo dichtbij als je kunt.</p></div>${LOGO}</div>
     <div class="today">${kaart}</div>
+    <div id="hsrij"></div>
     <div id="groepstand"></div>
     ${stat.gespeeld ? `<button class="statrow" data-a="stats" style="border:0;background:none;padding:0">
       <div class="stat"><b>${stat.reeks}🔥</b><span>reeks</span></div><div class="stat"><b>${stat.gespeeld}</b><span>gespeeld</span></div>
@@ -591,6 +626,7 @@ function thuis() {
     else if (a === 'reis') reisIntro(P.reizen.find(t => t.id === b.dataset.id));
     else if (a === 'oefen') oefen(P.themas.find(t => t.id === b.dataset.id));
   };
+  tekenHs();
 }
 const ICON = { europa: '🏰', wereld: '🗺️', nederland: '🌷', wonderen: '🏛️', landen: '🧭' };
 const LOGO = `<svg viewBox="0 0 84 84" aria-hidden="true"><defs><radialGradient id="lg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#1d5a8f"/><stop offset="1" stop-color="#0a2542"/></radialGradient></defs>
@@ -796,7 +832,7 @@ function start(puz) {
   }
   function einde() {
     const tot = E.totaal(puz.rondes, rec.uit);
-    if (isDag) { rec.klaar = true; rec.totaal = tot; save(); plaatsOpen().catch(() => {}); }
+    if (isDag) { rec.klaar = true; rec.totaal = tot; save(); plaatsOpen().catch(() => {}); meldHs(); }
     else {
       // Een eigen uitdaging (5 plekken) of een uitdaging van iemand anders: je uitslag bewaren om te vergelijken.
       if (S.uitdagingen[K] || puz.soort === 'mix') { S.uitdagingen[K] = Object.assign(S.uitdagingen[K] || { tegen: [] }, { mijn: rec.uit, t: Date.now() }); }
@@ -885,7 +921,16 @@ function vanLink() {
   openUitdaging(i);
   return true;
 }
-if (!vanLink()) thuis();
+// Vanaf het blok Dagelijkse challenges op het startscherm: #dag = meteen de puzzel van vandaag
+function vanDag() {
+  if (location.hash !== '#dag') return false;
+  history.replaceState(null, '', location.pathname);
+  const vd = E.vandaag(), r = S.dagen[vd];
+  thuis();
+  if (!(r && r.klaar)) start(E.dagPuzzel(vd));
+  return true;
+}
+if (!vanLink() && !vanDag()) thuis();
 window.addEventListener('hashchange', vanLink);
 window.addEventListener('online', () => { if (document.getElementById('groepstand')) laadStand(); });
 // Spel van een eerdere dag openlaten na middernacht? Dan blijft het gewoon die dag; bij terugkomen klopt het startscherm weer.

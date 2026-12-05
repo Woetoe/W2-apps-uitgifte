@@ -198,6 +198,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
 <script src="engine.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
 <script src="art.js"></script>
 <script>
 (function () {
@@ -245,6 +247,22 @@ const save = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catc
 const S = Object.assign({ sound: true, vibrate: true, numbers: false }, load(SKEY) || {});
 const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+/* ---------------- highscore van de dagelijkse kraak: alleen de eerste poging van de dag telt
+   P.daily.hs = { day, bezig, fases } tijdens de eerste poging, daarna { day, s, x, klaar }.
+   Afbreken (opnieuw, stoppen, app dicht) telt als niet gehaald. */
+const HS = () => window.W2Scores || null;
+const heeftSpeler = () => !!(window.W2Speler && W2Speler.get());
+function hsAf(day, s, x) {
+  P.daily.hs = { day, s, x, klaar: true }; save();
+  const h = HS(); if (h) h.meld('kunstkamer', day, s, x).catch(() => {});
+  return s;
+}
+function hsOpen() {
+  const h = P.daily.hs;
+  if (h && h.bezig) hsAf(h.day, K.dailyScore(null, { won: false, fases: h.fases }), 'Afgebroken');
+}
+const hsVandaag = () => (P.daily.hs && P.daily.hs.day === today() && P.daily.hs.klaar ? P.daily.hs : null);
 
 /* ---------------- afbeeldingen */
 const IMG = {};
@@ -315,8 +333,8 @@ function homeHtml() {
   }).join('');
   let daily;
   if (!dn) daily = `<button class="daily" disabled><span class="ic">${IC.calendar}</span><span><b>Dagelijkse kraak</b><span>Haal eerst ${K.DAILY_FROM} levels; dan staat hier elke dag een kraak klaar met een zeldzaam werk.</span></span></button>`;
-  else if (dDone) daily = `<button class="daily done" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Kraak van vandaag gelukt ✓</b><span>${P.daily.streak > 1 ? P.daily.streak + ' dagen op rij · ' : ''}morgen weer een nieuwe. Tik om nog eens te spelen.</span></span></button>`;
-  else daily = `<button class="daily" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Dagelijkse kraak</b><span>Vandaag: level ${dn} · ${esc(K.levelDef(dn).titel)}. Beloning: 2 gereedschap${P.rare.length < K.RARE.length ? ' + een zeldzaam werk' : ''}.</span></span></button>`;
+  else if (dDone) daily = `<button class="daily done" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Kraak van vandaag gelukt ✓</b><span>${hsVandaag() ? 'Dagscore ' + hsVandaag().s + ' · ' : ''}${P.daily.streak > 1 ? P.daily.streak + ' dagen op rij · ' : ''}morgen weer een nieuwe. Tik om nog eens te spelen.</span></span></button>`;
+  else daily = `<button class="daily" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Dagelijkse kraak</b><span>${hsVandaag() ? 'Dagscore ' + hsVandaag().s + ' · ' : ''}Vandaag: level ${dn} · ${esc(K.levelDef(dn).titel)}. Beloning: 2 gereedschap${P.rare.length < K.RARE.length ? ' + een zeldzaam werk' : ''}.</span></span></button>`;
   return `<div class="wrap">
     <div class="top"><button class="iconbtn" data-a="exit" aria-label="Terug">${IC.back}</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">${IC.gear}</button></div>
     <section class="hero">
@@ -395,7 +413,7 @@ function introHtml() {
       <div><small>${esc(l.titel)}</small><b>${esc(w.t)}</b><small>${esc(w.a)}${w.j ? ' · ' + esc(w.j) : ''}</small></div></div>
     <p>${esc(l.intro)}</p>
     <div class="modeic">${m.ic}<span><b>${m.name}</b>${esc(m.how)}</span></div>
-    ${daily ? '<p class="note">Sterren tellen hier niet; de beloning krijg je één keer per dag.</p>' : goalsHtml(l, K.starMask(P, l.n))}
+    ${daily ? `<p class="note">Sterren tellen hier niet; de beloning krijg je één keer per dag. ${hsVandaag() ? 'Je dagscore staat al: ' + hsVandaag().s + '. Nu speel je voor de lol.' : '<b>Alleen je eerste poging telt voor de highscorelijst</b>: punten voor halen, de sterdoelen, snelheid en zonder gereedschap. Stoppen of opnieuw beginnen telt als niet gehaald.'}</p>` : goalsHtml(l, K.starMask(P, l.n))}
     ${tools}
     <button class="btn" data-a="start">${daily ? 'Kraak beginnen' : 'Beginnen'}</button>`;
 }
@@ -405,6 +423,7 @@ function resultHtml() {
   if (!r.won) {
     return `<div class="result">
       <h2>Gepakt!</h2>
+      ${hsHtml(r)}
       <p>${r.why ? esc(r.why) + ' ' : ''}De buit van deze poging ben je kwijt${r.used.length ? ', en het gereedschap dat je gebruikte (' + r.used.map(id => K.TOOL[id].name.toLowerCase()).join(', ') + ')' : ''}. Je collectie en je andere gereedschap blijven.</p>
       <div class="btns"><button class="btn" data-a="again">Opnieuw proberen</button><button class="btn quiet" data-a="tohome">Naar de kaart</button></div>
     </div>`;
@@ -429,6 +448,7 @@ function resultHtml() {
     <div class="big-pic"><img src="werken/${l.work}.jpg" alt="${esc(w.t)}"></div>
     <div><b>${esc(w.t)}</b><br><small class="note">${esc(w.a)}${w.j ? ' · ' + esc(w.j) : ''}</small></div>
     ${r.daily ? '' : `<div class="stars3">${[0, 1, 2].map(i => `<span class="${r.gotMask >> i & 1 ? 'on' : ''}">★</span>`).join('')}</div>${goalsHtml(l, r.mask, r.gotMask)}`}
+    ${r.daily ? hsHtml(r) : ''}
     ${rew}
     <div class="btns">
       ${next ? `<button class="btn" data-a="next" ${P.pending > 0 ? 'disabled' : ''}>Volgende level</button>` : ''}
@@ -436,6 +456,12 @@ function resultHtml() {
       ${!r.daily && sc < 3 ? '<p class="note">Opnieuw spelen kan voor de sterren die je nog mist.</p>' : ''}
     </div>
   </div>`;
+}
+function hsHtml(r) {
+  if (!r.daily || !r.hs) return '';
+  const lijst = '<a href="../index.html#spellen" style="color:inherit;font-weight:700">highscorelijst</a>';
+  const meer = heeftSpeler() ? 'Je staat in de ' + lijst + '.' : 'Maak <a href="../speler/index.html?terug=../kunstkamer/index.html" style="color:inherit;font-weight:700">je speler</a> (naam + avatar) om in de highscorelijst te komen.';
+  return `<div class="reward"><b>Dagscore: ${r.hs.s}</b><span>${r.hs.telt ? meer : 'Alleen je eerste poging van vandaag telt' + (r.hs.eerste != null ? '; die was ' + r.hs.eerste + '.' : '.')}</span></div>`;
 }
 function pickButtons() {
   return K.toolsUnlocked(P).map(id => `<button class="tool" data-a="pick" data-id="${id}">${TI[id]}<b>${P.tools[id] | 0}</b>${esc(K.TOOL[id].name)}</button>`).join('');
@@ -495,6 +521,10 @@ function openLevel(n, daily) {
 }
 function startRun(n, daily, carry) {
   const l = K.levelDef(n), day = today();
+  if (daily) {
+    hsOpen();
+    if (!P.daily.hs || P.daily.hs.day !== day) { P.daily.hs = { day, bezig: true, fases: 0 }; save(); }
+  }
   const phases = l.mode === 'kraak' ? l.phases.map(p => ({ mode: p.mode, cfg: Object.assign({}, p.cfg) })) : [{ mode: l.mode, cfg: Object.assign({}, l.cfg || {}) }];
   if (daily) phases.forEach((p, i) => { if (p.cfg.seed) p.cfg.seed = K.dailySeed(day) + i; });
   run = { n, l, daily: !!daily, day, carry: carry.slice(), used: [], phases, pi: 0, alarms: 0, time: 0, moves: 0, purse: false, over: false, say: '', sayHot: false, sayT: 0, banner: null, fx: {} };
@@ -819,6 +849,7 @@ function phaseWon() {
   if (run.mode !== 'sluip') { run.time += o.t; run.alarms += run.mode === 'kluis' ? o.misses : o.spotted; if (run.mode === 'schuif') run.moves = o.moves; }
   if (run.pi < run.phases.length - 1) {
     run.pi++; initPhase(); run.wait = false;
+    if (run.daily && P.daily.hs && P.daily.hs.bezig && P.daily.hs.day === run.day) { P.daily.hs.fases = run.pi; save(); }
     $view.innerHTML = playHtml(); setupStage(); startLoop();
     banner('Fase ' + (run.pi + 1) + ': ' + MODE[run.mode].name, run.mode === 'kluis' ? 'Kraak de kluis' : run.mode === 'schuif' ? 'Zet het werk in elkaar' : '', 1600);
     sfx('tool');
@@ -834,8 +865,11 @@ function win() {
   sfx('win'); buzz([30, 40, 30, 40, 80]);
   if (run.daily) {
     const dr = K.finishDaily(P, run.day);
+    const s = K.dailyScore(l, Object.assign({ won: true }, res), run.used.length);
+    const telt = !!(P.daily.hs && P.daily.hs.bezig && P.daily.hs.day === run.day);
+    if (telt) hsAf(run.day, s, 'Level ' + l.n);
     save();
-    sheet = { type: 'result', won: true, n: run.n, daily: true, dailyRes: dr, used: run.used.slice(), mask: 0, gotMask: 0 };
+    sheet = { type: 'result', won: true, n: run.n, daily: true, dailyRes: dr, used: run.used.slice(), mask: 0, gotMask: 0, hs: { s, telt, eerste: P.daily.hs && P.daily.hs.s } };
   } else {
     const before = K.starMask(P, run.n);
     const r = K.finishLevel(P, run.n, got, run.used);
@@ -849,10 +883,15 @@ function fail(why) {
   if (!run || run.over) return;
   run.over = true; stopLoop(); setHold(false);
   sfx('lose');
-  sheet = { type: 'result', won: false, n: run.n, why, used: run.used.slice(), daily: run.daily };
+  let hs = null;
+  if (run.daily && P.daily.hs && P.daily.hs.bezig && P.daily.hs.day === run.day) {
+    const s = hsAf(run.day, K.dailyScore(null, { won: false, fases: run.pi }), 'Gepakt');
+    hs = { s, telt: true };
+  }
+  sheet = { type: 'result', won: false, n: run.n, why, used: run.used.slice(), daily: run.daily, hs };
   renderSheet();
 }
-function leaveRun() { run = null; stopLoop(); view = 'home'; sheet = null; render(); }
+function leaveRun() { run = null; stopLoop(); hsOpen(); view = 'home'; sheet = null; render(); }
 
 /* ================================================================ invoer */
 let down = null;
@@ -986,7 +1025,14 @@ window.__w2back = function () {
   return false;
 };
 if (!P.seen) sheet = { type: 'welcome' };
+hsOpen();
 render();
+// Vanaf het blok Dagelijkse challenges: meteen de kraak van vandaag
+if (location.hash === '#kraak') {
+  history.replaceState(null, '', location.pathname + location.search);
+  const dn = K.dailyLevel(P, today());
+  if (dn && P.seen) openLevel(dn, true);
+}
 // voor de browsertest
 window.__kunstkamer = { get run() { return run; }, get P() { return P; }, get view() { return view; }, get sheet() { return sheet; }, gridMove, kluisTap, schuifTap, startRun, win, fail };
 })();

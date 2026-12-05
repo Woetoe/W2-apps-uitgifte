@@ -197,10 +197,11 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../netgame.js"></script>
 <script src="engine.js"></script>
 <script src="themes.js"></script>
-<script src="avatar.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
 <script>
 (function () {
-const T = window.WB_THEMES, AV = window.WB_AVATAR;
+const T = window.WB_THEMES, AV = window.W2AVATAR;
 const app = document.getElementById('app'), ghost = document.getElementById('ghost');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + WB.rnd(1e9).toString(36);
@@ -223,7 +224,8 @@ let profiles = store.get('wb-profiles', []);
 const saveProfiles = () => store.set('wb-profiles', profiles);
 function sharedName() { try { return localStorage.getItem('w2-name') || ''; } catch (e) { return ''; } }
 function setSharedName(n) { try { localStorage.setItem('w2-name', n); } catch (e) {} }
-if (!profiles.length) { profiles.push({ id: uid(), name: sharedName() || 'Speler 1', av: AV.random() }); saveProfiles(); }
+// Eerste keer: begin met je W2-speler (naam + avatar van de dagelijkse challenges), als je die al hebt
+if (!profiles.length) { const w2 = window.W2Speler && W2Speler.get(); profiles.push(w2 ? { id: uid(), name: w2.naam, av: w2.av } : { id: uid(), name: sharedName() || 'Speler 1', av: AV.random() }); saveProfiles(); }
 const prof = id => profiles.find(p => p.id === id);
 const profByName = n => profiles.find(p => p.name.toLowerCase() === String(n || '').toLowerCase());
 function freeProfile(used) {
@@ -820,17 +822,10 @@ function sheetWho() {
     <button class="btn" data-a="newwho">+ Nieuwe speler</button></div>`;
 }
 function sheetAvatar() {
-  const e = ui.edit, av = AV.fix(e.av);
-  const rows = Object.keys(AV.OPT).map(k => `<div class="group"><span class="t">${AV.LABEL[k]}</span><div class="opts">${AV.OPT[k].map(o => {
-    const t = Object.assign({}, av, { [k]: o });
-    if (k === 'eyes' && o === 'robot') t.skin = '#d6d6de';
-    return `<button data-a="avopt" data-k="${k}" data-v="${esc(o)}" aria-pressed="${av[k] === o}">${avatar(t, 44)}</button>`;
-  }).join('')}</div></div>`).join('');
+  const e = ui.edit;
   return `${head(e.id ? 'Speler aanpassen' : 'Nieuwe speler', 'Annuleren')}<div class="editor">
-    <div class="big">${avatar(av, 88)}<div style="flex:1;display:flex;flex-direction:column;gap:8px">
-      <input class="inp" id="nm" data-in="name" value="${esc(e.name)}" maxlength="18" placeholder="Naam" autocomplete="off">
-      <button class="btn quiet" data-a="avrandom" style="min-height:42px">🎲 Willekeurig</button></div></div>
-    ${rows}
+    <input class="inp" id="nm" data-in="name" value="${esc(e.name)}" maxlength="18" placeholder="Naam" autocomplete="off">
+    <div id="avmaker"></div>
     <div class="btnrow">${e.id && profiles.length > 1 ? '<button class="btn quiet" data-a="delwho">Verwijderen</button>' : ''}<button class="btn" data-a="savewho">Opslaan</button></div></div>`;
 }
 function sheetResult() {
@@ -885,6 +880,8 @@ function render() {
   if (bb2) { const w = bb2.clientWidth - 6; bb2.style.setProperty('--cs', ((ui.zoom ? w * 1.7 : w) / 15) + 'px'); bb2.scrollLeft = sx; bb2.scrollTop = sy; }
   const sh2 = document.querySelector('.sheet'); if (sh2 && sheetWas === ui.sheet) sh2.scrollTop = shy;
   ui.lastSheet = ui.sheet;
+  const mk = document.getElementById('avmaker');
+  if (mk && ui.edit) AV.editor(mk, ui.edit.av, { groot: 88, onChange: v => { if (ui.edit) ui.edit.av = v; } });
   if (focusId) { const el = document.getElementById(focusId); if (el && el.tagName === 'INPUT') { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
 }
 window.addEventListener('resize', () => { const bb = document.getElementById('boardbox'); if (bb) { const w = bb.clientWidth - 6; bb.style.setProperty('--cs', ((ui.zoom ? w * 1.7 : w) / 15) + 'px'); } });
@@ -1054,8 +1051,6 @@ app.addEventListener('click', e => {
       ui.sheet = null; break; }
     case 'editwho': { const p = prof(v); ui.edit = { id: p.id, name: p.name, av: AV.fix(p.av), back: 'who' }; ui.sheet = 'avatar'; break; }
     case 'newwho': ui.edit = { id: null, name: '', av: AV.random(), back: 'who' }; ui.sheet = 'avatar'; break;
-    case 'avopt': ui.edit.av[k] = v; if (k === 'eyes' && v === 'robot') ui.edit.av.skin = '#d6d6de'; break;
-    case 'avrandom': ui.edit.av = AV.random(); break;
     case 'savewho': {
       const nm = (ui.edit.name || '').trim().slice(0, 18) || 'Speler ' + (profiles.length + 1);
       let p;

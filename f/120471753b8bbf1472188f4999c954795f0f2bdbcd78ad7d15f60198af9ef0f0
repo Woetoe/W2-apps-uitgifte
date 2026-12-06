@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>De Dagelijkse Dosis</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* De Dagelijkse Dosis: alles wat elke dag nieuw is op één plek. Zonnige kop, daaronder de challenges met
+   highscores en de dingen om elke dag even te lezen of te raden. */
+.held{border-radius:24px;padding:18px 18px 16px;color:#1a1208;position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%,#ff7eb6 0%,transparent 55%),linear-gradient(135deg,#ffd24a,#ffa23d 55%,#ff7a59)}
+.held::after{content:"";position:absolute;right:-40px;top:-50px;width:180px;height:180px;border-radius:50%;background:radial-gradient(#fff7,transparent 65%)}
+.held h2{font:800 28px/1.05 var(--f-display);margin:0;position:relative;z-index:1}
+.held p{margin:4px 0 12px;font-weight:700;opacity:.8;position:relative;z-index:1}
+.held .bar{height:10px;border-radius:5px;background:#0002;overflow:hidden;position:relative;z-index:1}
+.held .bar i{display:block;height:100%;background:#1a1208;border-radius:5px}
+.held .t{margin-top:8px;font-weight:800;font-size:14px;position:relative;z-index:1}
+.kop2{font:800 19px/1.2 var(--f-display);margin:6px 2px -2px}
+.kaart{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px 14px 12px 18px;text-decoration:none;color:inherit;position:relative;overflow:hidden}
+.kaart::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.kaart .em{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--c) 22%,#262a3b)}
+.kaart .tx{flex:1;min-width:0}
+.kaart .tx b{display:block;font:800 18px/1.15 var(--f-display)}
+.kaart .tx small{display:block;color:var(--muted);font-size:13px;font-weight:600;line-height:1.3;margin-top:2px}
+.kaart .st{flex:none;text-align:right}
+.kaart .st em{font-style:normal;display:inline-block;background:var(--c);color:#14161f;font-weight:800;font-size:14px;border-radius:12px;padding:8px 13px}
+.kaart .st b{display:block;font:800 22px/1 var(--f-display);color:var(--c)}
+.kaart .st small{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:2px}
+.voet{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#spellen" aria-label="Terug"></a><h1>Vandaag</h1></div>
+<main class="page">
+  <div class="held" id="held"></div>
+  <div id="challenges"></div>
+  <h3 class="kop2">Elke dag even lezen en raden</h3>
+  <div id="extra" style="display:flex;flex-direction:column;gap:10px"></div>
+  <a href="../kasteel/index.html" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);background:linear-gradient(135deg,#3a2466,var(--panel) 70%);border:1px solid #6b4fa8;border-radius:18px;padding:12px 14px"><span style="font-size:30px">🏰</span><span style="flex:1"><b style="display:block;font:800 17px/1.2 var(--f-display)">Je punten uitgeven?</b><span style="font-size:14px;color:var(--muted)">Met je challenge-punten koop je spullen in de Royal Lounge Castle</span></span><span style="color:#c69cff;font-size:22px">›</span></a>
+  <p class="voet">Om middernacht staat alles weer klaar met iets nieuws.</p>
+</main>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
+<script src="../speler/dag.js"></script>
+<script src="../raadwoord/woorden.js"></script>
+<script src="../raadwoord/engine.js"></script>
+<script src="../wistjedat/weetjes.js"></script>
+<script src="../wistjedat/engine.js"></script>
+<script>
+'use strict';
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const back = document.getElementById('back');
+  back.innerHTML = window.UI && UI.icon ? UI.icon('back') : '‹';
+  window.UIback = () => { location.href = '../index.html#spellen'; return true; };
+  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+
+  function held() {
+    const L = W2Dag.dagelijks(), n = L.filter(x => x.klaar).length, nu = new Date();
+    const t = n === L.length ? 'Alles gedaan. Knap! Morgen weer nieuw.' : n === 0 ? 'Nog niets gedaan: ' + L.length + ' dingen wachten op je.' : n + ' van ' + L.length + ' gedaan';
+    document.getElementById('held').innerHTML = `<h2>☀️ De Dagelijkse Dosis</h2><p>${DAGEN[nu.getDay()]} ${nu.getDate()} ${MAANDEN[nu.getMonth()]}</p>
+      <div class="bar"><i style="width:${Math.round(100 * n / L.length)}%"></i></div><div class="t">${t}</div>`;
+  }
+  function extra() {
+    const L = W2Dag.dagelijks().filter(x => !x.highscore);
+    const R = window.RAADW, J = window.WJD;
+    const html = L.map(x => {
+      let sub = '', st = '';
+      if (x.id === 'raadwoord' && R) {
+        const b = R.blad(R.vandaag());
+        sub = 'Blaadje #' + b.nr + ' · ' + R.SOORTNAAM[b.soort];
+        st = x.klaar ? `<b>${x.score}</b><small>${x.score === '✅' ? 'goed' : 'geleerd'}</small>` : '<em>Raden ›</em>';
+      }
+      if (x.id === 'wistjedat' && J) {
+        const w = J.weetjeVan(J.vandaag());
+        sub = w.thema.emoji + ' ' + w.thema.naam + (x.klaar ? ' · ' + w.t : '');
+        st = x.klaar ? '<b>✓</b><small>gelezen</small>' : '<em>Lezen ›</em>';
+      }
+      return `<a class="kaart" href="../${x.href}" style="--c:${x.kleur}"><span class="em">${x.emoji}</span><span class="tx"><b>${esc(x.titel)}</b><small>${esc(sub)}</small></span><span class="st">${st}</span></a>`;
+    }).join('');
+    document.getElementById('extra').innerHTML = html;
+  }
+  function alles() { held(); extra(); }
+  W2Dag.mount(document.getElementById('challenges'), { basis: '../' });
+  alles();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) alles(); });
+  window.addEventListener('pageshow', alles);
+})();
+</script>
+</body>
+</html>

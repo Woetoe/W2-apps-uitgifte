@@ -92,6 +92,10 @@
         sub = w.thema.emoji + ' ' + w.thema.naam + (x.klaar ? ' · ' + w.t : '');
         st = x.klaar ? '<b>✓</b><small>gelezen</small>' : '<em>Lezen ›</em>';
       }
+      if (x.id === 'huisdier') {
+        sub = x.sub + ' in de Royal Lounge Castle';
+        st = x.klaar ? '<b>✓</b><small>verzorgd</small>' : '<em>Verzorgen ›</em>';
+      }
       return `<a class="kaart" href="../${x.href}" style="--c:${x.kleur}"><span class="em">${x.emoji}</span><span class="tx"><b>${esc(x.titel)}</b><small>${esc(sub)}</small></span><span class="st">${st}</span></a>`;
     }).join('');
     document.getElementById('extra').innerHTML = html;

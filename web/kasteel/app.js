@@ -34,7 +34,7 @@
   const S = {
     zaal: null, zaalId: null, kamer: null, alles: null, bezit: null, mijn: { punten: W.WELKOM, spullen: {}, uitgegeven: 0, ruilen: 0 },
     online: {}, ruilen: {}, tafels: {}, chatStop: null, kamerStop: null, binnen: 0, gezien: new Set(), log: [], gezegd: [],
-    inricht: null, laatsteChat: 0, regelsBlad: false, ruilGezien: new Set(instel.ruilGezien || [])
+    oppas: {}, dieren: {}, inricht: null, laatsteChat: 0, regelsBlad: false, ruilGezien: new Set(instel.ruilGezien || [])
   };
   const T = window.W2KasteelTeken.maak($('wereld'), { avatar: AV });
   T.camera.volg(true);
@@ -48,10 +48,14 @@
       // wat je draagt moet je ook hebben (na een ruil kan iets weg zijn)
       const z = String(instel.z || '').split(',').filter(i => S.mijn.spullen[i]);
       if (z.join(',') !== String(instel.z || '')) { instel.z = z.join(','); bewaarInstel(); zegWaar(); }
+      S.dieren = S.alles.dier || {}; S.oppas = S.alles.oppas || {};
+      oppasNieuws(); dierenBijwerken();
     } catch (e) { if (e.regels) regelsMelding(); }
     $('puntental').textContent = S.alles ? S.mijn.punten : '…';
   }
   const draagt = () => String(instel.z || '');
+  /** Wat je echt bij je hebt: een verdrietig dier (of een dier in het asiel) loopt niet mee. */
+  const bijMe = () => draagt().split(',').filter(i => i && !(W.CAT[i] && W.CAT[i].soort === 'd' && (stand(ik.id, i).verdrietig))).join(',');
   /** Bezit van iemand anders (ook als die nog nooit iets kocht of ruilde). */
   const bezVan = pid => (S.bezit && S.bezit[pid]) || { punten: S.alles ? W.verdiend(pid, S.alles) : 0, spullen: {}, uitgegeven: 0, ruilen: 0 };
 
@@ -72,9 +76,14 @@
     let letter = null;
     if (z.id === 'hal') letter = van && van.startsWith('k-') ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
     else letter = 'H';
+    // naast de deur, op een vrij plekje (niet bovenop iemand die net ook binnenkwam)
     if (letter) for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.cel(x, y) === letter) {
-      const g = W.raster(z);
-      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]]) { const a = x + dx, b = y + dy; if (g[b] && g[b][a] === 0) return [a, b]; }
+      const g = W.raster(z), bezet = new Set([...T.spelers().values()].filter(s => !s.ik).map(s => Math.round(s.fx) + ',' + Math.round(s.fy)));
+      const opties = [];
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1], [2, 0], [0, 2], [2, 1], [1, 2], [2, -1]]) { const a = x + dx, b = y + dy; if (g[b] && g[b][a] === 0) opties.push([a, b]); }
+      const vrij = opties.filter(([a, b]) => !bezet.has(a + ',' + b));
+      if (vrij.length) return vrij[0];
+      if (opties.length) return opties[Math.floor(Math.random() * opties.length)];
     }
     // in het midden: een vrij plekje rond het startpunt, zodat niet iedereen op elkaar staat
     const g = W.raster(z), vrij = [];
@@ -94,19 +103,20 @@
     S.zaal = W.zaal(id, S.kamer);
     T.zaal(S.zaal);
     const [x, y] = plekBij(S.zaal, van);
-    T.speler(ik.id, { naam: ik.naam, av: ik.av, z: draagt(), x, y, ik: true });
+    T.speler(ik.id, { naam: ik.naam, av: ik.av, z: bijMe(), x, y, ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) });
     const me = T.ik(); me.fx = x; me.fy = y; me.pad = []; me.aanKomst = null;
     if (me.dier) { me.dier.fx = x - .6; me.dier.fy = y + .3; me.dier.spoor = []; }
     $('laden').hidden = true;
     $('zaaltekst').textContent = zaalTitel(id, S.kamer);
     $('k-kamer').classList.toggle('aan', id === 'k-' + ik.id);
-    $('k-kamer').innerHTML = id === 'k-' + ik.id ? '🛠️<small>Inrichten</small>' : '🏠<small>Mijn kamer</small>';
+    $('k-kamer').innerHTML = id === 'k-' + ik.id ? '🛠️<small>Inrichten</small>' : '🏠<small>Kamer</small>';
     history.replaceState(null, '', '#' + id);
     S.binnen = Date.now(); S.gezien = new Set(); S.log = []; tekenLog();
     logSys('Je bent in ' + zaalTitel(id, S.kamer).replace(/^\S+ /, '') + '.');
     zegWaar();
     toonOnline();
     S.chatStop = N.volg('/kas/chat/' + id + '/' + W.datum(), chatBinnen);
+    kamerDierenZetten();
     if (id.startsWith('k-')) {
       const pid = id.slice(2);
       N.bezoek(pid, ik.id);
@@ -126,7 +136,7 @@
     zegT = setTimeout(() => {
       const me = T.ik(); if (!me || !S.zaalId) return;
       const [x, y] = me.pad.length ? me.pad[me.pad.length - 1] : [Math.round(me.fx), Math.round(me.fy)];
-      N.aanwezig(ik, { r: S.zaalId, x, y, z: draagt() }).catch(e => { if (e.regels) regelsMelding(); });
+      N.aanwezig(ik, { r: S.zaalId, x, y, z: bijMe() }).catch(e => { if (e.regels) regelsMelding(); });
     }, 120);
   }
   setInterval(() => { if (!document.hidden) zegWaar(); }, 20000);
@@ -144,11 +154,12 @@
       n++;
       if (pid === ik.id || o.r !== S.zaalId) continue;
       hier.add(pid);
-      T.speler(pid, { naam: W.schoon(o.n, 20), av: AV.uitCode(o.a), z: String(o.z || ''), x: Math.max(0, Math.min(S.zaal ? S.zaal.w - 1 : 0, o.x | 0)), y: Math.max(0, Math.min(S.zaal ? S.zaal.h - 1 : 0, o.y | 0)) });
+      T.speler(pid, { naam: W.schoon(o.n, 20), av: AV.uitCode(o.a), z: String(o.z || ''), dierWolk: wolkVan(pid, dierBij(o.z)), x: Math.max(0, Math.min(S.zaal ? S.zaal.w - 1 : 0, o.x | 0)), y: Math.max(0, Math.min(S.zaal ? S.zaal.h - 1 : 0, o.y | 0)) });
     }
     for (const id of [...T.spelers().keys()]) if (id !== ik.id && !hier.has(id)) T.weg(id);
     if (!isOnline(S.online[ik.id])) n++;
     $('onlinetal').textContent = n;
+    kamerDierenZetten();
   }
   setInterval(toonOnline, 15000);
 
@@ -224,6 +235,7 @@
     if (!r) return;
     if (S.inricht) { tikInrichten(r); return; }
     if (r.soort === 'speler') { spelerBlad(r.id); return; }
+    if (r.soort === 'dier') { dierBlad(r.eig, r.i); return; }
     if (r.soort === 'meubel') {
       const m = r.m, c = W.CAT[m.i], x = m.extra || {};
       if (x.spel) { loopNaast(m, () => tafelBlad(x.tafel, x.spel)); return; }
@@ -382,6 +394,7 @@
       try {
         if (c.zeld) await N.zeldTel(wk, i, ik.id);
         await N.koop(ik.id, i, c.zeld ? wk : null);
+        if (c.soort === 'd' && !((S.dieren[ik.id] || {})[i])) await N.dierNieuw(ik.id, i, '').catch(() => {});
         await laadAlles();
         toast('🎉 ' + c.naam + ' is van jou!' + (c.soort === 'm' ? ' Zet hem neer via Mijn kamer › Inrichten.' : ' Doe hem aan bij Spullen.'));
         b.close();
@@ -397,9 +410,11 @@
     const soort = s => Object.keys(heb).filter(i => W.CAT[i].soort === s);
     const kaart = i => {
       const c = W.CAT[i], n = heb[i], aan = z.has(i);
+      const st = c.soort === 'd' ? stand(ik.id, i) : null;
+      if (st && st.verdrietig) return `<div class="waar"><div class="pl">${plaatje(i)}</div><b>${esc(st.naam)}</b><small>${st.weg ? '🏚️ In het asiel' : '😢 Te verdrietig om mee te lopen'}</small><button class="btn" type="button" data-zorg="${i}">${st.weg ? 'Ophalen' : 'Verzorgen'}</button></div>`;
       const knop = c.soort === 'm' ? `<small>${W.neergezet(S.alles && S.alles.kamers[ik.id], i)} van ${n} in je kamer</small>`
         : `<button class="btn ${aan ? '' : 'q'}" type="button" data-draag="${i}">${aan ? (c.soort === 'd' ? '✓ Loopt mee' : '✓ Aan') : (c.soort === 'd' ? 'Meenemen' : 'Aandoen')}</button>`;
-      return `<div class="waar ${c.zeld ? 'zeld' : ''}"><div class="pl">${plaatje(i)}</div><b>${esc(c.naam)}${n > 1 ? ' ×' + n : ''}</b>${knop}</div>`;
+      return `<div class="waar ${c.zeld ? 'zeld' : ''}"><div class="pl">${plaatje(i)}</div><b>${esc(st ? st.naam : c.naam)}${n > 1 ? ' ×' + n : ''}</b>${st ? `<small>${st.stemming} niveau ${st.niveau}</small>` : ''}${knop}</div>`;
     };
     const blok = (s, t) => soort(s).length ? `<h3 style="margin:4px 0 0;font:800 16px var(--f-display)">${t}</h3><div class="waren">${soort(s).map(kaart).join('')}</div>` : '';
     const leeg = !Object.keys(heb).length;
@@ -408,6 +423,7 @@
     const b = U.sheet('🎒 Mijn spullen', html, leeg ? [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar de winkel', value: 'winkel' }] : [{ label: 'Sluiten', value: null, kind: 'q' }]);
     b.done.then(r => { if (r.value === 'winkel') winkelBlad('m'); });
     b.el.addEventListener('click', e => {
+      const zk = e.target.closest('button[data-zorg]'); if (zk) { b.close(); setTimeout(() => dierBlad(ik.id, zk.dataset.zorg), 230); return; }
       const k = e.target.closest('button[data-draag]'); if (!k) return;
       const i = k.dataset.draag, c = W.CAT[i];
       if (z.has(i)) z.delete(i);
@@ -418,7 +434,7 @@
         z.add(i);
       }
       instel.z = [...z].join(','); bewaarInstel();
-      T.speler(ik.id, { naam: ik.naam, av: ik.av, z: draagt(), ik: true });
+      T.speler(ik.id, { naam: ik.naam, av: ik.av, z: bijMe(), ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) });
       zegWaar();
       b.close(); setTimeout(spullenBlad, 230);
     });
@@ -439,7 +455,7 @@
     S.inricht = null; T.spook(null); T.camera.volg(true);
     if (S.zaal && S.zaalId) { S.zaal = W.zaal(S.zaalId, S.kamer); T.vernieuw(S.zaal); }
     $('inricht').hidden = true; $('chatform').hidden = false;
-    $('k-kamer').innerHTML = S.zaalId === 'k-' + ik.id ? '🛠️<small>Inrichten</small>' : '🏠<small>Mijn kamer</small>';
+    $('k-kamer').innerHTML = S.zaalId === 'k-' + ik.id ? '🛠️<small>Inrichten</small>' : '🏠<small>Kamer</small>';
     if (!stil) toast('Je kamer is bewaard');
   }
   const vrij = i => (S.mijn.spullen[i] || 0) - W.neergezet(S.inricht.kamer, i);
@@ -528,6 +544,211 @@
       $('zaaltekst').textContent = zaalTitel(S.zaalId, S.kamer);
     });
   }
+
+
+  // ------------------------------------------------------------------ huisdieren verzorgen (à la Tamagotchi)
+  const vandaag = () => W.datum();
+  const dierBij = z => String(z || '').split(',').find(i => W.CAT[i] && W.CAT[i].soort === 'd') || null;
+  const kamerVan = eig => (S.zaalId === 'k-' + eig && S.kamer) ? S.kamer : ((S.alles && S.alles.kamers[eig]) || {});
+  const stand = (eig, i) => W.dierStand((S.dieren[eig] || {})[i], N.nu(), kamerVan(eig), i);
+  const mijnDieren = () => Object.keys(S.mijn.spullen).filter(i => W.CAT[i].soort === 'd');
+  function wolkVan(eig, i) {
+    if (!i || !S.alles) return null;
+    const st = stand(eig, i);
+    return st.weg ? null : st.verdrietig ? '😢' : W.nodig(st);
+  }
+  const ZORGFX = { e: '🍖', s: '❤️', w: '🫧' };
+  N.volg('/kas/dier', boom => { S.dieren = boom || {}; kamerDierenZetten(); knopDieren(); });
+  // oppasafspraken komen mee met laadAlles (elke 90 s en na elke actie): minder open verbindingen
+  let oppasGezien = null;
+  function oppasNieuws() {
+    if (oppasGezien) for (const [id, o] of Object.entries(S.oppas)) {
+      if (!o) continue;
+      const oud = oppasGezien[id];
+      if (o.n === ik.id && W.ruilStatus(o) === 'o' && !oud) toast('🐾 ' + W.schoon(o.vn, 20) + ' vraagt of je wilt oppassen!');
+      if (o.v === ik.id && W.ruilStatus(o) === 'j' && oud === 'o') toast('🐾 ' + W.schoon(o.nn, 20) + ' past op!');
+    }
+    oppasGezien = Object.fromEntries(Object.entries(S.oppas).map(([id, o]) => [id, W.ruilStatus(o)]));
+  }
+  /** De dieren in de kamer die je bezoekt (behalve het dier dat met zijn baasje meeloopt). */
+  function kamerDierenZetten() {
+    if (!S.zaal || !S.zaalId || !S.zaalId.startsWith('k-')) { T.kamerDieren([]); return; }
+    const eig = S.zaalId.slice(2), o = S.online[eig];
+    const loopt = eig === ik.id ? dierBij(bijMe()) : (isOnline(o) ? dierBij(o.z) : null);
+    const lijst = Object.keys(bezVan(eig).spullen).filter(i => W.CAT[i].soort === 'd' && i !== loopt)
+      .map(i => { const st = stand(eig, i); return st.weg ? null : { i, eig, wolk: st.verdrietig ? '😢' : W.nodig(st), traag: st.gem < 30 }; }).filter(Boolean);
+    T.kamerDieren(lijst);
+  }
+  /** Rode bolletje op de knop: een eigen dier dat aandacht nodig heeft, of een oppasvraag. */
+  function knopDieren() {
+    if (!S.alles) return;
+    const d = vandaag();
+    const nodig = mijnDieren().filter(i => { const st = stand(ik.id, i); return st.gem < 50 || st.verdrietig; }).length;
+    const vraag = Object.values(S.oppas).filter(o => o && o.n === ik.id && W.ruilStatus(o) === 'o' && o.tot >= d).length;
+    const n = nodig + vraag;
+    $('k-dier').innerHTML = '🐾<small>Dieren</small>' + (n ? `<b>${n}</b>` : '');
+  }
+  /** Nieuwe dieren krijgen meteen gegevens; herinneringen en De Dagelijkse Dosis bijwerken. */
+  function dierenBijwerken() {
+    for (const i of mijnDieren()) if (!((S.dieren[ik.id] || {})[i])) {
+      (S.dieren[ik.id] = S.dieren[ik.id] || {})[i] = { e: N.nu(), s: N.nu(), w: N.nu(), n: '', x: 0 };
+      N.dierNieuw(ik.id, i, '').catch(() => {});
+    }
+    kamerDierenZetten(); knopDieren(); herinner();
+  }
+  function verzorgdVandaag(eig) { return !!Object.keys(((S.alles && S.alles.zorg[eig]) || {})[vandaag()] || {}).length; }
+  function opVakantie(d) { return Object.values(S.oppas).some(o => o && o.v === ik.id && W.ruilStatus(o) === 'j' && o.van <= d && d <= o.tot); }
+  /** Dagelijkse melding op je telefoon (de app laat hem zien op die dag, tussen 8 en 22 uur). */
+  function herinner() {
+    if (!S.alles) return;
+    const d0 = vandaag(), lijst = [], dieren = mijnDieren();
+    const naam = dieren.length === 1 ? stand(ik.id, dieren[0]).naam : 'Je huisdieren';
+    if (dieren.length) for (let k = 0; k < 7; k++) {
+      const d = W.dagPlus(d0, k);
+      if (k === 0 && verzorgdVandaag(ik.id)) continue;
+      if (opVakantie(d)) continue;
+      lijst.push({ id: 'kas-dier-' + d, titel: '🐾 ' + naam + (dieren.length === 1 ? ' heeft' : ' hebben') + ' je nodig', tekst: 'Even eten geven, spelen en wassen in je kamer in de Royal Lounge Castle.', datum: d, open: 'kasteel/index.html#k-' + ik.id });
+    }
+    for (const [id, o] of Object.entries(S.oppas)) {
+      if (!o || o.n !== ik.id || W.ruilStatus(o) !== 'j' || o.tot < d0) continue;
+      for (let d = o.van < d0 ? d0 : o.van; d <= o.tot; d = W.dagPlus(d, 1)) {
+        if (d === d0 && ((((S.alles.zorg[o.v] || {})[d0]) || {})[ik.id])) continue;
+        lijst.push({ id: 'kas-oppas-' + id + '-' + d, titel: '🐾 Oppassen voor ' + W.schoon(o.vn, 20), tekst: 'Verzorg ' + (W.CAT[o.d] ? W.CAT[o.d].naam.toLowerCase() : 'het huisdier') + ' in de kamer van ' + W.schoon(o.vn, 20) + (o.p ? ' en verdien ' + o.p + ' punten.' : '.'), datum: d, open: 'kasteel/index.html#k-' + o.v });
+      }
+    }
+    if (window.W2 && W2.publish) W2.publish('herinneringen-kasteel', lijst.slice(0, 40));
+    // voor De Dagelijkse Dosis
+    instel.dier = dieren.length ? { naam, kamer: ik.id, klaar: verzorgdVandaag(ik.id) || opVakantie(d0) ? d0 : '' } : null;
+    bewaarInstel();
+  }
+  const balk = (k, v, auto) => `<div class="tel" style="gap:8px"><span style="width:22px;text-align:center">${W.ZORG[k].emoji}</span><span style="flex:1;height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden"><i style="display:block;height:100%;width:${v}%;background:${v > 60 ? 'var(--ok)' : v > 25 ? '#ffc83d' : 'var(--danger)'}"></i></span><b style="width:44px;text-align:right">${v}%</b>${auto ? '<span title="automaat">🤖</span>' : ''}</div>`;
+  function dierBlad(eig, i) {
+    const c = W.CAT[i]; if (!c) return;
+    const b = U.sheet(null, '<div id="dierblad"></div>', [{ label: 'Sluiten', value: null, kind: 'q' }]);
+    let bezig = false;
+    function teken() {
+      const el = b.el.querySelector('#dierblad'); if (!el) return;
+      const st = stand(eig, i), mijn = eig === ik.id, d = vandaag();
+      const oppas = W.oppasVoor(ik.id, eig, i, S.oppas, d);
+      const hier = S.zaalId === 'k-' + eig || (mijn && dierBij(bijMe()) === i);
+      const mag = (mijn || oppas) && hier && !st.weg;
+      const baas = mijn ? '' : naamVan(eig);
+      let uitleg = '';
+      if (st.weg) uitleg = mijn ? `${esc(st.naam)} is na twee dagen zonder eten, spelen en wassen naar het dierenasiel gelopen. Ophalen kost 🪙 ${W.ASIEL}.` : `${esc(st.naam)} zit in het asiel.`;
+      else if (!mijn && !oppas) uitleg = 'Dit is het huisdier van ' + esc(baas) + '. Verzorgen mag als ' + esc(baas) + ' je vraagt om op te passen.';
+      else if (!hier) uitleg = mijn ? 'Verzorgen doe je in je kamer (of als hij met je meeloopt).' : 'Ga naar de kamer van ' + esc(baas) + ' om te verzorgen.';
+      else if (st.verdrietig) uitleg = '😢 Hij is verdrietig en loopt niet meer mee. Geef hem snel aandacht!';
+      el.innerHTML = `<div class="groot"><div style="font-size:64px;line-height:1">${c.e}</div><div><b>${esc(st.naam)} ${st.stemming}</b><small>${esc(c.naam)} · niveau ${st.niveau}${st.niveau < 10 ? ` · nog ${st.naarVolgend} dag${st.naarVolgend === 1 ? '' : 'en'} verzorgen tot niveau ${st.niveau + 1}` : ' (hoogste!)'}</small>${mijn ? '' : `<small>Van ${esc(baas)}${oppas ? ' · jij past op' + (oppas.p ? ` (🪙 ${oppas.p} per dag)` : '') : ''}</small>`}</div></div>
+        ${st.weg ? '' : `<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(W.ZORG).map(k => balk(k, st[k], st.auto[k])).join('')}</div>`}
+        ${uitleg ? `<p class="muted small" style="margin:0">${uitleg}</p>` : ''}
+        ${st.weg && mijn ? `<button class="btn wide" type="button" data-a="asiel">🏚️ Ophalen uit het asiel (🪙 ${W.ASIEL})</button>` : ''}
+        ${!st.weg && (mijn || oppas) ? `<div class="spelers" style="gap:6px">${Object.entries(W.ZORG).map(([k, z]) => `<button class="btn ${mag && st[k] < W.VOL ? '' : 'q'}" style="flex:1;min-height:52px;padding:4px;flex-direction:column;font-size:13px" type="button" data-zorg="${k}" ${mag && st[k] < W.VOL ? '' : 'disabled'}><span style="font-size:22px">${z.emoji}</span>${st[k] >= W.VOL ? 'Zit vol' : z.doe}</button>`).join('')}</div>` : ''}
+        ${!hier && (mijn || oppas) && !st.weg ? `<button class="btn q wide" type="button" data-a="kamer">🏠 Naar ${mijn ? 'mijn kamer' : 'de kamer van ' + esc(baas)}</button>` : ''}
+        ${mijn ? `<div class="spelers" style="gap:6px"><button class="btn q" style="flex:1" type="button" data-a="naam">✏️ Naam</button><button class="btn q" style="flex:1" type="button" data-a="oppas">🧳 Oppas regelen</button></div>
+          <p class="muted small" style="margin:0">Dagelijks verzorgen: 🪙 +${W.ZORG_BONUS} per dag. Op vakantie? Vraag iemand om op te passen, of zet een 🤖 automaat in je kamer (winkel › Meubels): dan zakt die behoefte nooit onder de ${W.AUTO_MIN}%.</p>` : ''}`;
+    }
+    b.el.addEventListener('click', async e => {
+      const a = e.target.closest('button[data-a]'), z = e.target.closest('button[data-zorg]');
+      if (a && a.dataset.a === 'kamer') { b.close(); gaNaar('k-' + eig, S.zaalId); return; }
+      if (a && a.dataset.a === 'oppas') { b.close(); setTimeout(() => oppasRegelen(i), 230); return; }
+      if (a && a.dataset.a === 'naam') {
+        const huidig = stand(eig, i).naam === c.naam ? '' : stand(eig, i).naam;
+        const r = await U.sheet('Hoe heet je ' + c.naam.toLowerCase() + '?', `<input class="in" name="n" maxlength="16" value="${esc(huidig)}" placeholder="${esc(c.naam)}">`, [{ label: 'Annuleer', value: null, kind: 'q' }, { label: 'Bewaar', value: 'ok' }]).done;
+        if (r.value !== 'ok') return;
+        const n = W.schoon(r.form.n, 16);
+        ((S.dieren[eig] = S.dieren[eig] || {})[i] = S.dieren[eig][i] || {}).n = n;
+        N.dierZet(eig, i, 'n', n).catch(x => { if (x.regels) regelsMelding(); });
+        teken(); herinner(); return;
+      }
+      if (a && a.dataset.a === 'asiel') {
+        if (S.mijn.punten < W.ASIEL) { toast('Je hebt ' + W.ASIEL + ' punten nodig'); return; }
+        if (!(await U.confirm(`${esc(stand(eig, i).naam)} ophalen uit het asiel voor 🪙 ${W.ASIEL}?`, 'Ophalen'))) return;
+        try {
+          await N.asiel(ik.id, i);
+          await Promise.all(['e', 's', 'w'].map(k => N.dierZorg(ik.id, i, k)));
+          const r = (S.dieren[ik.id] = S.dieren[ik.id] || {})[i] = Object.assign({}, S.dieren[ik.id][i] || {}, { e: N.nu(), s: N.nu(), w: N.nu() });
+          void r; await laadAlles(); toast('🐾 Welkom thuis!'); teken();
+        } catch (x) { if (x.regels) regelsMelding(); else toast('Niet gelukt: geen internet?'); }
+        return;
+      }
+      if (!z || z.disabled || bezig) return;
+      bezig = true;
+      const k = z.dataset.zorg, d = vandaag();
+      try {
+        await N.dierZorg(eig, i, k);
+        const rec = ((S.dieren[eig] = S.dieren[eig] || {})[i] = Object.assign({}, S.dieren[eig][i] || {}));
+        rec[k] = N.nu();
+        T.effect(eig, i, ZORGFX[k]);
+        // eerste zorg van vandaag voor dit dier: een dag erbij (niveau)
+        if (rec.l !== d) {
+          const voor = stand(eig, i).niveau;
+          rec.l = d; rec.x = (+rec.x | 0) + 1;
+          N.dierZet(eig, i, 'l', d).catch(() => {}); N.dierZet(eig, i, 'x', rec.x).catch(() => {});
+          if (stand(eig, i).niveau > voor) setTimeout(() => toast('⭐ ' + stand(eig, i).naam + ' is nu niveau ' + stand(eig, i).niveau + '!'), 600);
+        }
+        // één keer per dag: bonus voor de eigenaar of loon voor de oppas
+        if (!((((S.alles && S.alles.zorg[eig]) || {})[d]) || {})[ik.id]) N.zorgLog(eig, d, ik.id, i).then(() => {
+          const o = W.oppasVoor(ik.id, eig, i, S.oppas, d);
+          toast(eig === ik.id ? `🪙 +${W.ZORG_BONUS} voor het verzorgen vandaag` : o && o.p ? `🪙 +${o.p} oppasloon van ${W.schoon(o.vn, 20)}` : 'Bedankt voor het oppassen!');
+          laadAlles();
+        }).catch(() => {});
+        kamerDierenZetten();
+        if (eig === ik.id) { T.speler(ik.id, { naam: ik.naam, av: ik.av, z: bijMe(), ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) }); zegWaar(); }
+        knopDieren(); herinner();
+      } catch (x) { if (x.regels) regelsMelding(); else toast('Niet gelukt: geen internet?'); }
+      bezig = false;
+      teken();
+    });
+    teken();
+  }
+  $('k-dier').onclick = async () => { await laadAlles(); dierenBlad(); };
+  function dierenBlad() {
+    const d = vandaag(), dieren = mijnDieren();
+    const oppas = Object.entries(S.oppas).filter(([, o]) => o && (o.v === ik.id || o.n === ik.id) && o.tot >= d).sort((a, b) => (a[1].van < b[1].van ? -1 : 1));
+    const vragen = oppas.filter(([, o]) => o.n === ik.id && W.ruilStatus(o) === 'o');
+    const ikPas = oppas.filter(([, o]) => o.n === ik.id && W.ruilStatus(o) === 'j');
+    const mijnAfspraken = oppas.filter(([, o]) => o.v === ik.id && /[oj]/.test(W.ruilStatus(o)));
+    const datumNl = x => { const [, m, dd] = x.split('-'); return +dd + '-' + +m; };
+    const per = o => `${datumNl(o.van)} t/m ${datumNl(o.tot)}${o.p ? ` · 🪙 ${o.p} per dag` : ' · gratis'}`;
+    const dierNaam = o => W.CAT[o.d] ? (W.CAT[o.d].e + ' ' + (((S.dieren[o.v] || {})[o.d] || {}).n || W.CAT[o.d].naam)) : '?';
+    const html = `
+      ${dieren.length ? `<div class="lijst">${dieren.map(i => { const st = stand(ik.id, i); return `<div class="rij2"><div style="font-size:34px;width:44px;text-align:center">${W.CAT[i].e}</div><div class="t"><b>${esc(st.naam)} ${st.stemming}</b><small>${st.weg ? 'In het asiel' : `🍖 ${st.e}% · 🎾 ${st.s}% · 🛁 ${st.w}%`} · niveau ${st.niveau}</small></div><button class="btn ${st.gem < 50 || st.verdrietig ? '' : 'q'}" type="button" data-dier="${i}">${st.weg ? 'Ophalen' : 'Verzorg'}</button></div>`; }).join('')}</div>`
+        : `<p class="muted" style="margin:0">Je hebt nog geen huisdier. In de winkel (🐾 Huisdieren) koop je er een. Daarna moet je hem elke dag verzorgen: eten, spelen en wassen, net als een Tamagotchi.</p>`}
+      ${vragen.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">Wil je oppassen?</h3>${vragen.map(([id, o]) => `<div class="ruil"><b>${esc(W.schoon(o.vn, 20))} gaat weg</b><div>${dierNaam(o)} · ${per(o)}</div><small class="muted">Je krijgt alleen betaald voor de dagen dat je echt verzorgt.</small><div class="acties"><button class="btn q" type="button" data-o="${id}" data-s="n">Nee</button><button class="btn" type="button" data-o="${id}" data-s="j">Ja, ik pas op</button></div></div>`).join('')}` : ''}
+      ${ikPas.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">Jij past op</h3>${ikPas.map(([id, o]) => { const vd = o.van <= d; const klaar = !!((((S.alles && S.alles.zorg[o.v]) || {})[d]) || {})[ik.id]; return `<div class="ruil"><b>${dierNaam(o)} van ${esc(W.schoon(o.vn, 20))}</b><div>${per(o)}${vd ? (klaar ? ' · ✅ vandaag gedaan' : ' · vandaag nog doen!') : ' · begint later'}</div>${vd ? `<div class="acties"><button class="btn" type="button" data-ga="${o.v}">Ga erheen</button></div>` : ''}</div>`; }).join('')}` : ''}
+      ${mijnAfspraken.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">Jouw oppas</h3>${mijnAfspraken.map(([id, o]) => `<div class="ruil"><b>${dierNaam(o)} · ${esc(W.schoon(o.nn, 20))}</b><div>${per(o)} · ${W.ruilStatus(o) === 'j' ? '✅ afgesproken' : '⏳ wacht op antwoord'}</div>${W.ruilStatus(o) === 'o' ? `<div class="acties"><button class="btn q" type="button" data-o="${id}" data-s="w">Intrekken</button></div>` : ''}</div>`).join('')}` : ''}
+      <p class="muted small" style="margin:0">Elke dag verzorgen = 🪙 +${W.ZORG_BONUS} en je dier gaat elke 5 dagen een niveau omhoog. Alles op 0, dan loopt hij niet meer mee; twee dagen zo, dan gaat hij naar het asiel. Op vakantie: regel een oppas of zet een 🤖 automaat in je kamer.</p>`;
+    const b = U.sheet('🐾 Huisdieren', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
+    b.el.addEventListener('click', async e => {
+      const di = e.target.closest('button[data-dier]'); if (di) { b.close(); setTimeout(() => dierBlad(ik.id, di.dataset.dier), 230); return; }
+      const ga = e.target.closest('button[data-ga]'); if (ga) { b.close(); gaNaar('k-' + ga.dataset.ga, S.zaalId); return; }
+      const k = e.target.closest('button[data-o]'); if (!k) return;
+      k.disabled = true;
+      try { await N.oppasAntwoord(k.dataset.o, k.dataset.s); await laadAlles(); toast(k.dataset.s === 'j' ? '🐾 Top! Je krijgt elke dag een herinnering.' : 'Doorgegeven'); b.close(); setTimeout(dierenBlad, 260); }
+      catch (x) { k.disabled = false; if (x.regels) regelsMelding(); else toast('Niet gelukt (al beantwoord, of geen internet)'); }
+    });
+  }
+  async function oppasRegelen(i) {
+    const pids = new Set([...Object.keys(S.online).filter(p => /^[a-z0-9]{16}$/.test(p)), ...Object.keys(S.bezit || {})]);
+    pids.delete(ik.id);
+    const mensen = [...pids].map(p => ({ p, n: naamVan(p) })).filter(x => x.n !== 'Iemand').sort((a, b) => (a.n < b.n ? -1 : 1));
+    if (!mensen.length) { toast('Er is nog niemand anders in het kasteel'); return; }
+    const d = vandaag(), st = stand(ik.id, i);
+    const html = `<p style="margin:0">Wie past op <b>${esc(st.naam)}</b> ${W.CAT[i].e}? Diegene verzorgt hem in jouw kamer en krijgt alleen betaald voor de dagen dat hij of zij echt verzorgt.</p>
+      <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Oppas<select class="in" name="n">${mensen.map(x => `<option value="${x.p}">${esc(x.n)}</option>`).join('')}</select></label>
+      <div class="spelers" style="gap:8px"><label class="small muted" style="flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700">Van<input class="in" type="date" name="van" value="${d}" min="${d}"></label><label class="small muted" style="flex:1;display:flex;flex-direction:column;gap:4px;font-weight:700">Tot en met<input class="in" type="date" name="tot" value="${W.dagPlus(d, 6)}" min="${d}"></label></div>
+      <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Punten per dag (0–100)<input class="in" type="number" name="p" inputmode="numeric" min="0" max="100" value="10"></label>`;
+    const r = await U.sheet('🧳 Oppas regelen', html, [{ label: 'Annuleer', value: null, kind: 'q' }, { label: 'Vraag het', value: 'ok' }]).done;
+    if (r.value !== 'ok') return;
+    const o = { v: ik.id, vn: ik.naam, n: r.form.n, nn: naamVan(r.form.n), d: i, p: Math.floor(+r.form.p || 0), van: r.form.van, tot: r.form.tot };
+    const fout = W.oppasFout(o, d);
+    if (fout) { toast(fout); return; }
+    const dagen = Math.round((new Date(o.tot) - new Date(o.van)) / 864e5) + 1;
+    if (o.p * dagen > S.mijn.punten) toast('Let op: je hebt nu 🪙 ' + S.mijn.punten + ', dat is niet genoeg voor alle ' + dagen + ' dagen. Zonder punten krijgt de oppas niks.');
+    try { await N.oppas(W.nieuwId(14), o); await laadAlles(); toast('📨 Gevraagd aan ' + o.nn); }
+    catch (x) { if (x.regels) regelsMelding(); else toast('Niet verstuurd: geen internet?'); }
+  }
+  setInterval(() => { if (!document.hidden) { kamerDierenZetten(); knopDieren(); } }, 60000);
 
   // ---------------- ruilen
   N.volg('/kas/ruil', boom => {
@@ -739,7 +960,7 @@
       <p class="muted small" style="margin:0">Je naam, avatar, kamer en chat zijn zichtbaar voor iedereen in het kasteel.</p>`, [{ label: 'Rondkijken!', value: null }]);
   }
   // voor de browsertest
-  window.__kasteelTest = { tafel: tafelBlad, schat: schatkist, gaNaar, tik, T };
+  window.__kasteelTest = { tafel: tafelBlad, schat: schatkist, dier: dierBlad, gaNaar, tik, T };
   laadAlles().then(intro);
   setInterval(() => { if (!document.hidden) laadAlles(); }, 90000);
   gaNaar(W.zaalId(decodeURIComponent(location.hash.slice(1))) || 'hal', null);

@@ -35,7 +35,7 @@
   function maak(canvas, opts) {
     opts = opts || {};
     const ctx = canvas.getContext('2d');
-    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {} };
+    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {}, dieren: [], effecten: [] };
     const cam = { x: 0, y: 0, s: 1, volg: null, handmatig: 0 };
     let dpr = 1, bw = 0, bh = 0, laatste = 0, gestopt = false;
     const gezicht = new Map();
@@ -51,7 +51,7 @@
 
     // ------------------------------------------------------------------ zaal
     function zaal(z) {
-      T.zaal = z; T.raster = W().raster(z); T.doel = null;
+      T.zaal = z; T.raster = W().raster(z); T.doel = null; T.dieren = []; T.effecten = [];
       // camera: hele zaal passend, maar niet te klein (dan sleep je)
       const breed = (z.w + z.h) * W().TW / 2 + 40, hoog = (z.w + z.h) * W().TH / 2 + WANDH * W().HZ + 80;
       cam.s = Math.max(.5, Math.min(1.25, Math.min(bw / breed, (bh - 250) / hoog)));
@@ -74,7 +74,8 @@
       s.naam = v.naam; s.ik = !!v.ik; s.z = v.z || '';
       if (v.av && s.avCode !== JSON.stringify(v.av)) { s.avCode = JSON.stringify(v.av); s.av = v.av; s.img = plaatje(v.av); }
       const dier = String(s.z).split(',').find(i => W().CAT[i] && W().CAT[i].soort === 'd') || null;
-      if (dier !== (s.dier && s.dier.i)) s.dier = dier ? { i: dier, fx: s.fx - .6, fy: s.fy + .3, spoor: [] } : null;
+      if (dier !== (s.dier && s.dier.i)) s.dier = dier ? { i: dier, eig: id, fx: s.fx - .6, fy: s.fy + .3, spoor: [] } : null;
+      if (s.dier) s.dier.wolk = v.dierWolk || null;
       if (!s.ik && v.x != null && (Math.round(s.doelX) !== v.x || Math.round(s.doelY) !== v.y)) loop(id, v.x, v.y);
       return s;
     }
@@ -289,6 +290,7 @@
     }
     function dier(s) {
       const D = s.dier, c = W().CAT[D.i]; if (!c) return;
+      if (D.richting) s = { richting: D.richting };
       const k = c.k || '#ccc', [sx, sy0] = P(D.fx + .5, D.fy + .5, 0);
       const hup = D.loopt ? Math.abs(Math.sin(performance.now() / 110)) * 4 : 0, sy = sy0 - hup;
       ctx.save();
@@ -307,6 +309,67 @@
         if (D.i === 'feniks') { ctx.fillStyle = 'rgba(255,200,40,.8)'; ctx.beginPath(); ctx.moveTo(sx - s.richting * 8, y - 8); ctx.lineTo(sx - s.richting * 20, y - 2); ctx.lineTo(sx - s.richting * 9, y - 4); ctx.fill(); }
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + s.richting * 9, y - 16, 2.2, 0, 7); ctx.fill();
         ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + s.richting * 9.5, y - 16, 1.1, 0, 7); ctx.fill();
+      }
+      // wolkje met wat hij nodig heeft (eten, spelen, wassen) of hoe hij zich voelt
+      if (D.wolk) {
+        const wy = y - 40 + Math.sin(performance.now() / 400) * 2;
+        ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(sx + 10, wy, 11, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(sx + 3, wy + 12, 2.5, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+        ctx.fillText(D.wolk, sx + 10, wy + 1);
+      }
+      D.raak = [sx - 16, y - 34, 32, sy0 - y + 40];
+      D.kop = [sx, y - 30];
+      ctx.restore();
+    }
+    /** Huisdieren die in een kamer rondscharrelen: [{ i, eig, wolk }]. Ze houden hun plek als de lijst hetzelfde blijft. */
+    function kamerDieren(lijst) {
+      const oud = new Map(T.dieren.map(d => [d.eig + '/' + d.i, d]));
+      T.dieren = (lijst || []).map((x, n) => {
+        const d = oud.get(x.eig + '/' + x.i) || Object.assign({ fx: 0, fy: 0, pad: [], richting: 1, wacht: Math.random() * 2 }, plekVoorDier(n));
+        d.i = x.i; d.eig = x.eig; d.wolk = x.wolk || null; d.traag = !!x.traag;
+        return d;
+      });
+    }
+    function plekVoorDier(n) {
+      const vrij = [];
+      if (T.raster) for (let y = 0; y < T.raster.length; y++) for (let x = 0; x < T.raster[y].length; x++) if (T.raster[y][x] === 0) vrij.push([x, y]);
+      const [x, y] = vrij.length ? vrij[(n * 7 + Math.floor(Math.random() * vrij.length)) % vrij.length] : [1, 1];
+      return { fx: x, fy: y };
+    }
+    function scharrel(dt) {
+      for (const d of T.dieren) {
+        if (d.pad.length) {
+          const [tx, ty] = d.pad[0], dx = tx - d.fx, dy = ty - d.fy, l = Math.hypot(dx, dy), v = (d.traag ? .9 : 1.8) * dt;
+          if (dx || dy) d.richting = (dx - dy) >= 0 ? 1 : -1;
+          if (l <= v) { d.fx = tx; d.fy = ty; d.pad.shift(); } else { d.fx += dx / l * v; d.fy += dy / l * v; }
+          d.loopt = true;
+          continue;
+        }
+        d.loopt = false;
+        d.wacht -= dt;
+        if (d.wacht > 0 || !T.raster) continue;
+        d.wacht = 2 + Math.random() * (d.traag ? 9 : 5);
+        const x0 = Math.round(d.fx), y0 = Math.round(d.fy), tx = x0 + Math.round(Math.random() * 6 - 3), ty = y0 + Math.round(Math.random() * 6 - 3);
+        if (T.raster[ty] && T.raster[ty][tx] === 0) d.pad = (W().pad(T.raster, [x0, y0], [tx, ty]) || []).slice(0, 6);
+      }
+      const nu = performance.now();
+      T.effecten = T.effecten.filter(e => nu - e.t < 1600);
+    }
+    /** Iets laten opborrelen boven een dier (🍖, ❤️, 🫧 …). */
+    function effect(eig, i, tekst) {
+      const d = T.dieren.find(d => d.eig === eig && d.i === i) || ((T.spelers.get(eig) || {}).dier);
+      if (!d || !d.kop) return;
+      for (let n = 0; n < 4; n++) T.effecten.push({ d, tekst, t: performance.now() + n * 160, dx: (Math.random() - .5) * 26 });
+    }
+    function effectenTeken() {
+      const nu = performance.now();
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '18px system-ui';
+      for (const e of T.effecten) {
+        const a = (nu - e.t) / 1600; if (a < 0 || !e.d.kop) continue;
+        ctx.globalAlpha = Math.max(0, 1 - a);
+        ctx.fillText(e.tekst, e.d.kop[0] + e.dx, e.d.kop[1] - a * 40);
       }
       ctx.restore();
     }
@@ -355,7 +418,7 @@
     function teken(t) {
       if (gestopt) return;
       const dt = Math.min(.05, laatste ? (t - laatste) / 1000 : 0); laatste = t;
-      if (T.zaal) beweeg(dt);
+      if (T.zaal) { beweeg(dt); scharrel(dt); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const bg = ctx.createLinearGradient(0, 0, 0, bh);
       bg.addColorStop(0, '#0d0e18'); bg.addColorStop(1, '#1a1530');
@@ -373,10 +436,12 @@
           dingen.push({ d: s.fx + s.fy + .5, f: () => poppetje(s) });
           if (s.dier) dingen.push({ d: s.dier.fx + s.dier.fy + .45, f: () => dier(s) });
         }
+        for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + .45, f: () => dier({ dier: d, richting: d.richting }) });
         if (T.spook && !W().CAT[T.spook.i].plat) { const [w, d] = W().maat(T.spook); dingen.push({ d: T.spook.x + w - 1 + T.spook.y + d - 1 + .02, f: spookTeken }); }
         dingen.sort((a, b) => a.d - b.d).forEach(x => x.f());
         for (const s of T.spelers.values()) naamkaartje(s);
         for (const s of T.spelers.values()) ballonnen(s);
+        effectenTeken();
       }
       root.requestAnimationFrame(teken);
     }
@@ -394,6 +459,9 @@
       // spelers (voorste eerst)
       const sp = [...T.spelers.values()].filter(s => s.raakVak).sort((a, b) => (b.fx + b.fy) - (a.fx + a.fy));
       for (const s of sp) { const [x, y, w, h] = s.raakVak; if (wx >= x && wx <= x + w && wy >= y && wy <= y + h) return { soort: 'speler', id: s.id, ik: s.ik }; }
+      // huisdieren (in de kamer en achter hun baasje aan)
+      const dd = T.dieren.concat([...T.spelers.values()].filter(s => s.dier).map(s => s.dier));
+      for (const d of dd) { if (!d.raak) continue; const [x, y, w, h] = d.raak; if (wx >= x && wx <= x + w && wy >= y && wy <= y + h) return { soort: 'dier', eig: d.eig, i: d.i }; }
       // tegel onder de vinger; staat er een meubel op of er net achter (hoge dingen), dan dat meubel
       const [tx, ty] = W().vanScherm(wx, wy);
       const ms = T.zaal.meubels.filter(m => !W().CAT[m.i].plat).slice().sort((a, b) => (b.x + b.y) - (a.x + a.y));
@@ -423,7 +491,7 @@
     root.addEventListener('resize', () => { maat(); });
     root.requestAnimationFrame(teken);
     return {
-      zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat,
+      zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
       spook(m) { T.spook = m; },
       ik: () => [...T.spelers.values()].find(s => s.ik) || null,
       spelers: () => T.spelers,

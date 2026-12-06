@@ -1,0 +1,313 @@
+/* W2 Apps — blok "Dagelijkse challenges" bovenaan de afdeling Spellen (app én webversie).
+   Zonder het spel te openen zie je: welke challenges er vandaag zijn, of jij al gespeeld hebt, wie er leidt en
+   het scorebord (vandaag, gisteren, 7 dagen) met ieders avatar. Meedoen = eerst je speler maken (naam + avatar).
+
+   Laden ná speler/avatar.js en speler/speler.js. window.W2Dag.mount(el). Leest alleen wat de spellen zelf
+   bewaren (localStorage 'wereldprik', 'kunstkamer' en 'dagwoord') en de highscorelijsten (W2Scores). */
+(function () {
+  'use strict';
+  const AV = () => window.W2AVATAR, SP = () => window.W2Speler, SC = () => window.W2Scores;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const lees = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  // Paden: het blok staat op het startscherm (basis '') of op de pagina De Dagelijkse Dosis (basis '../').
+  let BASIS = '', TERUG = '?terug=' + encodeURIComponent('../index.html#spellen'), SPELER_URL = 'speler/index.html' + TERUG;
+  function zetBasis(b) {
+    BASIS = b || '';
+    TERUG = '?terug=' + encodeURIComponent(BASIS ? '../vandaag/index.html' : '../index.html#spellen');
+    SPELER_URL = BASIS + 'speler/index.html' + TERUG;
+  }
+  const MAAND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const mooi = d => { const [, m, dd] = d.split('-').map(Number); return dd + ' ' + MAAND[m - 1]; };
+  const dagGetal = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+
+  const CSS = `
+.w2dag{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.w2dag-h{display:flex;align-items:center;gap:10px;margin-top:2px}
+.w2dag-h h2{flex:1;margin:0!important;font:800 20px/1.2 var(--f-display,system-ui)}
+.w2dag-ik{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--text,#f2efe8);background:var(--panel,#1d202c);border:1px solid var(--line,#30344a);border-radius:999px;padding:3px 11px 3px 3px;font-weight:700;font-size:14px;max-width:52%}
+.w2dag-ik svg{flex:none;border-radius:50%}
+.w2dag-ik span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2dag-join{display:flex;gap:14px;align-items:center;text-decoration:none;color:#14161f;background:linear-gradient(120deg,#ffc83d,#ff7eb6 60%,#8f7bff);border-radius:20px;padding:14px 16px}
+.w2dag-join .avs{display:flex;flex:none}
+.w2dag-join .avs svg{border-radius:14px;border:2px solid #14161f;margin-left:-14px;background:#14161f}
+.w2dag-join .avs svg:first-child{margin-left:0}
+.w2dag-join b{display:block;font:800 18px/1.15 var(--f-display,system-ui)}
+.w2dag-join span span{display:block;font-size:14px;font-weight:600;opacity:.85;margin-top:2px}
+.w2dag-k{background:var(--panel,#1d202c);border:1px solid var(--line,#30344a);border-radius:20px;overflow:hidden;position:relative}
+.w2dag-k::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+.w2dag-top{display:flex;align-items:center;gap:12px;padding:12px 14px 10px 18px;text-decoration:none;color:inherit}
+.w2dag-top .em{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--c) 22%,#262a3b)}
+.w2dag-top .tx{flex:1;min-width:0}
+.w2dag-top .tx b{display:block;font:800 18px/1.15 var(--f-display,system-ui)}
+.w2dag-top .tx small{display:block;color:var(--muted,#a3a6b9);font-size:13px;font-weight:600}
+.w2dag-st{flex:none;text-align:right}
+.w2dag-st b{display:block;font:800 24px/1 var(--f-display,system-ui);color:var(--c)}
+.w2dag-st small{display:block;font-size:11.5px;color:var(--muted,#a3a6b9);font-weight:700;margin-top:2px}
+.w2dag-st em{font-style:normal;display:inline-block;background:var(--c);color:#14161f;font-weight:800;font-size:14px;border-radius:12px;padding:8px 13px}
+.w2dag-st em.uit{background:#2a2f44;color:var(--muted,#a3a6b9);font-size:12.5px;padding:6px 10px}
+.w2dag-lead{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line,#30344a);background:rgba(0,0,0,.14);color:inherit;padding:8px 14px 8px 18px;font:inherit;text-align:left;cursor:pointer}
+.w2dag-lead svg{flex:none;border-radius:10px}
+.w2dag-lead .t{flex:1;min-width:0;font-size:14px;color:var(--muted,#a3a6b9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2dag-lead .t b{color:var(--text,#f2efe8)}
+.w2dag-lead .m{flex:none;font-weight:800;font-size:13px;color:var(--c)}
+.w2dag-note{font-size:12.5px;color:var(--muted,#a3a6b9);margin:-2px 4px 0}
+.w2bord-scrim{position:fixed;inset:0;z-index:50;background:rgba(5,6,12,.6);opacity:0;transition:opacity .18s}
+.w2bord-scrim.on{opacity:1}
+.w2bord{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:92vh;display:flex;flex-direction:column;background:var(--bg,#14161f);border-top:1px solid var(--line,#30344a);border-radius:24px 24px 0 0;transform:translateY(100%);transition:transform .22s ease;max-width:560px;margin:0 auto;color:var(--text,#f2efe8)}
+.w2bord.on{transform:none}
+.w2bord-h{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.w2bord-h h3{flex:1;margin:0;font:800 22px/1.1 var(--f-display,system-ui)}
+.w2bord-x{width:40px;height:40px;border-radius:12px;border:0;background:var(--panel,#1d202c);color:inherit;font-size:20px;cursor:pointer}
+.w2bord-seg{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap}
+.w2bord-seg button{border:1px solid var(--line,#30344a);background:var(--panel,#1d202c);color:var(--muted,#a3a6b9);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+.w2bord-seg button[aria-pressed=true]{background:var(--c,#ffc83d);color:#14161f;border-color:transparent}
+.w2bord-l{overflow-y:auto;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;flex-direction:column;gap:8px}
+.w2bord-win{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 35%,#1d202c),#1d202c);border:1px solid color-mix(in srgb,var(--c) 50%,#30344a);border-radius:18px;padding:12px 14px}
+.w2bord-win svg{flex:none;border-radius:18px}
+.w2bord-win small{display:block;color:var(--muted,#a3a6b9);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.w2bord-win b{display:block;font:800 22px/1.15 var(--f-display,system-ui)}
+.w2bord-win span{font-size:14px;color:var(--muted,#a3a6b9)}
+.w2bord-r{display:flex;align-items:center;gap:12px;background:var(--panel,#1d202c);border:1px solid var(--line,#30344a);border-radius:16px;padding:8px 12px}
+.w2bord-r.ik{border-color:var(--c,#ffc83d);background:color-mix(in srgb,var(--c) 10%,#1d202c)}
+.w2bord-r .p{flex:none;width:28px;text-align:center;font:800 18px var(--f-display,system-ui);color:var(--muted,#a3a6b9)}
+.w2bord-r svg{flex:none;border-radius:12px}
+.w2bord-r .n{flex:1;min-width:0}
+.w2bord-r .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2bord-r .n span{display:block;font-size:13px;color:var(--muted,#a3a6b9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2bord-r .s{flex:none;font:800 22px var(--f-display,system-ui);color:var(--c,#ffc83d)}
+.w2bord-leeg{color:var(--muted,#a3a6b9);text-align:center;padding:26px 10px}
+.w2bord-leeg a{color:var(--c,#ffc83d);font-weight:700}
+`;
+  function zetCss() {
+    if (document.getElementById('w2dag-css')) return;
+    const st = document.createElement('style'); st.id = 'w2dag-css'; st.textContent = CSS; document.head.appendChild(st);
+  }
+
+  // ---------------------------------------------------------------- wat de spellen zelf bewaren
+  function status(spel, vd) {
+    const H = SC(), van = H ? H.mijn(spel, vd) : null;
+    if (spel === 'wereldprik') {
+      const S = lees('wereldprik') || {}, r = (S.dagen || {})[vd];
+      const nr = dagGetal(vd) - dagGetal('2026-12-04') + 1;
+      return { sub: 'Wereldprik · #' + nr, klaar: !!(r && r.klaar), score: r && r.klaar ? r.totaal : null, bezig: !!(r && !r.klaar && (r.uit || []).some(Boolean)), open: true };
+    }
+    if (spel === 'kunstkamer') {
+      const P = lees('kunstkamer') || {};
+      const done = Object.entries(P.stars || {}).filter(([n, m]) => +n !== 15 && (m & 1)).length;
+      const hs = P.daily && P.daily.hs && P.daily.hs.day === vd ? P.daily.hs : null;
+      const open = done >= 3;
+      return { sub: open ? 'Kunstkamer · voor iedereen hetzelfde level' : 'Kunstkamer', klaar: !!(hs && hs.klaar) || !!van, score: hs && hs.klaar ? hs.s : van ? van.s : null, bezig: !!(hs && hs.bezig), open, slot: open ? '' : 'Haal eerst 3 levels' };
+    }
+    if (spel === 'dagwoord') {
+      const S = lees('dagwoord') || {}, r = (S.dagen || {})[vd];
+      const nr = dagGetal(vd) - dagGetal('2026-12-05') + 1;
+      const klaar = !!(r && r.klaar);
+      return { sub: '5 letters, 6 beurten · #' + nr, klaar, score: klaar ? (r.geraden ? r.gokken.length + '/6' : 'X/6') : null, bezig: !!(r && !r.klaar && (r.gokken || []).length), open: true };
+    }
+    return { sub: '', klaar: !!van, score: van ? van.s : null, open: true };
+  }
+  /** Woord van de dag als highscore: 600 voor 1 beurt … 100 voor 6, niet geraden 0; uitleg = de blokjes. */
+  function dagwoordScore(r) { return r.geraden ? (7 - r.gokken.length) * 100 : 0; }
+
+  // Uitslagen van Wereldprik die nog niet gemeld zijn (bv. gespeeld vóór deze versie, of zonder internet)
+  function inhalen() {
+    const H = SC(); if (!H) return Promise.resolve();
+    const S = lees('wereldprik') || {}, vd = H.vandaag(), klus = [];
+    for (let i = 0; i < 7; i++) {
+      const d = H.plusDagen(vd, -i), r = (S.dagen || {})[d];
+      if (r && r.klaar && !r.laat && !H.mijn('wereldprik', d)) {
+        const blok = (r.uit || []).map(u => { const p = u ? u.p : 0; return p >= 90 ? '🟩' : p >= 70 ? '🟨' : p >= 40 ? '🟧' : '🟥'; }).join('');
+        klus.push(H.meld('wereldprik', d, r.totaal, blok));
+      }
+    }
+    const W = lees('dagwoord') || {};
+    for (let i = 0; i < 7; i++) {
+      const d = H.plusDagen(vd, -i), r = (W.dagen || {})[d];
+      if (r && r.klaar && !r.laat && !H.mijn('dagwoord', d)) klus.push(H.meld('dagwoord', d, dagwoordScore(r), (r.geraden ? r.gokken.length : 'X') + '/6'));
+    }
+    return Promise.all(klus).then(() => H.inhalen()).catch(() => {});
+  }
+
+  // ---------------------------------------------------------------- blok
+  let host = null;
+  const lijsten = {};   // spel → lijst van vandaag (of null bij fout)
+  function teken() {
+    if (!host) return;
+    const H = SC(), A = AV(), ik = SP() && SP().get();
+    if (!H || !A) { host.innerHTML = ''; return; }
+    const vd = H.vandaag();
+    const kop = `<div class="w2dag-h"><h2>Dagelijkse challenges</h2>${ik ? `<a class="w2dag-ik" href="${SPELER_URL}" aria-label="Jouw speler aanpassen">${A.svg(ik.av, 30)}<span>${esc(ik.naam)}</span></a>` : ''}</div>`;
+    const join = ik ? '' : `<a class="w2dag-join" href="${SPELER_URL}"><span class="avs">${[A.chaos(), A.random(), A.chaos()].map(a => A.svg(a, 46)).join('')}</span><span><b>Doe mee met de highscores</b><span>Maak je speler: naam + avatar, zo gek als je wilt. Dan ziet iedereen elke dag wie wint.</span></span></a>`;
+    const kaarten = Object.entries(H.SPELLEN).map(([spel, g]) => {
+      const st = status(spel, vd), L = lijsten[spel];
+      let rechts;
+      if (!st.open) rechts = `<em class="uit">${esc(st.slot)}</em>`;
+      else if (st.klaar) rechts = `<b>${st.score != null ? st.score : '✓'}</b><small>${st.score != null ? 'jouw score' : 'gespeeld'}</small>`;
+      else rechts = `<em>${st.bezig ? 'Verder' : 'Spelen'} ›</em>`;
+      const href = BASIS + (st.open ? g.href : g.href.split('#')[0]);
+      let lead;
+      if (L === undefined) lead = '<span class="t">Stand ophalen…</span>';
+      else if (L === null) lead = `<span class="t">${navigator.onLine === false ? 'Geen internet: stand volgt' : 'Stand nu niet op te halen'}</span>`;
+      else if (!L.length) lead = '<span class="t">Nog niemand vandaag. Wie wint hem?</span>';
+      else {
+        const top = L[0], mij = L.find(m => m.ik);
+        lead = `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mij && !top.ik ? ' · jij #' + mij.plek : ''} · ${L.length} ${L.length === 1 ? 'speler' : 'spelers'}</span>`;
+      }
+      return `<div class="w2dag-k" style="--c:${g.kleur}">
+        <a class="w2dag-top" href="${href}"><span class="em">${g.emoji}</span><span class="tx"><b>${esc(g.titel)}</b><small>${esc(st.sub)}</small></span><span class="w2dag-st">${rechts}</span></a>
+        <button class="w2dag-lead" type="button" data-bord="${spel}">${lead}<span class="m">Scorebord ›</span></button></div>`;
+    }).join('');
+    const note = ik && H.aantalWacht() ? `<p class="w2dag-note">${H.regelsOntbreken() ? '⚠️ De highscorelijst staat nog niet aan in de database (regels).' : '⏳ ' + H.aantalWacht() + ' uitslag(en) gaan mee zodra er internet is.'}</p>` : '';
+    host.innerHTML = `<section class="w2dag" aria-label="Dagelijkse challenges">${kop}${join}${kaarten}${note}</section>`;
+  }
+
+  async function ververs() {
+    const H = SC(); if (!H || !host) return;
+    await inhalen();
+    await Promise.all(Object.keys(H.SPELLEN).map(async spel => {
+      try { lijsten[spel] = await H.haal(spel, H.vandaag()); } catch (e) { lijsten[spel] = null; }
+    }));
+    teken();
+  }
+
+  // ---------------------------------------------------------------- scorebord
+  let bord = null;
+  function openBord(spel) {
+    const H = SC(); if (!H) return;
+    bord = { spel, periode: 'vandaag' };
+    const scrim = document.createElement('div'); scrim.className = 'w2bord-scrim';
+    const el = document.createElement('div'); el.className = 'w2bord'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scorebord');
+    document.body.append(scrim, el);
+    bord.el = el; bord.scrim = scrim;
+    requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); });
+    scrim.onclick = sluitBord;
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.x != null) return sluitBord();
+      if (b.dataset.spel) bord.spel = b.dataset.spel;
+      if (b.dataset.per) bord.periode = b.dataset.per;
+      tekenBord();
+    });
+    bord.vorigeTerug = window.__w2back;
+    window.__w2back = () => { sluitBord(); return true; };
+    tekenBord();
+  }
+  function sluitBord() {
+    if (!bord) return;
+    const { el, scrim } = bord;
+    window.__w2back = bord.vorigeTerug;
+    bord = null;
+    el.classList.remove('on'); scrim.classList.remove('on');
+    setTimeout(() => { el.remove(); scrim.remove(); }, 230);
+  }
+  async function tekenBord() {
+    if (!bord) return;
+    const H = SC(), A = AV(), g = H.SPELLEN[bord.spel], vd = H.vandaag(), gist = H.plusDagen(vd, -1);
+    const per = bord.periode, my = bord;
+    bord.el.style.setProperty('--c', g.kleur);
+    const kop = `<div class="w2bord-h"><h3>Scorebord</h3><button class="w2bord-x" type="button" data-x aria-label="Sluiten">✕</button></div>
+      <div class="w2bord-seg">${Object.entries(H.SPELLEN).map(([k, x]) => `<button type="button" data-spel="${k}" aria-pressed="${k === bord.spel}">${x.emoji} ${esc(x.titel)}</button>`).join('')}</div>
+      <div class="w2bord-seg">${[['vandaag', 'Vandaag'], ['gisteren', 'Gisteren'], ['week', '7 dagen']].map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}">${t}</button>`).join('')}</div>`;
+    bord.el.innerHTML = kop + '<div class="w2bord-l"><p class="w2bord-leeg">Ophalen…</p></div>';
+    let html;
+    try {
+      const ik = SP().get();
+      const meedoen = ik ? '' : ` <a href="${SPELER_URL}">Maak je speler</a> om erbij te komen.`;
+      const medaille = p => (p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p);
+      if (per === 'week') {
+        const W = await H.week(bord.spel, vd);
+        html = W.length ? W.map((m, i) => `<div class="w2bord-r${m.ik ? ' ik' : ''}"><span class="p">${medaille(i + 1)}</span>${A.svg(m.av, 44)}<span class="n"><b>${esc(m.naam)}${m.ik ? ' (jij)' : ''}</b><span>${m.dagen}× gespeeld${m.winst ? ' · 👑 ' + m.winst + '× gewonnen' : ''}</span></span><span class="s">${m.totaal}</span></div>`).join('')
+          : `<p class="w2bord-leeg">Deze week heeft nog niemand gespeeld.${meedoen}</p>`;
+      } else {
+        const dag = per === 'gisteren' ? gist : vd;
+        const L = await H.haal(bord.spel, dag, { vers: per === 'vandaag' });
+        let win = '';
+        if (per === 'vandaag') {
+          const G = await H.haal(bord.spel, gist).catch(() => []);
+          if (G.length) win = `<div class="w2bord-win">${A.svg(G[0].av, 64)}<div><small>Winnaar van gisteren</small><b>${esc(G[0].naam)}${G[0].ik ? ' (jij!)' : ''}</b><span>${G[0].s} punten</span></div></div>`;
+        } else if (L.length) {
+          win = `<div class="w2bord-win">${A.svg(L[0].av, 64)}<div><small>Winnaar van ${mooi(dag)}</small><b>${esc(L[0].naam)}${L[0].ik ? ' (jij!)' : ''}</b><span>${L[0].s} punten</span></div></div>`;
+        }
+        const rijen = L.map(m => `<div class="w2bord-r${m.ik ? ' ik' : ''}"><span class="p">${medaille(m.plek)}</span>${A.svg(m.av, 44)}<span class="n"><b>${esc(m.naam)}${m.ik ? ' (jij)' : ''}</b>${m.x ? `<span>${esc(m.x)}</span>` : ''}</span><span class="s">${m.s}</span></div>`).join('');
+        html = win + (rijen || `<p class="w2bord-leeg">${per === 'vandaag' ? 'Nog niemand heeft vandaag gespeeld. Wie wint hem?' : 'Gisteren speelde niemand.'}${meedoen}</p>`);
+        if (per === 'vandaag' && L.length) html += `<p class="w2dag-note" style="text-align:center">Alleen de eerste poging van de dag telt. Morgen om middernacht begint een nieuwe.</p>`;
+      }
+    } catch (e) {
+      html = `<p class="w2bord-leeg">${navigator.onLine === false ? 'Geen internet. Het scorebord komt zodra je weer online bent.' : 'Het scorebord is nu niet op te halen.'}</p>`;
+    }
+    if (bord !== my || !bord || bord.periode !== per) return;
+    const l = bord.el.querySelector('.w2bord-l'); if (l) l.innerHTML = html;
+  }
+
+  function mount(el, opts) {
+    if (!el) return;
+    zetBasis(opts && opts.basis);
+    zetCss();
+    host = el;
+    el.addEventListener('click', e => { const b = e.target.closest('[data-bord]'); if (b) openBord(b.dataset.bord); });
+    teken();
+    ververs();
+    window.addEventListener('online', ververs);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { teken(); ververs(); } });
+  }
+
+  // ---------------------------------------------------------------- De Dagelijkse Dosis
+  // Alles wat elke dag nieuw is: de challenges met highscores, plus Raad het woord en Wist je dat?
+  const EXTRA = {
+    raadwoord: { titel: 'Raad het woord', emoji: '📅', href: 'raadwoord/index.html', kleur: '#c7372f' },
+    wistjedat: { titel: 'Wist je dat?', emoji: '💡', href: 'wistjedat/index.html', kleur: '#e8c26a' }
+  };
+  /** Alle dagelijkse dingen met of je ze vandaag al gedaan hebt: [{id, titel, emoji, href, kleur, klaar, open}] */
+  function dagelijks(vd) {
+    const H = SC(), uit = [];
+    vd = vd || (H ? H.vandaag() : new Date().toISOString().slice(0, 10));
+    if (H) for (const [id, g] of Object.entries(H.SPELLEN)) { const st = status(id, vd); uit.push({ id, titel: g.titel, emoji: g.emoji, href: g.href, kleur: g.kleur, klaar: st.klaar, open: st.open, score: st.score, highscore: true }); }
+    const rw = (lees('raadwoord') || {}).dagen || {}, wj = lees('wistjedat') || {};
+    uit.push(Object.assign({ id: 'raadwoord', klaar: !!(rw[vd] && rw[vd].klaar), open: true, score: rw[vd] && rw[vd].klaar ? (rw[vd].goed ? '✅' : '❌') : null }, EXTRA.raadwoord));
+    uit.push(Object.assign({ id: 'wistjedat', klaar: wj.laatsteDag === vd, open: true }, EXTRA.wistjedat));
+    // wie een huisdier heeft in de Royal Lounge Castle, moet hem elke dag verzorgen
+    const kas = lees('w2-kasteel') || {}, dier = kas.dier;
+    if (dier && /^[a-z0-9]{16}$/.test(dier.kamer || '')) uit.push({ id: 'huisdier', titel: 'Huisdier verzorgen', emoji: '🐾', href: 'kasteel/index.html#k-' + dier.kamer, kleur: '#a77bff', klaar: dier.klaar === vd, open: true, sub: String(dier.naam || 'Je huisdier').slice(0, 30) });
+    return uit;
+  }
+  const TCSS = `
+.w2dosis{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:#1a1208;border-radius:24px;padding:16px 16px 14px;margin-bottom:8px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%,#ff7eb6 0%,transparent 55%),linear-gradient(135deg,#ffd24a,#ffa23d 55%,#ff7a59);box-shadow:0 12px 30px #0006}
+.w2dosis::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(#fff6,transparent 65%)}
+.w2dosis-h{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.w2dosis-h .zon{flex:none;font-size:34px;line-height:1}
+.w2dosis-h b{display:block;font:800 23px/1.1 var(--f-display,system-ui)}
+.w2dosis-h span{display:block;font-size:14px;font-weight:700;opacity:.8}
+.w2dosis-h i{margin-left:auto;font-style:normal;font-size:26px;font-weight:800}
+.w2dosis-r{display:flex;gap:8px;position:relative;z-index:1}
+.w2dosis-r span{flex:1;aspect-ratio:1;max-width:58px;border-radius:16px;background:#fff8;display:grid;place-items:center;font-size:24px;position:relative}
+.w2dosis-r span.ok{background:#fff}
+.w2dosis-r span.ok::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#1f9d55;color:#fff;font:800 13px/20px system-ui;text-align:center;border:2px solid #fff}
+.w2dosis-bar{height:8px;border-radius:4px;background:#0002;position:relative;z-index:1;overflow:hidden}
+.w2dosis-bar i{display:block;height:100%;background:#1a1208;border-radius:4px}
+.w2dosis-t{font-size:13.5px;font-weight:800;position:relative;z-index:1}`;
+  let thost = null;
+  function tekenTeaser() {
+    if (!thost) return;
+    const L = dagelijks(), n = L.filter(x => x.klaar).length;
+    const tekst = n === L.length ? 'Alles gedaan vandaag. Morgen weer nieuw!' : n === 0 ? L.length + ' dingen die vandaag nieuw zijn' : n + ' van ' + L.length + ' gedaan vandaag';
+    thost.innerHTML = `<a class="w2dosis" href="vandaag/index.html" aria-label="De Dagelijkse Dosis: ${tekst}">
+      <div class="w2dosis-h"><span class="zon">☀️</span><div><b>De Dagelijkse Dosis</b><span>Puzzels, woorden en een weetje: elke dag nieuw</span></div><i>›</i></div>
+      <div class="w2dosis-r">${L.map(x => `<span class="${x.klaar ? 'ok' : ''}" title="${esc(x.titel)}">${x.emoji}</span>`).join('')}</div>
+      <div class="w2dosis-bar"><i style="width:${Math.round(100 * n / L.length)}%"></i></div>
+      <div class="w2dosis-t">${tekst}</div></a>`;
+  }
+  /** Het blok op het startscherm: één kaart die naar De Dagelijkse Dosis gaat. */
+  function teaser(el) {
+    if (!el) return;
+    if (!document.getElementById('w2dosis-css')) { const st = document.createElement('style'); st.id = 'w2dosis-css'; st.textContent = TCSS; document.head.appendChild(st); }
+    thost = el;
+    tekenTeaser();
+    // ook uitslagen die nog niet gemeld zijn meteen meesturen
+    inhalen();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tekenTeaser(); });
+    window.addEventListener('pageshow', tekenTeaser);
+  }
+
+  window.W2Dag = { mount, ververs, openBord, teaser, dagelijks };
+})();

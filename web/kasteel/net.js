@@ -11,6 +11,10 @@
      /kas/schat/<speler>/<datum>    schatkist geopend
      /kas/potje/<speler>/<id>       gewonnen potje aan tafel: { d, s, t }
      /kas/tafel/<tafel>             spel aan tafel: { s, a, an, b, bn, z, t }
+     /kas/dier/<eigenaar>/<dier>    huisdier: { e, s, w (laatst gevoerd/gespeeld/gewassen), n (naam), x (dagen verzorgd), l (laatste dag) }
+     /kas/zorg/<eigenaar>/<datum>/<wie>  wie verzorgde die dag (bonus en oppasloon): { d, t }
+     /kas/oppas/<id>                oppasafspraak: { v, vn, n, nn, d, p (punten per dag), van, tot, t, a: { s, t } }
+     /kas/asiel/<speler>/<id>       dier opgehaald uit het asiel (kost 50): { d, t }
 
    Meelezen gaat via de REST-stream (EventSource); lukt dat niet, dan steeds opnieuw ophalen.
    window.W2KasteelNet.maak({ url, fetch, EventSource }) → net. In node: module.exports. */
@@ -119,16 +123,26 @@
       bezoek: (kamer, pid) => (ok(kamer) && ok(pid) && kamer !== pid ? vraag('/kas/bez/' + kamer + '/' + pid, 'PUT', SV).catch(() => {}) : Promise.resolve()),
       schat: (pid, d) => schrijf('/kas/schat/' + pid + '/' + d, { s: 1, t: SV }),
       potje: (pid, d, s) => schrijf('/kas/potje/' + pid + '/' + root.W2Kasteel.nieuwId(12), { d, s, t: SV }),
+      /** Huisdier: k = 'e' (voeren), 's' (spelen) of 'w' (wassen) → nu. */
+      dierZorg: (eig, i, k) => vraag('/kas/dier/' + eig + '/' + i + '/' + k, 'PUT', SV),
+      dierZet: (eig, i, veld, v) => vraag('/kas/dier/' + eig + '/' + i + '/' + veld, 'PUT', v),
+      dierNieuw: (eig, i, naam) => vraag('/kas/dier/' + eig + '/' + i, 'PUT', { e: SV, s: SV, w: SV, n: naam || '', x: 0, l: '' }),
+      /** Verzorgd op deze dag (één keer per dag per persoon per eigenaar; telt voor de bonus en het oppasloon). */
+      zorgLog: (eig, d, wie, i) => schrijf('/kas/zorg/' + eig + '/' + d + '/' + wie, { d: i, t: SV }),
+      oppas: (id, o) => schrijf('/kas/oppas/' + id, Object.assign({}, o, { t: SV })),
+      oppasAntwoord: (id, s) => schrijf('/kas/oppas/' + id + '/a', { s, t: SV }),
+      asiel: (pid, i) => schrijf('/kas/asiel/' + pid + '/' + root.W2Kasteel.nieuwId(12), { d: i, t: SV }),
       tafel: (id, v) => (v ? schrijf('/kas/tafel/' + id, Object.assign({}, v, { t: SV })) : wis('/kas/tafel/' + id)),
       /** Alles wat nodig is voor punten, bezit en ranglijsten. */
       async alles(spellen) {
-        const [koop, ruil, schat, potje, bez, zeld, kamers, ...h] = await Promise.all([
+        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, ...h] = await Promise.all([
           lees('/kas/koop'), lees('/kas/ruil'), lees('/kas/schat'), lees('/kas/potje'), lees('/kas/bez'), lees('/kas/zeld'), lees('/kas/kamer'),
+          lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'),
           ...spellen.map(s => lees('/h/' + s).catch(() => null))
         ]);
         const hh = {}; spellen.forEach((s, i) => { hh[s] = h[i] || {}; });
         const W = root.W2Kasteel;
-        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, h: hh, challenges: W.challengePunten(hh) };
+        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, h: hh, challenges: W.challengePunten(hh) };
       }
     };
     return net;

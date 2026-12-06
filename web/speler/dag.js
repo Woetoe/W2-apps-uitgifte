@@ -265,6 +265,9 @@
     const rw = (lees('raadwoord') || {}).dagen || {}, wj = lees('wistjedat') || {};
     uit.push(Object.assign({ id: 'raadwoord', klaar: !!(rw[vd] && rw[vd].klaar), open: true, score: rw[vd] && rw[vd].klaar ? (rw[vd].goed ? '✅' : '❌') : null }, EXTRA.raadwoord));
     uit.push(Object.assign({ id: 'wistjedat', klaar: wj.laatsteDag === vd, open: true }, EXTRA.wistjedat));
+    // wie een huisdier heeft in de Royal Lounge Castle, moet hem elke dag verzorgen
+    const kas = lees('w2-kasteel') || {}, dier = kas.dier;
+    if (dier && /^[a-z0-9]{16}$/.test(dier.kamer || '')) uit.push({ id: 'huisdier', titel: 'Huisdier verzorgen', emoji: '🐾', href: 'kasteel/index.html#k-' + dier.kamer, kleur: '#a77bff', klaar: dier.klaar === vd, open: true, sub: String(dier.naam || 'Je huisdier').slice(0, 30) });
     return uit;
   }
   const TCSS = `

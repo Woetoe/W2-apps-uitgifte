@@ -53,6 +53,10 @@
     lavalamp: { naam: 'Lavalamp', p: 85, v: [['b', .4, .4, 0, .2, .2, .12, K.zilver], ['b', .42, .42, .12, .16, .16, .45, 'rgba(255,90,140,.7)'], ['o', .5, .5, .35, .06, K.geel], ['g', .5, .5, .4, .7, 'rgba(255,90,140,.18)']] },
     bloembak: { naam: 'Bloembak', p: 40, v: [['b', .15, .3, 0, .7, .4, .25, K.terra], ['o', .3, .5, .35, .09, K.roze], ['o', .5, .5, .38, .09, K.geel], ['o', .7, .5, .35, .09, K.paars], ['o', .5, .5, .28, .2, K.groen]] },
     schaaktafel: { naam: 'Schaaktafel', p: 120, v: [['b', .4, .4, 0, .2, .2, .55, K.hout2], ['b', .12, .12, .55, .76, .76, .06, K.zwart], ['b', .16, .16, .61, .34, .34, .01, K.wit], ['b', .5, .5, .61, .34, .34, .01, K.wit]] },
+    // automaten voor als je op vakantie bent: staan ze in je kamer, dan zakt die behoefte nooit onder de 60
+    voerbak: { naam: 'Automatische voerbak', p: 450, auto: 'e', v: [['b', .2, .2, 0, .6, .6, .18, K.zilver], ['b', .26, .26, .18, .48, .48, .02, '#a0642a'], ['b', .52, .22, .18, .26, .3, .7, K.zilver], ['b', .54, .24, .88, .22, .26, .08, K.blauw], ['o', .65, .38, .55, .05, '#5ee07a']] },
+    ballenwerper: { naam: 'Ballenwerper', p: 400, auto: 's', v: [['b', .22, .22, 0, .56, .56, .5, K.oranje], ['b', .3, .76, .25, .4, .02, .18, K.zwart], ['o', .4, .4, .62, .1, '#c8f04a'], ['o', .58, .5, .6, .1, '#c8f04a'], ['o', .5, .62, .64, .1, '#c8f04a']] },
+    wasmand: { naam: 'Zelfwassende mand', p: 380, auto: 'w', v: [['b', .12, .12, 0, .76, .76, .22, K.hout], ['b', .2, .2, .22, .6, .6, .02, '#cfe8ff'], ['o', .36, .4, .32, .08, '#ffffff'], ['o', .56, .5, .36, .1, '#ffffff'], ['o', .48, .66, .3, .07, '#ffffff'], ['g', .5, .5, .3, .7, 'rgba(160,220,255,.18)']] },
     // zeldzaam: alleen in de week dat ze in de winkel liggen, op = op
     goudtroon: { naam: 'Gouden troon', p: 1200, zeld: 1, v: [['b', .15, .15, 0, .7, .7, .45, K.goud], ['b', .2, .2, .45, .6, .6, .08, K.rood], ['b', .15, .15, .45, .14, .7, 1.1, K.goud], ['o', .22, .22, 1.6, .08, '#7de0ff'], ['o', .22, .78, 1.6, .08, '#ff5a8a']], zit: .52 },
     kristalbol: { naam: 'Kristallen bol', p: 900, zeld: 1, v: [['b', .3, .3, 0, .4, .4, .3, K.paars], ['o', .5, .5, .55, .25, 'rgba(180,140,255,.75)'], ['g', .5, .5, .55, 1.2, 'rgba(160,110,255,.22)']] },
@@ -301,6 +305,8 @@
     const perDag = {};
     for (const v of Object.values((alles.potje || {})[pid] || {})) if (v && typeof v.d === 'string') perDag[v.d] = (perDag[v.d] || 0) + 1;
     for (const n of Object.values(perDag)) p += POTJE * Math.min(POTJES_PER_DAG, n);
+    // zelf je huisdier verzorgd: +5 per dag
+    for (const [d, wie] of Object.entries((alles.zorg || {})[pid] || {})) if (/^20\d\d-\d\d-\d\d$/.test(d) && wie && wie[pid]) p += ZORG_BONUS;
     return p;
   }
 
@@ -322,11 +328,28 @@
     }
     // een ruil telt op het moment dat hij werd geaccepteerd
     for (const [id, r] of Object.entries(alles.ruil || {})) if (ruilStatus(r) === 'j' && /^[a-z0-9]{16}$/.test(r.v) && /^[a-z0-9]{16}$/.test(r.n) && r.v !== r.n) ev.push({ t: +r.a.t || 0, id, soort: 'ruil', r });
+    // oppas: per dag dat de oppas echt verzorgde betaalt de eigenaar het afgesproken loon
+    for (const [id, o] of Object.entries(alles.oppas || {})) {
+      if (!o || ruilStatus(o) !== 'j' || !/^[a-z0-9]{16}$/.test(o.v) || !/^[a-z0-9]{16}$/.test(o.n) || o.v === o.n) continue;
+      const p = Math.max(0, Math.min(100, +o.p | 0)); if (!p) continue;
+      for (const [d, wie] of Object.entries((alles.zorg || {})[o.v] || {})) if (d >= o.van && d <= o.tot && wie && wie[o.n]) ev.push({ t: +wie[o.n].t || 0, id: id + d, soort: 'loon', v: o.v, n: o.n, p });
+    }
+    for (const [pid, l] of Object.entries(alles.asiel || {})) {
+      if (!/^[a-z0-9]{16}$/.test(pid)) continue;
+      for (const [id, a] of Object.entries(l || {})) if (a) ev.push({ t: +a.t || 0, id, soort: 'asiel', pid });
+    }
     ev.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     const gelukt = new Set();
     Object.defineProperty(st, '__ruilOk', { value: gelukt, enumerable: false });
     const heeft = (s, lijst) => { const nodig = {}; lijst.forEach(i => { nodig[i] = (nodig[i] || 0) + 1; }); return Object.entries(nodig).every(([i, n]) => (s.spullen[i] || 0) >= n); };
     for (const e of ev) {
+      if (e.soort === 'loon') {
+        const a = ik(e.v), b = ik(e.n);
+        if (a.punten < e.p) continue;
+        a.punten -= e.p; b.punten += e.p; a.oppasBetaald = (a.oppasBetaald || 0) + e.p; b.oppasVerdiend = (b.oppasVerdiend || 0) + e.p;
+        continue;
+      }
+      if (e.soort === 'asiel') { const a = ik(e.pid); a.punten -= Math.min(a.punten, ASIEL); a.asiel = (a.asiel || 0) + 1; continue; }
       if (e.soort === 'koop') {
         const s = ik(e.pid), c = CAT[e.k.i], prijs = c.p;
         if (s.punten < prijs) continue;
@@ -376,6 +399,66 @@
     for (const [i, n] of Object.entries(tel(wi))) if ((bezNaar.spullen[i] || 0) < n) return (r.nn || 'De ander') + ' heeft geen ' + CAT[i].naam + ' (meer).';
     if (bezVan.punten < gp) return (r.vn || 'De ander') + ' heeft niet genoeg punten.';
     if (bezNaar.punten < wp) return (r.nn || 'De ander') + ' heeft niet genoeg punten.';
+    return null;
+  }
+
+  // ------------------------------------------------------------------ huisdieren verzorgen (à la Tamagotchi)
+  // Per dier: tijdstip van de laatste keer eten (e), spelen (s) en wassen (w). Elke behoefte zakt in u uur van 100 naar 0.
+  // Een automaat in de kamer van de eigenaar houdt die behoefte op 60 of meer (voor als je op vakantie bent).
+  const ZORG = {
+    e: { naam: 'Eten', doe: 'Voeren', emoji: '🍖', u: 30 },
+    s: { naam: 'Plezier', doe: 'Spelen', emoji: '🎾', u: 40 },
+    w: { naam: 'Schoon', doe: 'Wassen', emoji: '🛁', u: 60 }
+  };
+  const ZORG_BONUS = 5, ASIEL = 50, WEG_NA = 48 * 3600e3, AUTO_MIN = 60, VOL = 85;
+  const automaten = kamer => { const a = {}; for (const m of leesMeubels(kamer && kamer.m)) if (CAT[m.i].auto) a[CAT[m.i].auto] = m.i; return a; };
+  /** Hoe gaat het met het dier? rec = { e, s, w, n, x, l }; kamer = kamer van de eigenaar.
+      Geeft { e, s, w (0–100), auto, gem, stemming, verdrietig (alles op 0: loopt niet mee), weg (in het asiel), niveau, naam }. */
+  function dierStand(rec, nu, kamer, i) {
+    // nog nooit verzorgd (net gekocht, nog geen gegevens): dan is hij nog helemaal tevreden
+    rec = rec && (rec.e || rec.s || rec.w) ? rec : Object.assign({}, rec, { e: nu, s: nu, w: nu });
+    const auto = automaten(kamer), uit = { auto };
+    let nulSinds = 0;
+    for (const [k, z] of Object.entries(ZORG)) {
+      const t = +rec[k] || 0;
+      let v = t ? Math.max(0, Math.min(100, 100 - (nu - t) / (z.u * 36e3))) : 0;
+      if (auto[k]) v = Math.max(v, AUTO_MIN);
+      uit[k] = Math.round(v);
+      const nulOp = auto[k] ? Infinity : t + z.u * 3600e3;
+      nulSinds = Math.max(nulSinds, nulOp);
+    }
+    uit.gem = Math.round((uit.e + uit.s + uit.w) / 3);
+    uit.verdrietig = uit.e === 0 && uit.s === 0 && uit.w === 0;
+    uit.weg = uit.verdrietig && nulSinds !== Infinity && nu - nulSinds > WEG_NA;
+    uit.stemming = uit.weg ? '🏚️' : uit.verdrietig ? '😢' : uit.gem > 70 ? '😄' : uit.gem > 40 ? '🙂' : uit.gem > 15 ? '😟' : '😢';
+    const x = Math.max(0, +rec.x | 0);
+    uit.niveau = Math.min(10, 1 + Math.floor(x / 5));
+    uit.naarVolgend = uit.niveau >= 10 ? 0 : 5 - (x % 5);
+    uit.naam = rec.n ? schoon(rec.n, 16) : (CAT[i] ? CAT[i].naam : 'Huisdier');
+    return uit;
+  }
+  /** Wat het dier het meest nodig heeft (voor het wolkje boven zijn kop), of null. */
+  const nodig = st => { const k = Object.keys(ZORG).filter(k => st[k] < 30).sort((a, b) => st[a] - st[b])[0]; return k ? ZORG[k].emoji : null; };
+  /** Mag ik dit dier vandaag verzorgen? Eigen dier, of ik pas op (geaccepteerd en vandaag in de periode). */
+  function magVerzorgen(ik, eigenaar, i, oppassen, d) {
+    if (ik === eigenaar) return true;
+    return !!oppasVoor(ik, eigenaar, i, oppassen, d);
+  }
+  function oppasVoor(ik, eigenaar, i, oppassen, d) {
+    for (const [id, o] of Object.entries(oppassen || {})) if (o && o.v === eigenaar && o.n === ik && o.d === i && ruilStatus(o) === 'j' && o.van <= d && d <= o.tot) return Object.assign({ id }, o);
+    return null;
+  }
+  const dagPlus = (d, n) => { const [j, m, dd] = d.split('-').map(Number); return datum(new Date(j, m - 1, dd + n)); };
+  /** Oppasvoorstel nakijken. Geeft null (goed) of de reden. */
+  function oppasFout(o, vandaag) {
+    if (!o.d || !CAT[o.d] || CAT[o.d].soort !== 'd') return 'Kies een huisdier.';
+    if (!/^20\d\d-\d\d-\d\d$/.test(o.van || '') || !/^20\d\d-\d\d-\d\d$/.test(o.tot || '')) return 'Kies de dagen.';
+    if (o.tot < o.van) return 'De laatste dag ligt vóór de eerste.';
+    if (o.van < (vandaag || datum())) return 'De eerste dag is al voorbij.';
+    if (o.tot > dagPlus(o.van, 30)) return 'Maximaal een maand.';
+    const p = +o.p;
+    if (!Number.isInteger(p) || p < 0 || p > 100) return 'Betaal 0 tot 100 punten per dag.';
+    if (!o.n || o.n === o.v) return 'Kies iemand anders.';
     return null;
   }
 
@@ -453,7 +536,8 @@
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
-    bord, uitslag, zet, computerZet
+    bord, uitslag, zet, computerZet,
+    ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.W2Kasteel = api;

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tegeltjetegeltje</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Tegeltjetegeltje: een werkbank van donker hout met tegels die glanzen. Elk land kleurt het scherm mee;
+   de tegels zelf houden de kleuren van hun land. */
+:root{
+  --bg:#0f1d3a; --bg2:#182a52; --acc:#9fbbe6; --panel:#ffffff10; --line:#ffffff22; --text:#f4f2ec; --muted:#b9bfcf; --warn:#ff7a6b; --good:#7fe0a0;
+  --hout:#3a2a1c; --hout2:#4a3624;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;transition:background .4s}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--acc);color:#111}
+.btn.quiet{background:var(--bg2);color:var(--text);border:1px solid var(--line);font-weight:700}
+.btn.sm{min-height:38px;padding:7px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hero h1{font-size:40px;line-height:.95;word-break:break-word}
+.hero .tiles{display:grid;grid-template-columns:repeat(2,44px);gap:4px;flex:none;transform:rotate(-6deg)}
+.t{display:block;width:100%;aspect-ratio:1}
+.t svg{display:block;width:100%;height:100%}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:72px}
+.choice .ic{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel)}
+.choice .ic svg{width:24px;height:24px}
+.resume{display:flex;gap:8px}.resume .btn{flex:1;min-height:44px;padding:10px;font-size:15px}
+.landen{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.landen::-webkit-scrollbar{display:none}
+.land{flex:none;width:92px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text);font-size:12px;font-weight:700;line-height:1.15;text-align:center}
+.land .mini{display:grid;grid-template-columns:repeat(3,22px);gap:2px}
+.land[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.land.dicht{opacity:.4}
+/* spel */
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;text-align:center;font-size:13px;color:var(--muted);line-height:1.2;min-width:0}
+.bar .info b{display:block;color:var(--text);font-size:17px;font-family:var(--f-display)}
+.players{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.players::-webkit-scrollbar{display:none}
+.pchip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:700;color:var(--text)}
+.pchip .sc{font-family:var(--f-display);color:var(--acc)}
+.pchip.on{box-shadow:0 0 0 2px var(--acc) inset}
+.pchip.view{background:var(--acc);color:#111}.pchip.view .sc{color:#111}
+.markt{background:radial-gradient(120% 90% at 50% 0%,var(--hout2),var(--hout));border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 1px #ffffff14}
+.fabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.fab{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f1e7d4,#cdbb98);display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:17%;box-shadow:0 4px 8px #0006,inset 0 -3px 0 #0002;position:relative}
+.fab.leeg{background:radial-gradient(circle at 40% 35%,#6b5a43,#55452f);box-shadow:inset 0 2px 6px #0006}
+.tile{border:0;padding:0;background:none;border-radius:16%;transition:transform .12s,opacity .12s,filter .12s;display:block;width:100%;aspect-ratio:1}
+.tile svg{display:block;width:100%;height:100%}
+.tile.sel{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px var(--acc))}
+.tile.dim{opacity:.45}
+.midden{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:44px;justify-content:center;border-radius:14px;padding:6px;background:#00000026}
+.stapel{position:relative;width:40px}
+.stapel .n{position:absolute;right:-4px;bottom:-4px;background:#111;color:#fff;border-radius:999px;font:800 12px var(--f-display);padding:1px 6px;border:2px solid var(--hout)}
+.start{width:36px;height:36px;border-radius:50%;background:#fff6dc;color:#3a2a1c;display:grid;place-items:center;font:800 18px var(--f-display);box-shadow:0 3px 0 #0005}
+.leeg-mid{color:#ffffff66;font-size:13px}
+.status{text-align:center;font-weight:700;font-size:15px;min-height:22px;line-height:1.3}
+.status small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+/* bord */
+.bord{background:linear-gradient(180deg,#f4ecdc,#e6dac2);color:#2b2316;border-radius:18px;padding:10px 8px 8px;box-shadow:0 12px 26px #0008;display:flex;flex-direction:column;gap:8px}
+.bord .kop{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;font-weight:800}
+.bord .kop b{font:800 24px var(--f-display)}
+.bord .kop span{font-size:12px;color:#7a6a4c;font-weight:600}
+.raster{display:grid;grid-template-columns:repeat(5,1fr) 10px repeat(5,1fr);gap:3px;align-items:center}
+.vak{aspect-ratio:1;border-radius:16%;background:#d9ccb0;box-shadow:inset 0 1px 2px #0003;position:relative;display:block;padding:0;border:0}
+.vak svg{display:block;width:100%;height:100%}
+.vak.vol{background:none;box-shadow:none}
+.patroon{cursor:pointer}
+.rijknop{border:0;padding:0;background:none;display:contents}
+.ok .vak.p{box-shadow:inset 0 0 0 2.5px var(--good),0 0 8px #7fe0a088;background:#e9f6ea}
+.ok .vak.p.vol{box-shadow:0 0 0 2.5px var(--good)}
+.nee .vak.p{opacity:.55}
+.muurvak{aspect-ratio:1;border-radius:16%;position:relative}
+.muurvak svg{display:block;width:100%;height:100%}
+.muurvak.nieuw{animation:pop .7s}
+@keyframes pop{0%{transform:scale(1.4)}100%{transform:none}}
+.vloer{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;align-items:end;border:0;padding:6px 0 0;background:none;width:100%;color:inherit;border-radius:10px}
+.vloer .vak{display:grid;place-items:center}
+.vloer .pt{font:800 11px var(--f-display);color:#a0402f;text-align:center;margin-top:2px}
+.vloer.ok{box-shadow:0 0 0 2.5px var(--good);background:#e9f6ea}
+.vloer .vak .start{width:80%;height:80%;font-size:14px}
+.lbl{font-size:11px;font-weight:700;color:#7a6a4c;display:flex;justify-content:space-between}
+/* onderbladen */
+.scrim{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(10px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:540px;max-height:100%;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}.group>.t2{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:700;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#111}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.list{display:flex;flex-direction:column;gap:8px}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.result h2{font-size:30px;line-height:1.05}
+.rank{width:100%;border-collapse:collapse;font-size:14px}
+.rank th,.rank td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+.rank th:first-child,.rank td:first-child{text-align:left}
+.rank tr.w td{color:var(--acc);font-weight:800}
+.nieuwe{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.nieuwe .t{width:58px}
+.album{display:flex;flex-direction:column;gap:12px}
+.acard{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.acard .kop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acard .kop b{font:800 18px var(--f-display)}
+.acard .kop small{color:var(--muted);display:block;font-size:13px}
+.arij{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.arij figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.arij figcaption{font-size:11px;color:var(--muted);text-align:center;line-height:1.1}
+.arij .nog{aspect-ratio:1;width:100%;border-radius:14%;border:2px dashed #ffffff30;display:grid;place-items:center;color:#ffffff40;font-weight:800}
+.acard p{margin:0;font-size:14px;color:var(--muted)}
+.acard.dicht{opacity:.5}
+.rules p{margin:0 0 9px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);background:#f6f1df;color:#2b2316;font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;text-align:center;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2groep.js"></script>
+<script src="engine.js"></script>
+<script src="tegels.js"></script>
+<script>
+(function () {
+'use strict';
+const E = window.TEGELTJE, T = window.TEGELS, GAME = 'tegeltje';
+const app = document.getElementById('app');
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = Object.assign({ sound: true, vibrate: true, snel: false, land: 'nl', cpus: 1, level: 'normal' }, store.get('tt-settings', {}));
+const saveS = () => store.set('tt-settings', S);
+const album = store.get('tt-album', {});          // {land: [soort…]}
+const saveAlbum = () => store.set('tt-album', album);
+const LEVELS = { easy: 'Makkelijk', normal: 'Normaal', strong: 'Sterk' };
+const GKEY = m => 'tt-game-' + m;
+
+let M = null, view = 'home';
+const ui = { sheet: null, sel: null, bekijk: null, busy: false, nieuw: [], nieuweTegels: null };
+
+// ------------------------------------------------------------------ geluid
+let ac = null;
+function tone(f, d, type, vol, delay) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch (e) {}
+}
+const sKlik = n => { for (let i = 0; i < Math.min(5, n || 1); i++) tone(1800 + Math.random() * 600, 0.04, 'triangle', 0.06, i * 0.06); };
+const sTik = () => tone(900, 0.04, 'triangle', 0.05);
+const sVloer = () => tone(170, 0.18, 'sawtooth', 0.05);
+const sRonde = () => { [660, 880, 1100].forEach((f, i) => tone(f, 0.16, 'triangle', 0.08, i * 0.09)); };
+const sWin = () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, i * 0.09)); };
+function buzz(p) { if (S.vibrate && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+function toast(t, ms) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2000); }
+
+// ------------------------------------------------------------------ tekenen van tegels
+const landVan = () => (M && M.opt && M.opt.land) || S.land;
+const tegel = (s, opts, land) => `<svg viewBox="0 0 100 100" aria-hidden="true">${T.tegelSVG(land || landVan(), s, opts)}</svg>`;
+function zetKleuren(landId) {
+  const L = T.land(landId), r = document.documentElement.style;
+  r.setProperty('--bg', L.bg); r.setProperty('--bg2', L.bg2); r.setProperty('--acc', L.acc);
+}
+const ontgrendeld = i => i === 0 || (album[T.LANDEN[i - 1].id] || []).length >= 3;
+const verzameld = () => T.LANDEN.reduce((a, l) => a + (album[l.id] || []).length, 0);
+
+// ------------------------------------------------------------------ spel
+const isCpu = p => M.spelers[p].type === 'cpu' || (M.mode === 'net' && M.spelers[p].away && G.role === 'host');
+function mijnPlek() {
+  if (!M) return 0;
+  if (M.mode === 'net') return G.myIndex();
+  return 0;
+}
+const aanZet = () => M && !M.over && M.beurt === mijnPlek() && !isCpu(M.beurt);
+function commit() {
+  if (M.mode !== 'net') store.set(GKEY(M.mode), M);
+  if (M.mode === 'net' && G.role === 'host') G.publish(M);
+  render(); schedule();
+}
+function apply(p, z) {
+  if (!M || M.over || p !== M.beurt) return false;
+  const voor = M.ronde;
+  const r = E.doe(M, p, { bron: z.bron, s: z.s, rij: z.rij });
+  if (!r) return false;
+  gevolgen(r, voor);
+  commit();
+  return true;
+}
+/** Geluid en meldingen na een zet (ook voor wie meekijkt). */
+function gevolgen(r, rondeVoor) {
+  const l = M.laatste;
+  if (l) { sKlik(l.aantal); if (l.vloer) sVloer(); }
+  if (M.ronde !== rondeVoor || M.over) {
+    sRonde(); buzz([20, 40, 20]);
+    const u = M.rondeUitslag;
+    ui.nieuw = u ? u.spelers.map(x => x.gelegd.map(g => g.r + ':' + g.k)) : [];
+    const me = mijnPlek();
+    if (u && u.spelers[me] && !isCpu(me)) {
+      const x = u.spelers[me], pt = x.gelegd.reduce((a, g) => a + g.pt, 0);
+      toast(`Ronde ${u.ronde} klaar: +${pt}${x.straf ? ' · vloer ' + x.straf : ''}`, 2400);
+    }
+  }
+  if (M.over) { ui.sheet = 'result'; eind(); }
+  if (aanZet()) buzz(20);
+}
+function eind() {
+  const me = mijnPlek();
+  if (me < 0 || !M.spelers[me] || M.spelers[me].type !== 'human') return;
+  const klaar = store.get('tt-verzameld', []);
+  if (klaar.includes(M.gid)) return;
+  store.set('tt-verzameld', klaar.concat(M.gid).slice(-30));
+  const B = M.borden[me], land = landVan();
+  const nieuw = [];
+  album[land] = album[land] || [];
+  for (let s = 0; s < 5; s++) if (E.opMuur(B, s) >= 3 && !album[land].includes(s)) { album[land].push(s); nieuw.push(s); }
+  album[land].sort();
+  saveAlbum();
+  ui.nieuweTegels = { land, nieuw };
+  const u = E.uitslag(M);
+  if (u[0].i === me) sWin();
+}
+function myAct(z) {
+  if (!aanZet()) return;
+  ui.sel = null;
+  if (M.mode === 'net' && G.role === 'join') { G.act(Object.assign({ gid: M.gid, seq: M.seq }, z)); return; }
+  apply(M.beurt, z);
+}
+
+// ------------------------------------------------------------------ computer
+let cpuTimer = null;
+function schedule() {
+  if (!M || view !== 'game' || M.over || ui.busy) return;
+  if (M.mode === 'net' && G.role !== 'host') return;
+  if (!isCpu(M.beurt)) return;
+  ui.busy = true;
+  const gid = M.gid, seq = M.seq, p = M.beurt;
+  clearTimeout(cpuTimer);
+  cpuTimer = setTimeout(() => {
+    ui.busy = false;
+    if (!M || M.gid !== gid || M.seq !== seq || M.beurt !== p || M.over) return;
+    const z = E.computer(M, p, M.spelers[p].level || 'normal');
+    if (z) apply(p, z);
+  }, S.snel ? 450 : 1100);
+}
+
+// ------------------------------------------------------------------ meer telefoons
+const G = window.W2Groep(GAME, {
+  naam: 'Tegeltjetegeltje', max: 4,
+  onChange: () => render(),
+  view: (st) => Object.assign({}, st, { zak: st.zak.length, doos: st.doos.length }),
+  onAct(p, a) {
+    if (!M || !a || a.gid !== M.gid) { if (M) G.publish(M); return; }
+    if (!apply(p, a)) G.publish(M);
+  },
+  onAway(p) { if (M) { M.spelers[p].away = true; commit(); } },
+  onBack(p) { if (M) { M.spelers[p].away = false; M.seq++; G.publish(M); } },
+  onState(s) {
+    const prev = M;
+    M = s; view = 'game'; ui.busy = false;
+    if (prev && prev.gid === M.gid && prev.seq !== M.seq) gevolgen(null, prev.ronde);
+    else if (M.over) { ui.sheet = 'result'; eind(); }
+    if (!prev || prev.gid !== M.gid) { ui.sel = null; ui.bekijk = null; }
+    render();
+  }
+});
+function hostStart() {
+  const sp = G.seats.map(s => ({ name: s.name, type: s.type, level: s.level || S.level, tok: s.tok }));
+  M = E.nieuwSpel(sp, { land: S.land }); M.mode = 'net';
+  view = 'game'; ui.sheet = null; ui.sel = null; ui.bekijk = null; ui.nieuweTegels = null;
+  G.start(M); commit();
+}
+function startCpu() {
+  const sp = [{ name: G.myName() || 'Jij', type: 'human' }];
+  const namen = ['Willem', 'Ana', 'Yasmin', 'Kenji'];
+  for (let i = 0; i < S.cpus; i++) sp.push({ name: namen[i] + ' 🤖', type: 'cpu', level: S.level });
+  M = E.nieuwSpel(sp, { land: S.land }); M.mode = 'cpu';
+  view = 'game'; ui.sheet = null; ui.sel = null; ui.bekijk = null; ui.nieuw = []; ui.nieuweTegels = null;
+  commit();
+}
+function goHome() { if (G.role) G.leave(); view = 'home'; ui.sheet = null; ui.sel = null; clearTimeout(cpuTimer); ui.busy = false; M = M && M.mode !== 'net' ? M : null; }
+
+// ------------------------------------------------------------------ schermen
+const IC = {
+  back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 15.5h5"/></svg>',
+  host: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="14" rx="2"/><path d="M5 9a9 9 0 0 0 0 8M19 9a9 9 0 0 1 0 8"/></svg>',
+  join: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5" width="8" height="14" rx="2"/><rect x="13.5" y="5" width="8" height="14" rx="2"/><path d="M10.5 10.5c.8-.6 2.2-.6 3 0M10 13.5c1-.8 3-.8 4 0" stroke-linecap="round"/></svg>',
+  boek: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M13 16.5h7M16.5 13v7" stroke-linecap="round"/></svg>'
+};
+function landenHTML() {
+  return `<div class="landen">${T.LANDEN.map((L, i) => {
+    const open = ontgrendeld(i), n = (album[L.id] || []).length;
+    return `<button class="land${open ? '' : ' dicht'}" data-a="${open ? 'land' : 'landdicht'}" data-l="${L.id}" aria-pressed="${S.land === L.id}">
+      <span class="mini">${[0, 1, 2].map(s => `<span class="t">${tegel(s, { klein: true }, L.id)}</span>`).join('')}</span>
+      <span>${L.vlag} ${esc(L.naam)}</span><span style="color:var(--muted);font-weight:600">${open ? n + '/5' : '🔒'}</span></button>`;
+  }).join('')}</div>`;
+}
+function vHome() {
+  zetKleuren(S.land);
+  const cpu = store.get(GKEY('cpu'), null), loopt = cpu && !cpu.over && cpu.gid;
+  const L = T.land(S.land);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">${IC.gear}</button></div>
+    <div class="hero"><div><h1>Tegeltje&shy;tegeltje</h1><p class="muted" style="margin-top:8px">Leg de mooiste muur, en verzamel tegels uit de hele wereld</p></div>
+      <div class="tiles">${[0, 1, 2, 3].map(s => `<span class="t">${tegel(s, {}, S.land)}</span>`).join('')}</div></div>
+    ${loopt ? `<div class="resume"><button class="btn" data-a="resume">Verder · ronde ${cpu.ronde} (${esc(T.land(cpu.opt.land).stijl)})</button><button class="btn quiet" data-a="cpu">Nieuw</button></div>` : ''}
+    <div class="group"><span class="t2" style="font-weight:700">Tegels van ${L.vlag} ${esc(L.naam)} · ${esc(L.stijl)}</span>${landenHTML()}</div>
+    <div class="choices">
+      <button class="choice" data-a="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.cpus} ${S.cpus === 1 ? 'tegenstander' : 'tegenstanders'} · ${LEVELS[S.level].toLowerCase()} · aanpassen bij het tandwiel</span></span></button>
+      <button class="choice" data-a="host" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.host}</span><span><b>Spel maken</b><span>${G.available() ? '2 tot 4 telefoons, dichtbij of via internet; lege plekken speelt de computer' : 'Werkt alleen in de app of met internet'}</span></span></button>
+      <button class="choice" data-a="join" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.join}</span><span><b>Meedoen</b><span>Bij iemand die een spel maakte</span></span></button>
+      <button class="choice" data-a="album"><span class="ic">${IC.boek}</span><span><b>Tegelalbum</b><span>${verzameld()} van ${T.LANDEN.length * 5} tegels verzameld</span></span></button>
+      <button class="btn quiet" data-a="rules">Spelregels</button>
+    </div></div>`;
+}
+function vHost() {
+  zetKleuren(S.land);
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Tegeltjetegeltje</button></div><h1 style="font-size:32px">Spel maken</h1>
+    ${G.hostHTML({ seatNote: (s) => s.type === 'cpu' ? 'computer · ' + LEVELS[s.level || S.level].toLowerCase() : s.host ? 'jij' : 'doet mee' })}
+    <div class="group"><span class="t2" style="font-weight:700">Met de tegels van</span>${landenHTML()}</div>
+    <button class="btn quiet" data-a="addcpu" ${G.seats.length >= 4 ? 'disabled' : ''}>+ Computer erbij</button>
+    <button class="btn" data-a="hoststart" ${G.seats.length >= 2 ? '' : 'disabled'}>Beginnen</button>
+    <p class="muted" style="font-size:14px">Iedereen legt op zijn eigen telefoon; je ziet live wat de anderen pakken.</p></div>`;
+}
+function vJoin() {
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Tegeltjetegeltje</button></div><h1 style="font-size:32px">Meedoen</h1>${G.joinHTML()}</div>`;
+}
+function vAlbum() {
+  zetKleuren(S.land);
+  return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Tegeltjetegeltje</button></div>
+    <h1 style="font-size:32px">Tegelalbum</h1><p class="muted" style="margin:0">Leg in een spel minstens 3 tegels van een soort op je muur, dan komt die tegel in je album. Met 3 tegels van een land speel je het volgende land vrij.</p>
+    <div class="album">${T.LANDEN.map((L, i) => {
+      const open = ontgrendeld(i), heb = album[L.id] || [];
+      return `<div class="acard${open ? '' : ' dicht'}"><div class="kop"><div><b>${L.vlag} ${esc(L.naam)}</b><small>${esc(L.stijl)} · ${heb.length}/5</small></div>${open ? `<button class="btn sm" data-a="speelland" data-l="${L.id}">Spelen</button>` : '<span>🔒</span>'}</div>
+        <div class="arij">${L.tegels.map((t, s) => heb.includes(s) ? `<figure><span class="t">${tegel(s, {}, L.id)}</span><figcaption>${esc(t[0])}</figcaption></figure>` : `<figure><span class="nog">?</span><figcaption>${open ? esc(t[0]) : ''}</figcaption></figure>`).join('')}</div>
+        ${open ? `<p>${esc(L.feit)}</p>` : `<p>Verzamel eerst 3 tegels uit ${esc(T.LANDEN[i - 1].naam)}.</p>`}</div>`;
+    }).join('')}</div></div>`;
+}
+
+function vMarkt() {
+  const mijn = aanZet();
+  const sel = ui.sel;
+  const fabs = M.fabrieken.map((f, i) => `<div class="fab${f.length ? '' : ' leeg'}">${f.map(s => {
+    const on = sel && sel.bron === i && sel.s === s, dim = sel && !on;
+    return `<button class="tile${on ? ' sel' : ''}${dim ? ' dim' : ''}" data-a="pak" data-b="${i}" data-s="${s}" aria-label="${esc(T.tegelNaam(landVan(), s))}" ${mijn ? '' : 'tabindex="-1"'}>${tegel(s, { klein: true })}</button>`;
+  }).join('')}</div>`).join('');
+  const groepen = [0, 1, 2, 3, 4].map(s => [s, M.midden.filter(t => t === s).length]).filter(x => x[1]);
+  const mid = (M.startInMidden ? '<span class="start" title="Startsteen">1</span>' : '') + groepen.map(([s, n]) => {
+    const on = sel && sel.bron === -1 && sel.s === s, dim = sel && !on;
+    return `<span class="stapel"><button class="tile${on ? ' sel' : ''}${dim ? ' dim' : ''}" data-a="pak" data-b="-1" data-s="${s}" aria-label="${n} × ${esc(T.tegelNaam(landVan(), s))} uit het midden">${tegel(s, { klein: true })}</button><span class="n">${n}</span></span>`;
+  }).join('');
+  let status;
+  const p = M.beurt, naam = esc(M.spelers[p].name);
+  if (mijn) status = sel ? `${sel.n} × ${esc(T.tegelNaam(landVan(), sel.s))}<small>Tik op een groene rij van je bord, of op de vloer</small>` : `Jij bent aan de beurt<small>Tik op een tegel: je pakt alle tegels van die soort${sel === null && M.startInMidden ? '. Wie als eerste uit het midden pakt, krijgt de startsteen (−1) en begint de volgende ronde' : ''}</small>`;
+  else status = `${naam} ${isCpu(p) ? 'denkt na…' : 'is aan de beurt'}`;
+  const l = M.laatste;
+  const log = l ? `<small>${esc(M.spelers[l.p].name)}: ${l.aantal} × ${esc(T.tegelNaam(landVan(), l.s))} ${l.rij === -1 ? 'op de vloer' : 'op rij ' + (l.rij + 1)}${l.vloer && l.rij !== -1 ? ' (' + l.vloer + ' op de vloer)' : ''}${l.start ? ' + startsteen' : ''}</small>` : '';
+  return `<div class="markt"><div class="fabs">${fabs}</div><div class="midden">${mid || '<span class="leeg-mid">Midden: leeg</span>'}</div></div>
+    <div class="status">${status}${!sel ? log : ''}</div>`;
+}
+function vBord(p) {
+  const B = M.borden[p], mijn = aanZet() && p === mijnPlek(), sel = mijn ? ui.sel : null;
+  const nieuw = new Set((ui.nieuw[p] || []));
+  let h = '';
+  for (let r = 0; r < 5; r++) {
+    const rij = B.rijen[r], magHier = sel && E.past(B, r, sel.s);
+    const cls = sel ? (magHier ? ' ok' : ' nee') : '';
+    let cel = '';
+    for (let k = 0; k < 5; k++) {
+      const plek = k - (4 - r);   // 0..r van links naar rechts in de rij
+      if (plek < 0) { cel += '<span></span>'; continue; }
+      const vol = 4 - k < rij.n;   // vullen van rechts naar links
+      cel += `<span class="vak p${vol ? ' vol' : ''}">${vol ? tegel(rij.s, { klein: true }) : ''}</span>`;
+    }
+    h += `<button class="rijknop${cls}" data-a="rij" data-r="${r}" ${magHier ? '' : 'aria-disabled="true"'} aria-label="Patroonrij ${r + 1}"><span style="display:contents" class="${cls}">${cel}</span></button><span></span>`;
+    for (let k = 0; k < 5; k++) {
+      const s = E.muurSoort(r, k), op = B.muur[r][k];
+      h += `<span class="muurvak${op && nieuw.has(r + ':' + k) ? ' nieuw' : ''}">${tegel(s, op ? { klein: true } : { vaag: true })}</span>`;
+    }
+  }
+  const vloer = E.VLOER.map((pt, i) => {
+    const t = B.vloer[i];
+    return `<span><span class="vak${t != null ? ' vol' : ''}">${t === E.START ? '<span class="start">1</span>' : t != null ? tegel(t, { klein: true }) : ''}</span><span class="pt">${pt}</span></span>`;
+  }).join('');
+  const bonus = M.over && B.bonus ? ` · bonus +${B.bonus.totaal}` : '';
+  return `<div class="bord"><div class="kop"><span>${esc(M.spelers[p].name)}${M.spelers.length > 1 ? ' · tik op een naam voor een ander bord' : ''}</span><b>${B.score}</b></div>
+    <div class="raster">${h}</div>
+    <div class="lbl"><span>Vloer</span><span>${bonus}</span></div>
+    <button class="vloer${sel ? ' ok' : ''}" data-a="rij" data-r="-1" aria-label="Op de vloer leggen">${vloer}</button></div>`;
+}
+function vGame() {
+  zetKleuren(landVan());
+  const L = T.land(landVan());
+  const me = mijnPlek();
+  const toon = ui.bekijk != null && M.borden[ui.bekijk] ? ui.bekijk : (me >= 0 && M.borden[me] ? me : 0);
+  const lost = M.mode === 'net' ? G.lostHTML() : '';
+  const chips = M.spelers.map((s, i) => `<button class="pchip${i === M.beurt && !M.over ? ' on' : ''}${i === toon ? ' view' : ''}" data-a="bekijk" data-i="${i}">${esc(s.name)}${s.away ? ' (weg)' : ''} <span class="sc">${M.borden[i].score}</span></button>`).join('');
+  return `<div class="wrap">
+    <div class="bar"><button class="iconbtn" data-a="home" aria-label="Terug">${IC.back}</button><div class="info"><b>Ronde ${M.ronde}</b>${L.vlag} ${esc(L.stijl)}</div><button class="iconbtn" data-a="menu" aria-label="Menu">${IC.menu}</button></div>
+    ${lost}
+    <div class="players">${chips}</div>
+    ${M.over ? '<button class="btn" data-a="showresult">Uitslag bekijken</button>' : vMarkt()}
+    ${vBord(toon)}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ onderbladen
+function segBtns(key, opts) { return `<div class="seg">${opts.map(([v, l]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(S[key]) === String(v)}">${l}</button>`).join('')}</div>`; }
+function tog(key, title) { return `<div class="row"><b>${title}</b><button class="toggle" data-a="tog" data-k="${key}" aria-pressed="${!!S[key]}" aria-label="${title}"></button></div>`; }
+const close = l => `<button class="btn quiet sm" data-a="close">${l}</button>`;
+function sheetSettings() {
+  return `<div class="sheet-head"><h2>Instellingen</h2>${close('Klaar')}</div>
+    <div class="group"><span class="t2" style="font-weight:700">Computers</span>${segBtns('cpus', [[1, '1'], [2, '2'], [3, '3']])}</div>
+    <div class="group"><span class="t2" style="font-weight:700">Niveau</span>${segBtns('level', Object.entries(LEVELS))}</div>
+    <div class="group">${tog('sound', 'Geluid')}${tog('vibrate', 'Trillen')}${tog('snel', 'Computer speelt snel')}</div>`;
+}
+function sheetMenu() {
+  return `<div class="sheet-head"><h2>Menu</h2>${close('Sluiten')}</div><div class="list">
+    <button class="btn quiet" data-a="rules">Spelregels</button><button class="btn quiet" data-a="settings">Instellingen</button>
+    ${M && M.mode === 'cpu' ? '<button class="btn quiet" data-a="cpu">Opnieuw beginnen</button>' : ''}
+    ${M && M.mode === 'net' ? '<button class="btn quiet" data-a="leave">Spel verlaten</button>' : ''}</div>`;
+}
+function sheetRules() {
+  return `<div class="sheet-head"><h2>Spelregels</h2>${close('Sluiten')}</div><div class="rules">
+    <p><b>Doel:</b> de meeste punten met je tegelmuur.</p>
+    <p><b>Je beurt:</b> pak álle tegels van één soort uit een werkplaats (de ronde schijven). De rest gaat naar het midden. Of pak alle tegels van één soort uit het midden: wie dat als eerste doet, krijgt ook de startsteen <b>1</b>. Die kost 1 punt op je vloer, maar je begint de volgende ronde.</p>
+    <p><b>Leggen:</b> leg de tegels op één patroonrij (rij 1 heeft 1 plek, rij 5 heeft er 5). Een rij mag maar één soort bevatten, en niet een soort die al in die rij van je muur ligt. Wat niet past valt op de vloer: −1, −1, −2, −2, −2, −3, −3.</p>
+    <p><b>Einde ronde:</b> zijn alle werkplaatsen en het midden leeg, dan schuift van elke volle patroonrij één tegel naar de muur, op de vaste plek van die soort. De rest van die rij gaat weg. Een losse tegel = 1 punt. Sluit hij aan, dan tel je alle tegels in de rij én in de kolom waar hij aan vastzit.</p>
+    <p><b>Einde spel:</b> na de ronde waarin iemand een hele rij van zijn muur vol heeft. Bonus: +2 per volle rij, +7 per volle kolom, +10 per soort die 5 keer op je muur ligt.</p>
+    <p><b>Tegelalbum:</b> leg je in een spel minstens 3 tegels van een soort op je muur, dan verzamel je die tegel. Acht landen, elk met 5 tegels in hun eigen stijl. Met 3 tegels van een land speel je het volgende vrij.</p>
+    <p class="muted" style="font-size:13px">Een eigen versie van het tegellegspel Azul, met eigen tegeltekeningen.</p></div>`;
+}
+function sheetResult() {
+  if (!M || !M.over) return '';
+  const u = E.uitslag(M), me = mijnPlek();
+  const wint = u[0].i === me;
+  const rij = x => { const B = M.borden[x.i], b = B.bonus || { rijen: 0, kolommen: 0, soorten: 0, totaal: 0 }; return `<tr class="${x.i === u[0].i ? 'w' : ''}"><td>${esc(M.spelers[x.i].name)}</td><td>${b.rijen}</td><td>${b.kolommen}</td><td>${b.soorten}</td><td><b>${x.score}</b></td></tr>`; };
+  const nt = ui.nieuweTegels;
+  const L = T.land(landVan());
+  return `<div class="result"><h2>${wint ? 'Gewonnen!' : esc(M.spelers[u[0].i].name) + ' wint'}</h2>
+    <table class="rank"><tr><th>Speler</th><th>Rijen</th><th>Kolom</th><th>Soort</th><th>Punten</th></tr>${u.map(rij).join('')}</table>
+    ${nt && nt.nieuw.length ? `<p style="margin:6px 0 0;font-weight:800">Nieuw in je album ${L.vlag}</p><div class="nieuwe">${nt.nieuw.map(s => `<span class="t">${tegel(s, {}, nt.land)}</span>`).join('')}</div><p class="muted" style="margin:0;font-size:14px">${nt.nieuw.map(s => esc(T.tegelNaam(nt.land, s))).join(', ')} · ${(album[nt.land] || []).length}/5 van ${esc(L.naam)}</p>`
+      : nt ? '<p class="muted" style="font-size:14px">Geen nieuwe tegels: leg 3 tegels van een soort op je muur om er een te verzamelen.</p>' : ''}
+  </div>
+  <div class="list">${M.mode !== 'net' || G.role === 'host' ? '<button class="btn" data-a="again">Nog een potje</button>' : '<p class="muted" style="text-align:center">Wie het spel maakte, kan een nieuw potje beginnen.</p>'}
+    <button class="btn quiet" data-a="album">Tegelalbum</button><button class="btn quiet" data-a="close">Borden bekijken</button></div>`;
+}
+
+function render() {
+  let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'album' ? vAlbum() : vHome();
+  if (ui.sheet) {
+    const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, result: sheetResult }[ui.sheet];
+    if (inner) html += `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${inner()}</div></div>`;
+  }
+  const f = document.activeElement, fi = f && f.dataset && f.dataset.gpIn ? [f.dataset.gpIn, f.selectionStart] : null;
+  app.innerHTML = html;
+  if (fi) { const el = app.querySelector(`[data-gp-in="${fi[0]}"]`); if (el) { el.focus(); try { el.setSelectionRange(fi[1], fi[1]); } catch (e) {} } }
+}
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-a],[data-gp]');
+  if (!el) return;
+  if (G.handleClick(el)) return;
+  const a = el.dataset.a;
+  if (a === 'scrim') { if (e.target.closest('[data-stop]')) return; ui.sheet = null; render(); return; }
+  switch (a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'home': goHome(); break;
+    case 'settings': ui.sheet = 'settings'; break;
+    case 'rules': ui.sheet = 'rules'; break;
+    case 'menu': ui.sheet = 'menu'; break;
+    case 'close': ui.sheet = null; break;
+    case 'showresult': ui.sheet = 'result'; break;
+    case 'set': S[el.dataset.k] = el.dataset.k === 'cpus' ? +el.dataset.v : el.dataset.v; saveS(); break;
+    case 'tog': S[el.dataset.k] = !S[el.dataset.k]; saveS(); break;
+    case 'land': S.land = el.dataset.l; saveS(); break;
+    case 'landdicht': { const i = T.LANDEN.findIndex(l => l.id === el.dataset.l); toast('Verzamel eerst 3 tegels uit ' + T.LANDEN[i - 1].naam); return; }
+    case 'album': if (G.role && M && M.mode === 'net') { ui.sheet = null; goHome(); } view = 'album'; ui.sheet = null; break;
+    case 'speelland': S.land = el.dataset.l; saveS(); view = 'home'; break;
+    case 'cpu': startCpu(); return;
+    case 'resume': M = store.get(GKEY('cpu'), null); if (!M) break; view = 'game'; ui.sheet = M.over ? 'result' : null; ui.busy = false; ui.sel = null; ui.nieuw = []; render(); schedule(); return;
+    case 'host': view = 'host'; G.openHost({ name: G.myName() || 'Jij' }); return;
+    case 'join': view = 'join'; G.openJoin(); return;
+    case 'addcpu': G.addCpu({ level: S.level }); return;
+    case 'hoststart': hostStart(); return;
+    case 'leave': ui.sheet = null; goHome(); break;
+    case 'bekijk': { const i = +el.dataset.i; ui.bekijk = ui.bekijk === i ? null : i; break; }
+    case 'pak': {
+      if (!aanZet()) { if (M && !M.over) toast(M.spelers[M.beurt].name + ' is aan de beurt'); return; }
+      const bron = +el.dataset.b, s = +el.dataset.s;
+      if (ui.sel && ui.sel.bron === bron && ui.sel.s === s) { ui.sel = null; break; }
+      const tegels = bron === -1 ? M.midden : M.fabrieken[bron];
+      ui.sel = { bron, s, n: tegels.filter(t => t === s).length };
+      ui.bekijk = null; sTik(); buzz(6);
+      break;
+    }
+    case 'rij': {
+      if (!aanZet()) return;
+      if (!ui.sel) { toast('Kies eerst tegels uit een werkplaats of het midden'); return; }
+      const r = +el.dataset.r;
+      if (!E.past(M.borden[mijnPlek()], r, ui.sel.s)) {
+        const B = M.borden[mijnPlek()], rij = B.rijen[r];
+        toast(rij.n >= r + 1 ? 'Deze rij is al vol' : rij.n && rij.s !== ui.sel.s ? 'Hier liggen al andere tegels' : 'Deze tegel ligt al op je muur in die rij');
+        return;
+      }
+      myAct({ bron: ui.sel.bron, s: ui.sel.s, rij: r });
+      return;
+    }
+    case 'again': ui.sheet = null; ui.nieuweTegels = null;
+      if (M.mode === 'net') { const sp = M.spelers.map(s => Object.assign({}, s)); M = E.nieuwSpel(sp, { land: S.land }); M.mode = 'net'; G.publish(M); commit(); return; }
+      startCpu(); return;
+  }
+  render();
+});
+app.addEventListener('input', e => { if (G.handleInput(e)) return; });
+window.__w2back = function () {
+  if (ui.sheet) { ui.sheet = null; render(); return true; }
+  if (ui.sel) { ui.sel = null; render(); return true; }
+  if (view !== 'home') { goHome(); render(); return true; }
+  return false;
+};
+render();
+})();
+</script>
+</body>
+</html>

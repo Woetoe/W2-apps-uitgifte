@@ -101,6 +101,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .res .km{color:var(--muted);font-size:15px}
 .res .pt{font-family:var(--f-display);font-weight:800;font-size:40px;line-height:1;text-align:right;white-space:nowrap}
 .res .pt small{display:block;font-size:14px;color:var(--muted);font-weight:700}
+.res .lr{font-size:16px;line-height:1.35;padding:8px 12px;border-radius:12px;background:var(--room)}
+.res .lr.ok{background:#1d3a2a;color:#bff2cf}
+.res .lr.fout{background:#3a1d18;color:#ffd2c6}
 .res .story{font-size:16px;line-height:1.5;color:#dfe5f3;border-left:3px solid var(--gold);padding-left:12px}
 .res .where{font-weight:700}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
@@ -174,6 +177,7 @@ textarea.in{min-height:110px;resize:vertical}
 <script src="plekken.js"></script>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
+<script src="landwijzer.js"></script>
 <script src="stand.js"></script>
 <script src="../speler/avatar.js"></script>
 <script src="../speler/speler.js"></script>
@@ -215,6 +219,15 @@ function laad50() {
   return laden50;
 }
 let LANDLIJST = null;              // voor "Landen van de wereld": [{naam, f}]
+// ------------------------------------------------------------------ in welk land ligt een punt? (landwijzer.js)
+const LW = window.WPLandwijzer.maak(() => (LAND50 || LAND110).features);
+const landBij = LW.landBij, doelVan = LW.doelVan, randVan = LW.randVan;
+
+// Namen die zonder land dubbelzinnig zijn: een kleine hint (geen land).
+const HINT = { 'Plymouth': 'in Noord-Amerika', 'Hoboken': 'in Noord-Amerika', 'Santiago': 'in Zuid-Amerika', 'Georgetown': 'in Zuid-Amerika', 'Perth': 'in Oceanië',
+  'Tripoli': 'in Noord-Afrika', 'Bergen': 'in Scandinavië', 'Valencia': 'in Europa', 'Waterloo': 'in Europa', 'Oranjestad': 'op een eiland voor de kust van Venezuela',
+  'Victoriameer': 'in Afrika', 'Alexandrië': 'in Afrika', 'Sint-Petersburg': 'in Europa', 'Birmingham': 'in Europa' };
+
 let LANDGROOT = null;               // voor de levels: grootste landen eerst
 function landenGroot() {
   if (!LANDGROOT) LANDGROOT = landen().slice().sort((a, b) => G.geoArea(b.f) - G.geoArea(a.f) || a.naam.localeCompare(b.naam));
@@ -236,7 +249,7 @@ function Bol(canvas, opts) {
   const grat = G.geoGraticule10();
   const st = { lon: opts.lon || 10, lat: opts.lat || 25, zoom: opts.zoom || 1, w: 1, h: 1, dpr: 1, R0: 1, oy: 0, onder: 0 };
   let raf = 0, beweegt = false, rustTimer = 0, anim = null, traag = null;
-  const lagen = { gok: null, doel: null, lijn: false, vlak: null };
+  const lagen = { gok: null, doel: null, lijn: false, vlak: null, vlakken: [] };
 
   function maat() {
     const r = canvas.getBoundingClientRect();
@@ -270,6 +283,7 @@ function Bol(canvas, opts) {
     // land
     ctx.fillStyle = '#d8c79c'; ctx.beginPath(); path(land); ctx.fill();
     if (lagen.vlak) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#7a5a10'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 1.5; ctx.stroke(); }
     if (meren) { ctx.fillStyle = '#1b5283'; ctx.beginPath(); path(meren); ctx.fill(); }
     ctx.strokeStyle = '#8a7850'; ctx.lineWidth = st.zoom > 4 ? 1 : 0.6; ctx.beginPath(); path(grens); ctx.stroke();
     // licht en rand
@@ -388,7 +402,7 @@ function Bol(canvas, opts) {
     st, lagen, teken, naar, pasZoom,
     onder(px) { st.onder = Math.max(0, px || 0); },
     zoom: f => { stopAnim(); naar(st.lon, st.lat, st.zoom * f, 260); },
-    wis() { lagen.gok = lagen.doel = lagen.vlak = null; lagen.lijn = false; teken(); },
+    wis() { lagen.gok = lagen.doel = lagen.vlak = null; lagen.vlakken = []; lagen.lijn = false; teken(); },
     weg() { ro && ro.disconnect(); stopAnim(); }
   };
 }
@@ -762,7 +776,7 @@ function start(puz) {
   const s0 = puz.start || {};
   bol = Bol($('bol'), { lon: s0.lon != null ? s0.lon : -150 + Math.random() * 300, lat: s0.lat != null ? s0.lat : 20, zoom: s0.zoom || 1,
     tik: ll => { if (klaar) return; gok = ll; bol.lagen.gok = ll; bol.teken(); $('prik').disabled = false; $('hint').hidden = true; buzz(8); } });
-  if (puz.start || puz.landen) laad50().catch(() => {});
+  laad50().catch(() => {});          // fijne kaart: ook nodig om te zien in welk land je klikte
 
   function balk() {
     $('dots').innerHTML = puz.rondes.map((r, i) => {
@@ -775,7 +789,7 @@ function start(puz) {
     const r = puz.rondes[ronde];
     const kop = puz.soort === 'reis' ? 'Stop ' + (ronde + 1) + ' van ' + puz.rondes.length + ' · ' + esc(r.wanneer)
       : puz.landen ? 'Tik in het land' : (isDag ? 'Ronde ' + (ronde + 1) + ' van 5 · waar ligt' : 'Waar ligt');
-    $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${puz.landen ? '' : `<div class="l">${esc(r.land)}</div>`}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
+    $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${!puz.landen && HINT[r.naam] ? `<div class="l">${esc(HINT[r.naam])}</div>` : ''}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
     gok = null; klaar = false; bol.wis();
     $('prik').disabled = true; $('prik').textContent = 'Prik hier'; $('hint').hidden = false;
     balk();
@@ -785,16 +799,21 @@ function start(puz) {
     klaar = true;
     const r = puz.rondes[ronde];
     let km, p;
+    // In welk land klikte je, en in welk land ligt het?
+    const nlModus = !!(puz.start && puz.start.zoom >= 20);   // alles ligt in Nederland: alleen melden als je erbuiten klikte
+    const { doel, klik, ok } = LW.beoordeel(gok, r, puz, nlModus);
     if (puz.landen) {
       const binnen = G.geoContains(r.f, [gok.lon, gok.lat]);
       km = binnen ? 0 : E.afstandTotRand(gok, r.f.geometry);
       p = binnen ? 100 : E.punten(km, puz.schaal);
-      bol.lagen.vlak = r.f;
     } else {
       km = E.afstand(gok, r); p = E.punten(km, puz.schaal);
       bol.lagen.doel = { lon: r.lon, lat: r.lat }; bol.lagen.lijn = true;
     }
-    rec.uit[ronde] = { lat: +gok.lat.toFixed(3), lon: +gok.lon.toFixed(3), km: Math.round(km * 10) / 10, p };
+    // jouw land rood (als het fout is), het goede land goud
+    if (klik.f && !ok && !doel.fs.includes(klik.f)) bol.lagen.vlakken.push({ f: klik.f, kleur: '#ff6b4ab8', rand: '#8a2410' });
+    for (const f of doel.fs) bol.lagen.vlakken.push({ f, kleur: puz.landen ? '#f2c14e' : '#f2c14ecc', rand: '#7a5a10' });
+    rec.uit[ronde] = { lat: +gok.lat.toFixed(3), lon: +gok.lon.toFixed(3), km: Math.round(km * 10) / 10, p, in: klik.zee ? '' : klik.naam, ok };
     if (isDag) save();
     buzz(p >= 90 ? [20, 40, 20] : 12);
     // in beeld brengen (boven het uitslagblad)
@@ -806,13 +825,20 @@ function start(puz) {
     } else {
       const a = [gok.lon, gok.lat], b = [r.lon, r.lat], d = G.geoDistance(a, b);
       const m = d > 3 ? b : G.geoInterpolate(a, b)(0.5);
-      bol.naar(m[0], m[1], Math.min(bol.pasZoom(d / 2 + 0.002), puz.start ? Math.max(40, puz.start.zoom) : 30), 900);
+      // fout land: ruim genoeg uitzoomen dat je beide landen ziet
+      let hoek = d / 2 + 0.002;
+      if (ok === false && klik.f) for (const f of [klik.f].concat(doel.fs)) { const bb = randVan(f); hoek = Math.max(hoek, Math.min(Math.PI / 2, Math.max(G.geoDistance(m, bb[0]), G.geoDistance(m, bb[1])) * 0.8)); }
+      bol.naar(m[0], m[1], Math.min(bol.pasZoom(hoek), puz.start ? Math.max(40, puz.start.zoom) : 30), 900);
     } };
     const laatst = ronde === puz.rondes.length - 1;
     const res = document.createElement('div'); res.className = 'res';
-    res.innerHTML = `<div class="hd"><div><div class="where">${esc(r.naam)}</div><h3>${E.oordeel(p, km)}</h3>
+    const landRegel = doel.zee ? `<div class="lr">Dit ligt ver van elk land op de kaart${r.land ? ' (' + esc(r.land) + ')' : ''}.${klik.zee ? '' : ' Jij klikte in <b>' + esc(klik.naam) + '</b>.'}</div>`
+      : ok ? (nlModus ? '' : `<div class="lr ok">✓ Goed land: <b>${esc(doel.naam)}</b></div>`)
+      : `<div class="lr fout">✗ Je klikte ${klik.zee ? 'in zee' + (klik.bij ? ' (bij ' + esc(klik.bij) + ')' : '') : 'in <b>' + esc(klik.naam) + '</b>'}, het is <b>${esc(doel.naam)}</b></div>`;
+    res.innerHTML = `<div class="hd"><div><div class="where">${esc(r.naam)}${!puz.landen && r.land ? ' · ' + esc(r.land) : ''}</div><h3>${E.oordeel(p, km)}</h3>
         <div class="km">${puz.landen ? (km === 0 ? 'Precies in het land' : E.kmTekst(km) + ' van de grens') : E.kmTekst(km) + ' ernaast'}</div></div>
       <div class="pt">${r.maal > 1 ? p * r.maal : p}<small>${r.maal > 1 ? p + ' × ' + r.maal : 'punten'}</small></div></div>
+      ${landRegel}
       <div class="bar"><i style="width:${p}%"></i></div>
       ${tegen.length ? `<div class="opp">${tegen.map(x => esc(x.naam) + ' had hier ' + (x.p[ronde] || 0) * (r.maal || 1)).join(' · ')}</div>` : ''}
       ${r.verhaal ? `<p class="story">${esc(r.verhaal)}</p>` : ''}
@@ -884,7 +910,7 @@ function uitslag(puz, uit, nieuw) {
     <div class="btnrow"><button class="btn${isLv && !tegen.length ? ' quiet' : ''}" data-a="daag">${tegen.length ? 'Uitslag terugsturen' : puz.soort === 'mix' ? 'Daag iemand uit' : 'Uitdagen'}</button><button class="btn quiet" data-a="deel">Delen</button></div>
     ${!isDag && puz.soort !== 'mix' && !isLv ? '<button class="btn quiet" data-a="nog">Nog eens</button>' : ''}
     <div class="rows">${puz.rondes.map((r, i) => { const u = uit[i] || { p: 0, km: 0 }; return `<button class="r" data-a="open" style="text-align:left;color:inherit">
-      <span class="e">${E.kleur(u.p)}</span><span class="n"><b>${esc(r.naam)}</b><span>${puz.landen ? (u.km === 0 ? 'erin' : E.kmTekst(u.km) + ' van de grens') : E.kmTekst(u.km) + ' ernaast'}${r.wanneer ? ' · ' + esc(r.wanneer) : ''}</span></span>
+      <span class="e">${E.kleur(u.p)}</span><span class="n"><b>${esc(r.naam)}${!puz.landen && r.land ? ' <span style="display:inline;font-weight:400">· ' + esc(r.land) + '</span>' : ''}</b><span>${puz.landen ? (u.km === 0 ? 'erin' : E.kmTekst(u.km) + ' van de grens') : E.kmTekst(u.km) + ' ernaast'}${u.ok === true && !puz.landen ? ' · ✓ goed land' : u.ok === false ? ' · ✗ jij: ' + (u.in ? esc(u.in) : 'in zee') : ''}${r.wanneer ? ' · ' + esc(r.wanneer) : ''}</span></span>
       <span class="p">${u.p * (r.maal || 1)}${r.maal > 1 ? `<small>${u.p} × ${r.maal}</small>` : ''}${tegen.length ? `<small>${tegen.map(x => esc(x.naam.split(' ')[0]) + ' ' + (x.p[i] || 0) * (r.maal || 1)).join(' · ')}</small>` : ''}</span>${r.verhaal ? `<span class="st" hidden>${esc(r.verhaal)}</span>` : ''}</button>`; }).join('')}</div>
     ${isDag ? `<button class="btn quiet" data-a="stats">Statistiek</button>` : ''}
     <button class="btn quiet" data-a="${isLv ? 'wereld' : 'thuis'}">${isLv ? 'Terug naar ' + esc(LV.wereld(puz.wereld).naam) : 'Terug naar Wereldprik'}</button>

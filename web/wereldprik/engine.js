@@ -225,7 +225,37 @@
     'Guinea-Bissau': 'Guinee-Bissau', 'Gambia': 'Gambia', 'Fiji': 'Fiji', 'Cyprus': 'Cyprus', 'Luxembourg': 'Luxemburg', 'Timor-Leste': 'Oost-Timor'
   };
 
+  // Alle overige gebieden op de kaart (ook de kleine): alleen voor "je klikte in …", niet voor de landen-levels.
+  const GEBIEDEN = {
+    'Vatican': 'Vaticaanstad', 'Vanuatu': 'Vanuatu', 'Micronesia': 'Micronesia', 'Marshall Is.': 'Marshalleilanden', 'N. Mariana Is.': 'Noordelijke Marianen',
+    'U.S. Virgin Is.': 'Amerikaanse Maagdeneilanden', 'Guam': 'Guam', 'American Samoa': 'Amerikaans-Samoa', 'Puerto Rico': 'Puerto Rico',
+    'S. Geo. and the Is.': 'Zuid-Georgia', 'Br. Indian Ocean Ter.': 'Brits Indische Oceaanterritorium', 'Saint Helena': 'Sint-Helena', 'Pitcairn Is.': 'Pitcairneilanden',
+    'Anguilla': 'Anguilla', 'Falkland Is.': 'Falklandeilanden', 'Cayman Is.': 'Kaaimaneilanden', 'Bermuda': 'Bermuda', 'British Virgin Is.': 'Britse Maagdeneilanden',
+    'Turks and Caicos Is.': 'Turks- en Caicoseilanden', 'Montserrat': 'Montserrat', 'Jersey': 'Jersey', 'Guernsey': 'Guernsey', 'Isle of Man': 'Man',
+    'Trinidad and Tobago': 'Trinidad en Tobago', 'Tonga': 'Tonga', 'eSwatini': 'Eswatini', 'Somaliland': 'Somaliland', 'Solomon Is.': 'Salomonseilanden',
+    'Singapore': 'Singapore', 'Seychelles': 'Seychellen', 'São Tomé and Principe': 'Sao Tomé en Principe', 'San Marino': 'San Marino', 'Samoa': 'Samoa',
+    'St. Vin. and Gren.': 'Saint Vincent en de Grenadines', 'Saint Lucia': 'Saint Lucia', 'St. Kitts and Nevis': 'Saint Kitts en Nevis', 'Palau': 'Palau', 'Niue': 'Niue',
+    'Cook Is.': 'Cookeilanden', 'Aruba': 'Aruba', 'Curaçao': 'Curaçao', 'Nauru': 'Nauru', 'W. Sahara': 'Westelijke Sahara', 'Monaco': 'Monaco',
+    'Mauritius': 'Mauritius', 'Malta': 'Malta', 'Maldives': 'Malediven', 'Liechtenstein': 'Liechtenstein', 'Kosovo': 'Kosovo', 'Kiribati': 'Kiribati',
+    'Palestine': 'Palestijnse gebieden', 'Grenada': 'Grenada', 'St. Pierre and Miquelon': 'Saint-Pierre en Miquelon', 'Wallis and Futuna Is.': 'Wallis en Futuna',
+    'St-Martin': 'Saint-Martin (Frans deel)', 'St-Barthélemy': 'Saint-Barthélemy', 'Fr. Polynesia': 'Frans-Polynesië', 'New Caledonia': 'Nieuw-Caledonië',
+    'Fr. S. Antarctic Lands': 'Franse Zuidelijke Gebieden', 'Åland': 'Åland', 'Dominica': 'Dominica', 'Faeroe Is.': 'Faeröer', 'N. Cyprus': 'Noord-Cyprus',
+    'Comoros': 'Comoren', 'Macao': 'Macau', 'Hong Kong': 'Hongkong', 'Cabo Verde': 'Kaapverdië', 'Brunei': 'Brunei', 'Barbados': 'Barbados', 'Bahrain': 'Bahrein',
+    'Bahamas': 'Bahama\'s', 'Indian Ocean Ter.': 'Australische eilanden in de Indische Oceaan', 'Heard I. and McDonald Is.': 'Heard en McDonaldeilanden',
+    'Norfolk Island': 'Norfolk', 'Ashmore and Cartier Is.': 'Ashmore- en Cartiereilanden', 'Antigua and Barb.': 'Antigua en Barbuda', 'Andorra': 'Andorra',
+    'Siachen Glacier': 'Siachengletsjer', 'Antarctica': 'Antarctica', 'Sint Maarten': 'Sint Maarten'
+  };
+  const landNaam = en => LANDEN[en] || GEBIEDEN[en] || en || '';
+
+  // Klopt het land? Zelfde gebied op de kaart, of het geklikte land staat in de landnaam van de plek ("Zambia / Zimbabwe").
+  function goedLand(geklikt, doel, landTekst) {
+    if (!geklikt || !doel) return false;
+    if (geklikt === doel) return true;
+    const t = String(landTekst || '').toLowerCase();
+    return !!t && t.split(/[\/(),]| en /).map(x => x.trim()).filter(Boolean).includes(geklikt.toLowerCase());
+  }
+
   root.WEPR = { START, MAAL, DAG_SCHAAL, LANDEN, afstand, punten, kmTekst, kleur, oordeel, vandaag, datumVan, dagGetal, plusDagen, nummer, mooi,
     hash, rng, schud, dagPuzzel, oefenPuzzel, reisPuzzel, mixPuzzel, afstandTotRand, totaal, statistiek, deelTekst,
-    sleutel, maakCode, leesCode, puzzelVan, somMaal, stand };
+    sleutel, maakCode, leesCode, puzzelVan, somMaal, stand, GEBIEDEN, landNaam, goedLand };
 })(typeof window !== 'undefined' ? window : globalThis);

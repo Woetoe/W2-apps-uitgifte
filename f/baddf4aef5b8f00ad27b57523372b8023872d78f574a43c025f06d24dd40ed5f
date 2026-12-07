@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wereldprik</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Wereldprik: een wereldbol bij nacht. Inktblauwe ruimte, oceaan als diep water, land in perkamentkleur,
+   een koraalrode speld voor jouw gok en een gouden vlag voor het goede antwoord. */
+:root{
+  --room:#080d1a; --room-2:#0f1628; --panel:#161f36; --line:#26324f;
+  --sea:#123b63; --sea-2:#0a2542; --land:#d8c79c; --land-2:#b9a77a; --border:#7d6c47;
+  --pin:#ff6b4a; --gold:#f2c14e; --accent:#f2c14e; --accent-ink:#231a04;
+  --text:#eef2fb; --muted:#97a3bf; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:16px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 22px) max(14px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none;color:var(--text)}
+.btn{border:0;border-radius:14px;padding:14px 18px;min-height:52px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.35}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero h1{font-size:44px;line-height:.95}
+.hero p{color:var(--muted);margin-top:6px;font-size:15px}
+.hero svg{width:84px;height:84px;flex:none}
+.sec{font-family:var(--f-display);font-weight:800;font-size:20px;margin:6px 0 -4px}
+/* kaart van vandaag */
+.today{border-radius:20px;padding:18px;background:radial-gradient(120% 140% at 100% 0%,#1d3d66 0%,#141d34 55%,#111829 100%);border:1px solid #2c4470;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.hsrij{display:flex;gap:12px;align-items:center;background:#141d34;border:1px solid #2c4470;border-radius:16px;padding:10px 14px;color:inherit;text-decoration:none}
+.hsrij svg{flex:none;border-radius:12px}
+.hsrij .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#1d3d66;font-size:22px}
+.hsrij b{display:block;font-size:15px}
+.hsrij span span{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.today .k{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.today h2{font-size:28px;line-height:1.05}
+.today .d{color:var(--muted);font-size:15px}
+.today .big{font-family:var(--f-display);font-weight:800;font-size:54px;line-height:1}
+.today .big small{font-size:20px;color:var(--muted);font-weight:700}
+.blocks{font-size:22px;letter-spacing:2px}
+.count{font-size:14px;color:var(--muted)}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-family:var(--f-display);font-size:22px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;min-width:84px;border-radius:14px;border:1px solid var(--line);background:var(--room-2);padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.day b{font-size:15px}.day span{font-size:13px;color:var(--muted)}.day i{font-style:normal;font-weight:700;color:var(--gold)}
+.trip{display:flex;align-items:stretch;gap:0;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:76px}
+.trip .stripe{width:8px;flex:none}
+.trip .tx{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:2px}
+.trip b{font-size:16px}.trip span{color:var(--muted);font-size:14px}
+.trip em{font-style:normal;color:var(--gold);font-weight:700;font-size:14px}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:70px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel);font-size:22px}
+.choice em{margin-left:auto;font-style:normal;color:var(--gold);font-weight:700;font-size:14px;white-space:nowrap}
+/* spelscherm */
+.game{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--room)}
+.gbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.dots{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.now{background:var(--text);box-shadow:0 0 0 3px #ffffff30}
+.dots i.dg{background:var(--good)}.dots i.dy{background:#f2d24e}.dots i.do{background:#f39a3d}.dots i.dr{background:#e5533d}
+.tot{font-family:var(--f-display);font-weight:800;font-size:18px;min-width:44px;text-align:right}
+.prompt{margin:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));background:#0f1628e6;border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;align-items:center;gap:12px;position:relative;z-index:2}
+.prompt .q{flex:1;min-width:0}
+.prompt .s{font-size:13px;color:var(--muted);font-weight:600}
+.prompt h2{font-size:28px;line-height:1.05;overflow-wrap:anywhere}
+.prompt .l{font-size:15px;color:var(--muted)}
+.mul{flex:none;font-family:var(--f-display);font-weight:800;font-size:20px;background:var(--gold);color:var(--accent-ink);border-radius:12px;padding:6px 10px}
+.stage{flex:1;position:relative;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.zoom{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:2}
+.zoom button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:#0f1628d9;color:var(--text);font-size:24px;font-weight:700;display:grid;place-items:center}
+.gfoot{padding:10px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.gfoot .btn{width:100%;font-size:18px}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;max-width:92%;text-align:center;color:var(--text);background:#0f1628d9;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;pointer-events:none;z-index:1;white-space:nowrap}
+.res{position:absolute;left:0;right:0;bottom:0;z-index:3;background:var(--room-2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;gap:10px;max-height:62%;overflow:auto;animation:up .28s ease-out;box-shadow:0 -14px 40px #0009}
+@keyframes up{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+.res .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.res h3{font-size:24px;line-height:1.1}
+.res .km{color:var(--muted);font-size:15px}
+.res .pt{font-family:var(--f-display);font-weight:800;font-size:40px;line-height:1;text-align:right;white-space:nowrap}
+.res .pt small{display:block;font-size:14px;color:var(--muted);font-weight:700}
+.res .lr{font-size:16px;line-height:1.35;padding:8px 12px;border-radius:12px;background:var(--room)}
+.res .lr.ok{background:#1d3a2a;color:#bff2cf}
+.res .lr.fout{background:#3a1d18;color:#ffd2c6}
+.res .story{font-size:16px;line-height:1.5;color:#dfe5f3;border-left:3px solid var(--gold);padding-left:12px}
+.res .where{font-weight:700}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
+/* uitslag */
+.score{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0}
+.score .big{font-family:var(--f-display);font-weight:800;font-size:72px;line-height:.95}
+.score .big small{font-size:24px;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.r{display:flex;align-items:center;gap:12px;background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.r .e{font-size:20px}.r .n{flex:1;min-width:0}.r .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .n span{font-size:13px;color:var(--muted)}
+.r .p{font-family:var(--f-display);font-weight:800;font-size:20px;text-align:right}.r .p small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.r.open{flex-wrap:wrap}.r .st{flex-basis:100%;font-size:14px;color:#cfd6e6;line-height:1.45}
+.hist{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:6px}
+.hist div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.hist i{width:100%;background:var(--gold);border-radius:6px 6px 2px 2px;min-height:3px}
+.hist span{font-size:11px;color:var(--muted)}
+.hist b{font-size:13px}
+.scrim{position:fixed;inset:0;background:#030612c4;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sheet p{line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);background:var(--text);color:var(--room);padding:10px 16px;border-radius:12px;font-weight:700;z-index:40;font-size:15px}
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.world{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:118px;position:relative;overflow:hidden}
+.world .em{font-size:28px;line-height:1}
+.world b{font-size:15px;line-height:1.2}
+.world span{font-size:13px;color:var(--muted)}
+.world .pb{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--line)}
+.world .pb i{display:block;height:100%}
+.lvgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lv{aspect-ratio:1/1.05;border-radius:16px;border:1px solid var(--line);background:var(--room-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text)}
+.lv b{font-family:var(--f-display);font-size:26px;line-height:1}
+.lv .st3{font-size:12px;letter-spacing:1px}
+.lv.dicht{opacity:.38}
+.lv.nu{border-color:var(--gold);box-shadow:0 0 0 2px #f2c14e55}
+.lv.baas{grid-column:span 4;aspect-ratio:auto;flex-direction:row;gap:12px;padding:14px;justify-content:flex-start}
+.lv.baas b{font-size:20px}
+.stars{font-size:40px;letter-spacing:6px;line-height:1}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);z-index:1}
+.board{border-radius:18px;background:var(--room-2);border:1px solid var(--line);padding:14px 14px 10px;display:flex;flex-direction:column;gap:8px}
+.board .bh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.board .bh b{font-family:var(--f-display);font-size:18px}
+.seg2{display:flex;background:var(--room);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg2 button{border:0;background:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;color:var(--muted)}
+.seg2 button[aria-pressed="true"]{background:var(--gold);color:var(--accent-ink)}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:16px}
+.pl .nr{width:22px;text-align:center;color:var(--muted);font-weight:700}
+.pl .dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--muted)}
+.pl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .sc{font-family:var(--f-display);font-weight:800}
+.pl.ik .nm{font-weight:800}
+.pl.ik{background:#f2c14e14;border-radius:10px}
+.small{font-size:13px;color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--gold);font-weight:700;padding:4px 0;font-size:14px;text-align:left}
+.vs{border-radius:18px;background:radial-gradient(120% 140% at 0% 0%,#3a2a0e 0%,#1a1626 60%);border:1px solid #5a4620;padding:14px;display:flex;flex-direction:column;gap:6px}
+.vs h3{font-size:20px}
+.opp{font-size:13px;color:var(--muted);margin-top:2px}
+textarea.in,input.in{width:100%;background:var(--room);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:12px;font:16px/1.4 var(--f-body);-webkit-user-select:text;user-select:text}
+textarea.in{min-height:110px;resize:vertical}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="geo.js"></script>
+<script src="kaart110.js"></script>
+<script src="meren110.js"></script>
+<script src="plekken.js"></script>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="landwijzer.js"></script>
+<script src="stand.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
+<script>
+'use strict';
+const E = window.WEPR, P = window.WP_PLEKKEN, G = window.WPGEO;
+const app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+// ------------------------------------------------------------------ opslag
+const KEY = 'wereldprik';
+let S = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })() || {};
+S.dagen = S.dagen || {}; S.beste = S.beste || {}; S.uitdagingen = S.uitdagingen || {}; S.gepost = S.gepost || {};
+if (S.delen == null) S.delen = true;
+S.levels = S.levels || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+function toast(t) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2200);
+}
+
+// ------------------------------------------------------------------ kaartgegevens
+const K110 = window.WP_KAART110;
+const LAND110 = G.feature(K110, K110.objects.countries);
+const GRENS110 = G.mesh(K110, K110.objects.countries, (a, b) => a !== b);
+let LAND50 = null, GRENS50 = null, laden50 = null;
+function laad50() {
+  if (LAND50) return Promise.resolve();
+  if (laden50) return laden50;
+  laden50 = new Promise((ok, fout) => {
+    const haal = src => new Promise((ja, nee) => { const s = document.createElement('script'); s.src = src; s.onload = ja; s.onerror = nee; document.head.appendChild(s); });
+    Promise.all([haal('kaart50.js'), haal('meren50.js')]).then(() => {
+      const K = window.WP_KAART50; LAND50 = G.feature(K, K.objects.countries); GRENS50 = G.mesh(K, K.objects.countries, (a, b) => a !== b);
+      ok(); bol && bol.teken();
+    }, () => { laden50 = null; fout(new Error('kaart niet geladen')); });
+  });
+  return laden50;
+}
+let LANDLIJST = null;              // voor "Landen van de wereld": [{naam, f}]
+// ------------------------------------------------------------------ in welk land ligt een punt? (landwijzer.js)
+const LW = window.WPLandwijzer.maak(() => (LAND50 || LAND110).features);
+const landBij = LW.landBij, doelVan = LW.doelVan, randVan = LW.randVan;
+
+// Namen die zonder land dubbelzinnig zijn: een kleine hint (geen land).
+const HINT = { 'Plymouth': 'in Noord-Amerika', 'Hoboken': 'in Noord-Amerika', 'Santiago': 'in Zuid-Amerika', 'Georgetown': 'in Zuid-Amerika', 'Perth': 'in Oceanië',
+  'Tripoli': 'in Noord-Afrika', 'Bergen': 'in Scandinavië', 'Valencia': 'in Europa', 'Waterloo': 'in Europa', 'Oranjestad': 'op een eiland voor de kust van Venezuela',
+  'Victoriameer': 'in Afrika', 'Alexandrië': 'in Afrika', 'Sint-Petersburg': 'in Europa', 'Birmingham': 'in Europa' };
+
+let LANDGROOT = null;               // voor de levels: grootste landen eerst
+function landenGroot() {
+  if (!LANDGROOT) LANDGROOT = landen().slice().sort((a, b) => G.geoArea(b.f) - G.geoArea(a.f) || a.naam.localeCompare(b.naam));
+  return LANDGROOT;
+}
+function landen() {
+  if (!LANDLIJST) LANDLIJST = LAND50.features.filter(f => E.LANDEN[f.properties.n]).map(f => {
+    const c = G.geoCentroid(f);
+    return { naam: E.LANDEN[f.properties.n], land: 'Tik ergens in het land', lat: c[1], lon: c[0], f };
+  }).sort((a, b) => a.naam.localeCompare(b.naam));
+  return LANDLIJST;
+}
+
+// ------------------------------------------------------------------ de wereldbol
+function Bol(canvas, opts) {
+  const ctx = canvas.getContext('2d');
+  const proj = G.geoOrthographic().clipAngle(90).precision(0.6);
+  const path = G.geoPath(proj, ctx);
+  const grat = G.geoGraticule10();
+  const st = { lon: opts.lon || 10, lat: opts.lat || 25, zoom: opts.zoom || 1, w: 1, h: 1, dpr: 1, R0: 1, oy: 0, onder: 0 };
+  let raf = 0, beweegt = false, rustTimer = 0, anim = null, traag = null;
+  const lagen = { gok: null, doel: null, lijn: false, vlak: null, vlakken: [] };
+
+  function maat() {
+    const r = canvas.getBoundingClientRect();
+    st.dpr = Math.min(2, window.devicePixelRatio || 1);
+    st.w = Math.max(1, r.width); st.h = Math.max(1, r.height);
+    canvas.width = Math.round(st.w * st.dpr); canvas.height = Math.round(st.h * st.dpr);
+    st.R0 = Math.min(st.w, st.h) * 0.44;
+    teken();
+  }
+  function zet() { proj.scale(st.R0 * st.zoom).translate([st.w / 2, st.h / 2 + st.oy]).rotate([-st.lon, -st.lat]); }
+  const zichtbaar = (lon, lat) => G.geoDistance([lon, lat], [st.lon, st.lat]) < Math.PI / 2 - 0.01;
+
+  function tekenNu() {
+    raf = 0; zet();
+    const fijn = LAND50 && !beweegt && st.zoom >= 2.5;
+    const land = fijn ? LAND50 : LAND110, grens = fijn ? GRENS50 : GRENS110, meren = fijn ? window.WP_MEREN50 : window.WP_MEREN110;
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    ctx.clearRect(0, 0, st.w, st.h);
+    const R = st.R0 * st.zoom, cx = st.w / 2, cy = st.h / 2 + st.oy;
+    // gloed om de bol
+    if (R < Math.max(st.w, st.h)) {
+      const gl = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.18);
+      gl.addColorStop(0, '#3a74b855'); gl.addColorStop(1, '#3a74b800');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
+    }
+    // zee
+    const zee = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    zee.addColorStop(0, '#1d5a8f'); zee.addColorStop(1, '#0a2542');
+    ctx.fillStyle = zee; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
+    ctx.strokeStyle = '#ffffff12'; ctx.lineWidth = 1; ctx.beginPath(); path(grat); ctx.stroke();
+    // land
+    ctx.fillStyle = '#d8c79c'; ctx.beginPath(); path(land); ctx.fill();
+    if (lagen.vlak) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#7a5a10'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (meren) { ctx.fillStyle = '#1b5283'; ctx.beginPath(); path(meren); ctx.fill(); }
+    ctx.strokeStyle = '#8a7850'; ctx.lineWidth = st.zoom > 4 ? 1 : 0.6; ctx.beginPath(); path(grens); ctx.stroke();
+    // licht en rand
+    const glans = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.5, 0, cx - R * 0.2, cy - R * 0.2, R * 1.2);
+    glans.addColorStop(0, '#ffffff1c'); glans.addColorStop(0.5, '#ffffff00'); glans.addColorStop(1, '#00000040');
+    ctx.fillStyle = glans; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
+    ctx.strokeStyle = '#9cc4f055'; ctx.lineWidth = 1.2; ctx.beginPath(); path({ type: 'Sphere' }); ctx.stroke();
+    // lijn tussen gok en antwoord
+    if (lagen.lijn && lagen.gok && lagen.doel) {
+      const ip = G.geoInterpolate([lagen.gok.lon, lagen.gok.lat], [lagen.doel.lon, lagen.doel.lat]);
+      const pts = []; for (let i = 0; i <= 64; i++) pts.push(ip(i / 64));
+      ctx.setLineDash([7, 6]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.beginPath(); path({ type: 'LineString', coordinates: pts }); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (lagen.doel) vlag(lagen.doel);
+    if (lagen.gok) speld(lagen.gok);
+  }
+  function speld(p) {
+    if (!zichtbaar(p.lon, p.lat)) return;
+    const [x, y] = proj([p.lon, p.lat]);
+    ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 2.5, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 20); ctx.stroke();
+    ctx.fillStyle = '#ff6b4a'; ctx.beginPath(); ctx.arc(x, y - 24, 8, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#7a1e0e'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ffd0c4'; ctx.beginPath(); ctx.arc(x - 2.5, y - 26.5, 2.6, 0, 7); ctx.fill();
+  }
+  function vlag(p) {
+    if (!zichtbaar(p.lon, p.lat)) return;
+    const [x, y] = proj([p.lon, p.lat]);
+    ctx.fillStyle = '#f2c14e44'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#3b2a05'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3b2a05'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+  }
+  function teken() { if (!raf) raf = requestAnimationFrame(tekenNu); }
+  function rust() { clearTimeout(rustTimer); rustTimer = setTimeout(() => { beweegt = false; teken(); }, 140); }
+  function draai(dx, dy) {
+    const k = 180 / Math.PI / (st.R0 * st.zoom);
+    st.lon = ((st.lon - dx * k + 540) % 360) - 180;
+    st.lat = Math.max(-89, Math.min(89, st.lat + dy * k));
+    beweegt = true; rust(); teken();
+  }
+  function zoomNaar(z) { st.zoom = Math.max(0.9, Math.min(140, z)); beweegt = true; rust(); teken(); }
+  function stopAnim() { anim = null; traag = null; }
+
+  // aanraken: één vinger draait, twee vingers zoomen, kort tikken prikt
+  const ptr = new Map(); let tik = null, knijp = null, laatste = null;
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    stopAnim();
+    ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptr.size === 1) { tik = { x: e.clientX, y: e.clientY, t: performance.now(), weg: 0 }; laatste = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 }; }
+    else { tik = null; const [a, b] = [...ptr.values()]; knijp = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: st.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptr.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptr.size === 1) {
+      if (tik) tik.weg += Math.abs(dx) + Math.abs(dy);
+      if (!tik || tik.weg > 8) {
+        draai(dx, dy);
+        const t = performance.now(), dt = Math.max(1, t - laatste.t);
+        laatste = { x: e.clientX, y: e.clientY, t, vx: 0.7 * dx / dt + 0.3 * laatste.vx, vy: 0.7 * dy / dt + 0.3 * laatste.vy };
+      }
+    } else if (ptr.size === 2 && knijp) {
+      const [a, b] = [...ptr.values()];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      draai(mx - knijp.mx, my - knijp.my); knijp.mx = mx; knijp.my = my;
+      zoomNaar(knijp.z * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / knijp.d);
+    }
+  });
+  const los = e => {
+    if (!ptr.has(e.pointerId)) return;
+    ptr.delete(e.pointerId);
+    if (ptr.size === 1) { const [a] = [...ptr.values()]; laatste = { x: a.x, y: a.y, t: performance.now(), vx: 0, vy: 0 }; knijp = null; return; }
+    if (ptr.size) return;
+    knijp = null;
+    if (e.type === 'pointerup' && tik && tik.weg <= 8 && performance.now() - tik.t < 600) {
+      const r = canvas.getBoundingClientRect(); zet();
+      const ll = proj.invert([e.clientX - r.left, e.clientY - r.top]);
+      if (ll && isFinite(ll[0]) && zichtbaar(ll[0], ll[1]) && opts.tik) opts.tik({ lon: ll[0], lat: ll[1] });
+    } else if (laatste && performance.now() - laatste.t < 80 && Math.hypot(laatste.vx, laatste.vy) > 0.2) {
+      traag = { vx: laatste.vx * 16, vy: laatste.vy * 16 };
+      const stap = () => { if (!traag) return; draai(traag.vx, traag.vy); traag.vx *= 0.92; traag.vy *= 0.92; if (Math.hypot(traag.vx, traag.vy) > 0.3) requestAnimationFrame(stap); else traag = null; };
+      requestAnimationFrame(stap);
+    }
+    tik = null;
+  };
+  canvas.addEventListener('pointerup', los); canvas.addEventListener('pointercancel', los);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); stopAnim(); zoomNaar(st.zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+
+  // vloeiend naar een plek en zoom
+  function naar(lon, lat, zoom, ms) {
+    const van = { lon: st.lon, lat: st.lat, z: Math.log(st.zoom), oy: st.oy }, dl = ((lon - st.lon + 540) % 360) - 180, doelOy = -st.onder / 2;
+    const doelZ = Math.log(Math.max(0.9, Math.min(140, zoom))), t0 = performance.now(), duur = ms || 900;
+    const mijn = anim = {};
+    const stap = () => {
+      if (anim !== mijn) return;
+      const t = Math.min(1, (performance.now() - t0) / duur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      st.lon = ((van.lon + dl * e + 540) % 360) - 180; st.lat = van.lat + (lat - van.lat) * e; st.zoom = Math.exp(van.z + (doelZ - van.z) * e); st.oy = van.oy + (doelOy - van.oy) * e;
+      beweegt = t < 1; teken();
+      if (t < 1) requestAnimationFrame(stap); else { anim = null; rust(); }
+    };
+    requestAnimationFrame(stap);
+  }
+  // zoom waarbij een punt op hoek `a` (radialen) vanaf het midden nog netjes in beeld valt
+  function pasZoom(a) {
+    const s = Math.sin(Math.min(Math.PI / 2, Math.max(0.0005, a)));
+    return Math.max(1, Math.min(60, (Math.min(st.w, st.h - st.onder) * 0.40) / (st.R0 * s)));
+  }
+
+  const ro = window.ResizeObserver ? new ResizeObserver(maat) : null;
+  if (ro) ro.observe(canvas); else window.addEventListener('resize', maat);
+  maat();
+  return {
+    st, lagen, teken, naar, pasZoom,
+    onder(px) { st.onder = Math.max(0, px || 0); },
+    zoom: f => { stopAnim(); naar(st.lon, st.lat, st.zoom * f, 260); },
+    wis() { lagen.gok = lagen.doel = lagen.vlak = null; lagen.vlakken = []; lagen.lijn = false; teken(); },
+    weg() { ro && ro.disconnect(); stopAnim(); }
+  };
+}
+let bol = null;
+
+// ------------------------------------------------------------------ stand met je groepen
+const ST = window.WPStand;
+let standTab = 'vandaag', standData = null, standBezig = false;
+// Uitslagen van de laatste 7 dagen die nog niet naar je groepen zijn gegaan (offline gespeeld, net gekoppeld …)
+async function plaatsOpen() {
+  if (!S.delen || !ST || !ST.aan() || navigator.onLine === false) return false;
+  const vd = E.vandaag(); let iets = false;
+  for (let i = 0; i < 7; i++) {
+    const d = E.plusDagen(vd, -i), r = S.dagen[d];
+    if (!r || !r.klaar || S.gepost[d] === r.totaal) continue;
+    const n = await ST.plaats({ datum: d, nr: E.nummer(d), totaal: r.totaal, p: r.uit.map(u => (u ? u.p : 0)) });
+    if (n) { S.gepost[d] = r.totaal; iets = true; }
+  }
+  if (iets) save();
+  return iets;
+}
+// ------------------------------------------------------------------ highscorelijst (voor iedereen, met je speler)
+// Alleen een puzzel die je op de dag zelf speelde telt; ingehaalde dagen niet.
+function meldHs() {
+  const H = window.W2Scores; if (!H) return Promise.resolve();
+  const vd = E.vandaag(), klus = [];
+  for (let i = 0; i < 7; i++) {
+    const d = E.plusDagen(vd, -i), r = S.dagen[d];
+    if (r && r.klaar && !r.laat && !H.mijn('wereldprik', d)) klus.push(H.meld('wereldprik', d, r.totaal, r.uit.map(u => E.kleur(u ? u.p : 0)).join('')));
+  }
+  return Promise.all(klus).then(() => H.inhalen()).catch(() => {});
+}
+async function tekenHs() {
+  const el = document.getElementById('hsrij'), H = window.W2Scores, SPL = window.W2Speler, AV = window.W2AVATAR;
+  if (!el || !H || !SPL) return;
+  const ik = SPL.get();
+  if (!ik) { el.innerHTML = `<a class="hsrij" href="../speler/index.html?terug=../wereldprik/index.html"><span class="ic">🏆</span><span><b>Doe mee met de highscores</b><span>Maak je speler (naam + gekke avatar) en zie elke dag wie de puzzel wint.</span></span></a>`; return; }
+  await meldHs();
+  let L = null; try { L = await H.haal('wereldprik', E.vandaag()); } catch (e) {}
+  if (!document.body.contains(el)) return;
+  const mij = L && L.find(m => m.ik), top = L && L[0];
+  const tekst = !L ? (navigator.onLine === false ? 'Geen internet: de highscores komen zodra je weer online bent.' : 'Highscores ophalen lukte niet.')
+    : !L.length ? 'Nog niemand heeft vandaag gespeeld. Wie gaat eerst?'
+    : mij ? `Jij staat ${mij.plek === 1 ? 'bovenaan! 👑' : 'op plek ' + mij.plek + ' van ' + L.length} · ${top.ik ? '' : esc(top.naam) + ' leidt met ' + top.s}`
+    : `${esc(top.naam)} leidt met ${top.s} · ${L.length} ${L.length === 1 ? 'speler' : 'spelers'}`;
+  el.innerHTML = `<a class="hsrij" href="../index.html#spellen">${top ? AV.svg(top.av, 44) : '<span class="ic">🏆</span>'}<span><b>Highscores van vandaag</b><span>${tekst}</span></span></a>`;
+}
+
+async function laadStand() {
+  if (!ST || !ST.aan() || standBezig) return;
+  standBezig = true;
+  try { await plaatsOpen(); standData = E.stand(await ST.haal(E.plusDagen(E.vandaag(), -6)), E.vandaag()); } catch (e) {}
+  standBezig = false;
+  tekenStand();
+}
+function tekenStand() {
+  const el = document.getElementById('groepstand'); if (!el) return;
+  if (!ST || !ST.aan()) { el.innerHTML = ''; return; }
+  const gr = ST.groepen().map(g => (g.emoji && g.slot ? g.emoji + ' ' : '') + g.naam).join(', ');
+  const vd = E.vandaag(), ikKlaar = S.dagen[vd] && S.dagen[vd].klaar;
+  let lijst;
+  if (!standData) lijst = `<p class="small">${navigator.onLine === false ? 'Geen internet: de stand komt zodra je weer online bent.' : 'Stand ophalen…'}</p>`;
+  else {
+    const L = standTab === 'week' ? standData.week : standData.vandaag;
+    lijst = L.length ? L.map((m, i) => `<div class="pl${m.ik ? ' ik' : ''}"><span class="nr">${i + 1}</span><i class="dot" style="background:${esc(m.kleur || '#97a3bf')}"></i><span class="nm">${esc(m.naam)}${m.ik ? ' (jij)' : ''}</span>${standTab === 'week' ? `<span class="small">${m.dagen}×</span>` : ''}<span class="sc">${m.score}</span></div>`).join('')
+      : `<p class="small">${standTab === 'week' ? 'Deze week heeft nog niemand gespeeld.' : ikKlaar ? 'Jij bent de eerste vandaag.' : 'Nog niemand heeft vandaag gespeeld. Wie gaat eerst?'}</p>`;
+  }
+  el.innerHTML = `<div class="board"><div class="bh"><b>Met je groepen</b><div class="seg2"><button data-a="tab" data-t="vandaag" aria-pressed="${standTab === 'vandaag'}">Vandaag</button><button data-a="tab" data-t="week" aria-pressed="${standTab === 'week'}">7 dagen</button></div></div>
+    ${lijst}
+    <p class="small">${S.delen ? 'Je uitslag gaat versleuteld naar: ' + esc(gr) + '.' : 'Je deelt je uitslag niet; je ziet wel die van de anderen.'} <button class="linkbtn" data-a="delen">${S.delen ? 'Niet meer delen' : 'Weer delen'}</button></p></div>`;
+}
+
+// ------------------------------------------------------------------ uitdagingen
+const LINK = 'https://woetoe.github.io/W2-apps-uitgifte/web/wereldprik/index.html#u=';
+function mijnNaam() {
+  if (S.naam) return S.naam;
+  try { const g = ST && ST.groepen()[0]; if (g && g.cfg.me && g.cfg.me.naam) return g.cfg.me.naam; } catch (e) {}
+  return '';
+}
+function vraagNaam() {
+  return new Promise(ok => {
+    sheet(`<h2>Hoe heet je?</h2><p class="note">Die naam ziet de ander bij je uitdaging.</p>
+      <input class="in" id="nm" maxlength="30" placeholder="Je naam" value="${esc(mijnNaam())}">
+      <button class="btn" data-a="ok">Verder</button>`, (sc, dicht) => {
+      const i = sc.querySelector('#nm'); setTimeout(() => i.focus(), 50);
+      sc.querySelector('[data-a="ok"]').onclick = () => { const n = i.value.trim(); if (!n) return i.focus(); S.naam = n.slice(0, 30); save(); dicht(); ok(S.naam); };
+    });
+  });
+}
+function mijnUit(k) {
+  if (k.startsWith('dag:')) { const r = S.dagen[k.slice(4)]; return r && r.klaar ? r.uit : null; }
+  const u = S.uitdagingen[k]; return u && u.mijn ? u.mijn : null;
+}
+function titelVan(puz) {
+  if (puz.soort === 'dag') return 'Puzzel #' + puz.nr;
+  if (puz.soort === 'mix') return 'Uitdaging: 5 plekken';
+  if (puz.soort === 'reis') return puz.naam;
+  return puz.naam;
+}
+async function puzzelVanK(k) {
+  if (k.startsWith('oefen:landen:')) { await laad50(); return E.puzzelVan(k, landen()); }
+  if (k.startsWith('level:land-')) { await laad50(); return E.puzzelVan(k, landenGroot()); }
+  return E.puzzelVan(k);
+}
+async function daagUit(puz, uit) {
+  const naam = mijnNaam() || await vraagNaam();
+  const k = E.sleutel(puz);
+  const u = S.uitdagingen[k] = S.uitdagingen[k] || { tegen: [], t: Date.now() };
+  if (!k.startsWith('dag:')) u.mijn = uit;
+  u.t = Date.now(); save();
+  const tot = E.totaal(puz.rondes, uit), blok = uit.map(x => E.kleur(x ? x.p : 0)).join('');
+  const wat = puz.soort === 'dag' ? 'de Wereldprik van ' + E.mooi(puz.datum) + ' (#' + puz.nr + ')' : puz.soort === 'mix' ? 'vijf plekken op de wereldbol' : puz.soort === 'reis' ? 'de reis "' + puz.naam + '"' : '"' + puz.naam + '"';
+  const tegen = (u.tegen || []).slice().sort((a, b) => b.t - a.t)[0];
+  const kop = tegen ? '🌍 ' + naam + ' speelde jouw uitdaging: ' + tot + ' tegen jouw ' + E.somMaal(puz, tegen.p) + '.'
+    : '🌍 ' + naam + ' daagt je uit voor ' + wat + '. Ik haalde ' + tot + '/' + puz.max + ', kun jij dat verslaan?';
+  const tekst = kop + '\n' + blok + '\nSpeel hier: ' + LINK + E.maakCode(puz, uit, naam) + '\nHeb je W2 Apps op Android? Deel dit bericht naar W2 Apps.';
+  const how = window.W2 && W2.sendText ? await W2.sendText(tekst) : false;
+  if (how === 'klembord') toast('Gekopieerd, plak het in WhatsApp');
+  else if (!how) toast('Delen lukte niet');
+}
+// Uitdaging binnen (link, gedeeld bericht of geplakt): tegenstander onthouden en spelen of vergelijken.
+async function openUitdaging(info) {
+  let puz = null;
+  try { puz = await puzzelVanK(info.k); } catch (e) {}
+  if (!puz) { toast('Deze uitdaging kent deze versie nog niet. Werk de app bij.'); return thuis(); }
+  const u = S.uitdagingen[info.k] = S.uitdagingen[info.k] || { tegen: [], t: Date.now() };
+  u.tegen = (u.tegen || []).filter(x => x.naam.toLowerCase() !== info.naam.toLowerCase()).concat([{ naam: info.naam, p: info.p.slice(0, puz.rondes.length), t: Date.now() }]);
+  u.t = Date.now(); save();
+  const mijn = mijnUit(info.k);
+  if (mijn) return uitslag(puz, mijn);
+  const r = puz.soort === 'dag' ? S.dagen[puz.datum] : null;
+  thuis();
+  sheet(`<h2>${esc(info.naam)} daagt je uit</h2>
+    <p>${esc(titelVan(puz))}: ${puz.rondes.length} ${puz.soort === 'reis' ? 'stops' : 'plekken'}. ${esc(info.naam)} haalde <b>${E.somMaal(puz, info.p)}</b> van de ${puz.max}.</p>
+    <p class="note">Na elke ronde zie je wat ${esc(info.naam)} daar had.${puz.soort === 'dag' && puz.datum === E.vandaag() ? ' Dit is meteen je puzzel van vandaag.' : ''}</p>
+    <button class="btn" data-a="go">${r && r.uit && r.uit.some(Boolean) ? 'Verder spelen' : 'Spelen'}</button>`, (sc, dicht) => {
+    sc.querySelector('[data-a="go"]').onclick = () => { dicht(); start(puz); };
+  });
+}
+function plakSheet() {
+  sheet(`<div class="sheet-head"><h2>Uitdaging openen</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
+    <p class="note">Plak het hele bericht dat je kreeg (houd het in WhatsApp ingedrukt › Kopiëren).</p>
+    <textarea class="in" id="pl" placeholder="Plak hier…"></textarea>
+    <div class="btnrow"><button class="btn quiet" data-a="plak">Plakken</button><button class="btn" data-a="ok">Openen</button></div>`, (sc, dicht) => {
+    const t = sc.querySelector('#pl');
+    sc.querySelector('[data-a="plak"]').onclick = async () => { try { t.value = await navigator.clipboard.readText(); } catch (e) { t.focus(); toast('Houd het vak ingedrukt › Plakken'); } };
+    sc.querySelector('[data-a="ok"]').onclick = () => { const i = E.leesCode(t.value); if (!i) return toast('Daar staat geen uitdaging in'); dicht(); openUitdaging(i); };
+  });
+}
+async function nieuweUitdaging() {
+  start(E.mixPuzzel((Math.random() * 4294967296) >>> 0));
+}
+function uitdagingLijst() {
+  const L = Object.entries(S.uitdagingen).filter(([, u]) => u.tegen && u.tegen.length).sort((a, b) => b[1].t - a[1].t).slice(0, 8);
+  if (!L.length) return '';
+  return L.map(([k, u]) => {
+    let puz = null; try { if (!k.startsWith('oefen:landen:') && !k.startsWith('level:land-')) puz = E.puzzelVan(k); } catch (e) {}
+    const mijn = mijnUit(k), tg = u.tegen.slice().sort((a, b) => b.t - a.t);
+    const titel = puz ? titelVan(puz) : 'Landen van de wereld';
+    const somP = p => puz ? E.somMaal(puz, p) : p.reduce((a, b) => a + b, 0);
+    const mijnTot = mijn ? (puz ? E.totaal(puz.rondes, mijn) : mijn.reduce((a, x) => a + (x ? x.p : 0), 0)) : null;
+    const st = mijn ? 'Jij ' + mijnTot + ' · ' + tg.map(x => x.naam + ' ' + somP(x.p)).join(' · ') : tg.map(x => x.naam + ' ' + somP(x.p)).join(' · ') + ' · jij nog niet';
+    return `<button class="choice" data-a="ud" data-k="${esc(k)}"><span class="ic">${mijn ? (tg.every(x => somP(x.p) <= mijnTot) ? '🏆' : '⚔️') : '🎯'}</span><span><b>${esc(titel)}</b><span>${esc(st)}</span></span></button>`;
+  }).join('');
+}
+
+// ------------------------------------------------------------------ schermen
+function sluitSpel() { if (bol) { bol.weg(); bol = null; } }
+
+function thuis() {
+  sluitSpel();
+  const vd = E.vandaag(), puz = E.dagPuzzel(vd), r = S.dagen[vd];
+  const stat = E.statistiek(S.dagen, vd);
+  let kaart;
+  if (r && r.klaar) {
+    kaart = `<div class="k">Puzzel #${puz.nr} · gespeeld</div>
+      <div class="big">${r.totaal}<small> / 1000</small></div>
+      <div class="blocks">${r.uit.map(u => E.kleur(u ? u.p : 0)).join('')}</div>
+      <div class="count" id="aftel"></div>
+      <div class="btnrow"><button class="btn quiet" data-a="bekijk">Bekijk</button><button class="btn" data-a="deel">Delen</button></div>`;
+  } else {
+    const bezig = r && r.uit && r.uit.some(Boolean);
+    kaart = `<div class="k">Puzzel #${puz.nr} · ${esc(E.mooi(vd, true))}</div>
+      <h2>Vijf plekken op de wereld</h2>
+      <p class="d">${bezig ? 'Je bent bij ronde ' + (r.uit.filter(Boolean).length + 1) + ' van 5.' : 'Van makkelijk naar moeilijk. De laatste rondes tellen dubbel en driedubbel, samen maximaal 1000 punten.'}</p>
+      <button class="btn" data-a="dag">${bezig ? 'Verder spelen' : 'Spelen'}</button>`;
+  }
+  const dagen = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = E.plusDagen(vd, -i); if (E.nummer(d) < 1) break;
+    const x = S.dagen[d];
+    dagen.push(`<button class="day" data-a="oud" data-d="${d}"><b>#${E.nummer(d)}</b><span>${esc(E.mooi(d))}</span>${x && x.klaar ? '<i>' + x.totaal + '</i>' : '<span>spelen</span>'}</button>`);
+  }
+  app.innerHTML = `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>W2 Apps</button>
+      <button class="iconbtn" data-a="uitleg" aria-label="Zo speel je"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg></button></div>
+    <div class="hero"><div><h1>Wereldprik</h1><p>Elke dag vijf plekken, elk met een verhaal. Prik zo dichtbij als je kunt.</p></div>${LOGO}</div>
+    <div class="today">${kaart}</div>
+    <div id="hsrij"></div>
+    <div id="groepstand"></div>
+    ${stat.gespeeld ? `<button class="statrow" data-a="stats" style="border:0;background:none;padding:0">
+      <div class="stat"><b>${stat.reeks}🔥</b><span>reeks</span></div><div class="stat"><b>${stat.gespeeld}</b><span>gespeeld</span></div>
+      <div class="stat"><b>${stat.gemiddeld}</b><span>gemiddeld</span></div><div class="stat"><b>${stat.beste}</b><span>beste</span></div></button>` : ''}
+    ${dagen.length ? `<div class="sec">Eerdere puzzels</div><div class="days">${dagen.join('')}</div>` : ''}
+    <div class="sec">Levels</div>
+    <div class="worlds">${LV.WERELDEN.map(w => { const v = wereldVoortgang(w); return `<button class="world" data-a="wereld" data-id="${w.id}"><span class="em">${w.emoji}</span><b>${esc(w.naam)}</b><span>⭐ ${v.sterren} / ${v.max}${v.klaar ? ' · klaar 👑' : ' · level ' + v.volgende}</span><i class="pb"><i style="width:${Math.round(100 * v.sterren / v.max)}%;background:${w.kleur}"></i></i></button>`; }).join('')}</div>
+    <div class="sec">Uitdagen</div>
+    <button class="choice" data-a="uitdaag"><span class="ic">⚔️</span><span><b>Daag iemand uit</b><span>Speel 5 nieuwe plekken en stuur ze door via WhatsApp</span></span></button>
+    <button class="choice" data-a="plak"><span class="ic">📩</span><span><b>Uitdaging openen</b><span>Plak het bericht dat je kreeg</span></span></button>
+    ${uitdagingLijst()}
+    <div class="sec">Reizen door de geschiedenis</div>
+    ${P.reizen.map(t => `<button class="trip" data-a="reis" data-id="${t.id}"><i class="stripe" style="background:${t.kleur}"></i><span class="tx"><b>${esc(t.naam)}</b><span>${esc(t.jaar)} · ${t.stops.length} stops</span>${S.beste['reis-' + t.id] != null ? `<em>Beste: ${S.beste['reis-' + t.id]} / ${t.stops.length * 100}</em>` : ''}</span></button>`).join('')}
+    <div class="sec">Vrij oefenen</div>
+    ${P.themas.map(t => `<button class="choice" data-a="oefen" data-id="${t.id}"><span class="ic">${ICON[t.id] || '🌍'}</span><span><b>${esc(t.naam)}</b><span>${esc(t.sub)}</span></span>${S.beste['oefen-' + t.id] != null ? `<em>${S.beste['oefen-' + t.id]}</em>` : ''}</button>`).join('')}
+    <p class="note" style="text-align:center">Kaart: Natural Earth (publiek domein). Alles werkt zonder internet.</p>
+  </div>`;
+  aftellen();
+  tekenStand(); laadStand();
+  app.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'exit') location.href = '../index.html';
+    else if (a === 'tab') { standTab = b.dataset.t; tekenStand(); }
+    else if (a === 'delen') { S.delen = !S.delen; save(); tekenStand(); if (S.delen) laadStand(); }
+    else if (a === 'uitdaag') nieuweUitdaging();
+    else if (a === 'wereld') wereldScherm(b.dataset.id);
+    else if (a === 'plak') plakSheet();
+    else if (a === 'ud') { const k = b.dataset.k, u = S.uitdagingen[k], tg = u.tegen.slice().sort((x, y) => y.t - x.t)[0]; openUitdaging({ k, naam: tg.naam, p: tg.p }); }
+    else if (a === 'uitleg') uitleg();
+    else if (a === 'stats') stats();
+    else if (a === 'dag') start(E.dagPuzzel(vd));
+    else if (a === 'oud') { const d = b.dataset.d, x = S.dagen[d]; if (x && x.klaar) uitslag(E.dagPuzzel(d), x.uit); else start(E.dagPuzzel(d)); }
+    else if (a === 'bekijk') uitslag(puz, r.uit);
+    else if (a === 'deel') deel(puz, r.uit);
+    else if (a === 'reis') reisIntro(P.reizen.find(t => t.id === b.dataset.id));
+    else if (a === 'oefen') oefen(P.themas.find(t => t.id === b.dataset.id));
+  };
+  tekenHs();
+}
+const ICON = { europa: '🏰', wereld: '🗺️', nederland: '🌷', wonderen: '🏛️', landen: '🧭' };
+const LOGO = `<svg viewBox="0 0 84 84" aria-hidden="true"><defs><radialGradient id="lg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#1d5a8f"/><stop offset="1" stop-color="#0a2542"/></radialGradient></defs>
+  <circle cx="40" cy="44" r="32" fill="url(#lg)"/><path d="M18 34c6-6 14-4 18 0s4 10 10 10 10 6 8 12-10 8-14 4-10-2-14-6-12-14-8-20zM52 20c6 0 12 4 14 10-4 2-8-2-12-2s-6-6-2-8z" fill="#d8c79c"/>
+  <circle cx="40" cy="44" r="32" fill="none" stroke="#9cc4f066" stroke-width="1.5"/>
+  <path d="M60 16v22" stroke="#f4f4f4" stroke-width="2.6" stroke-linecap="round"/><circle cx="60" cy="13" r="8" fill="#ff6b4a" stroke="#7a1e0e" stroke-width="1.5"/><circle cx="57.5" cy="10.5" r="2.4" fill="#ffd0c4"/></svg>`;
+
+let aftelTimer = 0;
+function aftellen() {
+  clearInterval(aftelTimer);
+  const el = document.getElementById('aftel'); if (!el) return;
+  const t = () => {
+    if (!document.body.contains(el)) return clearInterval(aftelTimer);
+    const nu = new Date(), m = new Date(nu); m.setHours(24, 0, 0, 0);
+    const s = Math.max(0, Math.round((m - nu) / 1000));
+    if (s === 0) return thuis();
+    el.textContent = 'Nieuwe puzzel over ' + Math.floor(s / 3600) + ' u ' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ' min';
+  };
+  t(); aftelTimer = setInterval(t, 20000);
+}
+
+function sheet(html, bind) {
+  const sc = document.createElement('div'); sc.className = 'scrim';
+  sc.innerHTML = `<div class="sheet" role="dialog">${html}</div>`;
+  document.body.appendChild(sc);
+  const dicht = () => sc.remove();
+  sc.addEventListener('click', e => { if (e.target === sc || e.target.closest('[data-x]')) dicht(); });
+  bind && bind(sc, dicht);
+  return dicht;
+}
+function uitleg() {
+  sheet(`<div class="sheet-head"><h2>Zo speel je</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
+    <p>Je krijgt een plek. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Klopt je speld? Tik op <b>Prik hier</b>.</p>
+    <p>Hoe dichterbij, hoe meer punten: binnen 25 km krijg je 100, op 250 km nog ruim 80, op 1000 km zo'n 50.</p>
+    <p><b>Puzzel van de dag:</b> elke dag om middernacht vijf nieuwe plekken, voor iedereen dezelfde. Ronde 3 telt dubbel, ronde 4 en 5 driedubbel: maximaal 1000 punten. Speel je hem op de dag zelf, dan groeit je reeks 🔥.</p>
+    <p>Na elke ronde lees je het verhaal achter de plek. Je uitslag kun je delen, zonder te verklappen waar de plekken liggen.</p>
+    <p><b>Reizen door de geschiedenis</b> volgen echte reizen stop voor stop, zoals Nellie Bly in 72 dagen rond de wereld. Bij <b>Oefenen</b> speel je zo vaak je wilt.</p>
+    <button class="btn" data-x>Begrepen</button>`);
+}
+function stats() {
+  const s = E.statistiek(S.dagen, E.vandaag()), max = Math.max(1, ...s.verdeling);
+  const lab = ['0–199', '200–399', '400–599', '600–799', '800+'];
+  sheet(`<div class="sheet-head"><h2>Statistiek</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
+    <div class="statrow"><div class="stat"><b>${s.gespeeld}</b><span>gespeeld</span></div><div class="stat"><b>${s.reeks}</b><span>reeks</span></div>
+      <div class="stat"><b>${s.langste}</b><span>langste reeks</span></div><div class="stat"><b>${s.gemiddeld}</b><span>gemiddeld</span></div></div>
+    <div class="hist">${s.verdeling.map((n, i) => `<div><b>${n}</b><i style="height:${Math.round(78 * n / max)}%"></i><span>${lab[i]}</span></div>`).join('')}</div>
+    <p class="note">Beste score: ${s.beste}. Een reeks telt alleen puzzels die je op de dag zelf speelde; eerdere puzzels inhalen mag, maar telt niet mee voor je reeks.</p>
+    <button class="btn" data-x>Sluiten</button>`);
+}
+
+function reisIntro(reis) {
+  sheet(`<div class="sheet-head"><h2>${esc(reis.naam)}</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
+    <p class="note">${esc(reis.jaar)} · ${reis.stops.length} stops</p><p>${esc(reis.intro)}</p>
+    <p class="note">Zoek elke stop op de wereldbol, in de volgorde van de reis. Na elke stop lees je wat daar gebeurde.</p>
+    <button class="btn" data-a="go">Vertrekken</button>`, (sc, dicht) => {
+    sc.querySelector('[data-a="go"]').onclick = () => { dicht(); start(E.reisPuzzel(reis)); };
+  });
+}
+async function oefen(thema) {
+  if (thema.landen) {
+    app.innerHTML = '<div class="wrap"><p class="note" style="text-align:center;margin-top:40vh">Kaart met alle landen laden…</p></div>';
+    try { await laad50(); } catch (e) { toast('De kaart kon niet laden'); return thuis(); }
+  }
+  start(E.oefenPuzzel(thema, (Math.random() * 4294967296) >>> 0, thema.landen ? landen() : null));
+}
+
+// ------------------------------------------------------------------ levels
+const LV = window.WP_LEVELS;
+const LANDEN_IN_LEVELS = LV.WERELDEN.find(w => w.landen).aantal;
+// Aantal levels per wereld kennen we ook zonder de landenkaart (landen: 100 landen = 20 levels + eindbaas).
+function levelsVan(w) { return LV.levelsVan(w, w.landen ? (LAND50 ? landenGroot() : Array.from({ length: LANDEN_IN_LEVELS }, () => null)) : null); }
+function wereldVoortgang(w) {
+  const L = levelsVan(w), st = id => (S.levels[id] && S.levels[id].s) || 0;
+  const sterren = L.reduce((a, l) => a + st(l.id), 0);
+  let volgende = L.findIndex(l => st(l.id) === 0); if (volgende < 0) volgende = L.length - 1;
+  return { sterren, max: L.length * 3, volgende: L[volgende].baas ? 'eindbaas' : volgende + 1, klaar: L.every(l => st(l.id) > 0) };
+}
+const sterTekst = n => '⭐'.repeat(n) + '☆'.repeat(3 - n);
+async function wereldScherm(id) {
+  sluitSpel();
+  const w = LV.wereld(id); if (!w) return thuis();
+  if (w.landen && !LAND50) {
+    app.innerHTML = '<div class="wrap"><p class="note" style="text-align:center;margin-top:40vh">Kaart met alle landen laden…</p></div>';
+    try { await laad50(); } catch (e) { toast('De kaart kon niet laden'); return thuis(); }
+  }
+  const L = levelsVan(w), v = wereldVoortgang(w);
+  const nu = L.findIndex((l, i) => LV.open(L, i, S.levels) && !((S.levels[l.id] || {}).s));
+  app.innerHTML = `<div class="wrap">
+    <div class="top"><button class="back" data-a="thuis"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Wereldprik</button></div>
+    <div class="hero"><div><h1 style="font-size:34px">${w.emoji} ${esc(w.naam)}</h1><p>⭐ ${v.sterren} van ${v.max} · ${L.length - 1} levels en een eindbaas</p></div></div>
+    <p class="note">Elk level heeft ${w.landen ? '5 landen: tik erin' : '5 plekken'}. Met 1 ster speel je het volgende vrij, met ⭐⭐⭐ (85% van de punten) heb je het helemaal. De eindbaas: ${LV.BAAS} ${w.landen ? 'landen' : 'plekken'} uit deze hele wereld, en strenger.</p>
+    <div class="lvgrid">${L.map((l, i) => { const o = LV.open(L, i, S.levels), x = S.levels[l.id] || {};
+      return l.baas ? `<button class="lv baas${o ? '' : ' dicht'}${i === nu ? ' nu' : ''}" data-a="lv" data-i="${i}"><span style="font-size:30px">${o ? '👑' : '🔒'}</span><span style="text-align:left"><b>Eindbaas</b><br><span class="small">${o ? (x.b != null ? 'Beste ' + x.b + ' · ' + sterTekst(x.s || 0) : LV.BAAS + ' plekken, strenger') : 'Eerst alle levels minstens 1 ster'}</span></span></button>`
+        : `<button class="lv${o ? '' : ' dicht'}${i === nu ? ' nu' : ''}" data-a="lv" data-i="${i}"><b>${o ? l.nr : '🔒'}</b><span class="st3">${o ? sterTekst(x.s || 0) : ''}</span></button>`; }).join('')}</div>
+  </div>`;
+  app.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'thuis') return thuis();
+    if (b.dataset.a === 'lv') {
+      const i = +b.dataset.i;
+      if (!LV.open(L, i, S.levels)) return toast(L[i].baas ? 'Haal eerst in elk level minstens 1 ster' : 'Haal eerst minstens 1 ster in level ' + (i));
+      speelLevel(w, L[i]);
+    }
+  };
+  const knop = app.querySelector('.lv.nu'); if (knop) knop.scrollIntoView({ block: 'center' });
+}
+function speelLevel(w, lv) { start(LV.puzzel(lv, w, (Math.random() * 4294967296) >>> 0)); }
+function volgendLevel(puz) {
+  const w = LV.wereld(puz.wereld), L = levelsVan(w), i = L.findIndex(l => l.id === puz.id);
+  return i >= 0 && i + 1 < L.length && LV.open(L, i + 1, S.levels) ? { w, lv: L[i + 1] } : null;
+}
+
+// ------------------------------------------------------------------ spelen
+function start(puz) {
+  sluitSpel();
+  const isDag = puz.soort === 'dag';
+  const rec = isDag ? (S.dagen[puz.datum] = S.dagen[puz.datum] || { uit: [null, null, null, null, null], klaar: false, laat: puz.datum !== E.vandaag() }) : { uit: puz.rondes.map(() => null) };
+  if (isDag) save();
+  const K = E.sleutel(puz), tegen = ((S.uitdagingen[K] || {}).tegen || []);
+  let ronde = rec.uit.findIndex(u => !u); if (ronde < 0) ronde = 0;
+  let gok = null, klaar = false;
+
+  app.innerHTML = `<div class="game">
+    <div class="gbar"><button class="iconbtn" data-a="stop" aria-label="Stoppen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="dots" id="dots"></div><div class="tot" id="tot">0</div></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="stage" id="stage"><canvas id="bol" aria-label="Wereldbol"></canvas>
+      <div class="zoom"><button data-a="in" aria-label="Inzoomen">+</button><button data-a="uit" aria-label="Uitzoomen">−</button></div>
+      <div class="hint" id="hint">Draai de bol en tik waar je denkt dat het ligt</div></div>
+    <div class="gfoot"><button class="btn" id="prik" disabled>Prik hier</button></div>
+  </div>`;
+  const $ = id => document.getElementById(id);
+  const s0 = puz.start || {};
+  bol = Bol($('bol'), { lon: s0.lon != null ? s0.lon : -150 + Math.random() * 300, lat: s0.lat != null ? s0.lat : 20, zoom: s0.zoom || 1,
+    tik: ll => { if (klaar) return; gok = ll; bol.lagen.gok = ll; bol.teken(); $('prik').disabled = false; $('hint').hidden = true; buzz(8); } });
+  laad50().catch(() => {});          // fijne kaart: ook nodig om te zien in welk land je klikte
+
+  function balk() {
+    $('dots').innerHTML = puz.rondes.map((r, i) => {
+      const u = rec.uit[i]; if (u) { const p = u.p; return `<i class="${p >= 90 ? 'dg' : p >= 70 ? 'dy' : p >= 40 ? 'do' : 'dr'}"></i>`; }
+      return `<i class="${i === ronde ? 'now' : ''}"></i>`;
+    }).join('');
+    $('tot').textContent = E.totaal(puz.rondes, rec.uit);
+  }
+  function vraag() {
+    const r = puz.rondes[ronde];
+    const kop = puz.soort === 'reis' ? 'Stop ' + (ronde + 1) + ' van ' + puz.rondes.length + ' · ' + esc(r.wanneer)
+      : puz.landen ? 'Tik in het land' : (isDag ? 'Ronde ' + (ronde + 1) + ' van 5 · waar ligt' : 'Waar ligt');
+    $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${!puz.landen && HINT[r.naam] ? `<div class="l">${esc(HINT[r.naam])}</div>` : ''}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
+    gok = null; klaar = false; bol.wis();
+    $('prik').disabled = true; $('prik').textContent = 'Prik hier'; $('hint').hidden = false;
+    balk();
+  }
+  function prik() {
+    if (!gok || klaar) return;
+    klaar = true;
+    const r = puz.rondes[ronde];
+    let km, p;
+    // In welk land klikte je, en in welk land ligt het?
+    const nlModus = !!(puz.start && puz.start.zoom >= 20);   // alles ligt in Nederland: alleen melden als je erbuiten klikte
+    const { doel, klik, ok } = LW.beoordeel(gok, r, puz, nlModus);
+    if (puz.landen) {
+      const binnen = G.geoContains(r.f, [gok.lon, gok.lat]);
+      km = binnen ? 0 : E.afstandTotRand(gok, r.f.geometry);
+      p = binnen ? 100 : E.punten(km, puz.schaal);
+    } else {
+      km = E.afstand(gok, r); p = E.punten(km, puz.schaal);
+      bol.lagen.doel = { lon: r.lon, lat: r.lat }; bol.lagen.lijn = true;
+    }
+    // jouw land rood (als het fout is), het goede land goud
+    if (klik.f && !ok && !doel.fs.includes(klik.f)) bol.lagen.vlakken.push({ f: klik.f, kleur: '#ff6b4ab8', rand: '#8a2410' });
+    for (const f of doel.fs) bol.lagen.vlakken.push({ f, kleur: puz.landen ? '#f2c14e' : '#f2c14ecc', rand: '#7a5a10' });
+    rec.uit[ronde] = { lat: +gok.lat.toFixed(3), lon: +gok.lon.toFixed(3), km: Math.round(km * 10) / 10, p, in: klik.zee ? '' : klik.naam, ok };
+    if (isDag) save();
+    buzz(p >= 90 ? [20, 40, 20] : 12);
+    // in beeld brengen (boven het uitslagblad)
+    const focus = () => { if (puz.landen) {
+      const c = G.geoCentroid(r.f), b = G.geoBounds(r.f);
+      const hoek = Math.max(G.geoDistance(c, [gok.lon, gok.lat]), G.geoDistance(c, b[0]), G.geoDistance(c, b[1]));
+      const mid = G.geoDistance(c, [gok.lon, gok.lat]) > hoek * 0.9 ? G.geoInterpolate(c, [gok.lon, gok.lat])(0.5) : c;
+      bol.naar(mid[0], mid[1], bol.pasZoom(Math.min(Math.PI / 2, hoek * (mid === c ? 1.05 : 0.6))), 900);
+    } else {
+      const a = [gok.lon, gok.lat], b = [r.lon, r.lat], d = G.geoDistance(a, b);
+      const m = d > 3 ? b : G.geoInterpolate(a, b)(0.5);
+      // fout land: ruim genoeg uitzoomen dat je beide landen ziet
+      let hoek = d / 2 + 0.002;
+      if (ok === false && klik.f) for (const f of [klik.f].concat(doel.fs)) { const bb = randVan(f); hoek = Math.max(hoek, Math.min(Math.PI / 2, Math.max(G.geoDistance(m, bb[0]), G.geoDistance(m, bb[1])) * 0.8)); }
+      bol.naar(m[0], m[1], Math.min(bol.pasZoom(hoek), puz.start ? Math.max(40, puz.start.zoom) : 30), 900);
+    } };
+    const laatst = ronde === puz.rondes.length - 1;
+    const res = document.createElement('div'); res.className = 'res';
+    const landRegel = doel.zee ? `<div class="lr">Dit ligt ver van elk land op de kaart${r.land ? ' (' + esc(r.land) + ')' : ''}.${klik.zee ? '' : ' Jij klikte in <b>' + esc(klik.naam) + '</b>.'}</div>`
+      : ok ? (nlModus ? '' : `<div class="lr ok">✓ Goed land: <b>${esc(doel.naam)}</b></div>`)
+      : `<div class="lr fout">✗ Je klikte ${klik.zee ? 'in zee' + (klik.bij ? ' (bij ' + esc(klik.bij) + ')' : '') : 'in <b>' + esc(klik.naam) + '</b>'}, het is <b>${esc(doel.naam)}</b></div>`;
+    res.innerHTML = `<div class="hd"><div><div class="where">${esc(r.naam)}${!puz.landen && r.land ? ' · ' + esc(r.land) : ''}</div><h3>${E.oordeel(p, km)}</h3>
+        <div class="km">${puz.landen ? (km === 0 ? 'Precies in het land' : E.kmTekst(km) + ' van de grens') : E.kmTekst(km) + ' ernaast'}</div></div>
+      <div class="pt">${r.maal > 1 ? p * r.maal : p}<small>${r.maal > 1 ? p + ' × ' + r.maal : 'punten'}</small></div></div>
+      ${landRegel}
+      <div class="bar"><i style="width:${p}%"></i></div>
+      ${tegen.length ? `<div class="opp">${tegen.map(x => esc(x.naam) + ' had hier ' + (x.p[ronde] || 0) * (r.maal || 1)).join(' · ')}</div>` : ''}
+      ${r.verhaal ? `<p class="story">${esc(r.verhaal)}</p>` : ''}
+      <button class="btn" data-a="verder">${laatst ? 'Uitslag' : puz.soort === 'reis' ? 'Volgende stop' : 'Volgende'}</button>`;
+    $('stage').appendChild(res);
+    $('prik').hidden = true;
+    bol.onder(Math.min(res.offsetHeight, $('stage').offsetHeight * 0.62));
+    focus();
+    balk();
+    res.querySelector('[data-a="verder"]').onclick = () => {
+      res.remove(); $('prik').hidden = false; bol.onder(0);
+      if (laatst) return einde();
+      ronde++; vraag();
+      if (puz.start) bol.naar(puz.start.lon, puz.start.lat, puz.start.zoom, 700);
+      else bol.naar(bol.st.lon, Math.max(-40, Math.min(50, bol.st.lat)), 1, 700);
+    };
+  }
+  function einde() {
+    const tot = E.totaal(puz.rondes, rec.uit);
+    if (isDag) { rec.klaar = true; rec.totaal = tot; save(); plaatsOpen().catch(() => {}); meldHs(); }
+    else {
+      // Een eigen uitdaging (5 plekken) of een uitdaging van iemand anders: je uitslag bewaren om te vergelijken.
+      if (S.uitdagingen[K] || puz.soort === 'mix') { S.uitdagingen[K] = Object.assign(S.uitdagingen[K] || { tegen: [] }, { mijn: rec.uit, t: Date.now() }); }
+      if (puz.soort === 'level') {
+        const oud = S.levels[puz.id] || {}, st = LV.sterren(tot, puz.max);
+        S.levels[puz.id] = { b: Math.max(oud.b || 0, tot), s: Math.max(oud.s || 0, st), t: Date.now() };
+        puz.nieuwSter = st > (oud.s || 0) ? st : 0; puz.sterNu = st;
+      } else if (puz.soort !== 'mix') {
+        const k = (puz.soort === 'reis' ? 'reis-' : 'oefen-') + puz.id;
+        if (S.beste[k] == null || tot > S.beste[k]) S.beste[k] = tot;
+      }
+      save();
+    }
+    uitslag(puz, rec.uit, true);
+  }
+  $('prik').onclick = prik;
+  app.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'stop') {
+      const terug = () => puz.soort === 'level' ? wereldScherm(puz.wereld) : thuis();
+      if (isDag || rec.uit.every(u => !u)) terug();
+      else sheet(`<h2>Stoppen?</h2><p>${puz.soort === 'level' ? 'Dit level telt dan niet.' : 'Je oefenronde wordt niet bewaard.'}</p><div class="btnrow"><button class="btn quiet" data-x>Doorgaan</button><button class="btn" data-a="weg">Stoppen</button></div>`, (sc, dicht) => { sc.querySelector('[data-a="weg"]').onclick = () => { dicht(); terug(); }; });
+    }
+    else if (b.dataset.a === 'in') bol.zoom(1.8);
+    else if (b.dataset.a === 'uit') bol.zoom(1 / 1.8);
+  };
+  vraag();
+}
+
+function uitslag(puz, uit, nieuw) {
+  sluitSpel();
+  const tot = E.totaal(puz.rondes, uit), isDag = puz.soort === 'dag';
+  const titel = isDag ? 'Puzzel #' + puz.nr + ' · ' + E.mooi(puz.datum) : titelVan(puz);
+  const tegen = ((S.uitdagingen[E.sleutel(puz)] || {}).tegen || []).slice().sort((a, b) => E.somMaal(puz, b.p) - E.somMaal(puz, a.p));
+  const rang = [{ naam: 'Jij', tot, ik: true }].concat(tegen.map(x => ({ naam: x.naam, tot: E.somMaal(puz, x.p) }))).sort((a, b) => b.tot - a.tot);
+  const vsHtml = tegen.length ? `<div class="vs"><h3>${rang[0].ik ? (rang.length > 1 && rang[1].tot === tot ? 'Gelijkspel!' : 'Jij wint! 🏆') : esc(rang[0].naam) + ' wint'}</h3>
+    ${rang.map((m, i) => `<div class="pl${m.ik ? ' ik' : ''}"><span class="nr">${i + 1}</span><span class="nm">${esc(m.naam)}</span><span class="sc">${m.tot}</span></div>`).join('')}</div>` : '';
+  const goed = tot / puz.max;
+  const isLv = puz.soort === 'level', sterNu = isLv ? (puz.sterNu != null ? puz.sterNu : LV.sterren(tot, puz.max)) : 0;
+  const volg = isLv ? volgendLevel(puz) : null;
+  const zin = isLv ? (sterNu === 3 ? 'Perfect! 🧭' : sterNu === 2 ? 'Mooi gedaan' : sterNu === 1 ? 'Gehaald!' : 'Nog niet gehaald') : goed >= 0.9 ? 'Wereldreiziger! 🧭' : goed >= 0.75 ? 'Sterk geprikt' : goed >= 0.5 ? 'Netjes' : goed >= 0.3 ? 'De wereld is groot' : isDag ? 'Morgen beter' : 'Volgende keer beter';
+  app.innerHTML = `<div class="wrap">
+    <div class="top"><button class="back" data-a="${isLv ? 'wereld' : 'thuis'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>${isLv ? esc(LV.wereld(puz.wereld).naam) : 'Wereldprik'}</button></div>
+    <div class="score"><div class="note">${esc(titel)}</div>${isLv ? `<div class="stars">${sterTekst(sterNu)}</div>` : ''}<div class="big">${tot}<small> / ${puz.max}</small></div><h2>${zin}</h2>
+      ${isLv ? `<p class="small">${sterNu === 0 ? 'Haal minstens ' + Math.ceil(puz.max * 0.5) + ' punten voor 1 ster.' : sterNu < 3 ? 'Volgende ster bij ' + Math.ceil(puz.max * (sterNu === 1 ? 0.7 : 0.85)) + ' punten.' : 'Alle drie de sterren.'}${puz.nieuwSter && volg && sterNu >= 1 ? ' ' + (volg.lv.baas ? 'De eindbaas is vrij!' : 'Level ' + volg.lv.nr + ' is vrij!') : ''}</p>` : ''}
+      <div class="blocks">${uit.map(u => E.kleur(u ? u.p : 0)).join('')}</div>${isDag ? '<div class="count" id="aftel"></div>' : ''}</div>
+    ${vsHtml}
+    ${isLv ? `<div class="btnrow">${volg && sterNu >= 1 ? `<button class="btn" data-a="volgende">${volg.lv.baas ? 'Naar de eindbaas 👑' : 'Level ' + volg.lv.nr}</button>` : ''}<button class="btn${volg && sterNu >= 1 ? ' quiet' : ''}" data-a="nog">Opnieuw</button></div>` : ''}
+    <div class="btnrow"><button class="btn${isLv && !tegen.length ? ' quiet' : ''}" data-a="daag">${tegen.length ? 'Uitslag terugsturen' : puz.soort === 'mix' ? 'Daag iemand uit' : 'Uitdagen'}</button><button class="btn quiet" data-a="deel">Delen</button></div>
+    ${!isDag && puz.soort !== 'mix' && !isLv ? '<button class="btn quiet" data-a="nog">Nog eens</button>' : ''}
+    <div class="rows">${puz.rondes.map((r, i) => { const u = uit[i] || { p: 0, km: 0 }; return `<button class="r" data-a="open" style="text-align:left;color:inherit">
+      <span class="e">${E.kleur(u.p)}</span><span class="n"><b>${esc(r.naam)}${!puz.landen && r.land ? ' <span style="display:inline;font-weight:400">· ' + esc(r.land) + '</span>' : ''}</b><span>${puz.landen ? (u.km === 0 ? 'erin' : E.kmTekst(u.km) + ' van de grens') : E.kmTekst(u.km) + ' ernaast'}${u.ok === true && !puz.landen ? ' · ✓ goed land' : u.ok === false ? ' · ✗ jij: ' + (u.in ? esc(u.in) : 'in zee') : ''}${r.wanneer ? ' · ' + esc(r.wanneer) : ''}</span></span>
+      <span class="p">${u.p * (r.maal || 1)}${r.maal > 1 ? `<small>${u.p} × ${r.maal}</small>` : ''}${tegen.length ? `<small>${tegen.map(x => esc(x.naam.split(' ')[0]) + ' ' + (x.p[i] || 0) * (r.maal || 1)).join(' · ')}</small>` : ''}</span>${r.verhaal ? `<span class="st" hidden>${esc(r.verhaal)}</span>` : ''}</button>`; }).join('')}</div>
+    ${isDag ? `<button class="btn quiet" data-a="stats">Statistiek</button>` : ''}
+    <button class="btn quiet" data-a="${isLv ? 'wereld' : 'thuis'}">${isLv ? 'Terug naar ' + esc(LV.wereld(puz.wereld).naam) : 'Terug naar Wereldprik'}</button>
+  </div>`;
+  if (isDag) aftellen();
+  if (nieuw) buzz([15, 50, 15]);
+  app.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'thuis') thuis();
+    else if (a === 'wereld') wereldScherm(puz.wereld);
+    else if (a === 'volgende') { const v = volgendLevel(puz); if (v) speelLevel(v.w, v.lv); }
+    else if (a === 'deel') deel(puz, uit);
+    else if (a === 'daag') daagUit(puz, uit);
+    else if (a === 'stats') stats();
+    else if (a === 'open') { const st = b.querySelector('.st'); if (st) { st.hidden = !st.hidden; b.classList.toggle('open', !st.hidden); } }
+    else if (a === 'nog' && isLv) { const w = LV.wereld(puz.wereld); speelLevel(w, levelsVan(w).find(l => l.id === puz.id)); }
+    else if (a === 'nog') { if (puz.soort === 'reis') start(E.reisPuzzel(P.reizen.find(t => t.id === puz.id))); else oefen(P.themas.find(t => t.id === puz.id)); }
+  };
+}
+
+async function deel(puz, uit) {
+  const tekst = E.deelTekst(puz, uit);
+  const how = window.W2 && W2.sendText ? await W2.sendText(tekst) : (navigator.clipboard ? (await navigator.clipboard.writeText(tekst).then(() => 'klembord', () => false)) : false);
+  if (how === 'klembord') toast('Gekopieerd, plak het in WhatsApp');
+  else if (!how) toast('Delen lukte niet');
+}
+
+// Uitdaging via een link (webversie) of via Delen naar W2 (app): #u=<code>
+function vanLink() {
+  const i = E.leesCode(location.hash);
+  if (!i) return false;
+  history.replaceState(null, '', location.pathname);
+  openUitdaging(i);
+  return true;
+}
+// Vanaf het blok Dagelijkse challenges op het startscherm: #dag = meteen de puzzel van vandaag
+function vanDag() {
+  if (location.hash !== '#dag') return false;
+  history.replaceState(null, '', location.pathname);
+  const vd = E.vandaag(), r = S.dagen[vd];
+  thuis();
+  if (!(r && r.klaar)) start(E.dagPuzzel(vd));
+  return true;
+}
+if (!vanLink() && !vanDag()) thuis();
+window.addEventListener('hashchange', vanLink);
+window.addEventListener('online', () => { if (document.getElementById('groepstand')) laadStand(); });
+// Spel van een eerdere dag openlaten na middernacht? Dan blijft het gewoon die dag; bij terugkomen klopt het startscherm weer.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !bol && document.querySelector('.today')) thuis(); });
+</script>
+</body>
+</html>

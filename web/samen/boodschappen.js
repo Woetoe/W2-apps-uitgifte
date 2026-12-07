@@ -75,7 +75,12 @@ function remember(tekst, cat) {
       const q = parseQty(raw);
       const tekst = cap(q.tekst.trim());
       if (!tekst) continue;
-      if (open.some(i => i.tekst.toLowerCase() === tekst.toLowerCase())) { dup++; continue; }
+      const al = open.find(i => i.tekst.toLowerCase() === tekst.toLowerCase());
+      if (al) {
+        // Stond hij er als voorstel, "bijna" of "niet nodig": nu is hij echt nodig.
+        if (al.id && al.status && al.status !== 'nodig') { S.update('items', al.id, { status: 'nodig' }); al.status = 'nodig'; added++; } else dup++;
+        continue;
+      }
       const it = { lijst: lijstId, tekst, aantal: q.aantal, cat: guessCat(tekst), ok: false, door: me, gemaakt: Date.now() };
       if (notitie) it.notitie = notitie;
       remember(tekst, it.cat);

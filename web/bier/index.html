@@ -156,6 +156,7 @@ label.toggle .grow>b,label.toggle .grow>span{display:block}
 <script src="../ai.js"></script>
 <script src="claude.js"></script>
 <script src="beheer.js"></script>
+<script src="../voorraad/kennis.js"></script>
 <script src="../voorraad/kast.js"></script>
 <script>
 const { esc, $, $$, icon, sheet, confirm, toast } = UI;
@@ -191,7 +192,7 @@ D.recent('bier');
 let data = Object.assign({ kast: [], kaarten: [], inst: {}, log: [], geleerd: {}, ervaring: {} }, D.get('bier', null) || {});
 const VK = window.Voorraad;
 /** Bieren uit de Voorraadkast → {id, naam, stijl, bierId, profiel, aantal}. */
-const kastUitVoorraad = () => VK.items.filter(it => it.cat === 'bier').map(it => {
+const kastUitVoorraad = () => VK.items.filter(it => it.cat === 'bier' && (it.aantal || 0) > 0).map(it => {
   const k = Object.assign({ id: it.id, naam: it.naam, aantal: it.aantal || 0 },
     { stijl: (it.bier && it.bier.stijl) || '', profiel: (it.bier && it.bier.profiel) || null }, it.bier && it.bier.bierId ? { bierId: it.bier.bierId } : {}, it.bier && it.bier.eigen ? { eigen: true } : {});
   // Profiel van Tessa gaat voor, behalve als je het bier zelf aanpaste
@@ -207,7 +208,7 @@ function kastNaarVoorraad() {
   for (const k of data.kast) {
     const bier = { stijl: k.stijl || '', profiel: k.profiel || null }; if (k.bierId) bier.bierId = k.bierId; if (k.eigen) bier.eigen = true;
     const it = items.find(x => x.id === k.id);
-    if (!it) { items.push({ id: k.id, naam: k.naam, cat: 'bier', plek: 'kast', aantal: k.aantal || 0, bier, t: Date.now(), door: VK.door() }); anders = true; continue; }
+    if (!it) { items.push({ id: k.id, naam: k.naam, cat: 'bier', plek: 'drank', aantal: k.aantal || 0, bier, t: Date.now(), door: VK.door() }); anders = true; continue; }
     const nu = { naam: k.naam, aantal: k.aantal || 0, bier };
     if (JSON.stringify([it.naam, it.aantal, it.bier || null]) !== JSON.stringify([nu.naam, nu.aantal, bier])) { Object.assign(it, nu, { t: Date.now(), door: VK.door() }); anders = true; }
   }

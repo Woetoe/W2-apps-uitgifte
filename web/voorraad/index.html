@@ -16,35 +16,141 @@
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../w2ui.css">
 <style>
-:root{--acc:#8fd694;--acc-ink:#0b2a10}
+:root{--acc:#8fd694;--acc-ink:#0b2a10;--groen:#5ee07a;--oranje:#ffb347;--rood:#ff6b5b;--grijs:#7d8196}
+body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
 .top .ib.r{margin-left:auto}
-section{display:flex;flex-direction:column;gap:12px}
-h2{font:800 18px var(--f-display);margin:8px 0 0}
-.foto{display:flex;flex-direction:column;gap:10px}
-.foto .kop{display:flex;align-items:center;gap:12px}
-.foto .kop .grow{flex:1;min-width:0}
-.foto .kop b{display:block;font:800 18px var(--f-display)}
-.foto .kop span{display:block;color:var(--muted);font-size:14px}
-.foto .big{font-size:34px;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit}
+section.v{display:flex;flex-direction:column;gap:12px}
+h2{font:800 18px var(--f-display);margin:10px 0 -2px;display:flex;align-items:center;gap:8px}
+h2 small{font:600 13px var(--f-body);color:var(--muted);margin-left:auto}
+.muted b{color:var(--text)}
+.zoekbalk{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;display:flex;gap:8px;background:var(--bg);padding:2px 0 6px}
+.zoekbalk .in{flex:1;padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a6b9' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/20px no-repeat}
+/* onderbalk */
+nav.vt{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:rgba(20,22,31,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+nav.vt .in2{display:flex;width:100%;max-width:560px}
+nav.vt button{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font:600 12px var(--f-body);cursor:pointer;position:relative}
+nav.vt button i{font-style:normal;font-size:22px;width:54px;height:30px;border-radius:15px;display:grid;place-items:center}
+nav.vt button.on{color:var(--text)}
+nav.vt button.on i{background:#1f3a24}
+nav.vt button .dot{position:absolute;top:2px;left:calc(50% + 12px);min-width:18px;height:18px;border-radius:9px;background:var(--rood);color:#fff;font:800 11px/18px var(--f-body);padding:0 4px}
+.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* home */
+.hello{display:flex;flex-direction:column;gap:4px}
+.hello .hh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.hello .hh .pill{text-transform:none;letter-spacing:0}
+.hello b.g{font:800 26px/1.15 var(--f-display)}
+.meld{display:flex;flex-direction:column;gap:8px}
+.mk{font:800 13px var(--f-body);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px -2px;display:flex;gap:6px;align-items:center}
+.mk.rood{color:var(--rood)}.mk.oranje{color:var(--oranje)}.mk.blauw{color:#7fd1ff}
+.mr{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--k,var(--line));border-radius:16px;padding:10px 12px;cursor:pointer}
+.mr:active{background:var(--panel2)}
+.mr .e{font-size:26px;flex:none}
+.mr .grow{flex:1;min-width:0}
+.mr .grow b{display:block;font-size:16px}
+.mr .grow span{display:block;color:var(--muted);font-size:13px}
+.mr .act{flex:none;font:800 12px var(--f-body);padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--k) 22%,transparent);color:var(--k)}
+.rust{display:flex;gap:12px;align-items:center}
+.rust .e{font-size:30px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.teg{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--k) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--k) 40%,var(--line));cursor:pointer;position:relative;text-align:left;color:var(--text);font:inherit}
+.teg .e{font-size:30px}
+.teg b{font:800 16px var(--f-display)}
+.teg span{font-size:13px;color:var(--muted)}
+.teg em{position:absolute;top:10px;right:10px;font-style:normal;font:800 12px var(--f-body);background:var(--rood);color:#fff;border-radius:999px;padding:2px 8px}
+.teg em.o{background:var(--oranje);color:#2b1900}
+.bl{display:flex;align-items:center;gap:12px;cursor:pointer}
+.bl .e{font-size:28px}
+.bl .grow{flex:1}
+.bl .cnt{font:800 24px var(--f-display)}
+/* categorie */
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.cats::-webkit-scrollbar{display:none}
+.cat2{flex:none;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:700 14px var(--f-body);color:var(--text);cursor:pointer;white-space:nowrap}
+.cat2.on{background:color-mix(in srgb,var(--k) 26%,var(--panel));border-color:var(--k)}
+.cat2 .n{font-size:12px;color:var(--muted)}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;gap:5px}
 .chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
-.zoekbalk{display:flex;gap:8px}
-.zoekbalk .in{flex:1}
-.n{display:flex;align-items:center;gap:6px;flex:none}
-.n button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
-.n b{min-width:22px;text-align:center}
-.row .sub .over{color:var(--danger);font-weight:700}
-.row .sub .bijna{color:#ffc83d;font-weight:700}
-.row.vast .ico{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 60%,transparent)}
-.cat{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px -4px}
-.op{display:flex;flex-direction:column;gap:4px}
-.op div{display:flex;align-items:center;gap:8px;font-size:15px}
-.op div span{flex:1;min-width:0}
-.op .d{flex:none;font-weight:700;font-size:13px}
-.op .d.over{color:var(--danger)}
-.op .d.bijna,.op .d.vandaag{color:#ffc83d}
-.lnk{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;font:inherit;font-weight:700;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.kop2{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--k) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--k) 40%,var(--line))}
+.kop2 .e{font-size:34px}
+.kop2 b{font:800 20px var(--f-display);display:block}
+.kop2 span{font-size:13px;color:var(--muted)}
+.kop2 .grow{flex:1;min-width:0}
+/* productkaarten */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pk{--s:var(--groen);display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--sk,var(--line));cursor:pointer;position:relative;min-width:0}
+.pk.oranje{--s:var(--oranje);background:color-mix(in srgb,var(--oranje) 10%,var(--panel))}
+.pk.rood{--s:var(--rood);background:color-mix(in srgb,var(--rood) 13%,var(--panel));border-color:color-mix(in srgb,var(--rood) 45%,var(--line))}
+.pk.grijs{--s:var(--grijs);opacity:.55}
+.pk .r1{display:flex;align-items:center;gap:8px}
+.pk .r1 .e{font-size:26px}
+.pk .st{font:800 11px var(--f-body);color:var(--s);text-transform:uppercase;letter-spacing:.03em;line-height:1.2}
+.pk b.nm{font:800 16px/1.2 var(--f-display);word-break:break-word}
+.pk .kv{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted)}
+.pk .kv span:last-child{color:var(--text);font-weight:600;text-align:right}
+.pk .n{display:flex;align-items:center;gap:6px;margin-top:4px}
+.pk .n button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer;flex:none}
+.pk .n b{flex:1;text-align:center;font-size:15px}
+.pk .x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:9px;border:0;background:var(--panel2);color:var(--text);cursor:pointer}
+.pk.flits{animation:flits 1.4s ease-out}
+@keyframes flits{from{box-shadow:0 0 0 4px var(--acc)}to{box-shadow:0 0 0 0 transparent}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* zoeken */
+.zr{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.zr .e{font-size:26px}
+.zr .grow{flex:1;min-width:0}
+.zr .grow b{display:block}
+.zr .grow span{display:block;font-size:13px;color:var(--muted)}
+.badge{flex:none;font:800 12px var(--f-body);padding:5px 9px;border-radius:999px}
+.badge.ja{background:#173a1f;color:var(--groen)}
+.badge.nee{background:#3e1712;color:#ff8a7a}
+.badge.half{background:#3a2a10;color:#ffc83d}
+/* gerechten */
+.rk{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.rk b{font:800 17px/1.25 var(--f-display)}
+.rk .meta{font-size:13px;color:var(--muted)}
+.rk .why{font-size:14px}
+.pill2{align-self:flex-start;font:800 12px var(--f-body);padding:4px 10px;border-radius:999px}
+.pill2.groen{background:#173a1f;color:var(--groen)}.pill2.oranje{background:#3a2a10;color:#ffc83d}.pill2.rood{background:#3e1712;color:#ff8a7a}.pill2.grijs{background:var(--panel2);color:var(--muted)}
+.ing{display:flex;flex-direction:column;gap:6px}
+.ir{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--panel2)}
+.ir b{font-weight:700}
+.ir .s{font:800 12px var(--f-body);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.ir .s.aanwezig,.ir .s.synoniem{background:#173a1f;color:var(--groen)}
+.ir .s.vervanger{background:#3a2a10;color:#ffc83d}
+.ir .s.ontbreekt{background:#3e1712;color:#ff8a7a}
+.ir .s.basis{background:var(--bg);color:var(--muted)}
+.ir .d{grid-column:1/3;font-size:13px;color:var(--muted)}
+.ir .d button{margin-top:6px}
+.dag{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.dag .dk{font:800 13px var(--f-body);text-transform:uppercase;letter-spacing:.04em;color:var(--acc)}
+.dag b{font:800 17px var(--f-display)}
+.tab2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tab2::-webkit-scrollbar{display:none}
+.tab2 .chip{flex:none;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td{padding:7px 4px;border-bottom:1px solid var(--line)}
+table.t td:last-child{text-align:right;color:var(--muted)}
+table.t td.ok{color:var(--groen)}
+.som{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.som div{background:var(--panel2);border-radius:14px;padding:10px;display:flex;flex-direction:column}
+.som b{font:800 22px var(--f-display)}
+.som span{font-size:12px;color:var(--muted)}
+/* boodschappen */
+.bi{display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.bi:last-child{border-bottom:0}
+.bi .box{width:26px;height:26px;border-radius:13px;border:2px solid var(--muted);flex:none;display:grid;place-items:center}
+.bi.ok .box{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.bi.ok .tx{text-decoration:line-through;color:var(--muted)}
+.bi .tx{flex:1;min-width:0}
+.bi .tx span{display:block;font-size:12px;color:var(--muted)}
+.bi .st2{display:flex;gap:6px;flex:none}
+.bi .st2 button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:6px 10px;font:700 13px var(--f-body);cursor:pointer}
+.bi .st2 button.ja{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.items{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+/* bladen */
 .herk{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto;margin:0 -4px;padding:0 4px}
 .hr{display:grid;grid-template-columns:30px 1fr auto;gap:6px 10px;align-items:center;background:var(--panel2);border-radius:14px;padding:8px 10px}
 .hr.uit{opacity:.5}
@@ -56,30 +162,49 @@ h2{font:800 18px var(--f-display);margin:8px 0 0}
 .hr .plek{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:3px 9px;font-size:13px;cursor:pointer}
 .hr .al{color:#ffc83d;font-weight:700}
 .hr .bon{font-family:ui-monospace,monospace;font-size:12px;opacity:.75}
+.n2{display:flex;align-items:center;gap:6px;flex:none}
+.n2 button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
+.n2 b{min-width:22px;text-align:center}
 .wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
 .wacht img{max-width:100%;max-height:34vh;border-radius:14px;opacity:.85}
 .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.acties{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acties .btn{min-height:46px;font-size:14px;padding:0 10px}
+.acties .btn.wide2{grid-column:1/3}
+.info{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border-radius:14px;padding:10px 12px;font-size:14px}
+.info div{display:flex;justify-content:space-between;gap:10px}
+.info div span:first-child{color:var(--muted)}
+.info div span:last-child{text-align:right}
+.voorstel{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel2);border-radius:16px;padding:14px;text-align:center}
+.voorstel b{font:800 34px var(--f-display);color:var(--acc)}
+.voorstel span{font-size:13px;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:6px 0;text-align:left}
+.snel{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto}
+.snel div{display:flex;gap:8px;align-items:center;font-size:14px;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.snel div span{flex:1}
 .stap{display:flex;gap:10px;font-size:15px;padding:4px 0}
 .stap b{flex:none;width:24px;height:24px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-size:13px}
-.key{font-family:ui-monospace,monospace}
-.gek{display:flex;align-items:center;gap:10px}
-#plek button{font-size:13px;white-space:nowrap;padding:0 4px}
-.gek .grow{flex:1;min-width:0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1>Voorraadkast</h1><button class="ib r" id="inst" type="button" aria-label="Instellingen"></button></div>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Voorraad</h1><button class="ib r" id="inst" type="button" aria-label="Huishouden en instellingen"></button></div>
 <main class="page">
-  <div class="card foto" id="foto"></div>
-  <div class="card" id="kook" hidden></div>
-  <div class="card" id="bijna" hidden></div>
-  <div class="seg" id="plek"></div>
-  <div class="zoekbalk"><input class="in" id="zoek" placeholder="Zoeken in de kast" autocomplete="off" type="search"></div>
-  <section id="lijst"></section>
+  <div class="zoekbalk" id="zoekbalk"><input class="in" id="zoek" placeholder="Wat heb ik in huis?" autocomplete="off" type="search" aria-label="Zoeken in de voorraad"></div>
+  <section class="v" id="v-zoek" hidden></section>
+  <section class="v" id="v-home"></section>
+  <section class="v" id="v-voorraad" hidden></section>
+  <section class="v" id="v-gerechten" hidden></section>
+  <section class="v" id="v-boodschappen" hidden></section>
 </main>
-<button class="fab" id="fab" type="button" aria-label="Zelf toevoegen"></button>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<nav class="vt" id="vt"><div class="in2">
+  <button type="button" data-tab="home"><i>🏠</i>Home<span class="dot" id="dot-home" hidden></span></button>
+  <button type="button" data-tab="voorraad"><i>📦</i>Voorraad</button>
+  <button type="button" data-tab="gerechten"><i>🍳</i>Gerechten</button>
+  <button type="button" data-tab="boodschappen"><i>🛒</i>Boodschappen<span class="dot" id="dot-bo" hidden></span></button>
+</div></nav>
 <input type="file" id="file" accept="image/*" hidden>
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
@@ -90,28 +215,36 @@ h2{font:800 18px var(--f-display);margin:8px 0 0}
 <script src="../samen/boodschappen.js"></script>
 <script src="../bier/score.js"></script>
 <script src="../bier/data.js"></script>
+<script src="../recepten/web.js"></script>
 <script src="../ai.js"></script>
+<script src="kennis.js"></script>
 <script src="kast.js"></script>
+<script src="gerecht.js"></script>
 <script>
 const { esc, $, $$, icon, sheet, confirm, toast } = UI;
-const D = W2D, V = Voorraad, B = Boodschappen;
+const D = W2D, V = Voorraad, B = Boodschappen, G = Gerecht, K = VoorraadKennis;
 $('#back').innerHTML = icon('back');
 $('#inst').innerHTML = icon('gear');
 $('#fab').innerHTML = icon('plus');
 D.recent('voorraad');
 
-let plek = D.get('voorraad-plek', 'alles'), q = '';
 const today = () => V.vandaag();
-const komma = v => String(v).replace('.', ',');
+// Het Weekmenu zit alleen in de Android-app (niet in de webversie op iPhone/laptop): daar geen verwijzing naar.
+const WEEKMENU = W2.inApp ? ['..', 'weekmenu', 'index.html'].join('/') : '';
+let tab = D.get('voorraad-tab', 'home');
+let plek = D.get('voorraad-plek', 'koelkast'); if (!V.PLEK[plek]) plek = 'koelkast';
+let sub = '', q = '', gtab = 'voorstel', metId = '', flits = '';
 
 // ---------------------------------------------------------------- hulpjes
-function thtTekst(it) {
-  if (!it.tht) return '';
-  const d = V.dagenTot(it.tht, today()), st = V.status(it, today());
-  const t = d < 0 ? (d === -1 ? 'gisteren over de datum' : `${-d} dagen over de datum`) : d === 0 ? 'vandaag over de datum' : d === 1 ? 'morgen over de datum' : d <= 14 ? `nog ${d} dagen` : 'tht ' + D.date.nice(it.tht, { day: 'numeric', month: 'short', year: d > 300 ? 'numeric' : undefined });
-  return st === 'over' || st === 'vandaag' ? `<span class="over">${esc(t)}</span>` : st === 'bijna' ? `<span class="bijna">${esc(t)}</span>` : esc(t);
-}
-const catEmoji = c => V.CAT_EMOJI[c] || '📦';
+const nice = (iso, jaar) => iso ? D.date.nice(iso, { day: 'numeric', month: 'short', year: jaar ? 'numeric' : undefined }) : '';
+const KLEUR = { groen: 'var(--groen)', oranje: 'var(--oranje)', rood: 'var(--rood)', grijs: 'var(--grijs)' };
+const subVan = it => V.subVan(it);
+const emojiVan = it => it.cat === 'bier' ? '🍺' : (subVan(it) || {}).emoji || V.CAT_EMOJI[it.cat] || '📦';
+const aantalTekst = it => {
+  const h = it.hoeveelheid ? ' × ' + it.hoeveelheid : '';
+  return it.aantal + (it.plek === 'drank' ? (it.cat === 'bier' ? ' flesjes' : it.aantal === 1 ? ' fles' : ' flessen') : it.aantal === 1 ? ' stuk' : ' stuks') + h;
+};
+const leden = () => window.Samen && Samen.cfg && Samen.data ? Object.values(Samen.data.leden || {}) : [];
 /** Bier herkennen (naam → stijl en smaakprofiel uit Bierkeuze). */
 function bierInfo(naam) {
   if (!window.BierScore || !window.BierData) return null;
@@ -130,206 +263,551 @@ function metBier(p) {
   delete p.bierstijl; delete p.alcohol;
   return Object.assign(p, { bier: b || { stijl: '', profiel: null } });
 }
-
-// ---------------------------------------------------------------- tekenen
-function render() {
-  renderFoto(); renderKook(); renderBijna(); renderPlek(); renderLijst();
-}
-function renderFoto() {
-  const ok = V.ai.klaar(), hint = D.get('voorraad-hint', ''), mic = !!(W2.spraak && W2.spraak.kan());
-  $('#foto').innerHTML = `<div class="kop"><span class="big">📸</span><div class="grow"><b>Foto of inspreken</b><span>${ok ? 'Maak een foto van de kassabon, de kast, de koelkast of de vriezer' + (mic ? ', of zeg wat erbij komt' : '') + '. Claude zet erin wat erop staat; jij vinkt alleen af.' : 'Laat Claude je kassabon, koelkast of vriezer lezen' + (mic ? ' of spreek in wat erbij komt' : '') + ', dan hoef je niets te typen. Zet Claude eenmalig aan met de code van Wouter (of een eigen sleutel).'}</span></div></div>
-    ${ok ? `<div class="chips" id="hint">${[['', 'Zelf bepalen'], ['bon', '🧾 Kassabon'], ['koelkast', '🧊 Koelkast'], ['vriezer', '❄️ Vriezer'], ['kast', '🗄️ Kast']].map(([k, t]) => `<button type="button" class="chip${k === hint ? ' on' : ''}" data-hint="${k}">${t}</button>`).join('')}</div>
-      <div class="btns"><button class="btn" type="button" data-f="cam">${icon('camera')}Foto</button><button class="btn q" type="button" data-f="gal">${icon('image')}Galerij</button>${mic ? `<button class="btn q" type="button" data-f="mic">🎤 Inspreken</button>` : ''}</div>`
-    : `<button class="btn wide" type="button" data-f="key">Claude aanzetten</button>`}`;
-}
-function teKoken() {
-  const wm = D.get('weekmenu', null);
-  if (!wm || !wm.dagen) return [];
-  return V.teAfboeken(wm.dagen, today(), new Date().getHours()).map(d => ({ d, m: wm.dagen[d] }));
-}
-// Het Weekmenu zit alleen in de Android-app (niet in de webversie op iPhone/laptop): daar geen verwijzing naar.
-const WEEKMENU = W2.inApp ? ['..', 'weekmenu', 'index.html'].join('/') : '';
-function renderKook() {
-  const t = WEEKMENU ? teKoken() : [];
-  $('#kook').hidden = !t.length;
-  if (!t.length) return;
-  const x = t[t.length - 1], wanneer = V.dagenTot(x.d, today()) === 0 ? 'Vanavond' : V.dagenTot(x.d, today()) === -1 ? 'Gisteren' : D.date.nice(x.d, { weekday: 'long' });
-  $('#kook').innerHTML = `<div class="gek"><span style="font-size:26px">🍳</span><div class="grow"><b>${esc(wanneer)}: ${esc(x.m.titel || x.m.tekst || 'gekookt')}</b><div class="muted small">Gekookt? Boek in het Weekmenu af wat je gebruikte${t.length > 1 ? ` (en nog ${t.length - 1} ${t.length === 2 ? 'dag' : 'dagen'})` : ''}.</div></div>
-    <a class="btn q" href="${WEEKMENU}#afboeken" style="flex:none">Afboeken</a></div>`;
-}
-function renderBijna() {
-  const b = V.bijnaOp(V.items, today());
-  $('#bijna').hidden = !b.length;
-  if (!b.length) return;
-  $('#bijna').innerHTML = `<b>⏰ Eerst opmaken</b><div class="op" style="margin-top:8px">${b.slice(0, 8).map(it => {
-    const st = V.status(it, today()), d = V.dagenTot(it.tht, today());
-    return `<div><span>${catEmoji(it.cat)} ${esc(it.naam)}${it.aantal > 1 ? ' (' + it.aantal + ')' : ''}</span><span class="d ${st}">${d < 0 ? 'over' : d === 0 ? 'vandaag' : d === 1 ? 'morgen' : 'nog ' + d + ' d'}</span></div>`;
-  }).join('')}</div>
-    ${WEEKMENU ? `<a class="lnk" href="${WEEKMENU}#wat">Wat eten we? (kiest recepten die dit opmaken)</a>` : ''}`;
-}
-function renderPlek() {
-  const n = p => V.items.filter(it => p === 'alles' || it.plek === p).length;
-  $('#plek').innerHTML = [['alles', 'Alles'], ...V.PLEKKEN.map(p => [p.id, p.emoji + ' ' + p.naam])].map(([id, t]) => `<button type="button" data-p="${id}" class="${id === plek ? 'on' : ''}">${t}${n(id) ? ` <span class="muted">${n(id)}</span>` : ''}</button>`).join('');
-}
-function renderLijst() {
-  const qq = V.N(q);
-  const items = V.items.filter(it => (plek === 'alles' || it.plek === plek) && (!qq || V.N(it.naam + ' ' + (it.merk || '')).includes(qq)));
-  if (!V.items.length) {
-    $('#lijst').innerHTML = `<div class="empty"><b>De kast is nog leeg</b>Maak een foto van je kassabon na het boodschappen doen, of van de koelkast. Claude zet alles erin met de houdbaarheid erbij. Zelf typen kan met de +.</div>`;
-    return;
-  }
-  if (!items.length) { $('#lijst').innerHTML = `<div class="muted" style="text-align:center;padding:20px">Niets gevonden${q ? ` voor "${esc(q)}"` : ''}.</div>`; return; }
-  const groepen = [];
-  const plekken = plek === 'alles' ? V.PLEKKEN.map(p => p.id) : [plek];
-  plekken.forEach(pl => V.CATS.forEach(c => {
-    const g = items.filter(it => it.plek === pl && it.cat === c).sort((a, b) => (a.tht || '9') < (b.tht || '9') ? -1 : (a.tht || '9') > (b.tht || '9') ? 1 : a.naam.localeCompare(b.naam, 'nl'));
-    if (g.length) groepen.push({ pl, c, g });
-  }));
-  let h = '', vorigePlek = '';
-  groepen.forEach(({ pl, c, g }) => {
-    if (plek === 'alles' && pl !== vorigePlek) { h += `<h2>${V.PLEK[pl].emoji} ${V.PLEK[pl].naam}</h2>`; vorigePlek = pl; }
-    h += `<div class="cat">${catEmoji(c)} ${esc(V.CAT_NAAM[c])}</div><div class="list">` + g.map(it => {
-      const sub = [it.hoeveelheid ? esc(it.hoeveelheid) : '', thtTekst(it), it.cat === 'bier' && it.bier && !it.bier.profiel ? '<span class="bijna">stijl kiezen in Bierkeuze</span>' : ''].filter(Boolean).join(' · ');
-      return `<div class="row${it.vast ? ' vast' : ''}" data-id="${esc(it.id)}"><div class="ico">${catEmoji(it.cat)}</div><div class="grow"><b>${esc(it.naam)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div>
-        <div class="n"><button type="button" data-min="${esc(it.id)}" aria-label="Eén minder">−</button><b>${it.aantal}</b><button type="button" data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div></div>`;
-    }).join('') + '</div>';
-  });
-  $('#lijst').innerHTML = h;
-}
-
-// ---------------------------------------------------------------- tikken: −1 / +1 / bewerken
-$('#lijst').addEventListener('click', async e => {
-  const mi = e.target.closest('[data-min]'), pl = e.target.closest('[data-plus]');
-  if (mi || pl) {
-    const r = V.tel((mi || pl).dataset[mi ? 'min' : 'plus'], pl ? 1 : -1);
-    if (r.op) await isOp(r.item);
-    return;
-  }
-  const row = e.target.closest('[data-id]');
-  if (row) bewerk(V.items.find(x => x.id === row.dataset.id));
-});
-
-/** Iets is op: op de boodschappenlijst (vast in huis of instelling "altijd"), vragen, of niets. */
-async function isOp(it) {
-  const stand = V.inst.opLijst || 'vragen';
-  const lists = B.lists();
-  if (stand === 'nooit' && !it.vast) return toast(`${it.naam} is op en uit de kast.`);
-  if (!lists.length) return toast(`${it.naam} is op.${window.Samen && Samen.cfg ? ' Maak in Samen een boodschappenlijst, dan kan hij er voortaan meteen op.' : ''}`, 3500);
-  let ja = it.vast || stand === 'altijd';
-  if (!ja) {
-    const r = await sheet(null, `<div style="font-size:17px"><b>${esc(it.naam)}</b> is op. Op de boodschappenlijst zetten?</div>
-      <label class="toggle"><input type="checkbox" name="vast"> Vast in huis houden: voortaan meteen op de lijst als hij op is</label>`,
-    [{ label: 'Nee, weg', value: 'nee', kind: 'q' }, { label: 'Op de lijst', value: 'ja' }]).done;
-    if (r.value === null) { V.zet(it.id, Object.assign({}, it, { aantal: 1 })); return toast('Teruggezet.'); }   // weggetikt: toch niet op
-    ja = r.value === 'ja';
-    if (r.form.vast) it.vast = true;
-  }
-  if (ja) {
-    try { await Samen.start(); } catch (e) {}
-    const out = B.addLines(lists[0].id, [it.naam], 'Voorraadkast');
-    toast(out.added ? `${it.naam} staat op ${lists[0].naam}.` : `${it.naam} stond al op de lijst.`);
-  } else toast(`${it.naam} is uit de kast.`);
-  if (it.vast) rememberVast(it);
-}
-// "Vast in huis" moet blijven als hij op is (het item zelf is weg): onthouden per naam, voor als hij terugkomt.
-function rememberVast(it) {
-  const inst = Object.assign({}, V.inst), v = new Set(inst.vast || []);
-  v.add(V.N(it.naam)); inst.vast = [...v].slice(-200);
-  V.bewaar(null, inst);
-}
-const isVast = naam => (V.inst.vast || []).includes(V.N(naam));
-
-async function bewerk(it) {
-  if (!it) return;
-  const s = sheet(it.naam, `
-    <label class="f">Naam<input class="in" name="naam" value="${esc(it.naam)}"></label>
-    <div class="grid2"><label class="f">Aantal<input class="in" name="aantal" type="number" inputmode="numeric" min="0" max="999" value="${it.aantal}"></label>
-      <label class="f">Inhoud<input class="in" name="hoeveelheid" value="${esc(it.hoeveelheid || '')}" placeholder="bv. 1 l"></label></div>
-    <div class="grid2"><label class="f">Plek<select class="in" name="plek">${V.PLEKKEN.map(p => `<option value="${p.id}"${p.id === it.plek ? ' selected' : ''}>${p.emoji} ${p.naam}</option>`).join('')}</select></label>
-      <label class="f">Soort<select class="in" name="cat">${V.CATS.map(c => `<option value="${c}"${c === it.cat ? ' selected' : ''}>${catEmoji(c)} ${esc(V.CAT_NAAM[c])}</option>`).join('')}</select></label></div>
-    <label class="f">Houdbaar tot (tht)<input class="in" name="tht" type="date" value="${esc(it.tht || '')}"></label>
-    <label class="toggle"><input type="checkbox" name="vast"${it.vast || isVast(it.naam) ? ' checked' : ''}> Vast in huis: als hij op is meteen op de boodschappenlijst</label>
-    ${it.cat === 'bier' ? `<div class="muted small">Smaakprofiel en stijl pas je aan in <a href="../bier/index.html#kast" style="color:var(--acc)">Bierkeuze</a>.</div>` : ''}
-    ${it.door && window.Samen && Samen.data && Samen.data.leden && Samen.data.leden[it.door] ? `<div class="muted small">Laatst bijgewerkt door ${esc(Samen.data.leden[it.door].naam)}.</div>` : ''}
-    <div class="btns"><button class="btn danger" type="button" data-x="weg">${icon('trash')}Uit de kast</button><button class="btn q" type="button" data-x="lijst">${icon('plus')}Op de lijst</button></div>`,
-  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => f.naam.trim() ? '' : 'Geef het product een naam.' }]);
-  s.el.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) s.close(x.dataset.x); });
-  const r = await s.done;
-  if (r.value === 'weg') { V.zet(it.id, null); return toast(it.naam + ' is uit de kast.'); }
-  if (r.value === 'lijst') {
-    const lists = B.lists();
-    if (!lists.length) return toast('Er is nog geen boodschappenlijst in Samen.');
-    const out = B.addLines(lists[0].id, [it.naam], 'Voorraadkast');
-    return toast(out.added ? `${it.naam} staat op ${lists[0].naam}.` : 'Stond al op de lijst.');
-  }
-  if (r.value !== 'ok') return;
-  const f = r.form, aantal = Math.max(0, Math.min(999, parseInt(f.aantal, 10) || 0));
-  const nieuw = Object.assign({}, it, { naam: f.naam.trim(), aantal, hoeveelheid: f.hoeveelheid.trim(), plek: f.plek, cat: f.cat, tht: f.tht || '', vast: !!f.vast });
-  if (!nieuw.hoeveelheid) delete nieuw.hoeveelheid;
-  if (!nieuw.tht) delete nieuw.tht;
-  if (!nieuw.vast) delete nieuw.vast;
-  if (nieuw.cat === 'bier') metBier(nieuw); else delete nieuw.bier;
-  if (!aantal) { V.zet(it.id, null); return isOp(nieuw); }
-  V.zet(it.id, nieuw);
-  if (nieuw.vast) rememberVast(nieuw);
-}
-
-// ---------------------------------------------------------------- zelf toevoegen (typen of van de boodschappenlijst)
-function gekocht() {
-  if (!window.Samen || !Samen.cfg) return [];
-  const al = new Set(D.get('voorraad-gekocht', [])), lijsten = new Set(B.lists().map(l => l.id));
-  return Object.entries(Samen.data.items || {}).map(([id, i]) => Object.assign({ id }, i))
-    .filter(i => lijsten.has(i.lijst) && i.ok && i.okOp && Date.now() - i.okOp < 4 * 864e5 && !al.has(i.id))
-    .sort((a, b) => b.okOp - a.okOp);
-}
-$('#fab').onclick = async () => {
-  const g = gekocht();
-  const s = sheet('In de kast zetten', `
-    <label class="f">Wat heb je? Eén per regel${V.ai.klaar() ? ', of gewoon een zin' : ''}<textarea class="in" name="tekst" rows="4" placeholder="2 melk&#10;pasta&#10;500 g gehakt"></textarea></label>
-    ${UI.spraak && UI.spraak.kan() ? '' : `<div class="muted small">🎤 Liever inspreken? Tik in het vak en dan op de microfoon van je toetsenbord${V.ai.klaar() ? ', bv. "zes Hertog Jan in de koelkast en twee pakken melk", en kies Claude laten ordenen' : ''}.</div>`}
-    <label class="f">Plek<select class="in" name="plek"><option value="">Zelf raden</option>${V.PLEKKEN.map(p => `<option value="${p.id}"${p.id === plek ? ' selected' : ''}>${p.emoji} ${p.naam}</option>`).join('')}</select></label>
-    ${g.length ? `<button class="btn q wide" type="button" data-x="lijst">${icon('check')}Afgevinkt op de boodschappenlijst (${g.length})</button>` : ''}`,
-  [{ label: 'Annuleren', value: null, kind: 'q' }].concat(V.ai.klaar() ? [{ label: 'Claude laten ordenen', value: 'claude', kind: 'q', check: f => f.tekst.trim() ? '' : 'Typ of spreek eerst iets in.' }] : [], [{ label: 'Erin', value: 'ok', check: f => f.tekst.trim() ? '' : 'Typ minstens één product.' }]), { focus: true });
-  s.el.addEventListener('click', e => { if (e.target.closest('[data-x]')) s.close('lijst'); });
-  const r = await s.done;
-  if (r.value === 'lijst') return uitLijst(g);
-  if (r.value === 'claude') return inspreken(r.form.tekst.trim());
-  if (r.value !== 'ok') return;
-  const nieuwe = r.form.tekst.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => {
-    const p = B.parseQty(x), cat = catVan(p.tekst);
-    const n = parseInt(p.aantal, 10), stuk = !p.aantal || /^\d+$/.test(p.aantal.trim());
-    return metBier({ naam: p.tekst, cat, plek: r.form.plek || V.plekVoor(cat), aantal: stuk && n > 0 ? n : 1, hoeveelheid: stuk ? '' : p.aantal, vast: isVast(p.tekst) });
-  });
-  toegevoegd(V.voegToe(nieuwe));
-};
 function catVan(t) {
   if (/\b(bier|pils|ipa|tripel|dubbel|duvel|heineken|amstel|grolsch|hertog jan|brand|jupiler|leffe|affligem|la chouffe|westmalle|polar|balashi)\b/i.test(t)) return 'bier';
   const c = B.guessCat(t);
   return V.CATS.includes(c) ? c : 'overig';
 }
+/** Afdeling op de boodschappenlijst bij een plek en subcategorie. */
+function catVoor(naam, pl, sb) {
+  if (pl === 'drank') return sb === 'bier' ? 'bier' : 'drinken';
+  if (pl === 'overig') return sb === 'hygiene' ? 'verzorging' : 'huishouden';
+  if (pl === 'vriezer') return 'diepvries';
+  const c = catVan(naam);
+  if (c !== 'overig' && c !== 'diepvries') return c;
+  const s = V.SUB[pl + '/' + sb];
+  return s ? s.cat : 'overig';
+}
+const isVast = naam => (V.inst.vast || []).includes(V.N(naam));
+function rememberVast(it) {
+  const inst = Object.assign({}, V.inst), v = new Set(inst.vast || []);
+  v.add(V.N(it.naam)); inst.vast = [...v].slice(-200);
+  V.bewaar(null, inst);
+}
+function nieuwProduct(p) {
+  if (isVast(p.naam)) p.vast = true;
+  return metBier(p);
+}
+function toegevoegd(r) {
+  const t = [r.nieuw ? `${r.nieuw} nieuw` : '', r.bij ? `${r.bij} bijgeteld` : ''].filter(Boolean).join(', ');
+  toast(t ? 'In de voorraad: ' + t + '.' : 'Niets toegevoegd.');
+}
+const lijsten = () => B.lists();
+async function opDeLijst(namen, bron) {
+  const lists = lijsten();
+  if (!lists.length) { toast('Er is nog geen boodschappenlijst in Samen. Maak er een in Samen.', 4000); return false; }
+  try { await Samen.start(); } catch (e) {}
+  const out = B.addLines(lists[0].id, namen, bron || 'Voorraadkast');
+  toast(out.added ? `${out.added === 1 ? namen[0] + ' staat' : out.added + ' producten staan'} op ${lists[0].naam}.` : 'Stond al op de lijst.');
+  return true;
+}
+
+// ---------------------------------------------------------------- tabbladen
+function naar(t, opts) {
+  opts = opts || {};
+  tab = t; D.set('voorraad-tab', t);
+  if (opts.plek) { plek = opts.plek; D.set('voorraad-plek', plek); sub = ''; }
+  if (opts.gtab) gtab = opts.gtab;
+  if (opts.met !== undefined) metId = opts.met;
+  if (q && !opts.houdZoek) { q = ''; $('#zoek').value = ''; }
+  render();
+  window.scrollTo(0, 0);
+}
+$('#vt').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) naar(b.dataset.tab, b.dataset.tab === 'gerechten' ? { met: '' } : {}); });
+window.UIback = () => { if (q) { q = ''; $('#zoek').value = ''; render(); return true; } if (tab !== 'home') { naar('home'); return true; } return false; };
+
+function render() {
+  const zoeken = !!q;
+  ['home', 'voorraad', 'gerechten', 'boodschappen'].forEach(t => { $('#v-' + t).hidden = zoeken || t !== tab; });
+  $('#v-zoek').hidden = !zoeken;
+  $$('#vt [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#titel').textContent = { home: 'Voorraad', voorraad: V.PLEK[plek].naam, gerechten: 'Gerechten', boodschappen: 'Boodschappen' }[tab];
+  $('#fab').hidden = tab === 'gerechten' || zoeken;
+  const a = V.aandacht(V.items, today()).filter(x => x.t.prio <= 4).length;
+  $('#dot-home').hidden = !a || tab === 'home'; $('#dot-home').textContent = a;
+  const vs = voorstellenOpLijst().length;
+  $('#dot-bo').hidden = !vs; $('#dot-bo').textContent = vs;
+  if (zoeken) return renderZoek();
+  ({ home: renderHome, voorraad: renderVoorraad, gerechten: renderGerechten, boodschappen: renderBoodschappen })[tab]();
+}
+
+// ================================================================ HOME
+function groet() { const u = new Date().getHours(); return u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond'; }
+function teKoken() {
+  const wm = D.get('weekmenu', null);
+  if (!wm || !wm.dagen || !WEEKMENU) return [];
+  return V.teAfboeken(wm.dagen, today(), new Date().getHours()).map(d => ({ d, m: wm.dagen[d] }));
+}
+const MELDING = {
+  vandaag: ['Vandaag gebruiken', 'rood', '⏰'], morgen: ['Bijna over datum', 'rood', '⚠️'], over: ['Over de datum', 'rood', '🚫'],
+  vriezer: ['Lang in de vriezer', 'blauw', '🧊'], lang: ['Lang in voorraad', 'blauw', '🕸️'], min: ['Bijna op', 'oranje', '📉'], bijna: ['Binnenkort opmaken', 'oranje', '🕒']
+};
+function meldRij(x) {
+  const it = x.item, p = V.PLEK[it.plek];
+  return `<div class="mr" data-m="${esc(it.id)}" style="--k:${KLEUR[x.t.kleur]}"><span class="e">${emojiVan(it)}</span><div class="grow"><b>${esc(it.naam)}${it.aantal > 1 ? ` <span class="muted">(${it.aantal})</span>` : ''}</b><span>${esc(p.naam)} · ${esc(x.t.tekst)}</span></div><span class="act">${x.t.prio <= 4 ? 'Actie nodig' : 'Bekijk'}</span></div>`;
+}
+function renderHome() {
+  const ok = V.ai.klaar(), mic = !!(W2.spraak && W2.spraak.kan());
+  const a = V.aandacht(V.items, today());
+  const lid = leden();
+  const groepen = ['vandaag', 'morgen', 'over', 'vriezer', 'lang', 'min', 'bijna'].map(s => [s, a.filter(x => x.t.soort === s)]).filter(([, l]) => l.length);
+  // Vriezer en "lang" samen onder één kop
+  const t = teKoken();
+  const bo = boodschappenTelling();
+  let h = `<div class="card hello"><div class="hh">🏡 Mijn huishouden <span class="pill">${lid.length > 1 ? '👥 Gedeelde voorraad met ' + esc(lid.map(m => m.naam).filter(n => n !== (Samen.cfg.me || {}).naam).join(' & ')) : window.Samen && Samen.cfg ? '👥 Gedeelde voorraad' : '📱 Alleen op deze telefoon'}</span></div>
+    <b class="g">${groet()}!</b><span class="muted">${a.filter(x => x.t.prio <= 4).length ? 'Dit zijn de producten die vandaag aandacht nodig hebben.' : a.length ? 'Niets dringends. Dit komt eraan:' : 'Alles is in orde: niets gaat over de datum.'}</span></div>`;
+  if (t.length) {
+    const x = t[t.length - 1], n = V.dagenTot(x.d, today()), wanneer = n === 0 ? 'Vanavond' : n === -1 ? 'Gisteren' : D.date.nice(x.d, { weekday: 'long' });
+    h += `<div class="card rust"><span class="e">🍳</span><div style="flex:1"><b>${esc(wanneer)}: ${esc(x.m.titel || x.m.tekst || 'gekookt')}</b><div class="muted small">Gekookt? Boek in het Weekmenu af wat je gebruikte.</div></div><a class="btn q" href="${WEEKMENU}#afboeken" style="flex:none">Afboeken</a></div>`;
+  }
+  if (groepen.length) {
+    h += `<div class="meld">` + groepen.map(([s, l]) => {
+      const [kop, kl, em] = MELDING[s];
+      return `<div class="mk ${kl}">${em} ${esc(kop)}</div>` + l.slice(0, s === 'bijna' || s === 'min' ? 4 : 8).map(meldRij).join('') + (l.length > 8 ? `<button class="lnk" type="button" data-naar="voorraad">Nog ${l.length - 8} meer…</button>` : '');
+    }).join('') + `</div>`;
+    if (a.some(x => G.GEWICHT[x.t.soort] && !(x.t.soort === 'over' && x.t.tgt))) h += `<button class="btn wide" type="button" data-wat>🍲 Wat moet er op? Recepten die dit opmaken</button>`;
+  }
+  // Boodschappen
+  h += `<div class="card bl" data-naar="boodschappen"><span class="e">🛒</span><div class="grow"><b>Boodschappenlijst</b><div class="muted small">${bo.lijst ? (bo.open ? `${bo.open} ${bo.open === 1 ? 'product' : 'producten'}${bo.voorstel ? `, waaronder ${bo.voorstel} automatische ${bo.voorstel === 1 ? 'voorstel' : 'voorstellen'}` : ''}${bo.bijna ? ` · ${bo.bijna} bijna op` : ''}` : 'Niets te halen') : 'Nog geen gedeelde boodschappenlijst'}</div></div><span class="cnt">${bo.open || ''}</span></div>`;
+  // Toevoegen
+  h += `<div class="card"><b>📸 Snel erin</b><div class="muted small" style="margin:4px 0 10px">${ok ? 'Foto van de kassabon, de koelkast of de kast: Claude zet erin wat erop staat.' : 'Typ, scan een streepjescode, of zet Claude aan voor foto’s van de kassabon.'}</div>
+    <div class="acties"><button class="btn" type="button" data-f="foto">${icon('camera')}Foto</button>${mic ? `<button class="btn q" type="button" data-f="mic">🎤 Inspreken</button>` : `<button class="btn q" type="button" data-f="snel">⚡ Snel invoeren</button>`}
+    <button class="btn q" type="button" data-f="code">▥ Streepjescode</button>${mic ? `<button class="btn q" type="button" data-f="snel">⚡ Snel invoeren</button>` : `<button class="btn q" type="button" data-f="lijst">🧺 Van de lijst</button>`}</div></div>`;
+  // Mijn voorraad
+  h += `<h2>Mijn voorraad</h2><div class="tegels">` + V.PLEKKEN.map(p => {
+    const its = V.items.filter(it => it.plek === p.id && it.aantal > 0);
+    const r = its.filter(it => V.toestand(it, today()).kleur === 'rood').length, o = its.filter(it => V.toestand(it, today()).kleur === 'oranje').length;
+    return `<button class="teg" type="button" data-plek="${p.id}" style="--k:${p.kleur}">${r ? `<em>${r}</em>` : o ? `<em class="o">${o}</em>` : ''}<span class="e">${p.emoji}</span><b>${esc(p.naam)}</b><span>${its.length ? its.length + ' ' + (its.length === 1 ? 'product' : 'producten') : 'Leeg'}</span></button>`;
+  }).join('') + `</div>`;
+  h += `<div class="chips" style="margin-top:4px"><button class="chip" type="button" data-inzicht>📊 Inzicht: wat raakt op, wat wordt vergeten</button><button class="chip" type="button" data-cocktail>🍸 Cocktails</button></div>`;
+  $('#v-home').innerHTML = h;
+}
+$('#v-home').addEventListener('click', e => {
+  const m = e.target.closest('[data-m]'); if (m) return actieSheet(V.items.find(x => x.id === m.dataset.m));
+  const n = e.target.closest('[data-naar]'); if (n) return naar(n.dataset.naar);
+  const p = e.target.closest('[data-plek]'); if (p) return naar('voorraad', { plek: p.dataset.plek });
+  if (e.target.closest('[data-wat]')) return naar('gerechten', { gtab: 'op', met: '' });
+  if (e.target.closest('[data-inzicht]')) return inzichtSheet();
+  if (e.target.closest('[data-cocktail]')) return naar('gerechten', { gtab: 'cocktail', met: '' });
+  const f = e.target.closest('[data-f]'); if (f) return toevoegen(f.dataset.f);
+});
+
+// ================================================================ VOORRAAD (per hoofdcategorie)
+function kaart(it) {
+  const t = V.toestand(it, today()), s = subVan(it);
+  const kv = [];
+  if (it.plek === 'vriezer') {
+    kv.push([it.zelf ? 'Bereid' : 'Ingevroren', nice(it.in, true)]);
+    const hh = V.vriesHerinner(it); if (hh && it.aantal > 0) kv.push(['Herinnering', nice(hh)]);
+  } else {
+    kv.push(['Invoerdatum', nice(it.in)]);
+    if (it.open) kv.push(['Geopend', nice(it.open)]);
+    kv.push([it.open ? 'Opmaken vóór' : V.datumSoort(it) === 'tgt' ? 'Te gebruiken tot' : 'Best by date', it.tht ? nice(it.tht, V.dagenTot(it.tht, today()) > 300) : '–']);
+  }
+  if (+it.min > 0) kv.push(['Minimum', it.min]);
+  return `<div class="pk ${t.kleur}${flits === it.id ? ' flits' : ''}" data-id="${esc(it.id)}" style="--sk:${s ? s.kleur : 'var(--line)'}">
+    <div class="r1"><span class="e">${emojiVan(it)}</span><span class="st">${esc(t.tekst)}</span></div>
+    <b class="nm">${esc(it.naam)}${it.vast ? ' 📌' : ''}</b>
+    ${it.merk ? `<span class="muted small">${esc(it.merk)}</span>` : ''}
+    ${kv.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span>${esc(String(v))}</span></div>`).join('')}
+    ${it.aantal > 0 ? `<div class="n"><button type="button" data-min="${esc(it.id)}" aria-label="Eén minder">−</button><b>${esc(aantalTekst(it))}</b><button type="button" data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>`
+      : `<div class="n"><button type="button" data-plus="${esc(it.id)}" aria-label="Weer gekocht" style="width:auto;padding:0 10px;font-size:14px;flex:1">+ Weer in huis</button></div><button class="x" type="button" data-weg="${esc(it.id)}" aria-label="Helemaal weghalen">✕</button>`}
+  </div>`;
+}
+function renderVoorraad() {
+  const p = V.PLEK[plek];
+  const alle = V.items.filter(it => it.plek === plek);
+  const subs = V.SUBS[plek].filter(s => alle.some(it => it.sub === s.id));
+  if (sub && !subs.some(s => s.id === sub)) sub = '';
+  let h = `<div class="cats">` + V.PLEKKEN.map(x => { const n = V.items.filter(it => it.plek === x.id && it.aantal > 0).length; return `<button class="cat2${x.id === plek ? ' on' : ''}" type="button" data-p="${x.id}" style="--k:${x.kleur}">${x.emoji} ${esc(x.naam)}${n ? ` <span class="n">${n}</span>` : ''}</button>`; }).join('') + `</div>`;
+  const extra = plek === 'vriezer' ? `<button class="btn q" type="button" data-zelf style="flex:none">🍲 Zelfgemaakt</button>` : plek === 'drank' ? `<button class="btn q" type="button" data-cocktail style="flex:none">🍸 Cocktail</button>` : '';
+  h += `<div class="kop2" style="--k:${p.kleur}"><span class="e">${p.emoji}</span><div class="grow"><b>${esc(p.naam)}</b><span>${esc(p.uitleg)}${plek === 'vriezer' ? '. Na 2 maanden vraagt de app wat ermee moet.' : plek === 'overig' ? '. Stel een minimum in: onder het minimum komt het vanzelf op de lijst.' : plek === 'kast' ? '. Vers brood 4 dagen; na een half jaar niet gebruikt vraagt de app wat ermee moet.' : plek === 'koelkast' ? '. Markeer wat je opent: de app stelt voor hoe lang het daarna goed blijft.' : ''}</span></div>${extra}</div>`;
+  if (subs.length > 1) h += `<div class="subs"><button class="chip${!sub ? ' on' : ''}" type="button" data-s="">Alles</button>` + subs.map(s => `<button class="chip${sub === s.id ? ' on' : ''}" type="button" data-s="${s.id}">${s.emoji} ${esc(s.naam)} <span class="muted">${alle.filter(it => it.sub === s.id && it.aantal > 0).length || ''}</span></button>`).join('') + `</div>`;
+  const items = alle.filter(it => !sub || it.sub === sub);
+  if (!alle.length) {
+    h += `<div class="empty"><b>${esc(p.naam)} is nog leeg</b>${plek === 'vriezer' ? 'Zet erin wat je invriest, met de datum. Bij zelfgemaakt eten de dag van bereiden.' : plek === 'drank' ? 'Bier, wijn en sterke drank. Met wat er staat stelt de app cocktails voor.' : plek === 'overig' ? 'Schoonmaakmiddelen, hygiëne en huishouden. Met een minimum weet je wanneer je moet inslaan.' : 'Maak een foto van je kassabon of tik op de + om iets toe te voegen.'}</div>`;
+  } else {
+    const volg = { rood: 0, oranje: 1, groen: 2, grijs: 3 };
+    const groepen = (sub ? [V.SUB[plek + '/' + sub]] : V.SUBS[plek]).map(s => [s, items.filter(it => it.sub === s.id)]).filter(([, l]) => l.length);
+    h += groepen.map(([s, l]) => {
+      l.sort((a, b) => { const ta = V.toestand(a, today()), tb = V.toestand(b, today()); return volg[ta.kleur] - volg[tb.kleur] || ta.prio - tb.prio || ((a.tht || '9') < (b.tht || '9') ? -1 : (a.tht || '9') > (b.tht || '9') ? 1 : a.naam.localeCompare(b.naam, 'nl')); });
+      return `<h2 style="color:${s.kleur}">${s.emoji} ${esc(s.naam)}<small>${l.filter(it => it.aantal > 0).length}</small></h2><div class="grid">${l.map(kaart).join('')}</div>`;
+    }).join('');
+    h += `<div class="legend"><span><i style="background:var(--groen)"></i>op voorraad</span><span><i style="background:var(--oranje)"></i>binnenkort gebruiken</span><span><i style="background:var(--rood)"></i>nu aandacht</span><span><i style="background:var(--grijs)"></i>op</span></div>`;
+  }
+  $('#v-voorraad').innerHTML = h;
+  if (flits) { const el = $(`.pk[data-id="${CSS.escape(flits)}"]`); if (el) el.scrollIntoView({ block: 'center' }); flits = ''; }
+}
+$('#v-voorraad').addEventListener('click', async e => {
+  const c = e.target.closest('[data-p]'); if (c) { plek = c.dataset.p; sub = ''; D.set('voorraad-plek', plek); return render(); }
+  const s = e.target.closest('[data-s]'); if (s) { sub = s.dataset.s; return renderVoorraad(); }
+  if (e.target.closest('[data-zelf]')) return formulier(null, { plek: 'vriezer', zelf: true });
+  if (e.target.closest('[data-cocktail]')) return naar('gerechten', { gtab: 'cocktail', met: '' });
+  const w = e.target.closest('[data-weg]'); if (w) { const it = V.items.find(x => x.id === w.dataset.weg); V.weg(w.dataset.weg); return toast((it ? it.naam : 'Product') + ' is weggehaald.'); }
+  const mi = e.target.closest('[data-min]'), pl = e.target.closest('[data-plus]');
+  if (mi || pl) {
+    const id = (mi || pl).dataset[mi ? 'min' : 'plus'];
+    const r = V.tel(id, pl ? 1 : -1);
+    if (r.op) await isOp(r.item);
+    return;
+  }
+  const k = e.target.closest('.pk[data-id]'); if (k) actieSheet(V.items.find(x => x.id === k.dataset.id));
+});
+
+/** Iets is op: op de boodschappenlijst (vast in huis of instelling "altijd"), vragen, of niets. */
+async function isOp(it) {
+  const stand = V.inst.opLijst || 'vragen';
+  const lists = lijsten();
+  if (stand === 'nooit' && !it.vast) return toast(`${it.naam} is op.`);
+  if (!lists.length) return toast(`${it.naam} is op.${window.Samen && Samen.cfg ? ' Maak in Samen een boodschappenlijst, dan kan hij er voortaan meteen op.' : ''}`, 3500);
+  let ja = it.vast || isVast(it.naam) || stand === 'altijd';
+  if (!ja) {
+    const r = await sheet(null, `<div style="font-size:17px"><b>${esc(it.naam)}</b> is op. Op de boodschappenlijst zetten?</div>
+      <label class="toggle"><input type="checkbox" name="vast"> Vast in huis houden: voortaan meteen op de lijst als hij op is</label>`,
+    [{ label: 'Nee', value: 'nee', kind: 'q' }, { label: 'Op de lijst', value: 'ja' }]).done;
+    if (r.value === null) return;
+    ja = r.value === 'ja';
+    if (r.form.vast) { it.vast = true; rememberVast(it); }
+  }
+  if (ja) await opDeLijst([it.naam]);
+  else toast(`${it.naam} is op.`);
+}
+
+// ---------------------------------------------------------------- wat je met een product doet
+async function actieSheet(it) {
+  if (!it) return;
+  const t = V.toestand(it, today()), s = subVan(it), p = V.PLEK[it.plek];
+  const eten = it.plek !== 'overig';
+  const info = [
+    ['Plek', `${p.emoji} ${p.naam}${s ? ' · ' + s.naam : ''}`], ['Aantal', aantalTekst(it)],
+    it.plek === 'vriezer' ? [it.zelf ? 'Bereid op' : 'Ingevroren op', nice(it.in, true)] : ['Invoerdatum', nice(it.in, true)],
+    it.plek === 'vriezer' && it.aantal > 0 ? ['Herinnering', nice(V.vriesHerinner(it), true)] : null,
+    it.open ? ['Geopend op', nice(it.open)] : null,
+    it.tht ? [it.open ? 'Opmaken vóór' : V.datumSoort(it) === 'tgt' ? 'Te gebruiken tot (TGT)' : 'Ten minste houdbaar tot (THT)', nice(it.tht, true)] : null,
+    it.thtDicht && it.thtDicht !== it.tht ? ['Datum dichte verpakking', nice(it.thtDicht, true)] : null,
+    +it.min > 0 ? ['Minimum', it.min] : null, it.gebruikt && it.plek === 'kast' ? ['Laatst gebruikt', nice(it.gebruikt, true)] : null,
+    it.notitie ? ['Notitie', it.notitie] : null
+  ].filter(Boolean);
+  const k = [];   // [actie, label, soort, breed]
+  if (it.aantal > 0) {
+    if (t.soort === 'vriezer') k.push(['eten', '🍽️ Eten', ''], ['weggooi', '🗑️ Weggooien', 'q'], ['verleng', '⏳ Nog 2 maanden', 'q', 1]);
+    else if (t.soort === 'lang') k.push(['gebruik', '🍽️ Ik ga het gebruiken', ''], ['weggooi', '🗑️ Weggooien', 'q'], ['reset', '📅 Datum resetten', 'q', 1]);
+    else if (t.soort === 'over' && t.tgt) k.push(['weggooi', '🗑️ Weggooien', ''], ['opgemaakt', '✔️ Was al op', 'q']);
+    else if (t.soort === 'over') k.push(['nagekeken', '👃 Nagekeken, nog goed', ''], ['weggooi', '🗑️ Weggooien', 'q']);
+    if (eten && it.plek !== 'drank' && ['vandaag', 'morgen', 'bijna', 'over', 'nagekeken', 'ok'].includes(t.soort) && !(t.soort === 'over' && t.tgt)) k.push(['recept', '🍳 Recept zoeken', t.prio <= 2 ? '' : 'q']);
+    if (!it.open && ['koelkast', 'kast'].includes(it.plek)) k.push(['open', '🥫 Geopend', 'q']);
+    if (['koelkast', 'kast'].includes(it.plek) && eten && !(t.soort === 'over' && t.tgt) && it.sub !== 'kruiden') k.push(['vries', '🧊 Invriezen', 'q']);
+    if (!['vriezer', 'lang'].includes(t.soort) && !(t.soort === 'over')) k.push(['opgemaakt', '✔️ Opgemaakt', 'q']);
+    if (!['vriezer', 'lang', 'over'].includes(t.soort)) k.push(['weggooi', '🗑️ Weggooien', 'q']);
+  } else {
+    k.push(['plus', '+ Weer in huis', ''], ['weghalen', '✕ Helemaal weghalen', 'q']);
+  }
+  k.push(['lijst', '🛒 Op de lijst', 'q'], ['bewerk', '✏️ Bewerken', 'q']);
+  const sh = sheet(`${emojiVan(it)} ${it.naam}`, `
+    <div class="pill2 ${t.kleur === 'groen' ? 'groen' : t.kleur === 'oranje' ? 'oranje' : t.kleur === 'rood' ? 'rood' : 'grijs'}">${esc(t.tekst)}</div>
+    ${t.soort === 'over' ? `<div class="notice small">${t.tgt ? '<b>Te gebruiken tot (TGT) is voorbij.</b> Na deze datum is het niet meer veilig: niet meer eten.' : '<b>Ten minste houdbaar tot (THT) is voorbij.</b> Vaak nog goed: kijk, ruik en proef. Twijfel je, gooi het dan weg.'}</div>` : ''}
+    ${t.soort === 'vriezer' ? `<div class="muted small">Ligt al ${esc(t.tekst.replace(/^Al /, '').replace(/ ingevroren$/, ''))} in de vriezer. Dit is een herinnering om het op te maken, geen garantie dat het nog goed of juist niet meer goed is.</div>` : ''}
+    ${t.soort === 'lang' ? `<div class="muted small">Hier is een half jaar niets mee gedaan. Dat betekent niet dat het over de datum is${it.tht ? ' (de datum is ' + esc(nice(it.tht, true)) + ')' : ''}.</div>` : ''}
+    <div class="info">${info.map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(String(b))}</span></div>`).join('')}</div>
+    <div class="acties">${k.map(([a, l, kind, breed]) => `<button class="btn ${kind}${breed ? ' wide2' : ''}" type="button" data-x="${a}">${l}</button>`).join('')}</div>`, []);
+  sh.el.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) sh.close(x.dataset.x); });
+  const r = await sh.done;
+  const a = r.value;
+  if (!a) return;
+  if (a === 'bewerk') return formulier(it);
+  if (a === 'lijst') return opDeLijst([it.naam]);
+  if (a === 'plus') { V.tel(it.id, 1); return toast(it.naam + ' is weer in huis.'); }
+  if (a === 'weghalen') { V.weg(it.id); return toast(it.naam + ' is weggehaald.'); }
+  if (a === 'weggooi') { V.weg(it.id, true); return toast(`${it.naam} is weggegooid. Dat telt mee in Inzicht (vergeten producten).`, 3500); }
+  if (a === 'opgemaakt') { const u = V.tel(it.id, -(it.aantal || 1)); if (u.op) await isOp(u.item); return; }
+  if (a === 'nagekeken') { V.pas(it.id, { nagekeken: today() }); return toast('Genoteerd. Over een week vraagt de app het opnieuw.'); }
+  if (a === 'verleng') { V.pas(it.id, { herinner: V.plusMaanden(today(), V.VRIES_MAANDEN) }); return toast('Volgende herinnering over 2 maanden.'); }
+  if (a === 'gebruik') { V.pas(it.id, { gebruikt: today() }); return toast('Fijn! Het blijft in de voorraad tot het op is.'); }
+  if (a === 'reset') return resetDatum(it);
+  if (a === 'recept') return naar('gerechten', { gtab: 'voorstel', met: it.id });
+  if (a === 'open') return openSheet(it);
+  if (a === 'vries') { const u = V.vries(it.id); if (u.item) { toast(`${it.naam} ligt in de vriezer (ingevroren ${nice(today())}).`, 3000); } return; }
+  if (a === 'eten') return eetUitVriezer(it);
+}
+async function resetDatum(it) {
+  const r = await sheet('Datum resetten', `<div class="muted small">Het product is er nog en is bruikbaar. Zet een nieuwe houdbaarheidsdatum (of laat hem leeg).</div>
+    <label class="f">Nieuwe houdbaarheidsdatum<input class="in" type="date" name="tht" value="${esc(it.tht || '')}"></label>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+  if (r.value !== 'ok') return;
+  V.pas(it.id, { tht: r.form.tht || '', gebruikt: today(), nagekeken: '' });
+  toast('Datum is bijgewerkt.');
+}
+async function eetUitVriezer(it) {
+  const u = V.tel(it.id, -1);
+  const r = await sheet(`🍽️ ${it.naam}`, `<div>${it.aantal > 1 ? 'Eén' : 'Hij'} is uit de vriezer. Wat wil je?</div><div class="muted small">Ontdooi in de koelkast en eet het binnen 24 uur op.</div>`,
+    [{ label: 'Klaar', value: null, kind: 'q' }].concat(WEEKMENU ? [{ label: 'Op het weekmenu', value: 'wm', kind: 'q' }] : [], [{ label: 'Gerecht voorstellen', value: 'ger' }])).done;
+  if (u.op && r.value !== 'ger') await isOp(u.item);
+  if (r.value === 'wm') { location.href = `${WEEKMENU}#plan=${encodeURIComponent('t:' + it.naam + '@' + today())}`; return; }
+  if (r.value === 'ger') return naar('gerechten', { gtab: 'maak', met: '' }), setTimeout(() => maakGerecht(it.naam), 50);
+}
+
+// ---------------------------------------------------------------- product openen (per stuk, met veilig advies)
+async function openSheet(it) {
+  const zetKoel = it.plek === 'kast' && V.naOpenenKoel(it.naam);
+  const plekNa = zetKoel ? 'koelkast' : it.plek;
+  const adv = V.naOpenen(it.naam, plekNa, it.sub);
+  const dichtt = it.tht || '';
+  const s = sheet('Product geopend', `
+    <div class="info"><div><span>Product</span><span>${esc(it.naam)}</span></div><div><span>Datum geopend</span><span>vandaag</span></div>${it.aantal > 1 ? `<div><span>Aantal</span><span>1 van de ${it.aantal} (de rest blijft dicht)</span></div>` : ''}</div>
+    ${adv ? `<div class="voorstel"><span>Voorstel resterende houdbaarheid</span><b>${adv.dagen === 0 ? 'vandaag' : adv.dagen + ' ' + (adv.dagen === 1 ? 'dag' : 'dagen')}</b><span>${adv.algemeen ? 'Algemeen voorzichtig advies voor een gekoeld product. Staat er “na openen … dagen houdbaar” op de verpakking? Volg dat.' : 'Gebaseerd op het bewaaradvies van het Voedingscentrum voor ' + esc(adv.wat) + ' (in de koelkast op 4 °C).'}</span></div>
+      ${dichtt && dichtt < V.plusDagen(today(), adv.dagen) ? `<div class="notice small">De datum op de verpakking (${esc(nice(dichtt, true))}) is eerder. Die blijft leidend.</div>` : ''}`
+      : `<div class="muted">Openen maakt voor dit product weinig uit: bewaar het droog en goed afgesloten. De datum op de verpakking blijft gelden.</div>`}
+    ${zetKoel ? `<label class="toggle"><input type="checkbox" name="koel" checked> Na openen in de koelkast zetten</label>` : ''}
+    <div id="zelf" hidden><label class="f">Zelf aantal dagen<input class="in" type="number" inputmode="numeric" min="0" max="60" name="dagen" value="${adv ? adv.dagen : ''}"></label>
+      <div class="muted small" id="zelf-w"></div></div>
+    <div class="muted small">Een herinnering is geen garantie: twijfel je, kijk, ruik en proef. Bij vlees en vis: bij twijfel weggooien.</div>`,
+  [{ label: 'Zelf aanpassen', value: 'zelf', kind: 'q' }, { label: adv ? 'Accepteren' : 'Geopend', value: 'ok' }]);
+  let zelf = false;
+  s.el.addEventListener('input', e => {
+    if (e.target.name !== 'dagen' || !adv) return;
+    const n = +e.target.value;
+    $('#zelf-w', s.el).textContent = n > adv.dagen ? `Let op: langer dan het advies (${adv.dagen} ${adv.dagen === 1 ? 'dag' : 'dagen'}). Jij beslist, maar de datum op de verpakking blijft het maximum.` : '';
+  });
+  // Eerste tik op "Zelf aanpassen" toont het veld; daarna bewaart hij.
+  s.el.addEventListener('click', e => {
+    const b = e.target.closest('.btns > [data-i="0"]');
+    if (b && !zelf) { e.stopImmediatePropagation(); zelf = true; $('#zelf', s.el).hidden = false; b.textContent = 'Bewaren'; $('[name=dagen]', s.el).focus(); }
+  }, true);
+  const r = await s.done;
+  if (!r.value) return;
+  let dagen = adv ? adv.dagen : null;
+  if (r.value === 'zelf' && r.form.dagen !== '' && r.form.dagen != null) dagen = Math.max(0, Math.min(60, parseInt(r.form.dagen, 10) || 0));
+  const naar2 = zetKoel && r.form.koel ? 'koelkast' : '';
+  const u = V.open(it.id, dagen, naar2);
+  if (u.item) { flits = u.item.id; toast(`Geopend${u.item.tht ? ': opmaken vóór ' + nice(u.item.tht) : ''}.`, 3000); if (tab === 'voorraad' && naar2) { plek = naar2; D.set('voorraad-plek', plek); } render(); }
+}
+
+// ---------------------------------------------------------------- toevoegen en bewerken (één formulier)
+function subOpties(pl, gekozen) { return V.SUBS[pl].map(s => `<option value="${s.id}"${s.id === gekozen ? ' selected' : ''}>${s.emoji} ${esc(s.naam)}</option>`).join(''); }
+async function formulier(it, vooraf) {
+  const nieuw = !it;
+  it = it || Object.assign({ naam: '', aantal: 1, plek: plek, in: today() }, vooraf || {});
+  let pl = it.plek || 'kast';
+  const subNu = it.sub || V.subVoor(it.naam || '', pl, it.cat);
+  const s = sheet(nieuw ? 'Product toevoegen' : 'Bewerken', `
+    <label class="f">Productnaam<input class="in" name="naam" value="${esc(it.naam)}" autocomplete="off" placeholder="bv. Pastasaus"></label>
+    <div class="grid2"><div class="f">Aantal<div class="n2"><button type="button" data-d="-1" aria-label="Eén minder">−</button><input class="in" name="aantal" type="number" inputmode="numeric" min="0" max="999" value="${it.aantal}" style="text-align:center;min-width:0"><button type="button" data-d="1" aria-label="Eén meer">+</button></div></div>
+      <label class="f">Inhoud<input class="in" name="hoeveelheid" value="${esc(it.hoeveelheid || '')}" placeholder="bv. 1 l"></label></div>
+    <div class="grid2"><label class="f">Categorie<select class="in" name="plek">${V.PLEKKEN.map(p => `<option value="${p.id}"${p.id === pl ? ' selected' : ''}>${p.emoji} ${esc(p.naam)}</option>`).join('')}</select></label>
+      <label class="f">Subcategorie<select class="in" name="sub">${subOpties(pl, subNu)}</select></label></div>
+    <div id="f-vries"><label class="toggle"><input type="checkbox" name="zelf"${it.zelf ? ' checked' : ''}> Zelfgemaakt</label></div>
+    <div class="grid2"><label class="f"><span id="l-in">Invoerdatum</span><input class="in" type="date" name="in" value="${esc(it.in || today())}"></label>
+      <label class="f" id="f-tht">Houdbaar tot<input class="in" name="tht" type="date" value="${esc(it.tht || '')}"></label></div>
+    <div id="f-ds" class="grid2"><label class="f">Soort datum<select class="in" name="ds"><option value="">Vanzelf</option><option value="tht"${it.ds === 'tht' ? ' selected' : ''}>THT: ten minste houdbaar tot</option><option value="tgt"${it.ds === 'tgt' ? ' selected' : ''}>TGT: te gebruiken tot</option></select></label>
+      <label class="f">Minimum in huis<input class="in" name="min" type="number" inputmode="numeric" min="0" max="99" value="${+it.min || ''}" placeholder="geen"></label></div>
+    <div class="muted small" id="f-uitleg"></div>
+    <label class="f">Notitie<input class="in" name="notitie" value="${esc(it.notitie || '')}" placeholder="optioneel"></label>
+    <label class="toggle"><input type="checkbox" name="vast"${it.vast || (it.naam && isVast(it.naam)) ? ' checked' : ''}> Vast in huis: als het op is meteen op de boodschappenlijst</label>
+    ${it.cat === 'bier' ? `<div class="muted small">Smaakprofiel en stijl pas je aan in <a href="../bier/index.html#kast" style="color:var(--acc)">Bierkeuze</a>.</div>` : ''}
+    ${it.door && window.Samen && Samen.data && Samen.data.leden && Samen.data.leden[it.door] ? `<div class="muted small">Laatst bijgewerkt door ${esc(Samen.data.leden[it.door].naam)}.</div>` : ''}`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: nieuw ? 'Toevoegen' : 'Bewaren', value: 'ok', check: f => f.naam.trim() ? '' : 'Geef het product een naam.' }], { focus: nieuw });
+  let subGekozen = !nieuw;
+  const bij = () => {
+    const f = { plek: $('[name=plek]', s.el).value, zelf: $('[name=zelf]', s.el).checked, sub: $('[name=sub]', s.el).value };
+    const vr = f.plek === 'vriezer';
+    $('#f-vries', s.el).hidden = !vr;
+    $('#f-tht', s.el).hidden = vr;
+    $('#l-in', s.el).textContent = vr ? (f.zelf ? 'Datum van bereiding' : 'Datum van invriezen') : 'Invoerdatum';
+    $('#f-uitleg', s.el).textContent = vr ? `Na ${V.VRIES_MAANDEN} maanden vraagt de app wat ermee moet (eten, weggooien of langer bewaren).` : f.plek === 'kast' && f.sub === 'brood' ? 'Vers brood: zonder datum geldt 4 dagen vanaf de invoer. Daarna komt het als voorstel op de boodschappenlijst.' : f.plek === 'overig' ? 'Komt het aantal onder het minimum, dan zet de app het op de boodschappenlijst bij “bijna op”.' : '';
+  };
+  bij();
+  s.el.addEventListener('change', e => {
+    if (e.target.name === 'plek') { const naam = $('[name=naam]', s.el).value; $('[name=sub]', s.el).innerHTML = subOpties(e.target.value, V.subVoor(naam, e.target.value, catVan(naam))); subGekozen = false; }
+    if (e.target.name === 'sub') subGekozen = true;
+    bij();
+  });
+  s.el.addEventListener('input', e => {
+    if (e.target.name === 'naam' && !subGekozen) {
+      const naam = e.target.value, c = catVan(naam);
+      if (nieuw && !vooraf) { const pv = V.plekVoor(c, naam); if (pv !== $('[name=plek]', s.el).value && naam.length >= 3) { $('[name=plek]', s.el).value = pv; } }
+      const p2 = $('[name=plek]', s.el).value;
+      $('[name=sub]', s.el).innerHTML = subOpties(p2, V.subVoor(naam, p2, c)); bij();
+    }
+  });
+  s.el.addEventListener('click', e => { const d = e.target.closest('[data-d]'); if (d) { const i = $('[name=aantal]', s.el); i.value = Math.max(0, Math.min(999, (+i.value || 0) + +d.dataset.d)); } });
+  const r = await s.done;
+  if (r.value !== 'ok') return;
+  const f = r.form, aantal = Math.max(0, Math.min(999, parseInt(f.aantal, 10) || 0));
+  const naam = f.naam.trim();
+  const zelfdeSoort = !nieuw && f.plek === it.plek && f.sub === it.sub && V.N(naam) === V.N(it.naam);
+  const p = Object.assign({}, nieuw ? { merk: it.merk || '' } : it, {
+    naam, aantal, plek: f.plek, sub: f.sub, cat: zelfdeSoort ? it.cat : catVoor(naam, f.plek, f.sub),
+    hoeveelheid: f.hoeveelheid.trim(), in: f.in || today(), notitie: f.notitie.trim(), vast: !!f.vast, min: +f.min > 0 ? Math.min(99, +f.min) : 0
+  });
+  if (f.plek === 'vriezer') { p.zelf = !!f.zelf; delete p.tht; delete p.ds; delete p.open; delete p.thtDicht; if (!nieuw && it.plek !== 'vriezer') delete p.herinner; }
+  else { p.tht = f.tht || ''; p.ds = f.ds || ''; delete p.zelf; delete p.herinner; }
+  if (!nieuw && it.in !== p.in && p.plek === 'vriezer') delete p.herinner;
+  ['hoeveelheid', 'notitie', 'tht', 'ds', 'min', 'merk'].forEach(x => { if (!p[x]) delete p[x]; });
+  ['vast', 'zelf'].forEach(x => { if (!p[x]) delete p[x]; });
+  if (p.cat === 'bier') metBier(p); else delete p.bier;
+  if (nieuw) {
+    if (!aantal) return toast('Aantal is 0: niets toegevoegd.');
+    toegevoegd(V.voegToe([nieuwProduct(p)]));
+    if (p.vast) rememberVast(p);
+    if (tab === 'voorraad' && p.plek !== plek) { plek = p.plek; D.set('voorraad-plek', plek); render(); }
+    return p;
+  }
+  if (!aantal && it.aantal > 0) { V.zet(it.id, Object.assign(p, { aantal: 0, opOp: today() })); isOp(p); return p; }
+  if (aantal !== it.aantal) p.gebruikt = today();
+  V.zet(it.id, p);
+  if (p.vast) rememberVast(p);
+  return p;
+}
+
+// ---------------------------------------------------------------- toevoegen: kiezen hoe
+$('#fab').onclick = () => toevoegen(tab === 'boodschappen' ? 'bo' : '');
+async function toevoegen(hoe) {
+  if (hoe === 'bo') return boodschapToevoegen();
+  if (!hoe) {
+    const g = gekocht().length + mandje().length;
+    const ks = sheet('Toevoegen', `<div class="acties">
+      <button class="btn" type="button" data-x="los">✏️ Eén product</button><button class="btn q" type="button" data-x="snel">⚡ Snel invoeren</button>
+      <button class="btn q" type="button" data-x="foto">📸 Foto of kassabon</button><button class="btn q" type="button" data-x="code">▥ Streepjescode</button>
+      ${W2.spraak && W2.spraak.kan() ? `<button class="btn q" type="button" data-x="mic">🎤 Inspreken</button>` : ''}<button class="btn q" type="button" data-x="lijst">🧺 Gekocht van de lijst${g ? ` (${g})` : ''}</button>
+      ${tab === 'voorraad' && plek === 'vriezer' ? `<button class="btn q wide2" type="button" data-x="zelf">🍲 Zelfgemaakt invriezen</button>` : ''}</div>`, [{ label: 'Sluiten', value: null, kind: 'q' }]);
+    ks.el.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) ks.close(x.dataset.x); });
+    hoe = (await ks.done).value;
+    if (!hoe) return;
+  }
+  if (hoe === 'los') return formulier(null, tab === 'voorraad' ? { plek } : null);
+  if (hoe === 'zelf') return formulier(null, { plek: 'vriezer', zelf: true });
+  if (hoe === 'snel') return snelInvoeren();
+  if (hoe === 'code') return streepjescode();
+  if (hoe === 'mic') return inspreken();
+  if (hoe === 'lijst') { const g = mandje().length ? mandje() : gekocht(); if (!g.length) return toast('Er is de afgelopen dagen niets afgevinkt op de boodschappenlijst.', 3500); return uitLijst(g); }
+  if (hoe === 'foto') return fotoKiezen();
+}
+
+/** Snel invoeren: veel producten achter elkaar, zonder steeds een nieuw scherm. */
+async function snelInvoeren() {
+  let pl = tab === 'voorraad' ? plek : '', n = 1, dag = '';
+  const gedaan = [];
+  const s = sheet('⚡ Snel invoeren', `
+    <div class="muted small">Typ een product en tik op Erbij (of Enter). Plek raadt de app, of kies hem. "2 melk" mag ook.</div>
+    <input class="in" id="sn-naam" placeholder="bv. Halfvolle melk" autocomplete="off" enterkeyhint="next">
+    <div class="chips" id="sn-plek"></div>
+    <div class="grid2"><div class="f">Aantal<div class="n2"><button type="button" data-n="-1">−</button><b id="sn-n">1</b><button type="button" data-n="1">+</button></div></div>
+      <div class="f">Houdbaar<div class="chips" id="sn-dag"></div></div></div>
+    <button class="btn wide" type="button" id="sn-erbij">${icon('plus')}Erbij</button>
+    <div class="snel" id="sn-lijst"></div>`, [{ label: 'Klaar', value: 'klaar' }], { focus: true });
+  const tekenPlek = () => { $('#sn-plek', s.el).innerHTML = [['', '🪄 Vanzelf']].concat(V.PLEKKEN.map(p => [p.id, p.emoji + ' ' + p.naam])).map(([id, t]) => `<button type="button" class="chip${id === pl ? ' on' : ''}" data-pl="${id}">${esc(t)}</button>`).join(''); };
+  const tekenDag = () => { $('#sn-dag', s.el).innerHTML = [['', 'geen'], ['3', '3 d'], ['7', '1 wk'], ['30', '1 mnd']].map(([id, t]) => `<button type="button" class="chip${id === dag ? ' on' : ''}" data-dag="${id}">${t}</button>`).join(''); };
+  const tekenLijst = () => { $('#sn-lijst', s.el).innerHTML = gedaan.slice().reverse().map((g, i) => `<div><span>${esc(g.label)}</span><button class="lnk" type="button" data-undo="${gedaan.length - 1 - i}">Ongedaan</button></div>`).join(''); };
+  tekenPlek(); tekenDag();
+  const erbij = () => {
+    const inp = $('#sn-naam', s.el), raw = inp.value.trim();
+    if (!raw) return inp.focus();
+    raw.split(/\n+/).map(x => x.trim()).filter(Boolean).forEach(regel => {
+      const p = B.parseQty(regel), c = catVan(p.tekst), num = parseInt(p.aantal, 10), stuk = !p.aantal || /^\d+$/.test(p.aantal.trim());
+      const waar = pl || V.plekVoor(c, p.tekst);
+      const prod = nieuwProduct({ naam: p.tekst, cat: waar === 'drank' && c !== 'bier' ? 'drinken' : c, plek: waar, aantal: stuk && num > 0 ? num * (p.aantal ? 1 : n) : n, hoeveelheid: stuk ? '' : p.aantal, tht: dag && waar !== 'vriezer' ? V.plusDagen(today(), +dag) : '' });
+      const voor = JSON.parse(JSON.stringify(V.items));
+      const r = V.voegToe([prod]);
+      gedaan.push({ label: `${prod.aantal}× ${V.N(prod.naam) ? prod.naam : ''} · ${V.PLEK[waar].emoji} ${V.PLEK[waar].naam}${r.bij ? ' (bijgeteld)' : ''}`, voor });
+    });
+    inp.value = ''; n = 1; $('#sn-n', s.el).textContent = '1'; tekenLijst(); inp.focus();
+  };
+  s.el.addEventListener('click', e => {
+    const a = e.target.closest('[data-pl]'); if (a) { pl = a.dataset.pl; tekenPlek(); return; }
+    const d = e.target.closest('[data-dag]'); if (d) { dag = d.dataset.dag; tekenDag(); return; }
+    const m = e.target.closest('[data-n]'); if (m) { n = Math.max(1, Math.min(99, n + +m.dataset.n)); $('#sn-n', s.el).textContent = n; return; }
+    if (e.target.closest('#sn-erbij')) return erbij();
+    const u = e.target.closest('[data-undo]'); if (u) { const i = +u.dataset.undo; if (i === gedaan.length - 1) { V.bewaar(gedaan[i].voor); gedaan.pop(); tekenLijst(); toast('Ongedaan gemaakt.'); } else toast('Alleen de laatste kan ongedaan.'); }
+  });
+  $('#sn-naam', s.el).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); erbij(); } });
+  await s.done;
+  if (gedaan.length) toast(`${gedaan.length} ${gedaan.length === 1 ? 'product' : 'producten'} toegevoegd.`);
+}
+
+// ---------------------------------------------------------------- gekocht van de boodschappenlijst
+function gekocht() {
+  if (!window.Samen || !Samen.cfg) return [];
+  const al = new Set(D.get('voorraad-gekocht', [])), ls = new Set(lijsten().map(l => l.id));
+  return Object.entries(Samen.data.items || {}).map(([id, i]) => Object.assign({ id }, i))
+    .filter(i => ls.has(i.lijst) && i.ok && i.okOp && Date.now() - i.okOp < 4 * 864e5 && !al.has(i.id))
+    .sort((a, b) => b.okOp - a.okOp);
+}
+const mandje = () => D.get('voorraad-mandje', []) || [];
 async function uitLijst(g) {
   const kies = new Set(g.map(i => i.id));
-  const s = sheet('Gekocht van de lijst', `<div class="muted small">Wat je de afgelopen dagen afvinkte op de boodschappenlijst. Wat aan staat gaat de kast in.</div>
-    <div class="card">${g.map(i => `<div class="check pick on" data-i="${esc(i.id)}"><span class="box">${icon('check', 'width="16" height="16" stroke-width="3"')}</span><span class="t">${esc((i.aantal ? i.aantal + ' ' : '') + i.tekst)}</span></div>`).join('')}</div>`,
-  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'In de kast', value: 'ok' }]);
+  const rij = i => { const c = i.cat === 'drinken' && catVan(i.tekst) === 'bier' ? 'bier' : V.CATS.includes(i.cat) ? i.cat : catVan(i.tekst); const pl = V.plekVoor(c, i.tekst); return `<div class="check pick${kies.has(i.id) ? ' on' : ''}" data-i="${esc(i.id)}"><span class="box">${kies.has(i.id) ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><span class="t">${esc((i.aantal ? i.aantal + ' ' : '') + i.tekst)} <span class="muted small">${V.PLEK[pl].emoji} ${esc(V.PLEK[pl].naam)}</span></span></div>`; };
+  const s = sheet('Gekocht: in de voorraad', `<div class="muted small">Wat aan staat gaat de voorraad in, met vandaag als invoerdatum en de plek die erbij staat (aanpassen kan daarna).</div>
+    <div class="card">${g.map(rij).join('')}</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'In de voorraad', value: 'ok' }]);
   s.el.addEventListener('click', e => {
     const c = e.target.closest('[data-i]'); if (!c) return;
     const on = !kies.has(c.dataset.i); on ? kies.add(c.dataset.i) : kies.delete(c.dataset.i);
-    c.classList.toggle('on', on); c.querySelector('.box').innerHTML = on ? icon('check', 'width="16" height="16" stroke-width="3"') : '';
+    c.outerHTML = rij(g.find(x => x.id === c.dataset.i));
   });
   const r = await s.done;
+  D.set('voorraad-mandje', []);
   if (r.value !== 'ok') return;
   D.set('voorraad-gekocht', D.get('voorraad-gekocht', []).concat(g.map(i => i.id)).slice(-400));   // ook wat uit stond: niet opnieuw vragen
   const nieuwe = g.filter(i => kies.has(i.id)).map(i => {
     const cat = i.cat === 'drinken' && catVan(i.tekst) === 'bier' ? 'bier' : V.CATS.includes(i.cat) ? i.cat : catVan(i.tekst);
     const n = parseInt(i.aantal, 10), stuk = !i.aantal || /^\d+\s*x?$/.test(String(i.aantal).trim());
-    return metBier({ naam: i.tekst, cat, plek: V.plekVoor(cat), aantal: stuk && n > 0 ? n : 1, hoeveelheid: stuk ? '' : i.aantal, vast: isVast(i.tekst) });
+    return nieuwProduct({ naam: i.tekst, cat, plek: V.plekVoor(cat, i.tekst), aantal: stuk && n > 0 ? n : 1, hoeveelheid: stuk ? '' : i.aantal });
   });
   toegevoegd(V.voegToe(nieuwe));
 }
-function toegevoegd(r) {
-  const t = [r.nieuw ? `${r.nieuw} nieuw` : '', r.bij ? `${r.bij} bijgeteld` : ''].filter(Boolean).join(', ');
-  toast(t ? 'In de kast: ' + t + '.' : 'Niets toegevoegd.');
+
+// ---------------------------------------------------------------- streepjescode
+async function leesCode(foto) {
+  if (W2.herken && W2.herken.available()) {
+    const scan = await W2.herken.foto(foto, 'code');
+    if (scan && (scan.codes || []).length) return { code: scan.codes[0] };
+    if (scan && /download/i.test(scan.codeFout || '')) return { fout: 'De streepjescode-lezer wordt nog klaargezet door Google Play-services. Probeer het over een minuutje nog eens.' };
+  } else if ('BarcodeDetector' in window) {
+    try {
+      const img = new Image(); img.src = foto; await img.decode();
+      const r = await new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }).detect(img);
+      if (r.length) return { code: r[0].rawValue };
+    } catch (e) {}
+  }
+  return {};
+}
+async function streepjescode() {
+  let code = '';
+  const kan = (W2.herken && W2.herken.available()) || 'BarcodeDetector' in window;
+  if (kan) {
+    const foto = await pickFoto(true);
+    if (!foto) return;
+    const w = sheet(null, `<div class="wacht"><div class="spin"></div><b>Streepjescode lezen…</b></div>`, []);
+    const r = await leesCode(foto);
+    w.close('ok');
+    if (r.fout) toast(r.fout, 5000);
+    code = r.code || '';
+  }
+  if (!code) {
+    const r = await sheet('Streepjescode', `<div class="muted small">${kan ? 'Er is geen streepjescode gevonden op de foto. ' : ''}Typ de cijfers onder de streepjes.</div><input class="in" name="ean" inputmode="numeric" placeholder="8712345678901" autocomplete="off">`,
+      [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Zoeken', value: 'ok', check: f => V.eanGoed(f.ean) ? '' : 'Een streepjescode heeft 8, 12, 13 of 14 cijfers.' }], { focus: true }).done;
+    if (r.value !== 'ok') return;
+    code = r.form.ean.trim();
+  }
+  // Eerst wat jullie eerder scanden (zonder internet), anders Open Food Facts.
+  const eans = V.inst.ean || {};
+  let p = eans[code] ? Object.assign({}, eans[code]) : null;
+  if (!p) {
+    toast('Product opzoeken…', 20000);
+    const res = await W2.get(V.offUrl(code));
+    toast('');
+    p = res && res.status === 200 ? V.offProduct(res.body) : null;
+  }
+  if (!p) { toast('Dit product is niet bekend. Vul het zelf in: de volgende keer kent de app hem.', 4500); p = { naam: '' }; }
+  const voor = { naam: p.naam, merk: p.merk, hoeveelheid: p.hoeveelheid, cat: p.cat, plek: p.plek || (tab === 'voorraad' ? plek : 'kast'), sub: p.sub, ean: code };
+  // Formulier invullen; daarna de streepjescode onthouden voor iedereen in het huishouden
+  const nw = await formulier(null, voor);
+  if (nw && nw.naam) {
+    const inst = Object.assign({}, V.inst), m = Object.assign({}, inst.ean || {});
+    m[code] = { naam: nw.naam, merk: nw.merk || '', hoeveelheid: nw.hoeveelheid || '', cat: nw.cat, plek: nw.plek, sub: nw.sub };
+    const ks = Object.keys(m); if (ks.length > 300) delete m[ks[0]];
+    inst.ean = m; V.bewaar(null, inst);
+  }
 }
 
 // ---------------------------------------------------------------- foto → Claude
@@ -354,19 +832,21 @@ function pickFoto(camera) {
     inp.click();
   });
 }
-$('#foto').addEventListener('click', async e => {
-  const h = e.target.closest('[data-hint]');
-  if (h) { D.set('voorraad-hint', h.dataset.hint); return renderFoto(); }
-  const f = e.target.closest('[data-f]');
-  if (!f) return;
-  if (f.dataset.f === 'key') { await V.ai.instellen(); return render(); }
-  if (f.dataset.f === 'mic') return inspreken();
-  const foto = await pickFoto(f.dataset.f === 'cam');
+async function fotoKiezen() {
+  if (!V.ai.klaar()) { await V.ai.instellen(); render(); if (!V.ai.klaar()) return; }
+  const hint = D.get('voorraad-hint', '');
+  const s = sheet('📸 Foto', `<div class="muted small">Wat staat erop? Claude zet erin wat het ziet; jij vinkt alleen af.</div>
+    <div class="chips" id="hint">${[['', 'Zelf bepalen'], ['bon', '🧾 Kassabon'], ['koelkast', '🧊 Koelkast'], ['vriezer', '❄️ Vriezer'], ['kast', '🗄️ Kast']].map(([k, t]) => `<button type="button" class="chip${k === hint ? ' on' : ''}" data-hint="${k}">${t}</button>`).join('')}</div>`,
+  [{ label: 'Galerij', value: 'gal', kind: 'q' }, { label: 'Camera', value: 'cam' }]);
+  s.el.addEventListener('click', e => { const h = e.target.closest('[data-hint]'); if (h) { D.set('voorraad-hint', h.dataset.hint); $$('#hint .chip', s.el).forEach(b => b.classList.toggle('on', b === h)); } });
+  const r = await s.done;
+  if (!r.value) return;
+  const foto = await pickFoto(r.value === 'cam');
   if (foto) herken(foto);
-});
-
+}
 /** Inspreken wat erbij komt → Claude maakt er producten van → hetzelfde controlescherm als bij een foto. */
 async function inspreken(getypt) {
+  if (!V.ai.klaar()) { await V.ai.instellen(); render(); if (!V.ai.klaar()) return; }
   const r = getypt ? { ok: true, tekst: getypt } : await W2.spraak.luister('Wat komt er in de voorraad? Bv. zes Hertog Jan in de koelkast');
   if (!r || !r.ok || !r.tekst) { if (r && r.fout && r.fout !== 'geannuleerd') toast(r.fout); return; }
   const w = sheet(null, `<div class="wacht"><div class="spin"></div><div><b>Claude luistert mee…</b><div class="muted small">«${esc(r.tekst)}»</div></div></div>`, [{ label: 'Stoppen', value: null, kind: 'q' }]);
@@ -380,7 +860,6 @@ async function inspreken(getypt) {
   res.soort = 'stem';
   controleer(res);
 }
-
 async function herken(foto) {
   const hint = D.get('voorraad-hint', '');
   let afgebroken = false;
@@ -398,17 +877,15 @@ async function herken(foto) {
   }
   if (afgebroken) return;
   w.close('ok');
-  if (!res.producten.length) return sheet('Niets gevonden', `<div>Claude zag op deze foto niets voor in de voorraadkast. Probeer een foto met meer licht, of dichterbij.</div>`, [{ label: 'OK', value: null }]);
+  if (!res.producten.length) return sheet('Niets gevonden', `<div>Claude zag op deze foto niets voor in de voorraad. Probeer een foto met meer licht, of dichterbij.</div>`, [{ label: 'OK', value: null }]);
   controleer(res);
 }
-
-/** Wat Claude zag naast de kast leggen: aan/uit, naam, aantal en plek aanpassen, dan erin. */
+/** Wat Claude zag naast de voorraad leggen: aan/uit, naam, aantal en plek aanpassen, dan erin. */
 async function controleer(res) {
   const bon = res.soort === 'bon' || res.soort === 'stem';
   const rijen = res.producten.map((p, i) => {
-    metBier(p);
-    if (isVast(p.naam)) p.vast = true;
-    const al = V.items.find(x => V.N(x.naam) === V.N(p.naam) && x.plek === p.plek) || V.items.find(x => V.N(x.naam) === V.N(p.naam));
+    nieuwProduct(p);
+    const al = V.items.find(x => x.aantal > 0 && V.N(x.naam) === V.N(p.naam) && x.plek === p.plek) || V.items.find(x => x.aantal > 0 && V.N(x.naam) === V.N(p.naam));
     // Van een kassabon is alles nieuw gekocht; op een foto van de kast staat wat er al was meestal ook gewoon nog.
     return { i, p, al, aan: bon || !al ? (p.zeker == null || p.zeker >= 0.35) : false };
   });
@@ -416,18 +893,18 @@ async function controleer(res) {
   const thtKort = p => p.tht ? (() => { const d = V.dagenTot(p.tht, today()); return d <= 14 ? `tht ${d <= 0 ? 'vandaag' : d === 1 ? 'morgen' : '+' + d + ' d'}` : 'tht ' + D.date.nice(p.tht, { day: 'numeric', month: 'short' }); })() : '';
   const rij = r => `<div class="hr${r.aan ? '' : ' uit'}" data-r="${r.i}"><span class="box" data-aan>${r.aan ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span>
       <div class="nm"><input value="${esc(r.p.naam)}" data-naam aria-label="Naam"></div>
-      <div class="n"><button type="button" data-d="-1" aria-label="Eén minder">−</button><b>${r.p.aantal}</b><button type="button" data-d="1" aria-label="Eén meer">+</button></div>
-      <div class="meta"><button type="button" class="plek" data-plek>${V.PLEK[r.p.plek].emoji} ${V.PLEK[r.p.plek].naam}</button><span>${catEmoji(r.p.cat)}</span>
+      <div class="n2"><button type="button" data-d="-1" aria-label="Eén minder">−</button><b>${r.p.aantal}</b><button type="button" data-d="1" aria-label="Eén meer">+</button></div>
+      <div class="meta"><button type="button" class="plek" data-plek>${V.PLEK[r.p.plek].emoji} ${V.PLEK[r.p.plek].naam}</button><span>${emojiVan(r.p)}</span>
         ${r.p.hoeveelheid ? `<span>${esc(r.p.hoeveelheid)}</span>` : ''}${r.p.tht ? `<span>${esc(thtKort(r.p))}</span>` : ''}
-        ${r.al ? `<span class="al">al in de kast: ${r.al.aantal}</span>` : ''}${r.p.zeker != null && r.p.zeker < 0.6 ? '<span class="al">twijfel</span>' : ''}
+        ${r.al ? `<span class="al">al in huis: ${r.al.aantal}</span>` : ''}${r.p.zeker != null && r.p.zeker < 0.6 ? '<span class="al">twijfel</span>' : ''}
         ${r.p.bonregel ? `<span class="bon">${esc(r.p.bonregel)}</span>` : ''}</div></div>`;
   const aantalAan = () => rijen.filter(r => r.aan).length;
   const s = sheet(soortNaam, `
-    <div class="muted small">${rijen.length} ${rijen.length === 1 ? 'product' : 'producten'} gevonden${res.onvolledig ? ' (de lijst was te lang, misschien mist er iets onderaan: maak dan nog een foto van het onderste stuk)' : ''}. Tik op een naam om hem te verbeteren, op de plek om hem te wisselen.${!bon && rijen.some(r => r.al) ? ' Wat al in de kast staat, staat uit.' : ''}</div>
+    <div class="muted small">${rijen.length} ${rijen.length === 1 ? 'product' : 'producten'} gevonden${res.onvolledig ? ' (de lijst was te lang, misschien mist er iets onderaan: maak dan nog een foto van het onderste stuk)' : ''}. Tik op een naam om hem te verbeteren, op de plek om hem te wisselen.${!bon && rijen.some(r => r.al) ? ' Wat al in huis is, staat uit.' : ''}</div>
     <div class="herk" id="herk">${rijen.map(rij).join('')}</div>
     <div class="chips"><button type="button" class="chip" data-alles="1">Alles aan</button><button type="button" class="chip" data-alles="0">Alles uit</button></div>`,
-  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: `In de kast (${aantalAan()})`, value: 'ok' }]);
-  const knop = () => { const b = s.el.querySelector('.btns > [data-i="1"]'); if (b) b.textContent = `In de kast (${aantalAan()})`; };
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: `In de voorraad (${aantalAan()})`, value: 'ok' }]);
+  const knop = () => { const b = s.el.querySelector('.btns > [data-i="1"]'); if (b) b.textContent = `In de voorraad (${aantalAan()})`; };
   const teken = r => { const el = s.el.querySelector(`[data-r="${r.i}"]`); el.outerHTML = rij(r); knop(); };
   s.el.addEventListener('input', e => {
     const inp = e.target.closest('[data-naam]'); if (!inp) return;
@@ -440,46 +917,423 @@ async function controleer(res) {
     const r = rijen[+el.dataset.r];
     if (e.target.closest('[data-aan]')) { r.aan = !r.aan; teken(r); }
     else if (e.target.closest('[data-d]')) { r.p.aantal = Math.max(1, Math.min(99, r.p.aantal + +e.target.closest('[data-d]').dataset.d)); r.aan = true; teken(r); }
-    else if (e.target.closest('[data-plek]')) { const ids = V.PLEKKEN.map(p => p.id); r.p.plek = ids[(ids.indexOf(r.p.plek) + 1) % ids.length]; teken(r); }
+    else if (e.target.closest('[data-plek]')) { const ids = V.PLEKKEN.map(p => p.id); r.p.plek = ids[(ids.indexOf(r.p.plek) + 1) % ids.length]; r.p.sub = V.subVoor(r.p.naam, r.p.plek, r.p.cat); teken(r); }
   });
   const uit = await s.done;
   if (uit.value !== 'ok') return;
   const kies = rijen.filter(r => r.aan && r.p.naam.trim()).map(r => Object.assign(r.p, { naam: r.p.naam.trim() }));
   if (!kies.length) return toast('Niets aangevinkt.');
-  kies.forEach(p => { delete p.zeker; delete p.bonregel; delete p.merk; });
+  kies.forEach(p => { delete p.zeker; delete p.bonregel; });
   toegevoegd(V.voegToe(kies));
 }
 
-// ---------------------------------------------------------------- instellingen
+// ================================================================ ZOEKEN: wat heb ik in huis?
+function renderZoek() {
+  const r = V.zoekAlles(V.items, q);
+  const rij = it => {
+    const t = V.toestand(it, today()), p = V.PLEK[it.plek], s = subVan(it);
+    const bits = [`${p.emoji} ${p.naam}${s ? ' · ' + s.naam : ''}`, it.aantal > 0 ? aantalTekst(it) : 'op', it.tht ? (it.open ? 'opmaken vóór ' : 'houdbaar tot ') + nice(it.tht) : '', it.open ? 'geopend ' + nice(it.open) : it.aantal > 0 && it.plek !== 'vriezer' && it.plek !== 'overig' && it.plek !== 'drank' ? 'dicht' : ''].filter(Boolean);
+    return `<div class="zr" data-zid="${esc(it.id)}"><span class="e">${emojiVan(it)}</span><div class="grow"><b>${esc(it.naam)}</b><span>${esc(bits.join(' · '))}</span>${t.prio <= 6 ? `<span style="color:${KLEUR[t.kleur]}">${esc(t.tekst)}</span>` : ''}</div><span class="badge ${it.aantal > 0 ? 'ja' : 'nee'}">${it.aantal > 0 ? 'Aanwezig' : 'Op'}</span></div>`;
+  };
+  const er = r.exact.filter(it => it.aantal > 0);
+  let h = `<h2>Zoekresultaat: ${esc(q)}</h2>`;
+  if (er.length) h += r.exact.map(rij).join('');
+  else {
+    h += `<div class="zr"><span class="e">🔍</span><div class="grow"><b>${esc(B.cap(q))}</b><span>Niet in huis${r.exact.length ? ' (op)' : ''}</span></div><span class="badge nee">Niet aanwezig</span></div>
+      <button class="btn wide" type="button" data-zlijst>${icon('plus')}${esc(B.cap(q))} op de boodschappenlijst</button>`;
+    if (r.exact.length) h += r.exact.map(rij).join('');
+    if (r.vergelijkbaar.length) {
+      h += `<h2>Mogelijk vergelijkbaar product</h2>` + r.vergelijkbaar.map(v => rij(v.item).replace('</div><span class="badge', `<span class="muted small" style="margin-top:4px">${esc(v.item.naam)} kan in sommige recepten als ${v.soort === 'gelijk' ? 'gelijkwaardig ' : ''}alternatief dienen${v.soort === 'gelijk' ? '' : ', maar geeft niet hetzelfde resultaat als ' + esc(q.toLowerCase())}. ${esc(v.tip)}</span></div><span class="badge`).replace('badge ja">Aanwezig', 'badge half">Aanwezig')).join('');
+    }
+  }
+  $('#v-zoek').innerHTML = h;
+}
+$('#zoek').addEventListener('input', e => { q = e.target.value.trim(); render(); });
+$('#v-zoek').addEventListener('click', e => {
+  if (e.target.closest('[data-zlijst]')) return opDeLijst([B.cap(q)], 'Gezocht in de voorraad');
+  const z = e.target.closest('[data-zid]');
+  if (z) actieSheet(V.items.find(x => x.id === z.dataset.zid));
+});
+
+// ================================================================ GERECHTEN
+let pool = null, poolLaden = null;
+let cache = { sig: '', voorstel: null, op: null };
+/** Recepten: de lijst van het Weekmenu (alleen in de app) en je eigen recepten (ook in de webversie). Ids zoals in het Weekmenu. */
+function laadPool() {
+  if (pool) return Promise.resolve(pool);
+  if (poolLaden) return poolLaden;
+  const laadCat = () => window.WMCatalogus || !W2.inApp ? Promise.resolve() : new Promise(res => { const s = document.createElement('script'); s.src = '../weekmenu/catalogus.js'; s.onload = s.onerror = () => res(); document.head.appendChild(s); });
+  poolLaden = laadCat().then(() => D.idb('w2-recepten').all().catch(() => [])).then(rec => {
+    rec = rec || [];
+    const perBron = {};
+    rec.forEach(r => { if (r.bron) perBron[String(r.bron).replace(/[?#].*$/, '').replace(/\/$/, '')] = r; });
+    const cat = (window.WMCatalogus ? WMCatalogus.lijst : []).map(c => { const r = perBron[c.url.replace(/\/$/, '')]; return Object.assign({}, c, { ingr: r && r.ingr && r.ingr.length ? r.ingr : c.ingr, rid: r ? r.id : '', hoofd: !r }); });
+    const gekoppeld = new Set(cat.filter(c => c.rid).map(c => c.rid));
+    const eigen = rec.filter(r => !gekoppeld.has(r.id) && (r.ingr || []).length).map(r => ({ id: 'r-' + r.id, rid: r.id, titel: r.titel, ingr: r.ingr, tijd: r.tijd || null, bron: 'eigen', bronNaam: r.boek || 'Eigen recepten', url: r.bron || '', fav: !!r.fav, eigen: true }));
+    pool = eigen.concat(cat);
+    return pool;
+  });
+  return poolLaden;
+}
+const sig = () => V.items.map(it => it.id + it.aantal + (it.tht || '') + (it.gebruikt || '')).join('|') + today() + metId;
+function renderGerechten() {
+  const tabs = [['voorstel', '✨ Voorstellen'], ['op', '🍲 Wat moet er op?'], ['maak', '🔎 Wat kan ik maken?'], ['cocktail', '🍸 Cocktails']];
+  let h = `<div class="tab2">${tabs.map(([k, l]) => `<button class="chip${gtab === k ? ' on' : ''}" type="button" data-g="${k}">${l}</button>`).join('')}</div><div id="gbody"><div class="wacht"><div class="spin"></div></div></div>`;
+  $('#v-gerechten').innerHTML = h;
+  if (gtab === 'cocktail') return renderCocktails();
+  if (gtab === 'maak') return renderMaak();
+  laadPool().then(() => { if (tab !== 'gerechten') return; if (gtab === 'voorstel') renderVoorstel(); else if (gtab === 'op') renderOp(); });
+}
+function receptKaart(v, i) {
+  const r = v.r;
+  return `<div class="rk" data-rk="${i}"><span class="pill2 ${v.c.kleur}">${esc(v.c.label)}</span><b>${esc(r.titel)}</b>
+    <div class="meta">${[r.tijd ? r.tijd + ' minuten' : '', r.soort && r.soort[0] ? ({ vis: '🐟 Vis', kip: '🍗 Kip', rood: '🥩 Vlees', peul: '🫘 Peulvruchten', ei: '🥚 Ei', vega: '🌱 Vega' })[r.soort[0]] || '' : '', r.bronNaam || ''].filter(Boolean).map(esc).join(' · ')}</div>
+    ${v.waarom ? `<div class="why">${esc(v.waarom)}</div>` : ''}</div>`;
+}
+let lijstNu = [];
+function renderVoorstel() {
+  if (cache.sig !== sig()) cache = { sig: sig(), voorstel: null, op: null };
+  if (!cache.voorstel) cache.voorstel = G.voorstellen(pool, V.items, today(), { met: metId || undefined, n: 30 });
+  lijstNu = cache.voorstel;
+  const met = metId && V.items.find(x => x.id === metId);
+  let h = met ? `<div class="chips"><button class="chip on" type="button" data-met>Met ${esc(met.naam)} ✕</button></div>` : '';
+  if (!pool.length) h += `<div class="empty"><b>Nog geen recepten</b>Zet recepten in Recepten (Word-bestanden of van een website), of zoek bij “Wat kan ik maken?” op een gerecht.</div>`;
+  else if (!lijstNu.length) h += `<div class="empty"><b>Niets gevonden${met ? ' met ' + esc(met.naam) : ''}</b>Er is te weinig in huis voor de recepten die de app kent. Zoek bij “Wat kan ik maken?” op een gerecht: Claude weet de ingrediënten.</div>`;
+  else h += `<div class="muted small">${pool.some(r => r.hoofd) ? 'Van recepten van het Voedingscentrum, de Vomar en Allerhande kent de app alleen de belangrijkste ingrediënten. ' : ''}Wat bijna over de datum is, gaat voor.</div>` + lijstNu.map(receptKaart).join('');
+  $('#gbody').innerHTML = h;
+}
+function renderOp() {
+  if (cache.sig !== sig()) cache = { sig: sig(), voorstel: null, op: null };
+  const n = D.get('voorraad-op-dagen', 3);
+  if (!cache.op) cache.op = G.watMoetErOp(pool, V.items, today(), { dagen: n });
+  const w = cache.op;
+  lijstNu = w.plan.map(p => ({ r: p.r, c: p.c }));
+  if (!w.op.length) { $('#gbody').innerHTML = `<div class="empty"><b>Er hoeft niets op</b>Niets gaat binnenkort over de datum en er ligt niets te lang. Lekker bezig!</div>`; return; }
+  const dagNaam = i => { const d = V.plusDagen(today(), i); return i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : D.date.nice(d, { weekday: 'long' }); };
+  let h = `<div class="card"><b>Wat moet er op?</b><table class="t" style="margin-top:6px">${w.op.map(x => `<tr><td>${emojiVan(x.item)} ${esc(x.item.naam)}</td><td class="${w.over.includes(x) ? '' : 'ok'}">${esc(x.t.tekst)}${w.over.includes(x) ? '' : ' ✓'}</td></tr>`).join('')}</table></div>`;
+  h += `<div class="chips"><span class="muted small" style="align-self:center">Plan voor</span>${[2, 3, 4, 5].map(d => `<button class="chip${d === n ? ' on' : ''}" type="button" data-dagen="${d}">${d} dagen</button>`).join('')}</div>`;
+  if (!w.plan.length) h += `<div class="empty"><b>Geen passend recept</b>De app kent geen recepten met deze producten. Zoek bij “Wat kan ik maken?” op een gerecht.</div>`;
+  else {
+    h += w.plan.map((p, i) => `<div class="dag" data-rk="${i}"><span class="dk">${esc(dagNaam(i))}</span><b>${esc(p.r.titel)}</b>
+      <div class="muted small">Maakt op: ${esc(p.opgemaakt.map(x => x.item.naam).join(', '))}</div>
+      ${p.extra.length ? `<div class="muted small">Nog nodig: ${esc(p.extra.join(', '))}</div>` : '<div class="muted small" style="color:var(--groen)">Alles in huis</div>'}</div>`).join('');
+    h += `<div class="som"><div><b>${w.gered}</b><span>van de ${w.op.length} producten gered van verspilling</span></div><div><b>${w.over.length}</b><span>${w.over.length ? 'blijft over: ' + esc(w.over.map(x => x.item.naam).join(', ')) : 'blijft over'}</span></div>
+      <div><b>${w.extra.length}</b><span>extra ingrediënten nodig</span></div><div><b>${w.plan.length}</b><span>${w.plan.length === 1 ? 'dag' : 'dagen'} gepland</span></div></div>`;
+    h += `<div class="acties">${WEEKMENU ? `<button class="btn" type="button" data-plan>📅 Op het weekmenu</button>` : ''}${w.extra.length ? `<button class="btn q" type="button" data-extra>🛒 Extra op de lijst (${w.extra.length})</button>` : ''}</div>`;
+  }
+  $('#gbody').innerHTML = h;
+}
+function renderMaak() {
+  const laatst = D.get('voorraad-maak', '');
+  $('#gbody').innerHTML = `<div class="card"><b>Wat wil je maken?</b><div class="muted small" style="margin:4px 0 10px">Typ de naam van een gerecht of plak een link naar een recept. De app vergelijkt de ingrediënten met jullie voorraad.</div>
+    <div class="zoekbalk" style="position:static;padding:0"><input class="in" id="maak-q" placeholder="bv. pasta carbonara of https://…" value="${esc(laatst)}" style="padding-left:14px;background:var(--bg)" enterkeyhint="search"><button class="btn" type="button" id="maak-go" style="flex:none">Controleren</button></div></div>
+    <div id="maak-uit"></div>`;
+  $('#maak-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); maakGerecht($('#maak-q').value); } });
+  $('#maak-go').onclick = () => maakGerecht($('#maak-q').value);
+}
+/** Gerecht (naam of link) → ingrediënten → controle. */
+async function maakGerecht(invoer) {
+  invoer = String(invoer || '').trim();
+  if (!invoer) return toast('Typ eerst een gerecht of plak een link.');
+  D.set('voorraad-maak', invoer);
+  if (gtab !== 'maak' || tab !== 'gerechten') { gtab = 'maak'; tab = 'gerechten'; render(); }
+  if ($('#maak-q')) $('#maak-q').value = invoer;
+  const uit = () => $('#maak-uit');
+  uit().innerHTML = `<div class="wacht"><div class="spin"></div><b>Ingrediënten zoeken…</b></div>`;
+  const url = window.WebRecept ? WebRecept.findUrl(invoer) : '';
+  try {
+    if (url) {
+      if (!W2.page.available()) throw new Error(W2.inApp ? 'Hiervoor is de nieuwe app-versie nodig: Instellingen › Updates.' : 'Een recept van een website ophalen kan alleen in de app op je telefoon. Typ de naam van het gerecht, dan zoekt Claude de ingrediënten.');
+      const res = await W2.page.get(url);
+      if (!res.status || res.status >= 400 || res.body == null) throw new Error('Ophalen lukte niet: ' + (res.fout || 'fout ' + res.status));
+      const r = WebRecept.parse(res.body, res.url || url);
+      return toonRecept({ id: '', titel: r.titel || 'Recept', ingr: r.ingr || [], tijd: r.tijd, bronNaam: WebRecept.host(url), url, stappen: r.stappen, personen: r.personen, web: r });
+    }
+    await laadPool();
+    const gevonden = G.zoekRecept(pool, invoer);
+    if (gevonden.length) return toonRecept(gevonden[0], gevonden.slice(1, 5));
+    if (!V.ai.klaar()) {
+      uit().innerHTML = `<div class="empty"><b>Dit gerecht staat niet in je recepten</b>Zet Claude aan (tandwiel), dan zoekt Claude de ingrediënten erbij. Of plak een link naar het recept.</div><button class="btn wide" type="button" id="ai-aan">Claude aanzetten</button>`;
+      $('#ai-aan').onclick = async () => { await V.ai.instellen(); if (V.ai.klaar()) maakGerecht(invoer); };
+      return;
+    }
+    const cachek = 'g:' + V.N(invoer), kc = D.get('voorraad-gerechten', {}) || {};
+    let r = kc[cachek];
+    if (!r) {
+      const a = await W2AI.post(G.verzoekGerecht(invoer, { model: V.ai.get().model, personen: (D.get('weekmenu', null) || {}).porties || 2 }));
+      if (a.status !== 200) { let j = null; try { j = JSON.parse(a.txt); } catch (e) {} throw new Error(W2AI.foutTekst(a.status, j, a.viaCode)); }
+      r = G.antwoordGerecht(a.status, a.txt);
+      kc[cachek] = r; const ks = Object.keys(kc); if (ks.length > 40) delete kc[ks[0]];
+      D.set('voorraad-gerechten', kc);
+    }
+    return toonRecept(Object.assign({ id: '', bronNaam: 'Claude', claude: true }, r));
+  } catch (e) {
+    if (uit()) uit().innerHTML = `<div class="notice">${esc(e.message || String(e))}</div>`;
+  }
+}
+/** Een recept naast de voorraad: wat er is, vervangers (zelf kiezen), wat ontbreekt. */
+let huidig = null;
+function toonRecept(r, meer) {
+  const c = G.controleer(r.ingr, V.items, { vandaag: today() });
+  huidig = { r, c, keuze: {} };
+  c.regels.forEach((x, i) => { if (x.status === 'vervanger') huidig.keuze[i] = x.gelijk; });   // gelijkwaardig: standaard aan; aanpassing: zelf kiezen
+  tekenRecept(meer);
+}
+function tekenRecept(meer) {
+  const { r, c, keuze } = huidig;
+  const ontbreekt = c.regels.filter((x, i) => x.status === 'ontbreekt' || (x.status === 'vervanger' && keuze[i] === false));
+  const label = !ontbreekt.length ? (c.vervangers ? 'Alles aanwezig (met vervanger)' : 'Alle ingrediënten aanwezig') : ontbreekt.length === 1 ? 'Bijna compleet · 1 ingrediënt ontbreekt' : `${ontbreekt.length} ingrediënten ontbreken`;
+  const kleur = !ontbreekt.length ? 'groen' : ontbreekt.length <= 2 ? 'oranje' : 'rood';
+  const ST = { aanwezig: 'Aanwezig', synoniem: 'Aanwezig', vervanger: 'Vervanger', ontbreekt: 'Niet aanwezig', basis: 'Basis' };
+  const h = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="pill2 ${kleur}">${esc(label)}</span><b style="font:800 20px var(--f-display)">${esc(r.titel)}</b>
+    <div class="muted small">${[r.tijd ? r.tijd + ' minuten' : '', r.personen ? r.personen + ' personen' : '', r.bronNaam ? 'Recept: ' + r.bronNaam : '', r.hoofd ? 'alleen de belangrijkste ingrediënten' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+    <div class="ing">${c.regels.map((x, i) => {
+      let d = '';
+      if (x.status === 'synoniem') d = `In huis: ${esc(x.item.naam)} (zelfde product)`;
+      else if (x.status === 'aanwezig' && x.item && V.N(x.item.naam) !== V.N(x.naam)) d = `In huis: ${esc(x.item.naam)}`;
+      else if (x.status === 'vervanger') d = `Gevraagd: ${esc(x.naam)} · in huis: <b>${esc(x.item.naam)}</b> · ${x.gelijk ? 'gelijkwaardig alternatief' : 'het recept verandert een beetje'}. ${esc(x.tip)}
+        <div class="chips"><button class="chip${keuze[i] !== false ? ' on' : ''}" type="button" data-kz="${i}" data-v="1">${esc(x.item.naam)} gebruiken</button><button class="chip${keuze[i] === false ? ' on' : ''}" type="button" data-kz="${i}" data-v="0">Liever ${esc(x.naam)} kopen</button></div>`;
+      else if (x.status === 'basis') d = 'Heb je meestal in huis';
+      const st = x.status === 'vervanger' && keuze[i] === false ? 'ontbreekt' : x.status;
+      return `<div class="ir"><b>${esc(x.naam)}</b><span class="s ${st}">${ST[st]}</span>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+    }).join('')}</div>
+    ${ontbreekt.length ? `<div class="muted small">${ontbreekt.length === 1 ? 'Er ontbreekt nog één ingrediënt.' : `Er ontbreken nog ${ontbreekt.length} ingrediënten.`} Op de boodschappenlijst zetten gebeurt pas als je dat zelf kiest.</div>` : ''}
+    <div class="acties">${ontbreekt.length ? `<button class="btn" type="button" data-rx="lijst">🛒 Ontbrekende op de lijst</button>` : ''}
+      ${WEEKMENU ? `<button class="btn q" type="button" data-rx="wm">📅 Op het weekmenu</button>` : ''}
+      ${r.rid ? `<a class="btn q" href="../recepten/index.html#${esc(r.rid)}">📖 Recept</a>` : r.url ? `<button class="btn q" type="button" data-rx="web">🌐 Website</button>` : ''}
+      ${(r.claude || r.web) && !r.rid ? `<button class="btn q" type="button" data-rx="bewaar">💾 In Recepten</button>` : ''}</div></div>
+    ${meer && meer.length ? `<div class="muted small">Bedoelde je: ${meer.map((m, i) => `<button class="lnk" type="button" data-meer="${i}">${esc(m.titel)}</button>`).join(' · ')}</div>` : ''}`;
+  huidig.meer = meer;
+  if (tab === 'gerechten' && gtab === 'maak' && $('#maak-uit') && !rsheet) $('#maak-uit').innerHTML = h;
+  else if (rsheet) $('.body', rsheet.el).innerHTML = h;
+  else receptSheet(h);
+}
+let rsheet = null;
+function receptSheet(h) {
+  if (rsheet) rsheet.close(null);
+  rsheet = sheet(null, h, [{ label: 'Sluiten', value: null, kind: 'q' }]);
+  rsheet.el.addEventListener('click', receptKlik);
+  rsheet.done.then(() => { rsheet = null; });
+}
+async function receptKlik(e) {
+  if (!huidig) return;
+  const kz = e.target.closest('[data-kz]');
+  if (kz) { huidig.keuze[+kz.dataset.kz] = kz.dataset.v === '1'; tekenRecept(huidig.meer); return; }
+  const m = e.target.closest('[data-meer]'); if (m) return toonRecept(huidig.meer[+m.dataset.meer]);
+  const x = e.target.closest('[data-rx]'); if (!x) return;
+  const { r, c, keuze } = huidig;
+  if (x.dataset.rx === 'lijst') {
+    const ontbreekt = c.regels.filter((y, i) => y.status === 'ontbreekt' || (y.status === 'vervanger' && keuze[i] === false));
+    const regels = ontbreekt.map(y => B.fromRecipe(y.regel) || y.naam);
+    const ok = await confirm(`Deze op de boodschappenlijst zetten?<div class="muted small" style="margin-top:8px">${regels.map(esc).join('<br>')}</div>`, 'Op de lijst');
+    if (ok) opDeLijst(regels, r.titel);
+  } else if (x.dataset.rx === 'wm') {
+    const plan = (r.id && !r.claude && !r.web ? r.id : 't:' + r.titel) + '@' + today();
+    location.href = `${WEEKMENU}#plan=${encodeURIComponent(plan)}`;
+  } else if (x.dataset.rx === 'web') { if (!W2.openLink(r.url)) toast('Openen lukte niet'); }
+  else if (x.dataset.rx === 'bewaar') {
+    const id = D.uid();
+    const w = r.web || {};
+    await D.idb('w2-recepten').put(id, Object.assign({}, w, { id, titel: r.titel, boek: r.claude ? 'Van Claude' : 'Van internet', bron: r.url || '', personen: r.personen || w.personen || null, tijd: r.tijd || null, ingr: r.ingr, stappen: r.stappen || w.stappen || [], tips: w.tips || [], added: Date.now(), heeftFoto: false }));
+    r.rid = id; pool = null; poolLaden = null;
+    toast('Bewaard in Recepten.');
+    tekenRecept(huidig.meer);
+  }
+}
+$('#v-gerechten').addEventListener('click', async e => {
+  const g = e.target.closest('[data-g]'); if (g) { gtab = g.dataset.g; if (gtab !== 'voorstel') metId = ''; return renderGerechten(); }
+  if (e.target.closest('[data-met]')) { metId = ''; cache.voorstel = null; return renderGerechten(); }
+  const d = e.target.closest('[data-dagen]'); if (d) { D.set('voorraad-op-dagen', +d.dataset.dagen); cache.op = null; return renderOp(); }
+  const rk = e.target.closest('[data-rk]'); if (rk && !e.target.closest('[data-rx]')) { const v = lijstNu[+rk.dataset.rk]; if (v) return toonRecept(v.r); }
+  if (e.target.closest('[data-plan]')) {
+    const plan = cache.op.plan.map((p, i) => p.r.id + '@' + V.plusDagen(today(), i)).join('|');
+    location.href = `${WEEKMENU}#plan=${encodeURIComponent(plan)}`;
+    return;
+  }
+  if (e.target.closest('[data-extra]')) {
+    const ex = cache.op.extra;
+    if (await confirm(`Deze op de boodschappenlijst zetten?<div class="muted small" style="margin-top:8px">${ex.map(esc).join('<br>')}</div>`, 'Op de lijst')) opDeLijst(ex, 'Wat moet er op?');
+    return;
+  }
+  const ck = e.target.closest('[data-ck]'); if (ck) return cocktailSheet(cocktailLijst[+ck.dataset.ck]);
+  if (e.target.closest('[data-rx]') && $('#maak-uit')) return receptKlik(e);
+  if (e.target.closest('[data-kz]') || e.target.closest('[data-meer]')) return receptKlik(e);
+});
+
+// ---------------------------------------------------------------- cocktails
+let cocktailLijst = [];
+function renderCocktails() {
+  const av = D.get('voorraad-cocktail-av', false);
+  const c = G.cocktails(V.items, { alcoholvrij: av });
+  cocktailLijst = [];
+  const blok = (kop, l, uitleg) => l.length ? `<h2>${kop}<small>${l.length}</small></h2>${uitleg ? `<div class="muted small">${uitleg}</div>` : ''}` + l.map(x => { cocktailLijst.push(x); const i = cocktailLijst.length - 1; return `<div class="rk" data-ck="${i}"><b>${x.c.emoji} ${esc(x.c.naam)}</b><div class="meta">${esc(x.c.ingr.join(', '))}</div>${x.k.ontbreekt.length ? `<span class="pill2 oranje">Nog nodig: ${esc(x.k.ontbreekt.join(', '))}</span>` : x.k.vervangers ? `<span class="pill2 oranje">Met ${esc(x.k.regels.filter(r => r.status === 'vervanger').map(r => r.item.naam + ' i.p.v. ' + r.naam).join(', '))}</span>` : '<span class="pill2 groen">Alles in huis</span>'}</div>`; }).join('') : '';
+  let h = `<div class="chips"><button class="chip${av ? ' on' : ''}" type="button" data-av>🧃 Alleen alcoholvrij</button></div>`;
+  const drank = V.items.filter(it => it.plek === 'drank' && it.aantal > 0);
+  if (!drank.length) h += `<div class="empty"><b>Nog geen drank in de voorraad</b>Zet je flessen in Berging drank (wodka, rum, gin, sap, tonic…), dan stelt de app cocktails voor.</div>`;
+  h += blok('🍸 Kan nu', c.kan, '') + blok('🔄 Met een vervanger', c.alternatief, 'Met iets vergelijkbaars uit de voorraad; de smaak is net anders.') + blok('🛒 Nog 1 of 2 dingen nodig', c.bijna, '');
+  if (drank.length && !c.kan.length && !c.alternatief.length && !c.bijna.length) h += `<div class="empty"><b>Geen cocktail gevonden</b>Met wat er nu is, kent de app geen cocktail. Een fles wodka, rum of gin met wat sap of tonic opent al veel deuren.</div>`;
+  $('#gbody').innerHTML = h;
+  const b = $('[data-av]'); if (b) b.onclick = () => { D.set('voorraad-cocktail-av', !av); renderCocktails(); };
+}
+async function cocktailSheet(x) {
+  if (!x) return;
+  const r = await sheet(`${x.c.emoji} ${x.c.naam}`, `<div class="ing">${x.k.regels.map(y => `<div class="ir"><b>${esc(y.naam)}</b><span class="s ${y.status}">${y.status === 'ontbreekt' ? 'Niet in huis' : y.status === 'vervanger' ? 'Vervanger' : 'In huis'}</span>${y.item && V.N(y.item.naam) !== V.N(y.naam) ? `<div class="d">In huis: ${esc(y.item.naam)}${y.tip ? ' · ' + esc(y.tip) : ''}</div>` : ''}</div>`).join('')}</div>
+    <div class="card"><b>Zo maak je hem</b><div class="muted" style="margin-top:4px">${esc(x.c.bereiding)}</div></div>
+    ${x.c.alcoholvrij ? '' : '<div class="muted small">Geniet met mate. Geen 18, geen alcohol.</div>'}`,
+  [{ label: 'Sluiten', value: null, kind: 'q' }].concat(x.k.ontbreekt.length ? [{ label: 'Ontbrekende op de lijst', value: 'lijst' }] : [])).done;
+  if (r.value === 'lijst') opDeLijst(x.k.ontbreekt.map(B.cap), x.c.naam);
+}
+
+// ================================================================ BOODSCHAPPEN
+function lijstItems() {
+  const l = lijsten()[0];
+  if (!l) return { l: null, items: [] };
+  return { l, items: Object.entries(Samen.data.items || {}).map(([id, i]) => Object.assign({ id }, i)).filter(i => i.lijst === l.id) };
+}
+function boodschappenTelling() {
+  const { l, items } = lijstItems();
+  const open = items.filter(i => !i.ok && i.status !== 'nietnodig');
+  return { lijst: !!l, open: open.length, voorstel: open.filter(i => i.status === 'potentieel').length, bijna: open.filter(i => i.status === 'bijna').length };
+}
+const voorstellenOpLijst = () => lijstItems().items.filter(i => !i.ok && i.status === 'potentieel');
+function renderBoodschappen() {
+  if (!window.Samen || !Samen.cfg) { $('#v-boodschappen').innerHTML = `<div class="empty"><b>Deel eerst met je huishouden</b>De boodschappenlijst is gedeeld via Samen. Koppel daar met je huisgenoten, dan zien jullie allemaal dezelfde lijst en voorraad.</div><a class="btn wide" href="../samen/index.html">Naar Samen</a>`; return; }
+  const { l, items } = lijstItems();
+  if (!l) { $('#v-boodschappen').innerHTML = `<div class="empty"><b>Nog geen boodschappenlijst</b>Maak in Samen een boodschappenlijst; voorstellen uit de voorraad komen er vanzelf op.</div><a class="btn wide" href="../samen/index.html">Naar Samen</a>`; return; }
+  const open = items.filter(i => !i.ok && i.status !== 'nietnodig');
+  const pot = open.filter(i => i.status === 'potentieel'), bijna = open.filter(i => i.status === 'bijna'), nodig = open.filter(i => i.status !== 'potentieel' && i.status !== 'bijna');
+  const done = items.filter(i => i.ok).sort((a, b) => (b.okOp || 0) - (a.okOp || 0));
+  const af = items.filter(i => !i.ok && i.status === 'nietnodig');
+  const rij = i => `<div class="bi${i.ok ? ' ok' : ''}" data-b="${esc(i.id)}"><span class="box">${i.ok ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><div class="tx"><b>${esc((i.aantal ? i.aantal + ' ' : '') + i.tekst)}${i.status === 'bijna' && !i.ok ? ' <span class="muted">(bijna)</span>' : ''}</b>${i.reden && !i.ok ? `<span>🥫 ${esc(i.reden)}</span>` : i.notitie ? `<span>${esc(i.notitie)}</span>` : ''}</div>
+    ${i.status === 'potentieel' && !i.ok ? `<span class="st2"><button type="button" class="ja" data-st="nodig">Nodig</button><button type="button" data-st="nietnodig" aria-label="Niet nodig">✕</button></span>` : ''}${i.status === 'nietnodig' ? `<span class="st2"><button type="button" data-st="nodig">Toch nodig</button></span>` : ''}</div>`;
+  let h = `<div class="kop2" style="--k:#ff7eb6"><span class="e">${esc(l.emoji || '🛒')}</span><div class="grow"><b>${esc(l.naam)}</b><span>${open.length} te halen${pot.length ? ` · ${pot.length} ${pot.length === 1 ? 'voorstel' : 'voorstellen'}` : ''} · gedeeld met het huishouden</span></div><a class="btn q" href="../samen/index.html#l=${esc(l.id)}" style="flex:none">Hele lijst</a></div>
+    <div class="zoekbalk" style="position:static;padding:0"><input class="in" id="bo-in" placeholder="Iets op de lijst zetten" style="padding-left:14px" enterkeyhint="done"><button class="btn" type="button" id="bo-go" style="flex:none">${icon('plus')}</button></div>`;
+  if (pot.length) h += `<h2>💡 Potentieel<small>voorstel van de voorraad</small></h2><div class="items">${pot.map(rij).join('')}</div>`;
+  h += `<h2>🛒 Nodig<small>${nodig.length}</small></h2>` + (nodig.length ? `<div class="items">${nodig.sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl')).map(rij).join('')}</div>` : `<div class="muted small">Niets nodig.</div>`);
+  if (bijna.length) h += `<h2>⏳ Bijna<small>halen als het in de aanbieding is</small></h2><div class="items">${bijna.map(rij).join('')}</div>`;
+  if (done.length) h += `<h2>🧺 Gekocht<small>${done.length}</small></h2><button class="btn wide" type="button" id="bo-vk">📦 In de voorraad zetten</button><div class="items">${done.slice(0, 30).map(rij).join('')}</div>`;
+  if (af.length) h += `<details><summary class="muted small" style="cursor:pointer;margin-top:8px">Niet nodig (${af.length})</summary><div class="items" style="margin-top:8px">${af.map(rij).join('')}</div></details>`;
+  h += `<div class="legend" style="margin-top:6px"><span>💡 Potentieel: de app stelt het voor</span><span>🛒 Nodig: iemand heeft het nodig</span><span>⏳ Bijna: bijna op</span><span>🧺 Gekocht</span><span>✕ Niet nodig: afgewezen</span></div>`;
+  $('#v-boodschappen').innerHTML = h;
+  const add = () => { const v = $('#bo-in').value.trim(); if (!v) return; B.addLines(l.id, v.split(/\n|,(?=\s*\D)/).map(x => x.trim()).filter(Boolean), ''); $('#bo-in').value = ''; };
+  $('#bo-go').onclick = add;
+  $('#bo-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+}
+$('#v-boodschappen').addEventListener('click', e => {
+  const st = e.target.closest('[data-st]');
+  if (st) {
+    const id = st.closest('[data-b]').dataset.b;
+    Samen.update('items', id, st.dataset.st === 'nodig' ? { status: 'nodig' } : { status: 'nietnodig', stOp: Date.now() });
+    return toast(st.dataset.st === 'nodig' ? 'Staat op de lijst als nodig.' : 'Niet nodig: wordt niet meer voorgesteld.');
+  }
+  if (e.target.closest('#bo-vk')) { const g = lijstItems().items.filter(i => i.ok); return uitLijst(g.filter(i => !(D.get('voorraad-gekocht', []) || []).includes(i.id)).length ? g.filter(i => !(D.get('voorraad-gekocht', []) || []).includes(i.id)) : g); }
+  const b = e.target.closest('[data-b]');
+  if (b) { const it = Samen.data.items[b.dataset.b]; if (!it) return; Samen.update('items', b.dataset.b, it.ok ? { ok: false, okDoor: '', okOp: 0 } : { ok: true, okDoor: Samen.cfg.me.id, okOp: Date.now() }); }
+});
+async function boodschapToevoegen() {
+  const l = lijsten()[0];
+  if (!l) return toast('Maak eerst een boodschappenlijst in Samen.');
+  const r = await sheet('Op de boodschappenlijst', `<label class="f">Wat? Eén per regel<textarea class="in" name="t" rows="3" placeholder="2 melk&#10;brood"></textarea></label>`, [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Erop', value: 'ok' }], { focus: true }).done;
+  if (r.value === 'ok' && r.form.t.trim()) B.addLines(l.id, r.form.t.split(/\n+/).map(x => x.trim()).filter(Boolean), '');
+}
+
+/** Voorstellen uit de voorraad op de boodschappenlijst zetten (vers brood na 4 dagen, onder het minimum).
+    Vaste id per voorstel: twee telefoons tegelijk maken nooit een dubbele. Pas als de lijst helemaal binnen is. */
+function syncLijst() {
+  if (!window.Samen || !Samen.cfg || !Samen.status || !Samen.status.synced) return;
+  const l = lijsten()[0];
+  if (!l) return;
+  const items = Samen.data.items || {};
+  const want = V.lijstVoorstellen(V.items, today());
+  const ids = new Set();
+  for (const v of want) {
+    const id = V.voorstelId(v.key); ids.add(id);
+    if (items[id]) continue;   // staat er al (of was er al: gekocht, afgewezen)
+    const al = Object.values(items).find(i => i.lijst === l.id && !i.ok && i.status !== 'nietnodig' && V.N(i.tekst) === V.N(v.tekst));
+    if (al) continue;
+    Samen.put('items', id, { lijst: l.id, tekst: v.tekst, aantal: '', cat: B.guessCat(v.tekst), ok: false, door: Samen.cfg.me.id, gemaakt: Date.now(), status: v.status, reden: v.reden, vk: v.key });
+  }
+  for (const [id, i] of Object.entries(items)) {
+    if (!i.vk || i.ok) continue;
+    const oud = !ids.has(id);
+    if (oud && (i.status === 'potentieel' || i.status === 'bijna')) Samen.del('items', id);   // weer op voorraad
+    else if (oud && i.status === 'nietnodig' && Date.now() - (i.stOp || 0) > 14 * 864e5) Samen.del('items', id);
+  }
+}
+
+// ================================================================ INZICHT (geschiedenis)
+function inzichtSheet() {
+  const z = V.inzicht(V.logs, V.items, today());
+  const blok = (kop, l, f) => l.length ? `<b>${kop}</b><table class="t">${l.map(f).join('')}</table>` : '';
+  sheet('📊 Inzicht', `
+    ${!z.events ? '<div class="muted">Nog weinig te zien. Hoe meer je bijhoudt (erbij, op, weggegooid), hoe beter de app voorspelt wat er op raakt.</div>' : ''}
+    <div class="som"><div><b>${z.opgemaakt}</b><span>keer opgemaakt (laatste jaar)</span></div><div><b>${z.weggegooid}</b><span>keer weggegooid</span></div></div>
+    ${blok('🔮 Raakt waarschijnlijk binnenkort op', z.binnenkort, p => `<tr><td>${esc(p.naam)}</td><td>meestal elke ${p.interval} dagen · ${esc(D.date.rel(V.dagenTot(p.volgende, today())))}</td></tr>`)}
+    ${z.binnenkort.length ? `<button class="btn q" type="button" data-z="lijst">🛒 Deze op de lijst als “bijna”</button>` : ''}
+    ${blok('🔁 Vaak op', z.vaakOp, p => `<tr><td>${esc(p.naam)}</td><td>${p.op}× op</td></tr>`)}
+    ${blok('🗑️ Vaak vergeten (weggegooid)', z.vergeten, p => `<tr><td>${esc(p.naam)}</td><td>${p.weg}× weggegooid</td></tr>`)}
+    ${blok('🛒 Koop je steeds opnieuw', z.vast, p => `<tr><td>${esc(p.naam)}</td><td>${p.keer}× gekocht${p.interval ? ', elke ± ' + p.interval + ' d' : ''}</td></tr>`)}
+    ${blok('🕸️ Zelden gebruikt', z.zelden, x => `<tr><td>${esc(x.item.naam)}</td><td>${x.dagen} dagen niets mee gedaan</td></tr>`)}`,
+  [{ label: 'Sluiten', value: null, kind: 'q' }]).el.addEventListener('click', async e => {
+    if (!e.target.closest('[data-z]')) return;
+    const l = lijsten()[0]; if (!l) return toast('Maak eerst een boodschappenlijst in Samen.');
+    z.binnenkort.forEach(p => { const id = V.voorstelId('voorspel:' + V.N(p.naam) + ':' + p.volgende); if (!Samen.data.items[id]) Samen.put('items', id, { lijst: l.id, tekst: p.naam, aantal: '', cat: B.guessCat(p.naam), ok: false, door: Samen.cfg.me.id, gemaakt: Date.now(), status: 'bijna', reden: 'Raakt meestal rond deze tijd op' }); });
+    toast('Staat onderaan de lijst bij “bijna”.');
+  });
+}
+
+// ================================================================ HUISHOUDEN EN INSTELLINGEN
 async function instellingen() {
   const stand = V.inst.opLijst || 'vragen', bron = window.W2AI ? W2AI.bron() : '';
-  const s = sheet('Voorraadkast', `
-    <b>Claude (foto's en inspreken)</b>
+  const lid = leden();
+  const s = sheet('Huishouden en instellingen', `
+    <b>👥 Huishouden</b>
+    <div class="muted small">${window.Samen && Samen.cfg ? (lid.length > 1 ? `Jullie delen één voorraad: ${esc(lid.map(m => m.naam).join(', '))}. Wat de een toevoegt, aanpast of afvinkt, ziet de ander meteen.` : 'Je deelt via Samen, maar er is nog niemand gekoppeld. Nodig je huisgenoten uit in Samen.') : 'De voorraad staat nu alleen op deze telefoon. Koppel in Samen met je huisgenoten om één gedeelde voorraad te hebben.'}</div>
+    <a class="btn q" href="../samen/index.html">${window.Samen && Samen.cfg ? 'Huisgenoten uitnodigen of beheren' : 'Samen instellen'}</a>
+    <b style="margin-top:8px">Claude (foto's, inspreken en gerechten)</b>
     <div class="muted small">${bron === 'code' ? 'Aan, via de code van Wouter.' : bron === 'sleutel' ? 'Aan, met je eigen API-sleutel.' : 'Staat uit op deze telefoon.'}</div>
     <button class="btn q" type="button" data-x="claude">${bron ? 'Claude instellen' : 'Claude aanzetten'}</button>
     <b style="margin-top:8px">Als iets op is</b>
     <select class="in" name="opLijst"><option value="vragen"${stand === 'vragen' ? ' selected' : ''}>Vragen of het op de boodschappenlijst moet</option><option value="altijd"${stand === 'altijd' ? ' selected' : ''}>Altijd meteen op de boodschappenlijst</option><option value="nooit"${stand === 'nooit' ? ' selected' : ''}>Niets doen (behalve bij "vast in huis")</option></select>
-    <div class="muted small">Geldt voor iedereen met wie je de kast deelt.</div>`,
+    <div class="muted small">Geldt voor iedereen met wie je de voorraad deelt.</div>
+    <b style="margin-top:8px">Over de datums</b>
+    <div class="muted small"><b>THT</b> (ten minste houdbaar tot): na de datum vaak nog goed, kijk, ruik en proef. <b>TGT</b> (te gebruiken tot): na de datum niet meer eten. Het advies na openen komt uit de Bewaarwijzer van het Voedingscentrum; is de datum op de verpakking eerder, dan blijft die gelden. Herinneringen (2 maanden vriezer, half jaar niet gebruikt) zijn geheugensteuntjes, geen garantie dat iets nog goed is.</div>
+    <button class="btn q" type="button" data-x="grijs">Alles wat op is weghalen (${V.items.filter(it => !(it.aantal > 0)).length})</button>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]);
-  s.el.addEventListener('click', e => { if (e.target.closest('[data-x]')) s.close('claude'); });
+  s.el.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) s.close(x.dataset.x); });
   const r = await s.done;
   if (r.value === 'claude') { await V.ai.instellen(); return render(); }
+  if (r.value === 'grijs') { if (await confirm('Alle grijze (opgemaakte) producten weghalen? Vaste producten blijven bewaard als “vast in huis”.', 'Weghalen')) V.bewaar(V.items.filter(it => it.aantal > 0)); return; }
   if (r.value !== 'ok') return;
   if (r.form.opLijst !== stand) V.bewaar(null, Object.assign({}, V.inst, { opLijst: r.form.opLijst }));
   render();
 }
 $('#inst').onclick = instellingen;
 
-// ---------------------------------------------------------------- zoeken en plek
-$('#plek').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; plek = b.dataset.p; D.set('voorraad-plek', plek); renderPlek(); renderLijst(); });
-$('#zoek').addEventListener('input', e => { q = e.target.value.trim(); renderLijst(); });
-
-// ---------------------------------------------------------------- start
-V.koppel(() => render());
+// ================================================================ start
+let tekenT = null;
+const herteken = () => { clearTimeout(tekenT); tekenT = setTimeout(() => { render(); syncLijst(); }, 60); };
+V.koppel(herteken);
 if (window.W2Deel) W2Deel.badge();
+if (window.Samen && Samen.on) Samen.on(herteken);
 V.publiceer();
 render();
-if (location.hash === '#instellingen') instellingen();
+setTimeout(syncLijst, 1500);
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) return;
+  history.replaceState(null, '', location.pathname);
+  if (h === 'instellingen') instellingen();
+  else if (h === 'mandje') { if (mandje().length) uitLijst(mandje()); }
+  else if (h === 'gekocht') { const g = gekocht(); if (g.length) uitLijst(g); }
+  else if (['home', 'voorraad', 'gerechten', 'boodschappen'].includes(h)) naar(h);
+  else if (V.PLEK[h]) naar('voorraad', { plek: h });
+  else if (h === 'wat' || h === 'op') naar('gerechten', { gtab: 'op', met: '' });
+  else if (h === 'cocktail') naar('gerechten', { gtab: 'cocktail', met: '' });
+  else if (h.startsWith('zoek=')) { q = h.slice(5); $('#zoek').value = q; render(); }
+}
+route();
+window.addEventListener('hashchange', route);
 addEventListener('pageshow', () => { V.herlaad(); render(); });
 </script>
 </body>

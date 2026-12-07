@@ -76,6 +76,12 @@
 .it .ed{border:0;background:transparent;color:var(--muted);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;cursor:pointer}
 .it .ed svg{width:20px;height:20px}
 .it.fresh{animation:fresh 1.6s ease-out}
+.it .st2{display:flex;gap:6px;flex:none}
+.it .st2 button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:6px 10px;font:700 13px var(--f-body);cursor:pointer}
+.it .st2 button.ja{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.it.pot .tx b{font-style:italic}
+.it .meta .vk{color:#8fd694}
+.grp.vs{color:#8fd694}
 .it .dotnew{width:8px;height:8px;border-radius:4px;background:var(--acc);flex:none}
 @keyframes fresh{from{background:color-mix(in srgb,var(--acc) 26%,var(--panel))}to{background:transparent}}
 .donehd{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 4px}
@@ -526,6 +532,8 @@ function addItem(l, raw) {
     const dup = open.find(i => i.tekst.toLowerCase() === tekst.toLowerCase());
     if (dup) {
       if (q.aantal && q.aantal !== dup.aantal) S.update('items', dup.id, { aantal: q.aantal });
+      // Een voorstel (of iets dat bijna op is, of afgewezen) dat je zelf intypt, is nu echt nodig.
+      if (dup.status && dup.status !== 'nodig') { S.update('items', dup.id, { status: 'nodig' }); toast(`${tekst} staat nu op de lijst`); $('#addin').value = ''; renderChips(l); return; }
       toast(`${tekst} staat er al op${dup.door !== me().id ? ' (van ' + naamVan(dup.door) + ')' : ''}`);
       $('#addin').value = ''; renderChips(l); return;
     }
@@ -635,13 +643,15 @@ function itemRow(i, l) {
     else if (i.wie && lid(i.wie)) meta.push(`${av(i.wie, 's')}<span>${i.wie === me().id ? 'jij' : esc(lid(i.wie).naam)}</span>`);
   }
   if (i.notitie) meta.push(`<span>📝 ${esc(i.notitie.length > 40 ? i.notitie.slice(0, 40) + '…' : i.notitie)}</span>`);
+  if (l.soort === 'boodschappen' && i.reden && !i.ok) meta.push(`<span class="vk">🥫 ${esc(i.reden)}</span>`);
   if (i.ok && i.okDoor && i.okDoor !== me().id && l.soort !== 'boodschappen') meta.push(`<span>afgevinkt door ${esc(naamVan(i.okDoor))}</span>`);
   else if (!i.ok && i.herhaal && i.laatst && i.laatst.op) meta.push(`<span>laatst: ${esc(naamVan(i.laatst.door))}, ${esc(new Date(i.laatst.op).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }))}</span>`);
   else if (!i.ok && i.door && i.door !== me().id) meta.push(`<span>van ${esc(naamVan(i.door))}</span>`);
-  return `<div class="it ${i.ok ? 'ok' : ''} ${i.id === justAdded ? 'fresh' : ''}" data-id="${esc(i.id)}" role="checkbox" aria-checked="${i.ok ? 'true' : 'false'}">
+  return `<div class="it ${i.ok ? 'ok' : ''} ${i.status === 'potentieel' && !i.ok ? 'pot' : ''} ${i.id === justAdded ? 'fresh' : ''}" data-id="${esc(i.id)}" role="checkbox" aria-checked="${i.ok ? 'true' : 'false'}">
     <span class="box">${icon('check')}</span>
-    <div class="tx"><b>${esc(i.tekst)}</b>${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}</div>
+    <div class="tx"><b>${esc(i.tekst)}${i.status === 'bijna' && !i.ok ? ' <span class="muted">(bijna)</span>' : ''}</b>${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}</div>
     ${fresh.has(i.id) && !i.ok ? '<span class="dotnew" title="nieuw"></span>' : ''}
+    ${i.status === 'potentieel' && !i.ok ? `<span class="st2"><button type="button" class="ja" data-st="nodig">Nodig</button><button type="button" data-st="nietnodig" aria-label="Niet nodig">✕</button></span>` : ''}
     ${i.aantal ? `<span class="qty">${esc(i.aantal)}</span>` : ''}
     <button class="ed" type="button" data-ed="${esc(i.id)}" aria-label="Aanpassen">${icon('edit')}</button></div>`;
 }
@@ -649,15 +659,20 @@ function itemRow(i, l) {
 function renderItems(l) {
   const body = $('#body'); if (!body) return;
   const all = itemsVan(l.id);
-  const open = all.filter(i => !i.ok), done = all.filter(i => i.ok).sort((a, b) => (b.okOp || 0) - (a.okOp || 0));
+  const open = all.filter(i => !i.ok && i.status !== 'nietnodig'), done = all.filter(i => i.ok).sort((a, b) => (b.okOp || 0) - (a.okOp || 0));
   let html = '';
   if (l.soort === 'boodschappen') {
+    // Statussen: Potentieel (voorstel van de voorraad), Nodig (gewoon op de lijst), Gekocht (in het mandje), Niet nodig (afgewezen), Bijna (onderaan)
+    const pot = open.filter(i => i.status === 'potentieel'), bijna = open.filter(i => i.status === 'bijna');
+    const nodig = open.filter(i => i.status !== 'potentieel' && i.status !== 'bijna');
+    if (pot.length) html += `<div class="grp vs"><span>💡</span>Voorgesteld door de voorraad</div><div class="items">${pot.map(i => itemRow(i, l)).join('')}</div>`;
     if (!open.length) html += `<div class="empty"><b>${done.length ? 'Alles in het mandje!' : 'Niets te halen'}</b>${done.length ? 'Klaar met boodschappen? Leeg het mandje.' : 'Typ hierboven wat er op moet. “2 melk” of “500 g gehakt” mag ook.'}</div>`;
     CATS.forEach(c => {
-      const its = open.filter(i => (i.cat || 'overig') === c.id).sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl'));
+      const its = nodig.filter(i => (i.cat || 'overig') === c.id).sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl'));
       if (!its.length) return;
       html += `<div class="grp"><span>${c.emoji}</span>${esc(c.naam)}</div><div class="items">${its.map(i => itemRow(i, l)).join('')}</div>`;
     });
+    if (bijna.length) html += `<div class="grp"><span>⏳</span>Bijna op: halen als het in de aanbieding is</div><div class="items">${bijna.sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl')).map(i => itemRow(i, l)).join('')}</div>`;
     if (done.length) html += `<div class="donehd"><b>🧺 In het mandje (${done.length})</b><button class="linkbtn" id="clear" type="button">Mandje leegmaken</button></div><div class="items">${done.map(i => itemRow(i, l)).join('')}</div>`;
   } else {
     const t = D.date.today();
@@ -692,6 +707,15 @@ app.addEventListener('click', async e => {
   const l = Object.assign({ id: view.id }, S.data.lijsten[view.id]);
   const ed = e.target.closest('[data-ed]');
   if (ed) { itemSheet(l, ed.dataset.ed); return; }
+  const st = e.target.closest('[data-st]');
+  if (st) {
+    const id = st.closest('.it[data-id]').dataset.id;
+    if (!S.data.items[id]) return;
+    buzz();
+    S.update('items', id, st.dataset.st === 'nodig' ? { status: 'nodig' } : { status: 'nietnodig', stOp: Date.now() });
+    toast(st.dataset.st === 'nodig' ? 'Staat op de lijst' : 'Niet nodig: de voorraad stelt hem niet meer voor');
+    return;
+  }
   const row = e.target.closest('.it[data-id]');
   if (row) {
     const it = S.data.items[row.dataset.id]; if (!it) return;
@@ -705,6 +729,17 @@ app.addEventListener('click', async e => {
   if (e.target.closest('#toggleDone')) { showDone = !showDone; renderItems(l); return; }
   if (e.target.closest('#clear')) {
     const done = itemsVan(l.id).filter(i => i.ok);
+    if (l.soort === 'boodschappen') {
+      const r = await sheet('Mandje leegmaken', `<div>${done.length} item${done.length === 1 ? '' : 's'} uit het mandje halen? Ze verdwijnen ook bij de ander (en blijven als suggestie).</div>
+        <div class="muted small">Met <b>In de voorraad</b> kies je eerst wat er in de voorraadkast gaat, met de plek en vandaag als invoerdatum.</div>`,
+      [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Alleen leeg', value: 'leeg', kind: 'q' }, { label: 'In de voorraad', value: 'vk' }]).done;
+      if (!r.value) return;
+      if (r.value === 'vk') D.set('voorraad-mandje', done.map(i => ({ id: i.id, tekst: i.tekst, aantal: i.aantal || '', cat: i.cat || '' })));
+      done.forEach(i => S.del('items', i.id));
+      if (r.value === 'vk') { location.href = '../voorraad/index.html#mandje'; return; }
+      toast('Mandje is leeg');
+      return;
+    }
     const msg = l.soort === 'boodschappen' ? `${done.length} item${done.length === 1 ? '' : 's'} uit het mandje halen? Ze verdwijnen ook bij de ander (en blijven als suggestie).` : `${done.length} afgevinkte taak${done.length === 1 ? '' : 'en'} opruimen? Ze verdwijnen ook bij de ander.`;
     if (!await confirm(msg, l.soort === 'boodschappen' ? 'Leegmaken' : 'Opruimen')) return;
     done.forEach(i => S.del('items', i.id));
@@ -719,7 +754,8 @@ function itemSheet(l, id) {
   const sh = sheet(l.soort === 'todo' ? 'Taak' : 'Item', `
     <label class="f">${l.soort === 'boodschappen' ? 'Wat' : 'Omschrijving'}<input class="in" name="tekst" value="${esc(i.tekst)}" maxlength="120"></label>
     ${l.soort === 'boodschappen' ? `<div class="grid2"><label class="f">Hoeveel<input class="in" name="aantal" value="${esc(i.aantal || '')}" placeholder="bv. 2 of 500 g" maxlength="20"></label>
-      <label class="f">Afdeling<select class="in" name="cat">${CATS.map(c => `<option value="${c.id}" ${c.id === (i.cat || 'overig') ? 'selected' : ''}>${c.emoji} ${esc(c.naam)}</option>`).join('')}</select></label></div>` : ''}
+      <label class="f">Afdeling<select class="in" name="cat">${CATS.map(c => `<option value="${c.id}" ${c.id === (i.cat || 'overig') ? 'selected' : ''}>${c.emoji} ${esc(c.naam)}</option>`).join('')}</select></label></div>
+      <label class="f">Status<select class="in" name="status">${[['nodig', 'Nodig'], ['potentieel', 'Potentieel (voorstel)'], ['bijna', 'Bijna op (onderaan)'], ['nietnodig', 'Niet nodig']].map(([k, v]) => `<option value="${k}" ${(i.ok ? '' : i.status || 'nodig') === k ? 'selected' : ''}>${v}</option>`).join('')}${i.ok ? '<option value="" selected>Gekocht (in het mandje)</option>' : ''}</select></label>` : ''}
     ${l.soort === 'todo' ? `${m.length > 1 ? `<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Wie<div class="seg" id="wie"><button type="button" data-v="" class="${!wie ? 'on' : ''}">—</button>${m.map(x => `<button type="button" data-v="${esc(x.id)}" class="${wie === x.id ? 'on' : ''}">${x.id === me().id ? 'Ik' : esc(x.naam)}</button>`).join('')}<button type="button" data-v="samen" class="${wie === 'samen' ? 'on' : ''}">Samen</button></div></div>` : ''}
       <label class="f">Wanneer af<input class="in" type="date" name="datum" value="${esc(i.datum || '')}"></label>
       <label class="f">Herhalen<select class="in" name="herhaal"><option value="">Niet herhalen</option>${Herhaal.SOORTEN.map(([k, v]) => `<option value="${k}" ${i.herhaal === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>` : ''}
@@ -736,7 +772,10 @@ function itemSheet(l, id) {
     if (r.value === 'del') { S.del('items', id); toast(`“${i.tekst}” verwijderd`); return; }
     if (r.value !== 'ok' || !S.data.items[id]) return;
     const f = r.form, p = { tekst: cap(f.tekst.trim()), notitie: f.notitie.trim() };
-    if (l.soort === 'boodschappen') { p.aantal = f.aantal.trim(); p.cat = f.cat; if (f.cat !== i.cat) remember(p.tekst, f.cat); }
+    if (l.soort === 'boodschappen') {
+      p.aantal = f.aantal.trim(); p.cat = f.cat; if (f.cat !== i.cat) remember(p.tekst, f.cat);
+      if (f.status && f.status !== (i.status || 'nodig')) { p.status = f.status; if (f.status === 'nietnodig') p.stOp = Date.now(); }
+    }
     if (l.soort === 'todo') {
       p.datum = f.datum || ''; p.wie = wie; p.herhaal = f.herhaal || '';
       if (p.herhaal) {

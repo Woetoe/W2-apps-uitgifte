@@ -408,11 +408,11 @@
       return {
         lijsten: lijsten.map(l => {
           const its = items.filter(i => i.lijst === l.id);
-          const open = its.filter(i => !i.ok);
+          const open = its.filter(i => !i.ok && i.status !== 'nietnodig');
           const t = D.date.today();
           return {
             id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort,
-            open: open.length, klaar: its.length - open.length,
+            open: open.length, klaar: its.filter(i => i.ok).length, voorstel: open.filter(i => i.status === 'potentieel').length,
             laat: open.filter(i => i.datum && i.datum < t).length,
             nieuw: open.filter(i => i.door !== me && (i.gemaakt || 0) > (seen[l.id] || 0)).length
           };
@@ -433,7 +433,7 @@
         const l = Object.entries(data.lijsten || {}).map(([id, x]) => Object.assign({ id }, x)).filter(x => x.soort === 'boodschappen')
           .sort((a, b) => (a.pos || 0) - (b.pos || 0) || (a.gemaakt || 0) - (b.gemaakt || 0))[0];
         if (l && window.W2 && W2.publish) {
-          const open = Object.values(data.items || {}).filter(i => i.lijst === l.id && !i.ok).sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
+          const open = Object.values(data.items || {}).filter(i => i.lijst === l.id && !i.ok && i.status !== 'nietnodig' && i.status !== 'potentieel').sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
           const sig = l.id + '|' + open.map(i => i.tekst + i.aantal).join('|');
           if (sig !== saveDash.last) { saveDash.last = sig; W2.publish('boodschappen', { id: l.id, lijst: l.naam, emoji: l.emoji || '🛒', n: open.length, items: open.slice(0, 4).map(i => (i.aantal ? i.aantal + ' ' : '') + i.tekst) }); }
         }

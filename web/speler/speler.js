@@ -132,15 +132,66 @@
       if (!(opts && opts.vers) && cache[k] && Date.now() - cache[k].op < 20000) return cache[k].lijst;
       const r = await F(url() + '/h/' + spel + '/' + datum + '.json', { cache: 'no-store' });
       if (!r.ok) { const e = new Error('Firebase (' + r.status + ')'); e.status = r.status; throw e; }
-      const data = (await r.json()) || {};
+      const lijst = maakLijst((await r.json()) || {});
+      cache[k] = { op: Date.now(), lijst };
+      return lijst;
+    }
+    function maakLijst(data) {
       const mijnId = id();
-      const lijst = Object.entries(data)
+      const lijst = Object.entries(data && typeof data === 'object' ? data : {})
         .filter(([pid, v]) => /^[a-z0-9]{16}$/.test(pid) && v && typeof v.naam === 'string' && typeof v.s === 'number')
         .map(([pid, v]) => ({ id: pid, naam: naamSchoon(v.naam) || '?', av: avx() ? avx().uitCode(v.av) : v.av, s: v.s, x: typeof v.x === 'string' ? v.x : '', t: +v.t || 0, ik: pid === mijnId }))
         .sort((a, b) => b.s - a.s || a.t - b.t);
       let plek = 0, vorige = null;
       lijst.forEach((m, i) => { if (m.s !== vorige) { plek = i + 1; vorige = m.s; } m.plek = plek; });
-      cache[k] = { op: Date.now(), lijst };
+      return lijst;
+    }
+
+    /** Alle dagen van één challenge in één keer: { datum: lijst }. Vult ook de cache van haal(). */
+    async function alleDagen(spel, opts) {
+      const k = spel + '/*';
+      if (!(opts && opts.vers) && cache[k] && Date.now() - cache[k].op < 20000) return cache[k].dagen;
+      const r = await F(url() + '/h/' + spel + '.json', { cache: 'no-store' });
+      if (!r.ok) { const e = new Error('Firebase (' + r.status + ')'); e.status = r.status; throw e; }
+      const data = (await r.json()) || {}, dagen = {}, op = Date.now();
+      for (const [d, v] of Object.entries(data)) {
+        if (!datumOk(d)) continue;
+        dagen[d] = maakLijst(v);
+        cache[spel + '/' + d] = { op, lijst: dagen[d] };
+      }
+      cache[k] = { op, dagen };
+      return dagen;
+    }
+
+    /** Totaalstand over álle challenges samen, van datum `van` tot en met `tot` (van = null: sinds het begin).
+        [{ id, naam, av, totaal, per: { spel: punten }, dagen, gespeeld, winst, ik, plek }], meeste punten eerst.
+        Lukt één challenge niet (geen internet), dan gooit hij een fout: liever niets dan een halve stand.
+        opts.spellen = ['wereldprik']: alleen die challenge(s) (zo maakt het scorebord ook "Altijd" per challenge). */
+    async function totaal(van, tot, opts) {
+      tot = tot || vandaag();
+      const spellen = Object.keys(SPELLEN).filter(k => !(opts && opts.spellen) || opts.spellen.includes(k));
+      const per = await Promise.all(spellen.map(spel => (van === tot
+        ? haal(spel, tot, opts).then(L => ({ [tot]: L }))
+        : alleDagen(spel, opts))));
+      const mensen = {};
+      per.forEach((dagen, i) => {
+        const spel = spellen[i];
+        for (const [d, L] of Object.entries(dagen)) {
+          if (d > tot || (van && d < van)) continue;
+          for (const m of L) {
+            const p = mensen[m.id] || (mensen[m.id] = { id: m.id, naam: m.naam, av: m.av, totaal: 0, per: {}, dagenSet: {}, gespeeld: 0, winst: 0, ik: m.ik, laatst: '', t: 0 });
+            p.totaal += m.s; p.per[spel] = (p.per[spel] || 0) + m.s; p.gespeeld++; p.dagenSet[d] = 1;
+            if (m.plek === 1) p.winst++;
+            if (d > p.laatst || (d === p.laatst && m.t > p.t)) { p.laatst = d; p.t = m.t; p.naam = m.naam; p.av = m.av; }
+          }
+        }
+      });
+      const lijst = Object.values(mensen).map(p => {
+        const { dagenSet, t, ...rest } = p;
+        return Object.assign(rest, { dagen: Object.keys(dagenSet).length });
+      }).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst || a.naam.localeCompare(b.naam));
+      let plek = 0, vorige = null;
+      lijst.forEach((m, i) => { if (m.totaal !== vorige) { plek = i + 1; vorige = m.totaal; } m.plek = plek; });
       return lijst;
     }
 
@@ -159,7 +210,7 @@
       return Object.values(mensen).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst);
     }
 
-    const scores = { SPELLEN, meld, inhalen, haal, week, mijn, regelsOntbreken, aantalWacht, vandaag, plusDagen };
+    const scores = { SPELLEN, meld, inhalen, haal, week, totaal, alleDagen, mijn, regelsOntbreken, aantalWacht, vandaag, plusDagen };
     return { speler, scores };
   }
 

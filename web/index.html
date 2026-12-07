@@ -163,8 +163,8 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
   </div>
 
   <section class="panel" id="p-spellen" aria-label="Spellen">
-    <div id="dagchallenges"></div>
-    <a class="kasteelkaart" href="kasteel/index.html" style="display:flex;align-items:center;gap:14px;margin:2px 0 8px;padding:12px 14px;border-radius:20px;text-decoration:none;color:#f2efe8;background:linear-gradient(135deg,#3a2466,#1d202c 70%);border:1px solid #6b4fa8">
+    <div data-keuze="vandaag" data-naam="De Dagelijkse Dosis" data-uitleg="De uitdagingen van vandaag met de stand"><div id="dagchallenges"></div></div>
+    <a class="kasteelkaart" href="kasteel/index.html" data-keuze="kasteel" data-naam="Royal Lounge Castle" style="display:flex;align-items:center;gap:14px;margin:2px 0 8px;padding:12px 14px;border-radius:20px;text-decoration:none;color:#f2efe8;background:linear-gradient(135deg,#3a2466,#1d202c 70%);border:1px solid #6b4fa8">
       <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true" style="flex:none">
         <rect width="64" height="64" rx="14" fill="#241a3d"/>
         <path d="M8 52V26h8v-6h6v6h6V18h8v8h6v-6h6v6h8v26z" fill="#8f93a3"/><path d="M8 26h8v-4H8zM48 26h8v-4h-8zM28 18h8v-4h-8z" fill="#6b6f80"/>
@@ -709,5 +709,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 <script src="speler/speler.js"></script>
 <script src="speler/dag.js"></script>
 <script>W2Dag.teaser(document.getElementById('dagchallenges'));</script>
+<script src="startkeuze.js"></script>
+<script>W2Startkeuze.koppel({ panelen: ['p-spellen', 'p-samen'] });</script>
 </body>
 </html>

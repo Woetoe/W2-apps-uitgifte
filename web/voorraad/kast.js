@@ -510,6 +510,40 @@
   const voorWeekmenu = (items, vandaag, termen) => (items || []).filter(it => it.aantal > 0 && it.cat !== 'bier' && it.cat !== 'huishouden' && it.cat !== 'verzorging' && it.plek !== 'drank' && it.plek !== 'overig')
     .map(it => ({ n: it.naam, termen: termen(it.naam), dagen: it.tht ? dagenTot(it.tht, vandaag) : null })).filter(x => x.termen.length);
 
+  // ---------------------------------------------------------------- eenmalig overzetten: gewone Samen-lijsten "Vriezer" / "Voorraadkast"
+  /** Welke Samen-lijst zet je over, en naar welke plek ('' = de plek die bij het product past)? null = niet overzetten. */
+  function lijstNaarPlek(naam) {
+    const n = N(naam);
+    if (/^(de )?(vriezer|diepvries|vriezer inhoud|in de vriezer)$/.test(n)) return 'vriezer';
+    if (/^(de )?(voorraadkast|voorraad|voorraadlijst)$/.test(n)) return '';
+    return null;
+  }
+  /** Items van zo'n lijst → voorraaditems met een vaste id ('sl' + id van het lijstitem): op twee telefoons tegelijk komt er nooit iets dubbel.
+      Alleen wat open staat (niet afgevinkt), en niet wat al in de voorraad staat. Invoerdatum = de dag dat het op de lijst kwam. */
+  function uitSamenLijst(lijstItems, bestaande, plek, vandaag) {
+    const al = new Set((bestaande || []).filter(it => it.aantal > 0).map(it => N(it.naam)));
+    const ids = new Set((bestaande || []).map(it => it.id));
+    const uit = [];
+    for (const i of lijstItems || []) {
+      if (!i || i.ok || i.status === 'nietnodig' || !String(i.tekst || '').trim()) continue;
+      const id = 'sl' + String(i.id).replace(/[^A-Za-z0-9_-]/g, '');
+      const naam = cap(String(i.tekst).trim().replace(/\s+/g, ' ').slice(0, 60));
+      if (ids.has(id) || al.has(N(naam))) continue;
+      const a = String(i.aantal || '').trim(), getal = /^\d+\s*x?$/i.test(a) ? parseInt(a, 10) : null;
+      const cat0 = CATS.includes(i.cat) ? i.cat : 'overig';
+      const waar = plek || plekVoor(cat0, naam);
+      const cat = waar === 'vriezer' ? 'diepvries' : cat0;
+      const inDag = i.gemaakt ? isoVan(new Date(i.gemaakt)) : vandaag;
+      const it = { id, naam, cat, plek: waar, sub: subVoor(naam, waar, cat0), aantal: getal > 0 ? Math.min(999, getal) : 1, in: inDag > vandaag ? vandaag : inDag, gebruikt: vandaag, t: Date.now() };
+      if (a && !getal) it.hoeveelheid = a.slice(0, 20);
+      if (i.notitie) it.notitie = String(i.notitie).slice(0, 200);
+      if (waar === 'vriezer' && it.sub === 'maaltijd') it.zelf = true;
+      al.add(N(naam)); ids.add(id);
+      uit.push(it);
+    }
+    return uit;
+  }
+
   // ---------------------------------------------------------------- geschiedenis (wat raakt op, wat wordt vergeten)
   /** logs = {apparaat: [{d, a: 'erbij'|'op'|'weg'|'open', n, x, p}]}. Geeft inzicht voor de pagina Inzicht. */
   function inzicht(logs, items, vandaag) {
@@ -689,7 +723,7 @@
     dagenTot, plusDagen, plusMaanden, isoVan, erbij, schoon, tel, openen, invriezen, normaal, isNormaal, afboekVoorstel, teAfboeken, bijnaOp, herinneringen, voorWeekmenu,
     TOOL, verzoek, antwoord, foutTekst, RESTJE, toestand, aandacht, samenvatting, lijstVoorstellen, voorstelId, versBrood, vriesHerinner, datumSoort, langStil,
     VRIES_MAANDEN, BROOD_DAGEN, LANG_DAGEN, groepVan, zelfdeProduct, zoekSlim, vervangersVoor, vergelijk, afstand, typfout, zoekAlles, inzicht,
-    offUrl, eanGoed, offProduct, naOpenen: K.naOpenen, naOpenenKoel: K.naOpenenKoel
+    offUrl, eanGoed, offProduct, lijstNaarPlek, uitSamenLijst, naOpenen: K.naOpenen, naOpenenKoel: K.naOpenenKoel
   };
 
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }

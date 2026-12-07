@@ -38,7 +38,7 @@
       S('overig', 'Overig', '📦', '#9e9e9e', 'overig', null)
     ],
     vriezer: [
-      S('maaltijd', 'Maaltijden en restjes', '🍲', '#ffb74d', 'diepvries', /maaltijd|\b(restje|restjes|soep|stoof|stoofpot|stamppot|chili|curry|lasagne|bolognese|nasi|bami|ovenschotel|zelfgemaakt|pastasaus|saus)\b/),
+      S('maaltijd', 'Maaltijden en restjes', '🍲', '#ffb74d', 'diepvries', /maaltijd|soep\b|stamppot|\b(restje|restjes|soep|stoof|stoofpot|stamppot|chili|curry|lasagne|bolognese|nasi|bami|ovenschotel|zelfgemaakt|pastasaus|saus)\b/),
       S('vleesvis', 'Vlees en vis', '🥩', '#ef5350', 'diepvries', /\b(vlees|gehakt|kip|kipfilet|kippendij|drumsticks?|biefstuk|varken|rund|lam|worst|hamburgers?|schnitzel|vis|visfilet|zalm|kabeljauw|pangasius|garnalen|vissticks|kibbeling|tonijn)\b/),
       S('groente', 'Groente en fruit', '🥦', '#66bb6a', 'diepvries', /\b(groente|groenten|spinazie|erwten|doperwten|sperziebonen|broccoli|bloemkool|wokgroente|roerbakgroente|spinazie|fruit|aardbeien|frambozen|bessen|mango|smoothie|edamame|mais)\b/),
       S('brood', 'Brood en gebak', '🍞', '#d7a86e', 'diepvries', /\b(brood|broodjes|bolletjes|stokbrood|croissants?|pistolets|afbak|taart|gebak|cake|pannenkoeken|wraps)\b/),

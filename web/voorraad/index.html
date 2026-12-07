@@ -1261,6 +1261,34 @@ function syncLijst() {
   }
 }
 
+/** Eenmalig: wat op een gewone Samen-lijst "Vriezer" of "Voorraadkast" stond, naar de echte voorraad.
+    Het lijstitem krijgt "inVoorraad" (gedeeld), zodat het nooit twee keer gebeurt, ook niet op de andere telefoon.
+    Pas als Samen helemaal binnen is én de voorraad al gedeeld werd, zodat we zien wat de ander al overzette. */
+let overgezet = false;
+function zetLijstenOver() {
+  if (overgezet || !window.Samen || !Samen.cfg || !Samen.status || !Samen.status.synced) return;
+  overgezet = true;
+  const items = Samen.data.items || {};
+  const nieuw = [], gemerkt = [], namen = [];
+  Object.entries(Samen.data.lijsten || {}).forEach(([lid, l]) => {
+    const plek2 = V.lijstNaarPlek(l.naam);
+    if (plek2 === null) return;
+    const its = Object.entries(items).filter(([, i]) => i.lijst === lid && !i.inVoorraad && !i.ok).map(([id, i]) => Object.assign({ id }, i));
+    if (!its.length) return;
+    const mee = V.uitSamenLijst(its, V.items.concat(nieuw), plek2, today());
+    nieuw.push(...mee);
+    its.forEach(i => gemerkt.push(i.id));
+    namen.push(l.naam);
+  });
+  if (!gemerkt.length) return;
+  gemerkt.forEach(id => Samen.update('items', id, { inVoorraad: today() }));
+  if (nieuw.length) {
+    V.logboek(nieuw.map(it => ({ a: 'erbij', n: it.naam, x: it.aantal, p: it.plek })));
+    V.bewaar(V.items.concat(nieuw));
+  }
+  toast(nieuw.length ? `${nieuw.length} ${nieuw.length === 1 ? 'product' : 'producten'} van de lijst ${namen.map(n => '“' + n + '”').join(' en ')} staan nu in de voorraad. De oude lijst mag weg.` : `Alles van ${namen.map(n => '“' + n + '”').join(' en ')} stond al in de voorraad. De oude lijst mag weg.`, 6000);
+}
+
 // ================================================================ INZICHT (geschiedenis)
 function inzichtSheet() {
   const z = V.inzicht(V.logs, V.items, today());
@@ -1319,6 +1347,8 @@ if (window.Samen && Samen.on) Samen.on(herteken);
 V.publiceer();
 render();
 setTimeout(syncLijst, 1500);
+// Eenmalig overzetten pas als de voorraad ook van de ander binnen is (een paar seconden na Samen)
+(function wacht(n) { if (window.Samen && Samen.status && Samen.status.synced) setTimeout(zetLijstenOver, 4000); else if (n < 60) setTimeout(() => wacht(n + 1), 1000); })(0);
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h) return;

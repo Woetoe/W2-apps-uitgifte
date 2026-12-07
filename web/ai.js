@@ -15,6 +15,7 @@
     { id: 'claude-haiku-5-5', naam: 'Snel en goedkoop (Haiku)', uitleg: 'Minder dan een tiende cent per foto, maar mist vaker iets.' }
   ];
   const WORKER = 'w2-claude';
+  const modelNaam = id => /sonnet/.test(id) ? 'Sonnet (nauwkeurig)' : /haiku/.test(id) ? 'Haiku (snel en goedkoop)' : /opus/.test(id) ? 'Opus (slimst, duurst)' : id;
 
   /** "W2AI:woetoe:tessa-7f3k9q" (of met spaties / kleine letters) → {sub, code} of null. */
   function leesCode(s) {
@@ -62,6 +63,43 @@
     };
   }
 
+  // ---------------------------------------------------------------- nieuwe modellen (Sonnet 5.5 en later)
+  // Sonnet 5.5 weigert een gedwongen tool (tool_choice "tool"/"any" → fout 400), denkt standaard na
+  // (telt mee in max_tokens) en accepteert geen temperature/top_p/top_k. geschikt() maakt van elke vraag
+  // er een die elk model aankan: tool_choice auto + de opdracht in de vraag zelf. Komt er toch geen
+  // tool-aanroep terug, dan vraagt nogEens() het één keer opnieuw. Hetzelfde staat in het tussenstation.
+  const DENKT = /^claude-sonnet-([5-9]|\d\d)/;
+  function geschikt(body) {
+    const b = Object.assign({}, body);
+    let gedwongen = null;
+    const tc = b.tool_choice;
+    if (tc && (tc.type === 'tool' || tc.type === 'any') && Array.isArray(b.messages) && b.messages.length) {
+      gedwongen = tc.type === 'tool' && tc.name ? tc.name : '';
+      b.tool_choice = { type: 'auto' };
+      const naam = gedwongen || ((b.tools || [])[0] || {}).name || '';
+      const l = b.messages[b.messages.length - 1];
+      const inhoud = typeof l.content === 'string' ? [{ type: 'text', text: l.content }] : (l.content || []).slice();
+      inhoud.push({ type: 'text', text: `Geef je antwoord alleen door de tool "${naam}" aan te roepen, zonder losse tekst ernaast.` });
+      b.messages = b.messages.slice(0, -1).concat([Object.assign({}, l, { content: inhoud })]);
+    }
+    delete b.temperature; delete b.top_p; delete b.top_k;
+    if (DENKT.test(String(b.model || ''))) {
+      if (!b.thinking) b.thinking = { type: 'between_tools' };
+      b.max_tokens = Math.max(+b.max_tokens || 0, 4096);
+    }
+    return { body: b, gedwongen };
+  }
+  /** Zit er een tool-aanroep in het antwoord? naam '' = maakt niet uit welke. */
+  const heeftTool = (j, naam) => !!(j && (j.content || []).some(x => x.type === 'tool_use' && (!naam || x.name === naam)));
+  /** Tweede poging: het antwoord erachter en de vraag om nu de tool te gebruiken. */
+  function nogEens(b, j, naam) {
+    const n = naam || ((b.tools || [])[0] || {}).name || '';
+    return Object.assign({}, b, { messages: b.messages.concat([
+      { role: 'assistant', content: j.content },
+      { role: 'user', content: [{ type: 'text', text: `Roep nu de tool "${n}" aan met je antwoord.` }] }
+    ]) });
+  }
+
   // ---------------------------------------------------------------- inspreken: lijsten en taken
   const TELWOORD = { een: 1, één: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, twaalf: 12, paar: 2 };
   /** Ingesproken lijstje zonder Claude: "melk, twee broden en eieren" → ["melk", "2 broden", "eieren"]. */
@@ -101,7 +139,7 @@
     'Zet elke taak apart in de tool "taken". Een weekdag betekent de eerstvolgende (vandaag niet meegerekend, tenzij "vandaag").'
   ].filter(Boolean).join('\n');
 
-  const api = { MODELLEN, WORKER, leesCode, proxyUrl, foutTekst, toolInput, vraagBody, splitsRegels, LIJST_TOOL, lijstVraag, TAKEN_TOOL, takenVraag };
+  const api = { MODELLEN, WORKER, leesCode, proxyUrl, foutTekst, toolInput, vraagBody, geschikt, heeftTool, nogEens, splitsRegels, LIJST_TOOL, lijstVraag, TAKEN_TOOL, takenVraag };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   // ================================================================ in de app / browser
@@ -112,27 +150,43 @@
   /** 'code' | 'sleutel' | '' */
   const bron = () => { const c = get(); return leesCode(c.code) ? 'code' : c.key ? 'sleutel' : ''; };
 
-  /** Ruwe vraag (body voor /v1/messages). Geeft {status, txt, viaCode}; gooit alleen bij geen verbinding. */
+  /** Ruwe vraag (body voor /v1/messages). Geeft {status, txt, viaCode}; gooit alleen bij geen verbinding.
+      Via een code kiest het tussenstation het model (stelt Wouter in) en maakt het de vraag geschikt;
+      met een eigen sleutel doet de app dat hier zelf. */
   async function post(body, timeout) {
-    const c = get(), code = leesCode(c.code), b = Object.assign({}, body, { model: body.model || c.model });
+    const c = get(), code = leesCode(c.code);
     if (!code && !c.key) throw new Error('Claude staat nog niet aan op deze telefoon. Vul de code van Wouter (of een eigen sleutel) in bij Instellingen › Claude.');
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeout || 120000);
-    let r;
+    const stuur = b => code
+      ? fetch(proxyUrl(code.sub) + '/v1/messages', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-w2-code': code.code }, body: JSON.stringify(b) })
+      : fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'content-type': 'application/json', 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify(b)
+      });
+    let status, txt;
     try {
-      r = code
-        ? await fetch(proxyUrl(code.sub) + '/v1/messages', { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-w2-code': code.code }, body: JSON.stringify(b) })
-        : await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: ctl.signal,
-          headers: { 'content-type': 'application/json', 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-          body: JSON.stringify(b)
-        });
+      if (code) {
+        const r = await stuur(body);
+        status = r.status; txt = await r.text().catch(() => '');
+      } else {
+        const g = geschikt(Object.assign({}, body, { model: body.model || c.model }));
+        let r = await stuur(g.body);
+        status = r.status; txt = await r.text().catch(() => '');
+        if (g.gedwongen !== null && status === 200) {
+          let j = null; try { j = JSON.parse(txt); } catch (e) { /* laat toolInput het melden */ }
+          if (j && !heeftTool(j, g.gedwongen)) {
+            r = await stuur(nogEens(g.body, j, g.gedwongen));
+            status = r.status; txt = await r.text().catch(() => '');
+          }
+        }
+      }
     } catch (e) {
       clearTimeout(timer);
       throw new Error(e && e.name === 'AbortError' ? 'Claude deed er te lang over. Probeer het opnieuw.' : navigator.onLine === false ? 'Geen internet. Probeer het straks opnieuw.' : 'Kon Claude niet bereiken. Heb je internet?');
     }
-    const txt = await r.text().catch(() => '');
     clearTimeout(timer);
-    return { status: r.status, txt, viaCode: !!code };
+    return { status, txt, viaCode: !!code };
   }
 
   /** Vraag met één tool; geeft de input van de tool (zie vraagBody). */
@@ -148,7 +202,7 @@
       if (code) {
         const r = await fetch(proxyUrl(code.sub) + '/check', { headers: { 'x-w2-code': code.code } });
         const j = await r.json().catch(() => null);
-        if (r.ok && j && j.ok) return `De code werkt${j.naam ? ' (' + j.naam + ')' : ''}. Vandaag nog ${j.over} van de ${j.limiet} vragen.`;
+        if (r.ok && j && j.ok) return `De code werkt${j.naam ? ' (' + j.naam + ')' : ''}.${j.model ? ' Model: ' + modelNaam(j.model) + '.' : ''} Vandaag nog ${j.over} van de ${j.limiet} vragen.`;
         return foutTekst(r.status, j, true);
       }
       if (c.key) {
@@ -174,8 +228,9 @@
       <details${c.key && !code ? ' open' : ''}><summary>Of een eigen API-sleutel</summary>
         <label class="f">API-sleutel<input class="in" name="key" type="password" autocomplete="off" placeholder="${c.key ? 'Laat leeg om te houden' : 'sk-ant-…'}"></label>
         ${c.key ? `<div class="muted small">Ingesteld: ${esc(kort)}. <label><input type="checkbox" name="wis"> weghalen</label></div>` : '<div class="muted small">Van console.anthropic.com (los van een Claude-abonnement). Je betaalt per foto ± 1 à 2 cent.</div>'}
+        <label class="f">Model (alleen met een eigen sleutel)<select class="in" name="model">${MODELLEN.map(m => `<option value="${m.id}"${m.id === c.model ? ' selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
       </details>
-      <label class="f">Model<select class="in" name="model">${MODELLEN.map(m => `<option value="${m.id}"${m.id === c.model ? ' selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
+      <div class="muted small">Met een code van Wouter kiest Wouter welk model Claude gebruikt.</div>
       <div class="muted small">Code en sleutel blijven alleen op deze telefoon. Foto's en tekst gaan naar Claude om gelezen te worden en worden nergens bewaard.</div>`,
     [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => {
       if (f.code.trim() && !leesCode(f.code)) return 'Deze code ziet er niet goed uit. Hij begint met W2AI:';

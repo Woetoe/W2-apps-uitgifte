@@ -1,0 +1,46 @@
+// Persoonlijk: iedereen kiest zelf welke onderdelen hij daar ziet (niet iedereen judoot of leert voor RAI).
+// De keuze staat alleen op deze telefoon (W2D-sleutel 'persoonlijk-keuze'). Nog nooit gekozen? Dan zie je
+// Taken en Kluis, plus elk onderdeel waar je al iets in hebt staan. Met de ontwikkelaarscode (Wouter): alles.
+// Ook in node te gebruiken (tests/persoonlijk.test.js).
+(function (root) {
+  'use strict';
+  const SLEUTEL = 'persoonlijk-keuze';
+  const ALTIJD = ['taken', 'kluis'];
+
+  const vol = v => Array.isArray(v) ? v.length > 0 : !!(v && typeof v === 'object' && Object.keys(v).length);
+  // Staat er al iets van jou in dit onderdeel?
+  const DATA = {
+    projecten: g => vol((g('projecten', null) || {}).items),
+    hardlopen: g => vol((g('hardlopen', null) || {}).log),
+    fitness: g => vol((g('fit-data', null) || {}).trainingen),
+    judo: g => !!g('judo', null),
+    rai: g => !!g('rai', null),
+    huis: g => { const h = g('huis', null) || {}; return vol(h.klussen) || vol(h.meters); },
+    film: g => vol((g('film', null) || {}).lijst),
+  };
+
+  /** Wat je ziet als je nog nooit zelf gekozen hebt. */
+  function standaard(alle, get) {
+    if (get('ontwikkelaar', '')) return alle.slice();
+    return alle.filter(k => ALTIJD.includes(k) || (DATA[k] ? DATA[k](get) : false));
+  }
+
+  /** De onderdelen die je nu ziet (alleen bestaande, in de volgorde van alle). */
+  function gekozen(alle, get) {
+    const k = get(SLEUTEL, null);
+    const lijst = Array.isArray(k) ? k : standaard(alle, get);
+    return alle.filter(x => lijst.includes(x));
+  }
+
+  /** Eén onderdeel aan of uit zetten; geeft de nieuwe lijst terug (en bewaart hem). */
+  function wissel(alle, get, set, key) {
+    const nu = gekozen(alle, get);
+    const nieuw = nu.includes(key) ? nu.filter(x => x !== key) : alle.filter(x => x === key || nu.includes(x));
+    set(SLEUTEL, nieuw);
+    return nieuw;
+  }
+
+  const api = { SLEUTEL, ALTIJD, standaard, gekozen, wissel };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.W2Persoonlijk = api;
+})(typeof window !== 'undefined' ? window : globalThis);

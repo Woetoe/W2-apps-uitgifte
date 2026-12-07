@@ -23,7 +23,7 @@
     return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-(km - s.vol) / s.k))));
   }
   function kmTekst(km) {
-    if (km < 1) return 'minder dan 1 km';
+    if (km < 1) return Math.max(10, Math.round(km * 100) * 10) + ' meter';
     if (km < 10) return km.toFixed(1).replace('.', ',') + ' km';
     return Math.round(km).toLocaleString('nl-NL') + ' km';
   }

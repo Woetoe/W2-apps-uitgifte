@@ -223,10 +223,30 @@ let LANDLIJST = null;              // voor "Landen van de wereld": [{naam, f}]
 const LW = window.WPLandwijzer.maak(() => (LAND50 || LAND110).features);
 const landBij = LW.landBij, doelVan = LW.doelVan, randVan = LW.randVan;
 
-// Namen die zonder land dubbelzinnig zijn: een kleine hint (geen land).
-const HINT = { 'Plymouth': 'in Noord-Amerika', 'Hoboken': 'in Noord-Amerika', 'Santiago': 'in Zuid-Amerika', 'Georgetown': 'in Zuid-Amerika', 'Perth': 'in Oceanië',
-  'Tripoli': 'in Noord-Afrika', 'Bergen': 'in Scandinavië', 'Valencia': 'in Europa', 'Waterloo': 'in Europa', 'Oranjestad': 'op een eiland voor de kust van Venezuela',
-  'Victoriameer': 'in Afrika', 'Alexandrië': 'in Afrika', 'Sint-Petersburg': 'in Europa', 'Birmingham': 'in Europa' };
+// ------------------------------------------------------------------ de aarde als foto (NASA Blue Marble, publiek domein)
+// Eén keer inladen als pixels; daarna tekent de bol elke pixel zelf (orthografische projectie terugrekenen).
+let AARDE = null, aardeLaden = null;
+function laadAarde() {
+  if (AARDE || aardeLaden) return aardeLaden || Promise.resolve();
+  aardeLaden = new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height);
+        AARDE = { w: c.width, h: c.height, px: new Uint32Array(d.data.buffer) };
+      } catch (e) {}
+      ok(); bol && bol.teken();
+    };
+    im.onerror = () => ok();
+    im.src = 'aarde.jpg';
+  });
+  return aardeLaden;
+}
+// kust (alleen de buitenrand van het land, geen grenzen) voor scherpte als je ver inzoomt
+let KUST50 = null;
+const kust = () => KUST50 || (LAND50 && window.WP_KAART50 ? (KUST50 = G.mesh(window.WP_KAART50, window.WP_KAART50.objects.countries, (a, b) => a === b)) : null);
 
 let LANDGROOT = null;               // voor de levels: grootste landen eerst
 function landenGroot() {
@@ -249,6 +269,43 @@ function Bol(canvas, opts) {
   const grat = G.geoGraticule10();
   const st = { lon: opts.lon || 10, lat: opts.lat || 25, zoom: opts.zoom || 1, w: 1, h: 1, dpr: 1, R0: 1, oy: 0, onder: 0 };
   let raf = 0, beweegt = false, rustTimer = 0, anim = null, traag = null;
+  const buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  let bimg = null, bpx = null;
+  // Tekent de foto op de bol: voor elke pixel terugrekenen naar lengte/breedte en de kleur uit de foto pakken.
+  // Tijdens draaien op halve resolutie (vlot), in rust scherp en bij inzoomen vloeiend (bilineair).
+  function tekenAarde(R, cx, cy, q, mooi) {
+    const bw = Math.max(1, Math.round(st.w * q)), bh = Math.max(1, Math.round(st.h * q));
+    if (buf.width !== bw || buf.height !== bh || !bimg) { buf.width = bw; buf.height = bh; bimg = bctx.createImageData(bw, bh); bpx = new Uint32Array(bimg.data.buffer); }
+    bpx.fill(0);
+    const T = AARDE, TW = T.w, TH = T.h, tp = T.px;
+    const Rq = R * q, cxq = cx * q, cyq = cy * q;
+    const l0 = st.lon * Math.PI / 180, f0 = st.lat * Math.PI / 180, sf = Math.sin(f0), cf = Math.cos(f0);
+    const kU = TW / (2 * Math.PI), kV = TH / Math.PI;
+    const glad = mooi && Rq / kU > 0.9;          // foto wordt uitvergroot: vloeiend mengen
+    const y0 = Math.max(0, Math.floor(cyq - Rq)), y1 = Math.min(bh - 1, Math.ceil(cyq + Rq));
+    for (let py = y0; py <= y1; py++) {
+      const yy = (cyq - (py + 0.5)) / Rq; if (yy <= -1 || yy >= 1) continue;
+      const xm = Math.sqrt(1 - yy * yy), a = yy * cf, b = yy * sf, rij = py * bw;
+      const x0 = Math.max(0, Math.floor(cxq - xm * Rq)), x1 = Math.min(bw - 1, Math.ceil(cxq + xm * Rq));
+      for (let px = x0; px <= x1; px++) {
+        const x = ((px + 0.5) - cxq) / Rq, zz = 1 - x * x - yy * yy; if (zz <= 0) continue;
+        const z = Math.sqrt(zz);
+        const lat = Math.asin(z * sf + a), lon = l0 + Math.atan2(x, z * cf - b);
+        let u = (lon + Math.PI) * kU; u = u - Math.floor(u / TW) * TW;
+        let v = (Math.PI / 2 - lat) * kV; if (v < 0) v = 0; else if (v > TH - 1) v = TH - 1;
+        if (!glad) { bpx[rij + px] = tp[(v | 0) * TW + (u | 0)]; continue; }
+        const u0 = u | 0, v0 = v | 0, fu = u - u0, fv = v - v0, u1 = u0 + 1 === TW ? 0 : u0 + 1, v1 = v0 + 1 >= TH ? v0 : v0 + 1;
+        const c00 = tp[v0 * TW + u0], c10 = tp[v0 * TW + u1], c01 = tp[v1 * TW + u0], c11 = tp[v1 * TW + u1];
+        const w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv), w01 = (1 - fu) * fv, w11 = fu * fv;
+        const r = (c00 & 255) * w00 + (c10 & 255) * w10 + (c01 & 255) * w01 + (c11 & 255) * w11;
+        const g = (c00 >>> 8 & 255) * w00 + (c10 >>> 8 & 255) * w10 + (c01 >>> 8 & 255) * w01 + (c11 >>> 8 & 255) * w11;
+        const bl = (c00 >>> 16 & 255) * w00 + (c10 >>> 16 & 255) * w10 + (c01 >>> 16 & 255) * w01 + (c11 >>> 16 & 255) * w11;
+        bpx[rij + px] = 0xff000000 | (bl << 16) | (g << 8) | r;
+      }
+    }
+    bctx.putImageData(bimg, 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(buf, 0, 0, st.w, st.h); ctx.restore();
+  }
   const lagen = { gok: null, doel: null, lijn: false, vlak: null, vlakken: [] };
 
   function maat() {
@@ -265,7 +322,7 @@ function Bol(canvas, opts) {
   function tekenNu() {
     raf = 0; zet();
     const fijn = LAND50 && !beweegt && st.zoom >= 2.5;
-    const land = fijn ? LAND50 : LAND110, grens = fijn ? GRENS50 : GRENS110, meren = fijn ? window.WP_MEREN50 : window.WP_MEREN110;
+    const land = fijn ? LAND50 : LAND110, meren = fijn ? window.WP_MEREN50 : window.WP_MEREN110;
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
     ctx.clearRect(0, 0, st.w, st.h);
     const R = st.R0 * st.zoom, cx = st.w / 2, cy = st.h / 2 + st.oy;
@@ -275,20 +332,35 @@ function Bol(canvas, opts) {
       gl.addColorStop(0, '#3a74b855'); gl.addColorStop(1, '#3a74b800');
       ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
     }
-    // zee
-    const zee = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-    zee.addColorStop(0, '#1d5a8f'); zee.addColorStop(1, '#0a2542');
-    ctx.fillStyle = zee; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
-    ctx.strokeStyle = '#ffffff12'; ctx.lineWidth = 1; ctx.beginPath(); path(grat); ctx.stroke();
-    // land
-    ctx.fillStyle = '#d8c79c'; ctx.beginPath(); path(land); ctx.fill();
-    if (lagen.vlak) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#7a5a10'; ctx.lineWidth = 1.5; ctx.stroke(); }
-    for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 1.5; ctx.stroke(); }
-    if (meren) { ctx.fillStyle = '#1b5283'; ctx.beginPath(); path(meren); ctx.fill(); }
-    ctx.strokeStyle = '#8a7850'; ctx.lineWidth = st.zoom > 4 ? 1 : 0.6; ctx.beginPath(); path(grens); ctx.stroke();
+    if (AARDE) {
+      // de aarde als foto: bos, woestijn, ijs en de diepte van de zee; geen grenzen
+      tekenAarde(R, cx, cy, beweegt ? 0.5 : st.dpr, !beweegt);
+      // Ver ingezoomd wordt de foto wazig: dan de zee (en meren) scherp blauw langs de echte kustlijn, het land blijft foto.
+      // Geen landsgrenzen: alleen de buitenrand van het land telt.
+      if (st.zoom >= 5 && LAND50) {
+        const sterk = Math.min(1, (st.zoom - 5) / 4);
+        ctx.save(); ctx.globalAlpha = 0.55 + 0.4 * sterk;
+        const zee = ctx.createRadialGradient(cx, cy - R * 0.2, 0, cx, cy, R);
+        zee.addColorStop(0, '#1e5f9e'); zee.addColorStop(1, '#123f72');
+        ctx.fillStyle = zee; ctx.beginPath(); path({ type: 'Sphere' }); path(LAND50); ctx.fill('evenodd');
+        if (window.WP_MEREN50) { ctx.fillStyle = '#1e5f9e'; ctx.beginPath(); path(window.WP_MEREN50); ctx.fill(); }
+        ctx.restore();
+        const k = kust(); if (k && !beweegt) { ctx.strokeStyle = '#ffffff30'; ctx.lineWidth = 1; ctx.beginPath(); path(k); ctx.stroke(); }
+      }
+    } else {
+      // foto nog niet geladen: eenvoudige kaart zonder grenzen
+      const zee = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+      zee.addColorStop(0, '#1d5a8f'); zee.addColorStop(1, '#0a2542');
+      ctx.fillStyle = zee; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
+      ctx.fillStyle = '#7d8f5a'; ctx.beginPath(); path(land); ctx.fill();
+      if (meren) { ctx.fillStyle = '#1b5283'; ctx.beginPath(); path(meren); ctx.fill(); }
+    }
+    // na de gok: jouw land en het goede land (half doorzichtig, zodat de kaart zichtbaar blijft)
+    if (lagen.vlak) { ctx.fillStyle = '#f2c14e88'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); }
+    for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 2; ctx.stroke(); }
     // licht en rand
     const glans = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.5, 0, cx - R * 0.2, cy - R * 0.2, R * 1.2);
-    glans.addColorStop(0, '#ffffff1c'); glans.addColorStop(0.5, '#ffffff00'); glans.addColorStop(1, '#00000040');
+    glans.addColorStop(0, '#ffffff14'); glans.addColorStop(0.5, '#ffffff00'); glans.addColorStop(1, '#00000033');
     ctx.fillStyle = glans; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
     ctx.strokeStyle = '#9cc4f055'; ctx.lineWidth = 1.2; ctx.beginPath(); path({ type: 'Sphere' }); ctx.stroke();
     // lijn tussen gok en antwoord
@@ -617,7 +689,7 @@ function thuis() {
     ${P.reizen.map(t => `<button class="trip" data-a="reis" data-id="${t.id}"><i class="stripe" style="background:${t.kleur}"></i><span class="tx"><b>${esc(t.naam)}</b><span>${esc(t.jaar)} · ${t.stops.length} stops</span>${S.beste['reis-' + t.id] != null ? `<em>Beste: ${S.beste['reis-' + t.id]} / ${t.stops.length * 100}</em>` : ''}</span></button>`).join('')}
     <div class="sec">Vrij oefenen</div>
     ${P.themas.map(t => `<button class="choice" data-a="oefen" data-id="${t.id}"><span class="ic">${ICON[t.id] || '🌍'}</span><span><b>${esc(t.naam)}</b><span>${esc(t.sub)}</span></span>${S.beste['oefen-' + t.id] != null ? `<em>${S.beste['oefen-' + t.id]}</em>` : ''}</button>`).join('')}
-    <p class="note" style="text-align:center">Kaart: Natural Earth (publiek domein). Alles werkt zonder internet.</p>
+    <p class="note" style="text-align:center">Aarde: NASA Blue Marble. Landen: Natural Earth. Beide publiek domein. Alles werkt zonder internet.</p>
   </div>`;
   aftellen();
   tekenStand(); laadStand();
@@ -673,7 +745,7 @@ function sheet(html, bind) {
 }
 function uitleg() {
   sheet(`<div class="sheet-head"><h2>Zo speel je</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
-    <p>Je krijgt een plek. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Klopt je speld? Tik op <b>Prik hier</b>.</p>
+    <p>Je krijgt een plek en het land. De wereldbol is een echte satellietfoto, zonder grenzen. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Klopt je speld? Tik op <b>Prik hier</b>. Daarna zie je hoe ver je ernaast zat en of je in het goede land prikte.</p>
     <p>Hoe dichterbij, hoe meer punten: binnen 25 km krijg je 100, op 250 km nog ruim 80, op 1000 km zo'n 50.</p>
     <p><b>Puzzel van de dag:</b> elke dag om middernacht vijf nieuwe plekken, voor iedereen dezelfde. Ronde 3 telt dubbel, ronde 4 en 5 driedubbel: maximaal 1000 punten. Speel je hem op de dag zelf, dan groeit je reeks 🔥.</p>
     <p>Na elke ronde lees je het verhaal achter de plek. Je uitslag kun je delen, zonder te verklappen waar de plekken liggen.</p>
@@ -777,6 +849,7 @@ function start(puz) {
   bol = Bol($('bol'), { lon: s0.lon != null ? s0.lon : -150 + Math.random() * 300, lat: s0.lat != null ? s0.lat : 20, zoom: s0.zoom || 1,
     tik: ll => { if (klaar) return; gok = ll; bol.lagen.gok = ll; bol.teken(); $('prik').disabled = false; $('hint').hidden = true; buzz(8); } });
   laad50().catch(() => {});          // fijne kaart: ook nodig om te zien in welk land je klikte
+  laadAarde();
 
   function balk() {
     $('dots').innerHTML = puz.rondes.map((r, i) => {
@@ -789,7 +862,7 @@ function start(puz) {
     const r = puz.rondes[ronde];
     const kop = puz.soort === 'reis' ? 'Stop ' + (ronde + 1) + ' van ' + puz.rondes.length + ' · ' + esc(r.wanneer)
       : puz.landen ? 'Tik in het land' : (isDag ? 'Ronde ' + (ronde + 1) + ' van 5 · waar ligt' : 'Waar ligt');
-    $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${!puz.landen && HINT[r.naam] ? `<div class="l">${esc(HINT[r.naam])}</div>` : ''}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
+    $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${puz.landen || !r.land ? '' : `<div class="l">${esc(r.land)}</div>`}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
     gok = null; klaar = false; bol.wis();
     $('prik').disabled = true; $('prik').textContent = 'Prik hier'; $('hint').hidden = false;
     balk();
@@ -811,8 +884,8 @@ function start(puz) {
       bol.lagen.doel = { lon: r.lon, lat: r.lat }; bol.lagen.lijn = true;
     }
     // jouw land rood (als het fout is), het goede land goud
-    if (klik.f && !ok && !doel.fs.includes(klik.f)) bol.lagen.vlakken.push({ f: klik.f, kleur: '#ff6b4ab8', rand: '#8a2410' });
-    for (const f of doel.fs) bol.lagen.vlakken.push({ f, kleur: puz.landen ? '#f2c14e' : '#f2c14ecc', rand: '#7a5a10' });
+    if (klik.f && !ok && !doel.fs.includes(klik.f)) bol.lagen.vlakken.push({ f: klik.f, kleur: '#ff6b4a66', rand: '#ff6b4a' });
+    if (!(nlModus && ok)) for (const f of doel.fs) bol.lagen.vlakken.push({ f, kleur: '#f2c14e66', rand: '#f2c14e' });
     rec.uit[ronde] = { lat: +gok.lat.toFixed(3), lon: +gok.lon.toFixed(3), km: Math.round(km * 10) / 10, p, in: klik.zee ? '' : klik.naam, ok };
     if (isDag) save();
     buzz(p >= 90 ? [20, 40, 20] : 12);

@@ -251,6 +251,40 @@
     [['cranberrysap'], ['granaatappelsap', 'rode bessensap'], 'aanpassen', 'Andere smaak, zelfde kleur.']
   ];
 
+  // ---------------------------------------------------------------- soorten (december 2026, idee uit de feedback)
+  // Producten van dezelfde soort kunnen elkaar in een recept vervangen als er niets beters is: geen chinese kool, wel
+  // rode kool → "Zelfde soort: kool". Het eerste dat past, wint (dus ramen is noedels, ook "Instant ramen kip").
+  // Het huishouden kan de soort per product aanpassen; dat onthoudt de app (inst.soorten) en gebruikt het ook in recepten.
+  // [id, naam, emoji, woorden]
+  const SOORTEN = [
+    ['noedels', 'Noedels en mie', '🍜', ['noedels', 'noodles', 'mie', 'mienestjes', 'mie nestjes', 'eiermie', 'wokmie', 'ramen', 'instant ramen', 'instant noedels', 'udon', 'soba', 'rijstnoedels', 'mihoen', 'glasnoedels', 'volkoren noedels', 'volkoren mie']],
+    ['pasta', 'Pasta', '🍝', ['pasta', 'spaghetti', 'spaghettini', 'macaroni', 'penne', 'fusilli', 'farfalle', 'rigatoni', 'tagliatelle', 'linguine', 'pappardelle', 'fettuccine', 'orzo', 'elleboogjes', 'conchiglie', 'volkoren pasta', 'volkoren spaghetti']],
+    ['rijst', 'Rijst', '🍚', ['rijst', 'witte rijst', 'basmati', 'basmatirijst', 'pandanrijst', 'jasmijnrijst', 'zilvervliesrijst', 'risottorijst', 'sushirijst', 'langkorrelige rijst']],
+    ['granen', 'Couscous en granen', '🌾', ['couscous', 'parelcouscous', 'bulgur', 'quinoa']],
+    ['kool', 'Kool', '🥬', ['kool', 'rode kool', 'rodekool', 'witte kool', 'wittekool', 'chinese kool', 'spitskool', 'puntkool', 'savooiekool', 'savooie kool', 'groene kool']],
+    ['zoeteaardappel', 'Zoete aardappel', '🍠', ['zoete aardappel', 'zoete aardappelen', 'zoete aardappels', 'bataat']],
+    ['aardappel', 'Aardappelen', '🥔', ['aardappel', 'aardappelen', 'aardappels', 'krieltjes', 'kruimige aardappelen', 'vastkokende aardappelen']],
+    ['ui', 'Ui', '🧅', ['ui', 'uien', 'rode ui', 'rode uien', 'gele ui', 'gele uien', 'sjalot', 'sjalotten']],
+    ['kip', 'Kip', '🍗', ['kip', 'kipfilet', 'kippendij', 'kippendijen', 'kipdij', 'kipdijfilet', 'kippendijfilet', 'drumstick', 'drumsticks', 'kippenpoot', 'kippenbouten', 'kipreepjes', 'kipblokjes', 'kipgehakt', 'kalkoenfilet', 'kalkoen']],
+    ['gehakt', 'Gehakt', '🥩', ['gehakt', 'rundergehakt', 'half om half gehakt', 'varkensgehakt', 'vegagehakt', 'vegetarisch gehakt']],
+    ['spek', 'Spek', '🥓', ['spekjes', 'spekblokjes', 'spekreepjes', 'bacon', 'ontbijtspek', 'pancetta', 'guanciale']],
+    ['witvis', 'Witte vis', '🐟', ['witvis', 'witte vis', 'kabeljauw', 'kabeljauwfilet', 'pangasius', 'pangasiusfilet', 'koolvis', 'koolvisfilet', 'tilapia', 'schol', 'heek', 'wijting', 'schelvis', 'visfilet']],
+    ['vettevis', 'Vette vis', '🐟', ['zalm', 'zalmfilet', 'zalmmoot', 'makreel', 'forel', 'haring', 'sardines']],
+    ['hardekaas', 'Harde kaas', '🧀', ['kaas', 'geraspte kaas', 'jonge kaas', 'belegen kaas', 'oude kaas', 'gouda', 'goudse kaas', 'parmezaan', 'parmezaanse kaas', 'pecorino', 'grana padano', 'emmentaler', 'gruyere', 'cheddar']],
+    ['room', 'Room', '🥛', ['room', 'slagroom', 'kookroom', 'koksroom', 'creme fraiche', 'zure room']],
+    ['yoghurt', 'Yoghurt en kwark', '🥣', ['yoghurt', 'griekse yoghurt', 'volle yoghurt', 'magere yoghurt', 'kwark', 'skyr']],
+    ['tomaatblik', 'Tomaten uit blik', '🥫', ['tomatenblokjes', 'gepelde tomaten', 'tomaten in blik', 'passata', 'tomatensaus']],
+    ['tomaat', 'Tomaat', '🍅', ['tomaat', 'tomaten', 'trostomaten', 'romatomaten', 'vleestomaten', 'cherrytomaten', 'snoeptomaten', 'kerstomaten']],
+    ['paprika', 'Paprika', '🫑', ['paprika', 'puntpaprika', 'rode paprika', 'gele paprika', 'groene paprika', 'oranje paprika']],
+    ['sla', 'Sla', '🥗', ['sla', 'ijsbergsla', 'rucola', 'veldsla', 'kropsla', 'romaine', 'eikenbladsla', 'little gem', 'slamix', 'babyleaf']],
+    ['bonen', 'Bonen en peulvruchten', '🫘', ['kidneybonen', 'bruine bonen', 'witte bonen', 'zwarte bonen', 'borlotti', 'kikkererwten', 'linzen', 'rode linzen']],
+    ['champignon', 'Paddenstoelen', '🍄', ['champignons', 'champignon', 'kastanjechampignons', 'paddenstoelen', 'oesterzwammen', 'shiitake']],
+    ['pesto', 'Pesto', '🌿', ['pesto', 'groene pesto', 'rode pesto', 'basilicumpesto']],
+    ['wrap', 'Wraps en platbrood', '🫓', ['wrap', 'wraps', 'tortilla', 'tortillas', 'pita', 'pitabroodjes', 'naan']],
+    ['currypasta', 'Currypasta', '🍛', ['currypasta', 'rode currypasta', 'groene currypasta', 'gele currypasta']]
+  ].map(([id, naam, emoji, woorden]) => ({ id, naam, emoji, woorden, re: new RegExp('(^| )(' + woorden.map(w => w.replace(/ /g, '\\s+')).join('|') + ')( |$)') }));
+  const SOORT = Object.fromEntries(SOORTEN.map(x => [x.id, x]));
+
   // ---------------------------------------------------------------- cocktails
   // [naam, emoji, [ingrediënten], bereiding]. Basis (ijs) telt niet mee. 'garnering' = optioneel.
   const COCKTAILS = [
@@ -295,7 +329,10 @@
     ['Sunrise zonder alcohol', '🌅', ['sinaasappelsap', 'grenadine', 'bruiswater'], 'Op ijs: sinaasappelsap, scheut bruiswater, grenadine erin laten zakken.']
   ].map(([naam, emoji, ingr, bereiding]) => ({ naam, emoji, ingr, bereiding, alcoholvrij: !ingr.some(x => /wodka|gin|rum|tequila|whisky|aperol|campari|prosecco|wijn|amaretto|licor|baileys|likeur|triple|vermouth|galliano|cassis/.test(x)) }));
 
-  const api = { N, HOOFD, SUBS, SUB, subVoor, BEWAAR, naOpenen, naOpenenKoel, isTgt, GROEPEN, VERVANGERS, COCKTAILS };
+  // Woorden die de app kent (voor "Bedoel je …?" bij het invoeren).
+  const WOORDEN = [...new Set([...SOORTEN.flatMap(x => x.woorden), ...GROEPEN.flat(), ...VERVANGERS.flatMap(v => v[0].concat(v[1]))].map(N).join(' ').split(' ').filter(w => w.length >= 4))];
+
+  const api = { N, HOOFD, SUBS, SUB, subVoor, BEWAAR, naOpenen, naOpenenKoel, isTgt, GROEPEN, VERVANGERS, COCKTAILS, SOORTEN, SOORT, WOORDEN };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VoorraadKennis = api;
 })(typeof window !== 'undefined' ? window : this);

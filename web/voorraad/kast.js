@@ -171,16 +171,61 @@
     }
     return out.sort((a, b) => (a.soort === 'gelijk' ? 0 : 1) - (b.soort === 'gelijk' ? 0 : 1));
   }
-  /** Een ingrediënt naast de voorraad leggen: aanwezig, synoniem, vervanger of ontbreekt. */
+  // ---------------------------------------------------------------- soorten (rode kool → kool, tagliatelle → pasta)
+  // Wat het huishouden zelf aanpaste (inst.soorten: genormaliseerde naam → soort-id, of '-' = geen soort). In de app vult
+  // het browserdeel hieronder dit vanzelf met de gedeelde instellingen; in tests geef je opts.soorten mee.
+  let eigenSoorten = () => ({});
+  /** Soort van een naam: [soort-id] of ''. Eerst wat het huishouden koos, anders het woord dat het eerst in de naam staat
+      ("Instant ramen kip" → noedels, "Witte bonen in tomatensaus" → bonen). */
+  function soortVan(naam, eigen) {
+    const n = N(naam);
+    if (!n) return '';
+    const e = eigen || eigenSoorten() || {};
+    if (Object.prototype.hasOwnProperty.call(e, n)) return e[n] === '-' ? '' : (K.SOORT[e[n]] ? e[n] : '');
+    let best = '', pos = 1e9, len = 0;
+    for (const s of K.SOORTEN) {
+      const m = s.re.exec(n);
+      if (!m) continue;
+      const p = m.index + m[1].length, l = m[2].length;
+      if (p < pos || (p === pos && l > len)) { best = s.id; pos = p; len = l; }
+    }
+    return best;
+  }
+  /** Soort van een product: wat bij het product zelf gekozen is ('-' = geen), anders zoals soortVan. */
+  const soortVanItem = (it, eigen) => it && it.soort ? (it.soort === '-' ? '' : (K.SOORT[it.soort] ? it.soort : '')) : soortVan(it && it.naam, eigen);
+  /** Woorden in een naam die de app niet kent maar die bijna een bekend woord zijn: [{woord, bedoel}] ("tagiliatelle" → tagliatelle). */
+  function spelling(naam) {
+    const uit = [];
+    for (const w of N(naam).split(' ')) {
+      if (w.length < 4 || K.WOORDEN.includes(w) || LEEG.has(w) || KENMERK.has(w)) continue;
+      let best = '', bd = 9;
+      for (const k of K.WOORDEN) { if (Math.abs(k.length - w.length) > 2) continue; const d = afstand(w, k); if (d < bd) { bd = d; best = k; } }
+      if (best && bd <= (w.length >= 8 ? 2 : 1)) uit.push({ woord: w, bedoel: best });
+    }
+    return uit;
+  }
+
+  /** Een ingrediënt naast de voorraad leggen: aanwezig, synoniem, vervanger (ook: zelfde soort) of ontbreekt. */
   function vergelijk(items, tekst, opts) {
     opts = opts || {};
     const direct = zoekSlim(items, tekst, opts);
     if (direct) {
       const syn = past(direct.naam, tekst) === 0;
-      return { status: syn ? 'synoniem' : 'aanwezig', item: direct, gelijk: true, tip: syn ? 'Zelfde soort product' : '' };
+      return { status: syn ? 'synoniem' : 'aanwezig', item: direct, gelijk: true, tip: syn ? 'Zelfde product, andere naam' : '' };
     }
     const v = vervangersVoor(items, tekst, opts)[0];
     if (v) return { status: 'vervanger', item: v.item, gelijk: v.soort === 'gelijk', tip: v.tip };
+    // Niets bekends: een product van dezelfde soort (rode kool voor chinese kool, fusilli voor tagliatelle).
+    const sv = soortVan(tekst, opts.soorten);
+    if (sv) {
+      let best = null;
+      for (const it of items || []) {
+        if (!opts.ookOp && !(it.aantal > 0)) continue;
+        if (opts.zonder && opts.zonder(it)) continue;
+        if (soortVanItem(it, opts.soorten) === sv && (!best || tht(it) < tht(best))) best = it;
+      }
+      if (best) return { status: 'vervanger', item: best, gelijk: false, soort: sv, tip: `Zelfde soort (${K.SOORT[sv].naam.toLowerCase()}): smaak of bereiding kan iets anders zijn.` };
+    }
     return { status: 'ontbreekt', item: null, gelijk: false, tip: '' };
   }
   /** Afstand tussen twee woorden (met omgedraaide letters als één fout: "mlek" ~ "melk"). */
@@ -736,12 +781,23 @@
     return 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
   }
 
+  /** Een soort onthouden voor een naam (voor het hele huishouden): nieuwe inst. soort '' = weer vanzelf, '-' = geen soort. */
+  function soortLeren(inst, naam, soort) {
+    const n = N(naam), uit = Object.assign({}, inst || {});
+    const m = Object.assign({}, uit.soorten || {});
+    if (!n) return uit;
+    if (!soort) delete m[n]; else m[n] = soort;
+    uit.soorten = m;
+    return uit;
+  }
+
   const api = {
     K, BIERSTIJLEN, verzoekTekst, PLEKKEN, PLEK, SUBS, SUB, subVan, subVoor, CATS, CAT_EMOJI, CAT_NAAM, MODELLEN, plekVoor, N, woorden, past, zoek, status, leesDatum,
     dagenTot, plusDagen, plusMaanden, isoVan, erbij, schoon, tel, openen, invriezen, normaal, isNormaal, afboekVoorstel, teAfboeken, bijnaOp, herinneringen, voorWeekmenu,
     TOOL, verzoek, antwoord, foutTekst, RESTJE, toestand, aandacht, samenvatting, lijstVoorstellen, voorstelId, versBrood, vriesHerinner, datumSoort, langStil,
     VRIES_MAANDEN, BROOD_DAGEN, LANG_DAGEN, groepVan, zelfdeProduct, zoekSlim, vervangersVoor, vergelijk, afstand, typfout, zoekAlles, inzicht,
-    offUrl, eanGoed, offProduct, lijstNaarPlek, uitSamenLijst, naOpenen: K.naOpenen, naOpenenKoel: K.naOpenenKoel
+    offUrl, eanGoed, offProduct, lijstNaarPlek, uitSamenLijst, naOpenen: K.naOpenen, naOpenenKoel: K.naOpenenKoel,
+    SOORTEN: K.SOORTEN, SOORT: K.SOORT, soortVan, soortVanItem, spelling, soortLeren
   };
 
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
@@ -757,6 +813,7 @@
     return d;
   }
   let data = lees(), deel = null;
+  eigenSoorten = () => (data.inst && data.inst.soorten) || {};
   const luisteraars = new Set();
   const meldt = () => luisteraars.forEach(f => { try { f(data); } catch (e) { console.error(e); } });
   const door = () => (root.Samen && Samen.cfg && Samen.cfg.me ? Samen.cfg.me.id : '');

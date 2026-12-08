@@ -39,7 +39,7 @@
       const naam = kaal(r);
       if (!naam || gezien.has(K.N(naam))) continue;
       gezien.add(K.N(naam));
-      const v = V.vergelijk(pool, naam);
+      const v = V.vergelijk(pool, naam, opts.soorten ? { soorten: opts.soorten } : undefined);
       let status = v.status;
       if (status === 'ontbreekt' && isBasis(naam)) status = 'basis';
       regels.push({ regel: String(r), naam, status, item: v.item, tip: v.tip, gelijk: v.gelijk });

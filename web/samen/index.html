@@ -132,6 +132,10 @@ const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (
 const KLEUREN = ['#5ee07a', '#4d8dff', '#ff7eb6', '#ffc83d', '#ff8a3d', '#a76bdc', '#2ec4b6', '#ff6b6b'];
 const EMOJI = ['🛒', '✅', '🏠', '🎁', '🧳', '🍽️', '🎉', '📝', '🧹', '🐾', '🌱', '💡'];
 const SOORTEN = { boodschappen: 'Boodschappen', todo: 'To-do', lijst: 'Gewone lijst' };
+// Gewone lijst: wat staat erop? Per lijst te kiezen (veld 'woord'; oudere versies tonen gewoon "op de lijst").
+// [telwoord, kort (onder het getal), leeg]
+const WOORDEN = { '': ['op de lijst', 'op lijst', 'Lijst is leeg'], aanwezig: ['aanwezig', 'aanwezig', 'Niets meer aanwezig'], open: ['open', 'open', 'Alles af'], halen: ['te halen', 'te halen', 'Niets te halen'] };
+const woordVan = l => WOORDEN[(l && l.woord) || ''] || WOORDEN[''];
 
 // ---------------------------------------------------------------- boodschappen (gedeeld met Recepten: boodschappen.js)
 const { CATS, CAT, guessCat, parseQty, cap, remember } = Boodschappen;
@@ -401,12 +405,12 @@ function renderHome() {
     <div class="list">${ls.map(l => {
       const s = byId[l.id] || { open: 0, klaar: 0, laat: 0, nieuw: 0 };
       const sub = l.soort === 'boodschappen' ? (s.open ? `${s.open} te halen` : 'Alles in huis') + (s.klaar ? ` · ${s.klaar} in mandje` : '')
-        : l.soort === 'lijst' ? (s.open ? `${s.open} op de lijst` : 'Lijst is leeg')   // gewone lijst: geen taken, dus niet "open"
+        : l.soort === 'lijst' ? (s.open ? `${s.open} ${woordVan(l)[0]}` : woordVan(l)[2])   // gewone lijst: geen taken, dus niet "open"
         : (s.open ? `${s.open} open` : 'Alles af') + (s.laat ? ` · ${s.laat} te laat` : '');
       return `<a class="row lrow" href="#l=${esc(l.id)}" style="--c:${esc(l.kleur || '#ff7eb6')}">
         <div class="ico">${esc(l.emoji || '📝')}</div>
         <div class="grow"><b>${esc(l.naam)}${s.nieuw ? `<span class="new">${s.nieuw} nieuw</span>` : ''}</b><div class="sub">${esc(sub)}</div></div>
-        <div class="cnt">${s.open}<small>${l.soort === 'boodschappen' ? 'te halen' : l.soort === 'lijst' ? 'op lijst' : 'open'}</small></div></a>`;
+        <div class="cnt">${s.open}<small>${l.soort === 'boodschappen' ? 'te halen' : l.soort === 'lijst' ? woordVan(l)[1] : 'open'}</small></div></a>`;
     }).join('') || `<div class="empty"><b>Nog geen lijsten</b>Maak er een met de plusknop.</div>`}</div>
     <div class="list kos"><a class="row lrow" href="../kosten/index.html${GROEP ? '?r=' + encodeURIComponent(GROEP) : ''}" style="--c:#4fd1a5"><div class="ico">💶</div><div class="grow"><b>Kosten delen</b><div class="sub">Wie betaalde wat, en wie krijgt nog geld${GROEP ? ' (alleen in deze groep)' : ''}</div></div></a></div>`;
   const inv = $('#inv'); if (inv) inv.onclick = inviteSheet;
@@ -421,17 +425,20 @@ function lijstSheet(l) {
     <label class="f">Naam<input class="in" name="naam" value="${esc(l.naam)}" maxlength="40" placeholder="bv. Albert Heijn, Klusjes, Cadeaus"></label>
     <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Soort<div class="seg" id="soort">${Object.entries(SOORTEN).map(([k, v]) => `<button type="button" data-v="${k}" class="${k === l.soort ? 'on' : ''}">${v}</button>`).join('')}</div></div>
       <div class="muted small" id="soortuitleg"></div>
+    <div class="f" id="woordrij" style="display:${l.soort === 'lijst' ? 'flex' : 'none'};flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Wat er op de lijst staat, heet<div class="seg" id="woord">${Object.entries(WOORDEN).map(([k, v]) => `<button type="button" data-w="${k}" class="${k === (l.woord || '') ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>
     <div class="emojis" id="emo">${EMOJI.map(e => `<button type="button" class="${e === l.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
     <div class="colors" id="col">${KLEUREN.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === l.kleur ? 'on' : ''}" aria-label="kleur"></button>`).join('')}</div>`,
   [...(nieuw ? [] : [{ label: 'Verwijderen', value: 'del', kind: 'danger' }]), { label: 'Annuleren', value: null, kind: 'q' }, { label: nieuw ? 'Maken' : 'Bewaren', value: 'ok', check: f => f.naam.trim() ? '' : 'Geef de lijst een naam.' }], { focus: nieuw });
-  const st = { soort: l.soort, emoji: l.emoji, kleur: l.kleur };
+  const st = { soort: l.soort, emoji: l.emoji, kleur: l.kleur, woord: l.woord || '' };
   const uitleg = { boodschappen: 'Op winkelvolgorde gesorteerd, afvinken gaat naar het mandje.', todo: 'Met wie het doet en wanneer het af moet.', lijst: 'Gewoon een lijstje om af te vinken.' };
   const setU = () => { const u = $('#soortuitleg', sh.el); if (u) u.textContent = uitleg[st.soort] + (!nieuw && st.soort !== l.soort ? ' De items gaan mee' + (st.soort === 'boodschappen' ? ' en komen op hun afdeling.' : '.') : ''); };
   setU();
   sh.el.addEventListener('click', e => {
     const s = e.target.closest('#soort [data-v]');
-    if (s) { st.soort = s.dataset.v; $$('#soort button', sh.el).forEach(b => b.classList.toggle('on', b === s)); setU();
+    if (s) { st.soort = s.dataset.v; $$('#soort button', sh.el).forEach(b => b.classList.toggle('on', b === s)); setU(); $('#woordrij', sh.el).style.display = st.soort === 'lijst' ? 'flex' : 'none';
       const n = $('[name=naam]', sh.el); if (!n.value.trim()) { st.emoji = { boodschappen: '🛒', todo: '✅', lijst: '📝' }[st.soort]; $$('#emo button', sh.el).forEach(b => b.classList.toggle('on', b.textContent === st.emoji)); } }
+    const w = e.target.closest('#woord [data-w]');
+    if (w) { st.woord = w.dataset.w; $$('#woord button', sh.el).forEach(b => b.classList.toggle('on', b === w)); }
     const em = e.target.closest('#emo button');
     if (em) { st.emoji = em.textContent; $$('#emo button', sh.el).forEach(b => b.classList.toggle('on', b === em)); }
     const c = e.target.closest('#col [data-c]');
@@ -443,12 +450,12 @@ function lijstSheet(l) {
       if (nieuw) {
         const id = D.uid();
         const pos = lijsten().reduce((m, x) => Math.max(m, x.pos || 0), 0) + 1;
-        S.put('lijsten', id, { naam, soort: st.soort, emoji: st.emoji, kleur: st.kleur, pos, door: me().id, gemaakt: Date.now() });
+        S.put('lijsten', id, Object.assign({ naam, soort: st.soort, emoji: st.emoji, kleur: st.kleur, pos, door: me().id, gemaakt: Date.now() }, st.soort === 'lijst' && st.woord ? { woord: st.woord } : {}));
         location.hash = 'l=' + id;
       } else {
         const anders = st.soort !== l.soort;
         if (anders) zetSoortOm(l, st.soort);
-        S.update('lijsten', l.id, Object.assign({ naam, emoji: st.emoji, kleur: st.kleur }, anders ? { soort: st.soort } : {}));
+        S.update('lijsten', l.id, Object.assign({ naam, emoji: st.emoji, kleur: st.kleur }, anders ? { soort: st.soort } : {}, st.soort === 'lijst' && (st.woord || l.woord) ? { woord: st.woord } : {}));
         if (anders && view && view.kind === 'lijst' && view.id === l.id) renderLijst(true);
       }
     } else if (r.value === 'del') {

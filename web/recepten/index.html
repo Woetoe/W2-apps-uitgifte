@@ -40,6 +40,13 @@
 .steps li{counter-increment:s;display:flex;gap:12px;line-height:1.5}
 .steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px}
 .tips{color:var(--muted);white-space:pre-wrap}
+/* Eigen notities (gedeeld met wie het recept deelt), nieuwste boven */
+.nts{display:flex;flex-direction:column;gap:8px}
+.nt{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.nt p{flex:1;margin:0;white-space:pre-wrap;line-height:1.4}
+.nt small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.nt button{flex:none;background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px}
+#nt{min-height:70px;resize:vertical;font-family:inherit;margin-top:8px}
 .sel{user-select:text;-webkit-user-select:text}
 /* Kookmodus */
 #cook{position:fixed;inset:0;z-index:40;background:#120b07;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);gap:12px}
@@ -220,8 +227,18 @@ async function renderRecipe(r) {
       <div class="card ing">${r.ingr.map((x, i) => `<div class="check${strike.has(i) ? ' on' : ''}" data-ing="${i}"><span class="box">${strike.has(i) ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><span class="t">${scale(x, f)}</span></div>`).join('')}</div>` : ''}
     ${r.stappen.length ? `<h2>Bereiding</h2><ol class="steps sel">${r.stappen.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` : ''}
     ${r.tips && r.tips.length ? `<h2>Tips</h2><div class="tips sel">${esc(r.tips.join('\n'))}</div>` : ''}
+    <h2>Notities</h2>
+    <div class="nts">${notities(r).map(n => `<div class="nt"><p class="sel">${esc(n.tekst)}<small>${esc(ntDatum(n.op))}${n.door ? ' · ' + esc(n.door) : ''}</small></p><button type="button" data-act="ntdel" data-nt="${esc(n.id)}" aria-label="Notitie weghalen">×</button></div>`).join('') || '<div class="muted small">Nog geen notities. Schrijf op wat je de volgende keer anders doet; je ziet het hier terug als je het weer maakt.</div>'}</div>
+    <textarea class="in" id="nt" maxlength="1000" placeholder="Bv. minder rode kool, meer pinda's"></textarea>
+    <button class="btn q wide" data-act="notitie" type="button" style="margin-top:8px">📝 Notitie bewaren</button>
     <button class="btn danger wide" data-act="del" type="button" style="margin-top:16px">${icon('trash')}Recept verwijderen</button>`;
 }
+
+// Eigen notities bij een recept: r.notities = [{id, op (ISO), door (naam), tekst}]. Gaan mee met het recept naar wie het deelt;
+// oudere app-versies laten het veld gewoon staan.
+const notities = r => (Array.isArray(r.notities) ? r.notities : []).filter(n => n && n.tekst).slice().sort((a, b) => String(b.op).localeCompare(String(a.op)));
+const ntDatum = iso => { try { return new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
+const mijnNaam = () => (window.Samen && Samen.cfg && Samen.cfg.me && Samen.cfg.me.naam) || D.get('samen-naam', '') || '';
 
 function open(id) { cur = id; servings = null; strike.clear(); history.replaceState(null, '', id ? '#' + id : '#'); window.scrollTo(0, 0); render(); }
 window.UIback = () => { if ($('#cook').classList.contains('on')) { closeCook(); return true; } if (cur) { open(null); return true; } return false; };
@@ -245,6 +262,17 @@ app.addEventListener('click', async e => {
     case 'plus': servings = Math.min(60, (servings || r.personen) + 1); return renderRecipe(r);
     case 'fav': r.fav = !r.fav; await db.put(r.id, r); return renderRecipe(r);
     case 'edit': return edit(r);
+    case 'notitie': {
+      const tekst = ($('#nt').value || '').trim();
+      if (!tekst) { toast('Schrijf eerst je notitie.'); $('#nt').focus(); return; }
+      r.notities = (Array.isArray(r.notities) ? r.notities : []).concat({ id: D.uid(), op: new Date().toISOString(), door: mijnNaam(), tekst: tekst.slice(0, 1000) });
+      await db.put(r.id, r); toast('Notitie bewaard.');
+      return renderRecipe(r);
+    }
+    case 'ntdel':
+      if (!(await confirm('Deze notitie weghalen?', 'Weghalen', true))) return;
+      r.notities = (r.notities || []).filter(n => n.id !== ds.nt);
+      await db.put(r.id, r); return renderRecipe(r);
     case 'cook': return startCook(r);
     case 'shop': return toShopping(r);
     case 'del':

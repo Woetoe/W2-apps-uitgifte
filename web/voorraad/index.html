@@ -174,6 +174,9 @@ table.t td.ok{color:var(--groen)}
 .acties .btn.wide2{grid-column:1/3}
 .info{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border-radius:14px;padding:10px 12px;font-size:14px}
 .info div{display:flex;justify-content:space-between;gap:10px}
+.spel{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.spel:empty{display:none}
+.spel button{border:1px solid var(--acc);background:none;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px}
 .info div span:first-child{color:var(--muted)}
 .info div span:last-child{text-align:right}
 .voorstel{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel2);border-radius:16px;padding:14px;text-align:center}
@@ -300,6 +303,36 @@ async function opDeLijst(namen, bron) {
   const out = B.addLines(lists[0].id, namen, bron || 'Voorraadkast');
   toast(out.added ? `${out.added === 1 ? namen[0] + ' staat' : out.added + ' producten staan'} op ${lists[0].naam}.` : 'Stond al op de lijst.');
   return true;
+}
+
+/** "Bijna op": op de boodschappenlijst onderaan bij ⏳ Bijna (halen als het uitkomt), niet bij wat nu nodig is. */
+async function bijnaOpLijst(it) {
+  const lists = lijsten();
+  if (!lists.length) { toast('Er is nog geen boodschappenlijst in Samen. Maak er een in Samen.', 4000); return false; }
+  try { await Samen.start(); } catch (e) {}
+  const l = lists[0], n = V.N(it.naam);
+  const al = Object.values((Samen.data && Samen.data.items) || {}).some(i => i.lijst === l.id && !i.ok && i.status !== 'nietnodig' && V.N(i.tekst) === n);
+  if (al) { toast(`${it.naam} staat al op ${l.naam}.`); return true; }
+  Samen.put('items', D.uid(), { lijst: l.id, tekst: it.naam, aantal: '', cat: B.guessCat(it.naam), ok: false, door: Samen.cfg.me.id, gemaakt: Date.now(), status: 'bijna', reden: 'Bijna op' });
+  toast(`${it.naam} staat op ${l.naam} bij ⏳ Bijna op.`, 3000);
+  return true;
+}
+
+/** Keuzes voor de soort: Vanzelf (met wat de app zou kiezen), alle soorten, Geen soort. gekozen = '' | soort-id | '-'. */
+const geleerd = naam => { const m = V.inst.soorten || {}, n = V.N(naam || ''); return n && Object.prototype.hasOwnProperty.call(m, n) ? m[n] : ''; };
+function soortOpties(naam, gekozen) {
+  const auto = V.soortVan(naam || '', {}), a = auto && V.SOORT[auto];
+  return `<option value=""${!gekozen ? ' selected' : ''}>Vanzelf${a ? ': ' + a.emoji + ' ' + esc(a.naam) : naam ? ' (geen soort herkend)' : ''}</option>` +
+    V.SOORTEN.map(x => `<option value="${x.id}"${x.id === gekozen ? ' selected' : ''}>${x.emoji} ${esc(x.naam)}</option>`).join('') +
+    `<option value="-"${gekozen === '-' ? ' selected' : ''}>Geen soort</option>`;
+}
+/** De gekozen soort voor deze naam onthouden voor het hele huishouden (en weer vergeten bij Vanzelf). */
+function soortOnthouden(naam, soort) {
+  const n = V.N(naam), al = V.inst.soorten || {};
+  const nu = Object.prototype.hasOwnProperty.call(al, n) ? al[n] : '';
+  if (!n || (soort || '') === nu) return;
+  if (soort && soort === V.soortVan(naam, {}) && !nu) return;   // kiest wat de app al vanzelf zou kiezen: niets te leren
+  V.bewaar(null, V.soortLeren(V.inst, naam, soort || ''));
 }
 
 // ---------------------------------------------------------------- tabbladen
@@ -485,6 +518,7 @@ async function actieSheet(it) {
     it.open ? ['Geopend op', nice(it.open)] : null,
     it.tht ? [it.open ? 'Opmaken vóór' : V.datumSoort(it) === 'tgt' ? 'Te gebruiken tot (TGT)' : 'Ten minste houdbaar tot (THT)', nice(it.tht, true)] : null,
     it.thtDicht && it.thtDicht !== it.tht ? ['Datum dichte verpakking', nice(it.thtDicht, true)] : null,
+    V.soortVanItem(it) ? ['Soort', V.SOORT[V.soortVanItem(it)].emoji + ' ' + V.SOORT[V.soortVanItem(it)].naam] : null,
     +it.min > 0 ? ['Minimum', it.min] : null, it.gebruikt && it.plek === 'kast' ? ['Laatst gebruikt', nice(it.gebruikt, true)] : null,
     it.notitie ? ['Notitie', it.notitie] : null
   ].filter(Boolean);
@@ -492,12 +526,14 @@ async function actieSheet(it) {
   if (it.aantal > 0) {
     if (t.soort === 'vriezer') k.push(['eten', '🍽️ Eten', ''], ['weggooi', '🗑️ Weggooien', 'q'], ['verleng', '⏳ Nog 2 maanden', 'q', 1]);
     else if (t.soort === 'lang') k.push(['gebruik', '🍽️ Ik ga het gebruiken', ''], ['weggooi', '🗑️ Weggooien', 'q'], ['reset', '📅 Datum resetten', 'q', 1]);
-    else if (t.soort === 'over' && t.tgt) k.push(['weggooi', '🗑️ Weggooien', ''], ['opgemaakt', '✔️ Was al op', 'q']);
+    else if (t.soort === 'over' && t.tgt) k.push(['weggooi', '🗑️ Weggooien', ''], ['opweg', '✔️ Was al op', 'q']);
     else if (t.soort === 'over') k.push(['nagekeken', '👃 Nagekeken, nog goed', ''], ['weggooi', '🗑️ Weggooien', 'q']);
     if (eten && it.plek !== 'drank' && ['vandaag', 'morgen', 'bijna', 'over', 'nagekeken', 'ok'].includes(t.soort) && !(t.soort === 'over' && t.tgt)) k.push(['recept', '🍳 Recept zoeken', t.prio <= 2 ? '' : 'q']);
     if (!it.open && ['koelkast', 'kast'].includes(it.plek)) k.push(['open', '🥫 Geopend', 'q']);
     if (['koelkast', 'kast'].includes(it.plek) && eten && !(t.soort === 'over' && t.tgt) && it.sub !== 'kruiden') k.push(['vries', '🧊 Invriezen', 'q']);
-    if (!['vriezer', 'lang'].includes(t.soort) && !(t.soort === 'over')) k.push(['opgemaakt', '✔️ Opgemaakt', 'q']);
+    // Op: "Op en weg" (niet opnieuw halen) of "Op, opnieuw halen" (meteen op de boodschappenlijst). Weggooien blijft apart: dat telt in Inzicht.
+    if (!['vriezer', 'lang'].includes(t.soort) && !(t.soort === 'over')) k.push(['opweg', '✔️ Op en weg', 'q'], ['opnieuw', '🔁 Op, opnieuw halen', 'q']);
+    if (t.soort !== 'vriezer') k.push(['bijnaop', '📉 Bijna op', 'q']);
     if (!['vriezer', 'lang', 'over'].includes(t.soort)) k.push(['weggooi', '🗑️ Weggooien', 'q']);
   } else {
     k.push(['plus', '+ Weer in huis', ''], ['weghalen', '✕ Helemaal weghalen', 'q']);
@@ -519,7 +555,9 @@ async function actieSheet(it) {
   if (a === 'plus') { V.tel(it.id, 1); return toast(it.naam + ' is weer in huis.'); }
   if (a === 'weghalen') { V.weg(it.id); return toast(it.naam + ' is weggehaald.'); }
   if (a === 'weggooi') { V.weg(it.id, true); return toast(`${it.naam} is weggegooid. Dat telt mee in Inzicht (vergeten producten).`, 3500); }
-  if (a === 'opgemaakt') { const u = V.tel(it.id, -(it.aantal || 1)); if (u.op) await isOp(u.item); return; }
+  if (a === 'opweg') { V.tel(it.id, -(it.aantal || 1)); return toast(`${it.naam} is op.`); }
+  if (a === 'opnieuw') { V.tel(it.id, -(it.aantal || 1)); return opDeLijst([it.naam]); }
+  if (a === 'bijnaop') return bijnaOpLijst(it);
   if (a === 'nagekeken') { V.pas(it.id, { nagekeken: today() }); return toast('Genoteerd. Over een week vraagt de app het opnieuw.'); }
   if (a === 'verleng') { V.pas(it.id, { herinner: V.plusMaanden(today(), V.VRIES_MAANDEN) }); return toast('Volgende herinnering over 2 maanden.'); }
   if (a === 'gebruik') { V.pas(it.id, { gebruikt: today() }); return toast('Fijn! Het blijft in de voorraad tot het op is.'); }
@@ -591,6 +629,8 @@ async function formulier(it, vooraf) {
   const subNu = it.sub || V.subVoor(it.naam || '', pl, it.cat);
   const s = sheet(nieuw ? 'Product toevoegen' : 'Bewerken', `
     <label class="f">Productnaam<input class="in" name="naam" value="${esc(it.naam)}" autocomplete="off" placeholder="bv. Pastasaus"></label>
+    <div class="spel" id="f-spel"></div>
+    <label class="f">Soort (voor recepten)<select class="in" name="soort">${soortOpties(it.naam, geleerd(it.naam))}</select></label>
     <div class="grid2"><div class="f">Aantal<div class="n2"><button type="button" data-d="-1" aria-label="Eén minder">−</button><input class="in" name="aantal" type="number" inputmode="numeric" min="0" max="999" value="${it.aantal}" style="text-align:center;min-width:0"><button type="button" data-d="1" aria-label="Eén meer">+</button></div></div>
       <label class="f">Inhoud<input class="in" name="hoeveelheid" value="${esc(it.hoeveelheid || '')}" placeholder="bv. 1 l"></label></div>
     <div class="grid2"><label class="f">Categorie<select class="in" name="plek">${V.PLEKKEN.map(p => `<option value="${p.id}"${p.id === pl ? ' selected' : ''}>${p.emoji} ${esc(p.naam)}</option>`).join('')}</select></label>
@@ -607,6 +647,23 @@ async function formulier(it, vooraf) {
     ${it.door && window.Samen && Samen.data && Samen.data.leden && Samen.data.leden[it.door] ? `<div class="muted small">Laatst bijgewerkt door ${esc(Samen.data.leden[it.door].naam)}.</div>` : ''}`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: nieuw ? 'Toevoegen' : 'Bewaren', value: 'ok', check: f => f.naam.trim() ? '' : 'Geef het product een naam.' }], { focus: nieuw });
   let subGekozen = !nieuw;
+  // Spelling en soort: "Bedoel je tagliatelle?" en de soort die de app vanzelf kiest (aan te passen; dat onthoudt het huishouden).
+  let soortAangeraakt = false;
+  const spel = () => {
+    const naam = $('[name=naam]', s.el).value, sel = $('[name=soort]', s.el), w = soortAangeraakt ? sel.value : geleerd(naam);
+    sel.innerHTML = soortOpties(naam, w);
+    const sp = V.spelling(naam);
+    $('#f-spel', s.el).innerHTML = sp.length ? sp.map(x => `<button type="button" data-spel="${esc(x.woord)}" data-bedoel="${esc(x.bedoel)}">Bedoel je <b>${esc(x.bedoel)}</b>?</button>`).join('') : '';
+  };
+  spel();
+  s.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-spel]');
+    if (!b) return;
+    const inp = $('[name=naam]', s.el);
+    const woorden = inp.value.split(/(\s+)/).map(x => V.N(x) === b.dataset.spel ? (x.charAt(0) === x.charAt(0).toUpperCase() ? b.dataset.bedoel.charAt(0).toUpperCase() + b.dataset.bedoel.slice(1) : b.dataset.bedoel) : x);
+    inp.value = woorden.join('');
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   const bij = () => {
     const f = { plek: $('[name=plek]', s.el).value, zelf: $('[name=zelf]', s.el).checked, sub: $('[name=sub]', s.el).value };
     const vr = f.plek === 'vriezer';
@@ -619,9 +676,11 @@ async function formulier(it, vooraf) {
   s.el.addEventListener('change', e => {
     if (e.target.name === 'plek') { const naam = $('[name=naam]', s.el).value; $('[name=sub]', s.el).innerHTML = subOpties(e.target.value, V.subVoor(naam, e.target.value, catVan(naam))); subGekozen = false; }
     if (e.target.name === 'sub') subGekozen = true;
+    if (e.target.name === 'soort') soortAangeraakt = true;
     bij();
   });
   s.el.addEventListener('input', e => {
+    if (e.target.name === 'naam') spel();
     if (e.target.name === 'naam' && !subGekozen) {
       const naam = e.target.value, c = catVan(naam);
       if (nieuw && !vooraf) { const pv = V.plekVoor(c, naam); if (pv !== $('[name=plek]', s.el).value && naam.length >= 3) { $('[name=plek]', s.el).value = pv; } }
@@ -645,6 +704,8 @@ async function formulier(it, vooraf) {
   ['hoeveelheid', 'notitie', 'tht', 'ds', 'min', 'merk'].forEach(x => { if (!p[x]) delete p[x]; });
   ['vast', 'zelf'].forEach(x => { if (!p[x]) delete p[x]; });
   if (p.cat === 'bier') metBier(p); else delete p.bier;
+  delete p.soort;   // de soort staat per naam in de gedeelde instellingen (zo leert het hele huishouden mee)
+  soortOnthouden(naam, f.soort);
   if (nieuw) {
     if (!aantal) return toast('Aantal is 0: niets toegevoegd.');
     toegevoegd(V.voegToe([nieuwProduct(p)]));

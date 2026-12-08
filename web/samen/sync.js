@@ -411,7 +411,7 @@
           const open = its.filter(i => !i.ok && i.status !== 'nietnodig');
           const t = D.date.today();
           return {
-            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort,
+            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort, woord: l.woord || '',
             open: open.length, klaar: its.filter(i => i.ok).length, voorstel: open.filter(i => i.status === 'potentieel').length,
             laat: open.filter(i => i.datum && i.datum < t).length,
             nieuw: open.filter(i => i.door !== me && (i.gemaakt || 0) > (seen[l.id] || 0)).length

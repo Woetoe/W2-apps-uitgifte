@@ -621,3 +621,83 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     });
   }
 })();
+
+// ---------------------------------------------------------------- gebruik van de app (alleen voor Wouter)
+// Per dag: hoe vaak de app geopend werd, welke onderdelen en welke spellen. Geen inhoud, geen scores.
+// Af en toe (hooguit elke 3 uur) gaat een samenvatting naar het tussenstation van Wouter (/stat).
+// Uit te zetten in Instellingen › Privacy (W2Stat.uit). Wouter ziet het in Ontwikkeling › Beheer.
+(function () {
+  'use strict';
+  const URL_STAT = 'https://w2-claude.boschwouter92.workers.dev/stat';
+  const KEY = 'w2-stat', UIT = 'w2-stat-uit', SESSIE = 'w2-sessie', WEG = 'w2-weg';
+  // Mappen die een spel zijn (de rest telt als onderdeel). Een test houdt dit gelijk aan de Spellen-tegels.
+  const SPELLEN = ['backgammon', 'schaken', 'halma', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'klaverjassen', 'dammen',
+    'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
+    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel'];
+  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const pad = n => String(n).padStart(2, '0');
+  const vandaag = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const uit = () => !!ls.get(UIT, false);
+
+  function onderdeel() {
+    const delen = location.pathname.split('/').filter(Boolean);
+    const map = delen.length >= 2 ? delen[delen.length - 2] : '';
+    if (!map || map === 'www' || map === 'web' || /^w2-apps/i.test(map) || !/^[a-z0-9-]{1,24}$/.test(map)) return 'start';
+    return map;
+  }
+  function staat() {
+    const s = ls.get(KEY, null) || {};
+    if (!/^[a-z0-9]{16}$/.test(s.id || '')) {
+      const sp = ls.get('w2-speler', null);
+      s.id = sp && /^[a-z0-9]{16}$/.test(sp.id || '') ? sp.id : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+    }
+    s.dagen = s.dagen || {}; s.gestuurd = s.gestuurd || {};
+    return s;
+  }
+  function tel(wat) {
+    if (uit()) return;
+    const s = staat(), d = vandaag(), x = s.dagen[d] = s.dagen[d] || { b: 0, d: {}, s: {} };
+    if (wat === 'bezoek') x.b++;
+    else (SPELLEN.includes(wat) ? x.s : x.d)[wat] = ((SPELLEN.includes(wat) ? x.s : x.d)[wat] || 0) + 1;
+    Object.keys(s.dagen).sort().slice(0, -8).forEach(k => { delete s.dagen[k]; delete s.gestuurd[k]; });
+    ls.set(KEY, s);
+  }
+  async function stuur(nu) {
+    if (uit() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) return;   // tests en lokaal proberen: niets versturen
+    const s = staat();
+    if (!nu && Date.now() - (s.laatst || 0) < 3 * 3600e3) return;
+    const dagen = {};
+    for (const [d, v] of Object.entries(s.dagen)) if (s.gestuurd[d] !== JSON.stringify(v)) dagen[d] = v;
+    if (!Object.keys(dagen).length) return;
+    const sp = ls.get('w2-speler', null), ai = ls.get('w2d-voorraad-ai', null);
+    const code = ai && /^\s*w2ai\s*[:\/\s]\s*[a-z0-9-]+\s*[:\/\s]\s*([a-z0-9-]{6,48})\s*$/i.exec(String(ai.code || ''));
+    let v = '';
+    try { v = String((window.W2 && W2.update && W2.update.info().build) || ''); } catch (e) {}
+    const p = window.W2 && W2.inApp ? 'android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : 'web';
+    s.laatst = Date.now(); ls.set(KEY, s);
+    try {
+      const r = await fetch(URL_STAT, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: s.id, naam: sp && sp.naam || '', c: code ? code[1].toLowerCase() : '', p, v, dagen }) });
+      if (r.ok) { const t = staat(); for (const [d, x] of Object.entries(dagen)) t.gestuurd[d] = JSON.stringify(x); t.laatst = Date.now(); ls.set(KEY, t); }
+    } catch (e) { /* volgende keer */ }
+  }
+
+  try {
+    if (location.protocol !== 'file:' || window.W2 && W2.inApp) {
+      let nieuw = false;
+      try { nieuw = !sessionStorage.getItem(SESSIE); sessionStorage.setItem(SESSIE, '1'); } catch (e) {}
+      if (nieuw) tel('bezoek');
+      tel(onderdeel());
+      // terug na een half uur weg = nieuw bezoek
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) ls.set(WEG, Date.now());
+        else if (Date.now() - (ls.get(WEG, 0) || 0) > 30 * 60e3 && ls.get(WEG, 0)) { tel('bezoek'); ls.set(WEG, 0); stuur(); }
+      });
+      setTimeout(() => stuur(), 4000);
+    }
+  } catch (e) { /* tellen mag nooit iets breken */ }
+
+  window.W2Stat = { SPELLEN, tel, stuur, uit, zet: aan => { ls.set(UIT, !aan); if (!aan) localStorage.removeItem(KEY); }, onderdeel };
+})();

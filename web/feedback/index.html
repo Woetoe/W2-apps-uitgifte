@@ -20,6 +20,10 @@
 .f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600;margin-top:14px}
 textarea.in{min-height:140px;resize:vertical;font-family:inherit;line-height:1.45}
 select.in{appearance:auto}
+.ondkeus{display:flex;flex-wrap:wrap;gap:6px}
+.ondkeus button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+.ondkeus button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.ondkeus .geen{font-weight:500;font-size:13px}
 .tel{text-align:right;font-size:12px;color:var(--muted);font-weight:500}
 .fb{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px}
 .fb .grow{flex:1;min-width:0}
@@ -37,7 +41,10 @@ h2{margin:26px 2px 4px;font-size:15px;color:var(--muted)}
   <div class="card acc"><b>Een idee, iets dat niet werkt, of iets dat beter kan?</b>
     <div class="muted small" style="margin-top:4px">Schrijf het hier. Het gaat versleuteld naar Wouter en wordt elke week doorgenomen; fouten en goede ideeën komen in een volgende versie. Zonder internet bewaart de app het en stuurt het later.</div></div>
   <div class="f">Wat is het?<div class="seg" id="soort"></div></div>
-  <label class="f">Waarover?<select class="in" id="onderdeel"></select></label>
+  <div class="f"><label for="onderdeel">Waarover?</label>
+    <input class="in" id="ondzoek" type="search" autocomplete="off" placeholder="Typ een paar letters, bv. v voor Voorraad" aria-label="Onderdeel zoeken">
+    <div class="ondkeus" id="ondkeus" hidden></div>
+    <select class="in" id="onderdeel"></select></div>
   <label class="f">Vertel<textarea class="in" id="tekst" maxlength="4000" placeholder="Bv. bij Woordbord wordt het woord QI niet goedgekeurd. Of: handig als ik in Boodschappen ook een foto kan toevoegen."></textarea><span class="tel" id="tel"></span></label>
   <div id="spreek"></div>
   <label class="f">Je naam (mag leeg)<input class="in" id="naam" maxlength="30" autocomplete="given-name"></label>
@@ -70,15 +77,20 @@ const { esc, $, $$, icon, toast } = UI;
 const D = W2D, F = W2Feedback;
 $('#back').innerHTML = icon('back');
 
-// Onderdelen; vanuit een pagina geopend (?van=weekmenu of de vorige pagina) staat die al gekozen.
-const ONDERDELEN = [['algemeen', 'De app in het algemeen'], ['overzicht', 'Overzicht'],
-  ['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['weekmenu', 'Weekmenu'], ['kosten', 'Kosten delen'],
-  ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'],
-  ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['huis', 'Huis'],
-  ['backgammon', 'Backgammon'], ['schaken', 'Schaken'], ['halma', 'Chinees dammen'], ['dammen', 'Dammen'], ['woordbord', 'Woordbord'], ['kronkel', 'Kronkel'],
-  ['tegelrummy', 'Tegelrummy'], ['klaverjassen', 'Klaverjassen'], ['zeeslag', 'Zeeslag'], ['legtuit', "Leg 't Uit"], ['vingerspel', 'Vingerspel'],
-  ['dampoe', 'Dampoe Wars'], ['pressure', 'High Pressure'], ['kunstkamer', 'Kunstkamer'], ['wereldprik', 'Wereldprik'], ['dagwoord', 'Woord van de dag'], ['kudde', 'Eenhoornkudde'], ['vijfworp', 'Vijfworp'], ['tekenen', 'Teken & Raad'], ['weerwolven', 'Weerwolven der Royalen'], ['slagveld', 'Slagveld'], ['wistjedat', 'Wist je dat?'], ['raadwoord', 'Raad het woord'], ['verbinding', 'Spelen met twee telefoons of via internet'],
-  ['instellingen', 'Instellingen, updates en back-up'], ['nieuw', 'Iets nieuws voor de app']];
+// Onderdelen, ingedeeld zoals het startscherm; vanuit een pagina geopend (?van=weekmenu of de vorige pagina) staat die al gekozen.
+// Typ je een paar letters, dan zie je alleen de onderdelen die zo beginnen (v → Voorraadkast, Vingerspel …).
+const DELEN = [
+  ['Algemeen', [['algemeen', 'De app in het algemeen'], ['overzicht', 'Overzicht (startscherm)'], ['instellingen', 'Instellingen, updates en back-up'], ['delen', 'Iets delen naar de app'], ['nieuw', 'Iets nieuws voor de app']]],
+  ['Samen', [['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['weekmenu', 'Weekmenu'], ['voorraad', 'Voorraadkast (koelkast, vriezer, berging)'], ['kosten', 'Kosten delen'],
+    ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'], ['kasteel', 'Royal Lounge Castle']]],
+  ['Persoonlijk', [['projecten', 'Projecten'], ['taken', 'Taken'], ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['fitness', 'Fitness'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['huis', 'Huis'], ['film', 'Filmscore']]],
+  ['Spellen', [['backgammon', 'Backgammon'], ['schaken', 'Schaken'], ['halma', 'Chinees dammen'], ['dammen', 'Dammen'], ['woordbord', 'Woordbord'], ['kronkel', 'Kronkel'],
+    ['tegelrummy', 'Tegelrummy'], ['klaverjassen', 'Klaverjassen'], ['zeeslag', 'Zeeslag'], ['legtuit', "Leg 't Uit"], ['vingerspel', 'Vingerspel'],
+    ['dampoe', 'Dampoe Wars'], ['pressure', 'High Pressure'], ['kunstkamer', 'Kunstkamer'], ['wereldprik', 'Wereldprik'], ['dagwoord', 'Woord van de dag'], ['kudde', 'Eenhoornkudde'], ['vijfworp', 'Vijfworp'],
+    ['werelden', 'Verloren Werelden'], ['slangen', 'Snakemunch'], ['tegeltje', 'Tegeltjetegeltje'], ['tekenen', 'Teken & Raad'], ['weerwolven', 'Weerwolven der Royalen'], ['slagveld', 'Slagveld'],
+    ['wistjedat', 'Wist je dat?'], ['raadwoord', 'Raad het woord'], ['vandaag', 'De Dagelijkse Dosis'], ['verbinding', 'Spelen met twee telefoons of via internet']]]
+];
+const ONDERDELEN = DELEN.flatMap(([, l]) => l);
 const naamVan = id => (ONDERDELEN.find(o => o[0] === id) || [id, id])[1];
 function vanWaar() {
   const q = new URLSearchParams(location.search).get('van');
@@ -87,8 +99,31 @@ function vanWaar() {
   return 'algemeen';
 }
 const van = vanWaar();
-$('#onderdeel').innerHTML = ONDERDELEN.map(([id, n]) => `<option value="${id}" ${id === van ? 'selected' : ''}>${esc(n)}</option>`).join('');
+$('#onderdeel').innerHTML = DELEN.map(([deel, l]) => `<optgroup label="${esc(deel)}">${l.map(([id, n]) => `<option value="${id}" ${id === van ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
 if (!ONDERDELEN.some(o => o[0] === van)) $('#onderdeel').value = 'algemeen';
+const kaal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Onderdelen die beginnen met wat je typt ("v" → Voorraadkast, Vingerspel, Verzameling …). Vanaf 3 letters ook een woord verderop
+    in de naam ("kast" → Voorraadkast, "dam" → Chinees dammen). */
+function zoekOnderdeel(q) {
+  q = kaal(q).trim();
+  if (!q) return [];
+  const begint = ([, n]) => kaal(n).startsWith(q);
+  const ergens = ([, n]) => q.length >= 3 && (kaal(n).split(/[^a-z0-9]+/).some(w => w.startsWith(q)) || kaal(n).replace(/[^a-z0-9]+/g, '').includes(q));
+  return ONDERDELEN.filter(begint).concat(ONDERDELEN.filter(o => !begint(o) && ergens(o)));
+}
+function toonKeus() {
+  const q = $('#ondzoek').value, host = $('#ondkeus');
+  if (!q.trim()) { host.hidden = true; host.innerHTML = ''; return; }
+  const l = zoekOnderdeel(q);
+  host.hidden = false;
+  host.innerHTML = l.length ? l.map(([id, n]) => `<button type="button" data-ond="${id}" class="${id === $('#onderdeel').value ? 'on' : ''}">${esc(n)}</button>`).join('')
+    : '<span class="geen muted">Niets gevonden. Kies hieronder, of neem "Iets nieuws voor de app".</span>';
+  if (l.length) $('#onderdeel').value = l[0][0];
+  $$('#ondkeus button').forEach(x => x.classList.toggle('on', x.dataset.ond === $('#onderdeel').value));
+}
+$('#ondzoek').addEventListener('input', toonKeus);
+$('#ondkeus').onclick = e => { const b = e.target.closest('[data-ond]'); if (!b) return; $('#onderdeel').value = b.dataset.ond; $$('#ondkeus button').forEach(x => x.classList.toggle('on', x === b)); };
+$('#onderdeel').addEventListener('change', () => { $('#ondzoek').value = ''; toonKeus(); });
 
 let soort = 'idee';
 $('#soort').innerHTML = Object.entries(F.SOORTEN).map(([k, t]) => `<button type="button" data-v="${k}" class="${k === soort ? 'on' : ''}">${t}</button>`).join('');

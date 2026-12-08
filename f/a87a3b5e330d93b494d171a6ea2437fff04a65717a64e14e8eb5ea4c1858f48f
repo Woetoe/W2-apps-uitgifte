@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feedback</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#7fd1ff;--acc-ink:#062233}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600;margin-top:14px}
+textarea.in{min-height:140px;resize:vertical;font-family:inherit;line-height:1.45}
+select.in{appearance:auto}
+.ondkeus{display:flex;flex-wrap:wrap;gap:6px}
+.ondkeus button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+.ondkeus button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.ondkeus .geen{font-weight:500;font-size:13px}
+.tel{text-align:right;font-size:12px;color:var(--muted);font-weight:500}
+.fb{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px}
+.fb .grow{flex:1;min-width:0}
+.fb b{display:block;font-weight:700}
+.fb p{margin:4px 0 0;white-space:pre-wrap;line-height:1.4;font-size:15px}
+.fb small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.fb .st{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--panel2);color:var(--muted)}
+.fb .st.ok{background:var(--ok);color:#06210f}
+h2{margin:26px 2px 4px;font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html" aria-label="Terug"></a><h1>Feedback</h1></div>
+<main class="page">
+  <div class="card acc"><b>Een idee, iets dat niet werkt, of iets dat beter kan?</b>
+    <div class="muted small" style="margin-top:4px">Schrijf het hier. Het gaat versleuteld naar Wouter en wordt elke week doorgenomen; fouten en goede ideeën komen in een volgende versie. Zonder internet bewaart de app het en stuurt het later.</div></div>
+  <div class="f">Wat is het?<div class="seg" id="soort"></div></div>
+  <div class="f"><label for="onderdeel">Waarover?</label>
+    <input class="in" id="ondzoek" type="search" autocomplete="off" placeholder="Typ een paar letters, bv. v voor Voorraad" aria-label="Onderdeel zoeken">
+    <div class="ondkeus" id="ondkeus" hidden></div>
+    <select class="in" id="onderdeel"></select></div>
+  <label class="f">Vertel<textarea class="in" id="tekst" maxlength="4000" placeholder="Bv. bij Woordbord wordt het woord QI niet goedgekeurd. Of: handig als ik in Boodschappen ook een foto kan toevoegen."></textarea><span class="tel" id="tel"></span></label>
+  <div id="spreek"></div>
+  <label class="f">Je naam (mag leeg)<input class="in" id="naam" maxlength="30" autocomplete="given-name"></label>
+  <div class="err" id="err" hidden></div>
+  <button class="btn wide" id="stuur" type="button" style="margin-top:16px">Versturen</button>
+  <div id="eerder"></div>
+</main>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="zegel.js"></script>
+<script src="post.js"></script>
+<script>
+// Inspreken: in de app en in browsers die het kunnen een knop; anders (iPhone) uitleg over de 🎤 van het toetsenbord.
+(function () {
+  const host = document.getElementById('spreek'), veld = document.getElementById('tekst');
+  if (UI.spraak && UI.spraak.kan()) {
+    host.innerHTML = '<button class="btn q wide" type="button">🎤 Inspreken in plaats van typen</button>';
+    host.firstChild.onclick = async () => {
+      const r = await UI.spraak.luister('Vertel maar…');
+      if (r && r.ok && r.tekst) UI.spraak.invoegen(veld, r.tekst);
+      else if (r && r.fout && r.fout !== 'geannuleerd') UI.toast(r.fout, 3500);
+    };
+  } else {
+    host.innerHTML = '<div class="notice" style="margin-top:8px"><b>🎤 Liever inspreken?</b> Tik in het vak hierboven en dan op de microfoon van je toetsenbord (op een iPhone links of rechts onderin, naast de spatiebalk). Praat gewoon; de tekst komt vanzelf in het vak.</div>';
+  }
+})();
+const { esc, $, $$, icon, toast } = UI;
+const D = W2D, F = W2Feedback;
+$('#back').innerHTML = icon('back');
+
+// Onderdelen, ingedeeld zoals het startscherm; vanuit een pagina geopend (?van=weekmenu of de vorige pagina) staat die al gekozen.
+// Typ je een paar letters, dan zie je alleen de onderdelen die zo beginnen (v → Voorraadkast, Vingerspel …).
+const DELEN = [
+  ['Algemeen', [['algemeen', 'De app in het algemeen'], ['overzicht', 'Overzicht (startscherm)'], ['instellingen', 'Instellingen, updates en back-up'], ['delen', 'Iets delen naar de app'], ['nieuw', 'Iets nieuws voor de app']]],
+  ['Samen', [['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['weekmenu', 'Weekmenu'], ['voorraad', 'Voorraadkast (koelkast, vriezer, berging)'], ['kosten', 'Kosten delen'],
+    ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'], ['kasteel', 'Royal Lounge Castle']]],
+  ['Persoonlijk', [['projecten', 'Projecten'], ['taken', 'Taken'], ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['fitness', 'Fitness'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['huis', 'Huis'], ['film', 'Filmscore']]],
+  ['Spellen', [['backgammon', 'Backgammon'], ['schaken', 'Schaken'], ['halma', 'Chinees dammen'], ['dammen', 'Dammen'], ['woordbord', 'Woordbord'], ['kronkel', 'Kronkel'],
+    ['tegelrummy', 'Tegelrummy'], ['klaverjassen', 'Klaverjassen'], ['zeeslag', 'Zeeslag'], ['legtuit', "Leg 't Uit"], ['vingerspel', 'Vingerspel'],
+    ['dampoe', 'Dampoe Wars'], ['pressure', 'High Pressure'], ['kunstkamer', 'Kunstkamer'], ['wereldprik', 'Wereldprik'], ['dagwoord', 'Woord van de dag'], ['kudde', 'Eenhoornkudde'], ['vijfworp', 'Vijfworp'],
+    ['werelden', 'Verloren Werelden'], ['slangen', 'Snakemunch'], ['tegeltje', 'Tegeltjetegeltje'], ['tekenen', 'Teken & Raad'], ['weerwolven', 'Weerwolven der Royalen'], ['slagveld', 'Slagveld'],
+    ['wistjedat', 'Wist je dat?'], ['raadwoord', 'Raad het woord'], ['vandaag', 'De Dagelijkse Dosis'], ['verbinding', 'Spelen met twee telefoons of via internet']]]
+];
+const ONDERDELEN = DELEN.flatMap(([, l]) => l);
+const naamVan = id => (ONDERDELEN.find(o => o[0] === id) || [id, id])[1];
+function vanWaar() {
+  const q = new URLSearchParams(location.search).get('van');
+  if (q) return q;
+  try { const m = /\/([a-z]+)\/index\.html/.exec(new URL(document.referrer).pathname); if (m && m[1] !== 'feedback') return m[1]; } catch (e) {}
+  return 'algemeen';
+}
+const van = vanWaar();
+$('#onderdeel').innerHTML = DELEN.map(([deel, l]) => `<optgroup label="${esc(deel)}">${l.map(([id, n]) => `<option value="${id}" ${id === van ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+if (!ONDERDELEN.some(o => o[0] === van)) $('#onderdeel').value = 'algemeen';
+const kaal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Onderdelen die beginnen met wat je typt ("v" → Voorraadkast, Vingerspel, Verzameling …). Vanaf 3 letters ook een woord verderop
+    in de naam ("kast" → Voorraadkast, "dam" → Chinees dammen). */
+function zoekOnderdeel(q) {
+  q = kaal(q).trim();
+  if (!q) return [];
+  const begint = ([, n]) => kaal(n).startsWith(q);
+  const ergens = ([, n]) => q.length >= 3 && (kaal(n).split(/[^a-z0-9]+/).some(w => w.startsWith(q)) || kaal(n).replace(/[^a-z0-9]+/g, '').includes(q));
+  return ONDERDELEN.filter(begint).concat(ONDERDELEN.filter(o => !begint(o) && ergens(o)));
+}
+function toonKeus() {
+  const q = $('#ondzoek').value, host = $('#ondkeus');
+  if (!q.trim()) { host.hidden = true; host.innerHTML = ''; return; }
+  const l = zoekOnderdeel(q);
+  host.hidden = false;
+  host.innerHTML = l.length ? l.map(([id, n]) => `<button type="button" data-ond="${id}" class="${id === $('#onderdeel').value ? 'on' : ''}">${esc(n)}</button>`).join('')
+    : '<span class="geen muted">Niets gevonden. Kies hieronder, of neem "Iets nieuws voor de app".</span>';
+  if (l.length) $('#onderdeel').value = l[0][0];
+  $$('#ondkeus button').forEach(x => x.classList.toggle('on', x.dataset.ond === $('#onderdeel').value));
+}
+$('#ondzoek').addEventListener('input', toonKeus);
+$('#ondkeus').onclick = e => { const b = e.target.closest('[data-ond]'); if (!b) return; $('#onderdeel').value = b.dataset.ond; $$('#ondkeus button').forEach(x => x.classList.toggle('on', x === b)); };
+$('#onderdeel').addEventListener('change', () => { $('#ondzoek').value = ''; toonKeus(); });
+
+let soort = 'idee';
+$('#soort').innerHTML = Object.entries(F.SOORTEN).map(([k, t]) => `<button type="button" data-v="${k}" class="${k === soort ? 'on' : ''}">${t}</button>`).join('');
+$('#soort').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; soort = b.dataset.v; $$('#soort button').forEach(x => x.classList.toggle('on', x === b)); };
+$('#naam').value = D.get('feedback-naam', '') || D.get('samen-naam', '') || '';
+const tel = () => { const n = $('#tekst').value.length; $('#tel').textContent = n > 3000 ? `${n} / 4000` : ''; };
+$('#tekst').addEventListener('input', tel);
+
+function apparaat() {
+  const info = W2.inApp && W2.update && W2.update.available() ? W2.update.info() : {};
+  return { versie: info.build ? '1.0.' + info.build : '', apparaat: (W2.inApp ? 'Android-app' : 'webversie') + ' · ' + String(navigator.userAgent || '').replace(/\s+/g, ' ').slice(0, 140) };
+}
+
+function datum(iso) { try { return new Date(iso).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function renderEerder() {
+  const l = (D.get(F.KEY, null) || { lijst: [] }).lijst;
+  $('#eerder').innerHTML = l.length ? `<h2>Eerder gestuurd</h2>` + l.slice(0, 30).map(it => `<div class="fb"><div class="grow">
+      <b>${esc(F.SOORTEN[it.soort] || it.soort)} · ${esc(naamVan(it.onderdeel))}</b><p>${esc(it.tekst)}</p><small>${esc(datum(it.op))}</small></div>
+      <span class="st ${it.status === 'verstuurd' ? 'ok' : ''}">${it.status === 'verstuurd' ? 'Verstuurd' : 'Wacht'}</span></div>`).join('') : '';
+}
+
+$('#stuur').onclick = async () => {
+  const tekst = $('#tekst').value.trim(), err = $('#err');
+  err.hidden = true;
+  if (tekst.length < 3) { err.textContent = 'Schrijf eerst wat je kwijt wilt.'; err.hidden = false; $('#tekst').focus(); return; }
+  const naam = $('#naam').value.trim();
+  D.set('feedback-naam', naam);
+  const b = $('#stuur'); b.disabled = true; b.textContent = 'Versturen…';
+  try {
+    const r = await F.nieuw(D, Object.assign({ soort, onderdeel: $('#onderdeel').value, tekst, naam }, apparaat()));
+    $('#tekst').value = ''; tel();
+    toast(r.item.status === 'verstuurd' ? 'Verstuurd. Dank je!' : 'Bewaard. Het gaat vanzelf zodra het kan.', 3500);
+  } catch (e) {
+    toast('Bewaren lukte niet: ' + e.message, 5000);
+  }
+  b.disabled = false; b.textContent = 'Versturen';
+  renderEerder();
+};
+
+renderEerder();
+// Wat nog wacht alsnog versturen (bij openen en zodra er weer internet is).
+const inhalen = () => F.inhalen(D).then(r => { if (r.verstuurd) { renderEerder(); toast(r.verstuurd === 1 ? 'Je eerdere feedback is nu ook verstuurd.' : `${r.verstuurd} eerdere berichten zijn nu ook verstuurd.`); } }).catch(() => {});
+inhalen();
+addEventListener('online', inhalen);
+</script>
+</body>
+</html>

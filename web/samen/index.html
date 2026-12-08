@@ -401,11 +401,12 @@ function renderHome() {
     <div class="list">${ls.map(l => {
       const s = byId[l.id] || { open: 0, klaar: 0, laat: 0, nieuw: 0 };
       const sub = l.soort === 'boodschappen' ? (s.open ? `${s.open} te halen` : 'Alles in huis') + (s.klaar ? ` · ${s.klaar} in mandje` : '')
+        : l.soort === 'lijst' ? (s.open ? `${s.open} op de lijst` : 'Lijst is leeg')   // gewone lijst: geen taken, dus niet "open"
         : (s.open ? `${s.open} open` : 'Alles af') + (s.laat ? ` · ${s.laat} te laat` : '');
       return `<a class="row lrow" href="#l=${esc(l.id)}" style="--c:${esc(l.kleur || '#ff7eb6')}">
         <div class="ico">${esc(l.emoji || '📝')}</div>
         <div class="grow"><b>${esc(l.naam)}${s.nieuw ? `<span class="new">${s.nieuw} nieuw</span>` : ''}</b><div class="sub">${esc(sub)}</div></div>
-        <div class="cnt">${s.open}<small>${l.soort === 'boodschappen' ? 'te halen' : 'open'}</small></div></a>`;
+        <div class="cnt">${s.open}<small>${l.soort === 'boodschappen' ? 'te halen' : l.soort === 'lijst' ? 'op lijst' : 'open'}</small></div></a>`;
     }).join('') || `<div class="empty"><b>Nog geen lijsten</b>Maak er een met de plusknop.</div>`}</div>
     <div class="list kos"><a class="row lrow" href="../kosten/index.html${GROEP ? '?r=' + encodeURIComponent(GROEP) : ''}" style="--c:#4fd1a5"><div class="ico">💶</div><div class="grow"><b>Kosten delen</b><div class="sub">Wie betaalde wat, en wie krijgt nog geld${GROEP ? ' (alleen in deze groep)' : ''}</div></div></a></div>`;
   const inv = $('#inv'); if (inv) inv.onclick = inviteSheet;

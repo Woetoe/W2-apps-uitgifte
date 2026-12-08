@@ -66,18 +66,36 @@
   }
   const woorden = s => N(s).split(' ').filter(w => w.length >= 2 && !LEEG.has(w) && !/^\d/.test(w)).map(stam).filter(w => w.length >= 2);
 
+  // Woorden die zeggen hoe iets is (kleur, herkomst, smaak), niet wát het is. Alleen daarop telt een product niet als
+  // hetzelfde: "rode pesto" is geen "rode kool". Hebben beide een kenmerk en verschillen die, dan is het een ander product
+  // ("witte wijn" is geen "rode wijn", "chinese kool" geen "rode kool"); dezelfde productgroep (GROEPEN) gaat daar nog voor.
+  const KENMERK = new Set(['rode', 'rood', 'witte', 'wit', 'gele', 'geel', 'groene', 'groen', 'zwarte', 'zwart', 'bruine', 'bruin', 'oranje', 'paarse', 'paars',
+    'roze', 'blauwe', 'zoete', 'zoet', 'zure', 'zuur', 'pittige', 'pittig', 'milde', 'mild', 'gerookte', 'gerookt', 'gedroogde', 'gedroogd', 'gezouten', 'ongezouten',
+    'chinese', 'italiaanse', 'griekse', 'japanse', 'thaise', 'mexicaanse', 'spaanse', 'franse', 'hollandse', 'indische', 'oosterse', 'instant']);
+  // Producten waar de rest van de naam een smaak is: "Instant ramen kip" is ramen, geen kip; "Paprikachips" zijn geen paprika.
+  const DRAGER = new Set(['ramen', 'noedels', 'noodles', 'mie', 'chips', 'soep', 'bouillon', 'saus', 'smaak', 'kruidenmix']);
+  const DRAGER_ACHTER = /(soep|saus?|bouillon|chips?|smaak)$/;   // ook als laatste deel van een samengesteld woord (tomatensoep, pastasaus)
+  function delen(s) {
+    const w = N(s).split(' ').filter(x => x.length >= 2 && !LEEG.has(x) && !/^\d/.test(x));
+    let kern = w.filter(x => !KENMERK.has(x));
+    if (kern.some(x => DRAGER.has(x))) kern = kern.filter(x => DRAGER.has(x));
+    return { kern: kern.map(stam).filter(x => x.length >= 2), kenmerk: w.filter(x => KENMERK.has(x)) };
+  }
+
   // Korte woorden die in recepten vaak alleen staan ("kip", "ui"): alleen deze vormen tellen.
   const KORT = { kip: /^kip(filet|dij|pendij|gehakt|haas|schnitzel|stuk|reep|pen|poot|drumstick|vleugel)/, ui: /^(ui|uien|rode ?ui|uitje)$/, ei: /^(ei|eier|eiers)$/, vis: /^vis(filet|stick)/ };
   /** Hoe goed een product bij een stuk tekst past (0 = niet). "Rundergehakt" past bij "gehakt", "Halfvolle melk" bij "melk". */
   function past(naam, tekst) {
-    const a = woorden(naam), b = woorden(tekst);
+    const da = delen(naam), db = delen(tekst);
+    const a = da.kern, b = db.kern;
     if (!a.length || !b.length) return 0;
+    if (da.kenmerk.length && db.kenmerk.length && !da.kenmerk.some(k => db.kenmerk.includes(k))) return 0;
     let best = 0;
     for (const x of a) for (const y of b) {
       let s = 0;
       if (x === y) s = x.length + 2;
       else if (x.length >= 4 && y.length >= 4 && (x.endsWith(y) || y.endsWith(x))) s = Math.min(x.length, y.length);   // rundergehakt ~ gehakt
-      else if (x.length >= 5 && y.length >= 5 && (x.startsWith(y) || y.startsWith(x))) s = Math.min(x.length, y.length) - 1;   // kipfilet ~ kipfiletreepjes
+      else if (x.length >= 5 && y.length >= 5 && (x.startsWith(y) || y.startsWith(x)) && !DRAGER_ACHTER.test(x.length > y.length ? x : y)) s = Math.min(x.length, y.length) - 1;   // kipfilet ~ kipfiletreepjes (niet: tomaten ~ tomatensoep)
       else if (KORT[x] && KORT[x].test(y) || KORT[y] && KORT[y].test(x)) s = 4;   // kip ~ kipfilet, ui ~ uien
       if (s > best) best = s;
     }

@@ -29,6 +29,8 @@
 .w2dag-ik{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--text,#f2efe8);background:var(--panel,#1d202c);border:1px solid var(--line,#30344a);border-radius:999px;padding:3px 11px 3px 3px;font-weight:700;font-size:14px;max-width:52%}
 .w2dag-ik svg{flex:none;border-radius:50%}
 .w2dag-ik span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2dag-trofee{flex:none;position:relative;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#30344a);background:var(--panel,#1d202c);color:inherit;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.w2dag-trofee small{position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ffc83d;color:#2a1a00;font:800 11px/20px var(--f-body,system-ui)}
 .w2dag-join{display:flex;gap:14px;align-items:center;text-decoration:none;color:#14161f;background:linear-gradient(120deg,#ffc83d,#ff7eb6 60%,#8f7bff);border-radius:20px;padding:14px 16px}
 .w2dag-join .avs{display:flex;flex:none}
 .w2dag-join .avs svg{border-radius:14px;border:2px solid #14161f;margin-left:-14px;background:#14161f}
@@ -139,7 +141,6 @@
     const H = SC(), A = AV(), ik = SP() && SP().get();
     if (!H || !A) { host.innerHTML = ''; return; }
     const vd = H.vandaag();
-    const kop = `<div class="w2dag-h"><h2>Dagelijkse challenges</h2>${ik ? `<a class="w2dag-ik" href="${SPELER_URL}" aria-label="Jouw speler aanpassen">${A.svg(ik.av, 30)}<span>${esc(ik.naam)}</span></a>` : ''}</div>`;
     const join = ik ? '' : `<a class="w2dag-join" href="${SPELER_URL}"><span class="avs">${[A.chaos(), A.random(), A.chaos()].map(a => A.svg(a, 46)).join('')}</span><span><b>Doe mee met de highscores</b><span>Maak je speler: naam + avatar, zo gek als je wilt. Dan ziet iedereen elke dag wie wint.</span></span></a>`;
     const kaarten = Object.entries(H.SPELLEN).map(([spel, g]) => {
       const st = status(spel, vd), L = lijsten[spel];
@@ -162,7 +163,7 @@
     }).join('');
     // Totaalstand van vandaag: alle challenges opgeteld, uit de lijsten die we toch al hebben
     const Ls = Object.keys(H.SPELLEN).map(k => lijsten[k]);
-    let totLead;
+    let totLead, totPlek = 0;
     if (Ls.some(L => L === undefined)) totLead = '<span class="t">Stand ophalen…</span>';
     else if (Ls.some(L => L === null)) totLead = `<span class="t">${navigator.onLine === false ? 'Geen internet: stand volgt' : 'Stand nu niet op te halen'}</span>`;
     else {
@@ -172,14 +173,15 @@
       if (!R.length) totLead = '<span class="t">Nog niemand vandaag. Wie pakt de meeste punten?</span>';
       else {
         const top = R[0], mi = R.findIndex(m => m.ik), mijPlek = mi < 0 ? 0 : R.findIndex(m => m.s === R[mi].s) + 1;
+        totPlek = mijPlek;
         totLead = `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mijPlek > 1 ? ' · jij #' + mijPlek : ''} · ${R.length} ${R.length === 1 ? 'speler' : 'spelers'}</span>`;
       }
     }
-    const totaal = `<div class="w2dag-k" style="--c:${TOTAAL.kleur}">
-        <button class="w2dag-top w2dag-totk" type="button" data-bord="totaal"><span class="em">${TOTAAL.emoji}</span><span class="tx"><b>Totaalstand</b><small>Alle challenges bij elkaar opgeteld</small></span></button>
-        <button class="w2dag-lead" type="button" data-bord="totaal">${totLead}<span class="m">Scorebord ›</span></button></div>`;
+    // De highscorelijst (totaalstand van alle challenges) zit als icoontje naast je avatar, niet meer als kaart in de lijst.
+    const trofee = `<button class="w2dag-trofee" type="button" data-bord="totaal" aria-label="Highscorelijst: totaalstand van vandaag${totPlek ? ', jij staat ' + totPlek + 'e' : ''}" title="${esc(totLead.replace(/<[^>]*>/g, '').trim())}">🏆${totPlek ? `<small>#${totPlek}</small>` : ''}</button>`;
+    const kop = `<div class="w2dag-h"><h2>Dagelijkse challenges</h2>${trofee}${ik ? `<a class="w2dag-ik" href="${SPELER_URL}" aria-label="Jouw speler aanpassen">${A.svg(ik.av, 30)}<span>${esc(ik.naam)}</span></a>` : ''}</div>`;
     const note = ik && H.aantalWacht() ? `<p class="w2dag-note">${H.regelsOntbreken() ? '⚠️ De highscorelijst staat nog niet aan in de database (regels).' : '⏳ ' + H.aantalWacht() + ' uitslag(en) gaan mee zodra er internet is.'}</p>` : '';
-    host.innerHTML = `<section class="w2dag" aria-label="Dagelijkse challenges">${kop}${join}${kaarten}${totaal}${note}</section>`;
+    host.innerHTML = `<section class="w2dag" aria-label="Dagelijkse challenges">${kop}${join}${kaarten}${note}</section>`;
   }
 
   async function ververs() {

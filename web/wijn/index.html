@@ -113,6 +113,7 @@ h3{font:800 16px var(--f-display);margin:0 0 8px}
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
 <script src="../ai.js"></script>
@@ -581,6 +582,7 @@ async function beoordeel(w) {
   bewaar();
   const s2 = Wn.score(b);
   if (s2 != null) toast(`${sc(s2)} · ≈ ${Wn.punten(s2)} punten`);
+  window.W2Doe && W2Doe.verdien('wijn', w.id);
 }
 
 // ---------------------------------------------------------------- kelder

@@ -213,6 +213,7 @@ table.t td.ok{color:var(--groen)}
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
 <script src="../samen/boodschappen.js"></script>
@@ -709,6 +710,7 @@ async function formulier(it, vooraf) {
   if (nieuw) {
     if (!aantal) return toast('Aantal is 0: niets toegevoegd.');
     toegevoegd(V.voegToe([nieuwProduct(p)]));
+    window.W2Doe && W2Doe.verdien('voorraad', (p.naam || '') + '|' + today());
     if (p.vast) rememberVast(p);
     if (tab === 'voorraad' && p.plek !== plek) { plek = p.plek; D.set('voorraad-plek', plek); render(); }
     return p;

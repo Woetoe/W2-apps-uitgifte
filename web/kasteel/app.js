@@ -50,8 +50,94 @@
       if (z.join(',') !== String(instel.z || '')) { instel.z = z.join(','); bewaarInstel(); zegWaar(); }
       S.dieren = S.alles.dier || {}; S.oppas = S.alles.oppas || {};
       oppasNieuws(); dierenBijwerken();
+      mediaBijwerken();
     } catch (e) { if (e.regels) regelsMelding(); }
     $('puntental').textContent = S.alles ? S.mijn.punten : '…';
+  }
+
+  // ------------------------------------------------------------------ tv en boekenkast in je kamer
+  // Alleen met een tv (films) of boekenkast (boeken) in je eigen kamer komt er iets in /kas/media; haal je hem weg,
+  // dan gaat het er ook weer uit. Wat erop staat: je favorieten (met jouw score) en je kijk-/leeslijst.
+  const MEDIA = { tv: { meubel: 'tv', bron: 'film', aan: 'tv', titel: '📺 Tv', leeg: 'Nog niets op de tv' }, kast: { meubel: 'boekenkast', bron: 'boek', aan: 'kast', titel: '📚 Boekenkast', leeg: 'De boekenkast is nog leeg' } };
+  const MEDIA_LS = 'w2-kas-media';
+  function mediaBijwerken() {
+    if (!S.alles) return;
+    const kamer = (S.alles.kamers || {})[ik.id] || {};
+    let oud = {}; try { oud = JSON.parse(localStorage.getItem(MEDIA_LS) || '{}') || {}; } catch (e) { oud = {}; }
+    for (const [soort, m] of Object.entries(MEDIA)) {
+      const data = (window.W2D && W2D.get(m.bron, null)) || {};
+      const tekst = W.neergezet(kamer, m.meubel) > 0 && data[m.aan] !== false ? W.mediaTekst(data.lijst, soort) : '';
+      if ((oud[soort] || '') === tekst) continue;
+      N.media(ik.id, soort, tekst || null).then(() => {
+        try { const nu = JSON.parse(localStorage.getItem(MEDIA_LS) || '{}') || {}; nu[soort] = tekst; localStorage.setItem(MEDIA_LS, JSON.stringify(nu)); } catch (e) {}
+      }).catch(e => { if (e.regels) regelsMelding(); });
+    }
+  }
+  // ------------------------------------------------------------------ schaaktafel: Chess.com
+  // Chess.com laat apps alleen lezen (geen uitdagingen of vriendschapsverzoeken versturen). Daarom: naam, ratings en
+  // wanneer laatst online, plus knoppen die Chess.com openen met de uitdaging of het profiel klaar.
+  const linkOpen = url => { if (!(window.W2 && W2.openLink && W2.openLink(url))) window.open(url, '_blank', 'noopener'); };
+  async function ccInfo(u) {
+    const L = W.ccLinks(u), haal = url => fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [prof, stats] = await Promise.all([haal(L.api), haal(L.api + '/stats')]);
+    return { prof, ratings: W.ccRatings(stats) };
+  }
+  function geleden(sec) {
+    if (!sec) return '';
+    const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
+    return m < 5 ? 'net online' : m < 60 ? m + ' min geleden online' : m < 1440 ? Math.round(m / 60) + ' uur geleden online' : Math.round(m / 1440) + ' dagen geleden online';
+  }
+  async function schaakBlad(pid) {
+    const zelf = pid === ik.id;
+    let cc = null;
+    try { cc = await N.lees('/kas/cc/' + pid); } catch (e) { if (e.regels) return regelsMelding(); return toast('Geen internet?'); }
+    const u = cc && W.ccNaam(cc.u);
+    if (zelf) return schaakZelf(u);
+    const wie = zaalTitel('k-' + pid, S.kamer).replace(/^\S+ /, '');
+    if (!u) {
+      U.sheet('♟️ Schaaktafel', `<p class="muted" style="margin:0">Hier staat nog geen Chess.com-account bij. Wil je samen schaken? Speel in W2 (Spellen › Schaken, via internet) of vraag om de naam op Chess.com.</p>`,
+        [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Schaken in W2', value: 'w2' }]).done.then(r => { if (r.value === 'w2') { verlaat(); location.href = '../schaken/index.html'; } });
+      return;
+    }
+    const b = U.sheet('♟️ ' + wie, `<div id="ccinfo"><p class="muted" style="margin:0">Chess.com: <b>${esc(u)}</b> · gegevens ophalen…</p></div>
+      <p class="muted small" style="margin:8px 0 0">Uitdagen opent Chess.com met de uitdaging klaar. Is ${esc(u)} niet online, kies dan een Daily-partij: die blijft staan tot hij of zij accepteert. Vrienden worden doe je op het profiel.</p>`,
+      [{ label: 'Profiel', value: 'profiel', kind: 'q' }, { label: '♟️ Uitdagen', value: 'uitdagen' }]);
+    b.done.then(r => { const L = W.ccLinks(u); if (r.value === 'uitdagen') linkOpen(L.uitdagen); if (r.value === 'profiel') linkOpen(L.profiel); });
+    const info = await ccInfo(u), el = b.el && b.el.querySelector('#ccinfo');
+    if (!el) return;
+    if (!info.prof) { el.innerHTML = `<p class="muted" style="margin:0">Chess.com: <b>${esc(u)}</b> (kon de gegevens niet ophalen)</p>`; return; }
+    el.innerHTML = `<p style="margin:0"><b>${esc(info.prof.username || u)}</b>${info.prof.title ? ' · ' + esc(info.prof.title) : ''}<br><small class="muted">${esc(geleden(info.prof.last_online))}</small></p>
+      ${info.ratings.length ? `<div class="opsom" style="margin-top:8px">${info.ratings.map(r => `<span>${r.soort}</span><span>${r.rating}</span>`).join('')}</div>` : ''}`;
+  }
+  async function schaakZelf(u) {
+    const r = await U.sheet('♟️ Jouw schaaktafel', `<p class="muted" style="margin:0 0 8px">Zet hier je Chess.com-naam. Wie jouw schaaktafel aantikt, ziet je naam, ratings en wanneer je online was, en kan je met één tik uitdagen op Chess.com.</p>
+      <input class="in" name="u" maxlength="60" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Chess.com-gebruikersnaam" value="${esc(u || '')}">`,
+      [{ label: u ? 'Weghalen' : 'Annuleer', value: u ? 'weg' : null, kind: 'q' }, { label: 'Bewaar', value: 'ok', check: f => W.ccNaam(f.u) ? '' : 'Vul je gebruikersnaam van Chess.com in (3–25 tekens).' }]).done;
+    if (r.value === 'weg') { try { await N.cc(ik.id, null); toast('Chess.com-naam weggehaald'); } catch (e) { toast('Niet gelukt: geen internet?'); } return; }
+    if (r.value !== 'ok') return;
+    const naam = W.ccNaam(r.form.u);
+    const info = await ccInfo(naam);
+    if (!info.prof && !(await U.confirm('Chess.com kent <b>' + esc(naam) + '</b> niet (of is niet bereikbaar). Toch bewaren?', 'Bewaren'))) return;
+    try { await N.cc(ik.id, naam); toast('♟️ Bewaard: ' + naam); } catch (e) { if (e.regels) regelsMelding(); else toast('Niet bewaard: geen internet?'); }
+  }
+
+  async function mediaBlad(pid, soort) {
+    const m = MEDIA[soort], zelf = pid === ik.id;
+    let l = null;
+    try { l = await N.lees('/kas/media/' + pid + '/' + soort); } catch (e) { if (e.regels) return regelsMelding(); return toast('Geen internet?'); }
+    const o = W.mediaLees(l && l.l);
+    const naam = zelf ? 'jouw kamer' : zaalTitel('k-' + pid, S.kamer).replace(/^\S+ /, '');
+    const rij = (r, score) => `<div class="mrij"><div><b>${esc(r[0])}</b>${r[1] ? `<small>${esc(r[1])}</small>` : ''}</div>${score && r[2] ? `<em>${r[2]}/10</em>` : ''}</div>`;
+    const wat = soort === 'kast' ? ['Favoriete boeken', 'Wil nog lezen'] : ['Favoriete films en series', 'Wil nog kijken'];
+    const bron = soort === 'kast' ? 'Boekenscore' : 'Filmscore';
+    const html = `<style>.mrij{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#333)}.mrij div{flex:1;min-width:0}.mrij b{display:block}.mrij small{color:var(--muted,#aaa)}.mrij em{font-style:normal;font-weight:800;color:#ffd84a}</style>
+      ${o.f.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">⭐ ${wat[0]}</h3>${o.f.map(r => rij(r, true)).join('')}` : ''}
+      ${o.k.length ? `<h3 style="margin:8px 0 0;font:800 16px var(--f-display)">${wat[1]}</h3>${o.k.map(r => rij(r)).join('')}` : ''}
+      ${!o.f.length && !o.k.length ? `<p class="muted">${m.leeg}.${zelf ? ` Zet favorieten of een ${soort === 'kast' ? 'leeslijst' : 'kijklijst'} in ${bron}, dan zien bezoekers ze hier.` : ''}</p>` : ''}
+      ${zelf ? `<p class="muted small" style="margin:6px 0 0">Bezoekers zien alleen je favorieten (met jouw score) en je ${soort === 'kast' ? 'leeslijst' : 'kijklijst'}. Uitzetten kan in ${bron} (tandwiel).</p>` : ''}`;
+    U.sheet(m.titel + ' · ' + naam, html, zelf ? [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar ' + bron, value: 'ga' }] : [{ label: 'Sluiten', value: null, kind: 'q' }]).done.then(r => {
+      if (r.value === 'ga') { verlaat(); location.href = '../' + m.bron + '/index.html'; }
+    });
   }
   const draagt = () => String(instel.z || '');
   /** Wat je echt bij je hebt: een verdrietig dier (of een dier in het asiel) loopt niet mee. */
@@ -240,6 +326,8 @@
       const m = r.m, c = W.CAT[m.i], x = m.extra || {};
       if (x.spel) { loopNaast(m, () => tafelBlad(x.tafel, x.spel)); return; }
       if (x.actie === 'schat') { loopNaast(m, schatkist); return; }
+      if (m.i === 'schaaktafel' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => schaakBlad(pid)); return; }
+      if ((m.i === 'tv' || m.i === 'boekenkast') && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => mediaBlad(pid, m.i === 'tv' ? 'tv' : 'kast')); return; }
       if (c.zit) { const [a, b] = W.tegelsVan(m)[0]; loopNaar(a, b); return; }
       loopNaast(m, () => { if (c.zeld) toast('✨ ' + c.naam + ' (zeldzaam)'); });
       return;
@@ -348,17 +436,20 @@
   $('punten').onclick = () => {
     const a = S.alles || {}, ch = (a.challenges || {})[ik.id] || { punten: 0, dagen: 0, winst: 0 };
     const schat = Object.keys((a.schat || {})[ik.id] || {}).reduce((s, d) => s + W.schatBuit(ik.id, d), 0);
-    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat;
+    const doe = W.doePunten(ik.id, a);
+    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - doe;
     const ruil = S.mijn.punten - (W.verdiend(ik.id, a) - S.mijn.uitgegeven);
     const html = `<div class="opsom">
       <span>Welkomstcadeau</span><span>${W.WELKOM}</span>
       <span>Dagelijkse challenges (${ch.dagen}× gespeeld, ${ch.winst}× gewonnen)</span><span>${ch.punten}</span>
       <span>Schatkist in de kerker</span><span>${schat}</span>
-      <span>Gewonnen potjes aan tafel</span><span>${potjes}</span>
+      <span>Gewonnen potjes aan tafel${potjes ? ' en huisdier verzorgen' : ''}</span><span>${potjes}</span>
+      <span>De rest van de app (film, boek, wbw, weekmenu …)</span><span>${doe}</span>
       ${ruil ? `<span>Geruild</span><span>${ruil > 0 ? '+' : ''}${ruil}</span>` : ''}
       <span>Uitgegeven in de winkel</span><span>−${S.mijn.uitgegeven}</span>
       <span class="tot">Je hebt nu</span><span class="tot">🪙 ${S.mijn.punten}</span></div>
-      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag).</p>`;
+      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag).</p>
+      <p class="muted small" style="margin:0"><b>Ook buiten de spellen:</b> ${Object.values(W.DOE).map(x => x.naam.toLowerCase() + ' +' + x.p).join(', ')}. Elk ding telt één keer.</p>`;
     U.sheet('🪙 Je punten', html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar de challenges', value: 'dosis' }]).done.then(r => {
       if (r.value === 'dosis') { verlaat(); location.href = '../vandaag/index.html'; }
     });
@@ -524,7 +615,7 @@
     S.kamer = R.kamer;
     S.zaal = W.zaal(S.zaalId, R.kamer); T.vernieuw(S.zaal);
     if (S.alles) S.alles.kamers[ik.id] = R.kamer;
-    try { await N.kamer(ik.id, R.kamer); } catch (e) { if (e.regels) regelsMelding(); else toast('Niet bewaard: geen internet?'); }
+    try { await N.kamer(ik.id, R.kamer); if (S.alles) { S.alles.kamers[ik.id] = R.kamer; mediaBijwerken(); } } catch (e) { if (e.regels) regelsMelding(); else toast('Niet bewaard: geen internet?'); }
   }
   function kamerInstel() {
     const R = S.inricht, k = R.kamer;

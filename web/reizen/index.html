@@ -748,7 +748,7 @@ async function publishTickets() {
     out.push(it);
   }
   const sig = JSON.stringify(out);
-  if (sig === lastPub) return;
+  if (sig === lastPub) { if (W2.vers) W2.vers('tickets'); return; }
   lastPub = sig;
   W2.publish('tickets', out);
 }

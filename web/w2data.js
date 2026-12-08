@@ -461,6 +461,7 @@
         const w = items.filter(it => Number.isInteger(it.days)).slice(0, 6).map(it => ({ titel: it.title, datum: iso(it.days), open: it.href }));
         const sig = JSON.stringify(w);
         if (sig !== dash.last) { dash.last = sig; W2.publish('overzicht', w); }
+        else if (W2.vers) W2.vers('overzicht');
       } catch (e) {}
     },
     last: null

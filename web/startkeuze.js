@@ -90,6 +90,13 @@
         x.setAttribute('aria-label', naam(el) + ' weghalen');
         el.appendChild(x);
       }
+      // 📌 = als eigen icoon op het startscherm van je telefoon (snelkoppeling.js)
+      if (root.W2Snel && root.W2Snel.kan() && !el.querySelector(':scope > .sk-pin')) {
+        const pin = doc.createElement('button');
+        pin.type = 'button'; pin.className = 'sk-pin'; pin.textContent = '📌';
+        pin.setAttribute('aria-label', naam(el) + ' als icoon op je startscherm');
+        el.appendChild(pin);
+      }
     });
     // Lege rij tegels: een melding in plaats van niets
     p.querySelectorAll('.tiles').forEach(t => {
@@ -171,6 +178,7 @@
         const el = e.target.closest('a.tile, [data-keuze]');
         if (!el || !p.contains(el)) return;
         e.preventDefault(); e.stopPropagation();
+        if (e.target.closest('.sk-pin') && root.W2Snel) { const o = root.W2Snel.uitElement(el); o.naam = naam(el); root.W2Snel.open(o); return; }
         if (!e.target.closest('.sk-x')) return;
         const key = sleutel(el), nm = naam(el);
         wissel(p, key, false);
@@ -193,6 +201,7 @@
     // Android-terugknop: eerst het blad dicht, dan uit aanpassen
     const vorige = root.__w2back;
     root.__w2back = () => {
+      if (root.__w2snBlad) { root.__w2snBlad(); return true; }
       if (root.__w2skBlad) { root.__w2skBlad(); return true; }
       if (bewerkt) { bewerk(bewerkt, false); return true; }
       return vorige ? vorige() : false;

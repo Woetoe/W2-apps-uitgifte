@@ -148,6 +148,7 @@ label.toggle .grow>b,label.toggle .grow>span{display:block}
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
 <script src="../samen/boodschappen.js"></script>
@@ -535,6 +536,7 @@ function zetOordeel(b) {
   else {
     data.ervaring[id] = { id, bier: b.dataset.bier, stijl: b.dataset.stijl || '', gerecht: c.sleutel, gerechtNaam: nu.naam || nu.tekst, basis: c.basis, oordeel: o, t: Date.now() };
     stuurOordeel(data.ervaring[id]);
+    window.W2Doe && W2Doe.verdien('bier', id);
     const na = besteNu();
     toast((o > 0 ? `👍 Onthouden: ${b.dataset.bier} past bij ${nu.naam || 'dit gerecht'}` : `👎 Onthouden: ${b.dataset.bier} past niet bij ${nu.naam || 'dit gerecht'}`) +
       (na && (!voor || voor.naam !== na.naam) ? `. Advies is nu ${na.naam}.` : '.') + ' Telt ook bij vergelijkbare gerechten' + (meedoen() ? `; ${TESSA} beslist of het voor iedereen telt.` : '.'), 4500);

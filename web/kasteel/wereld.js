@@ -52,6 +52,9 @@
     piano: { naam: 'Vleugelpiano', p: 450, f: [2, 1], v: [['b', .1, .1, 0, .08, .08, .55, K.zwart], ['b', 1.7, .1, 0, .08, .08, .55, K.zwart], ['b', .05, .05, .55, 1.9, .9, .3, K.zwart], ['b', .1, .7, .7, .9, .2, .04, K.wit], ['b', .05, .05, .85, 1.2, .9, .05, '#3a3640']] },
     lavalamp: { naam: 'Lavalamp', p: 85, v: [['b', .4, .4, 0, .2, .2, .12, K.zilver], ['b', .42, .42, .12, .16, .16, .45, 'rgba(255,90,140,.7)'], ['o', .5, .5, .35, .06, K.geel], ['g', .5, .5, .4, .7, 'rgba(255,90,140,.18)']] },
     bloembak: { naam: 'Bloembak', p: 40, v: [['b', .15, .3, 0, .7, .4, .25, K.terra], ['o', .3, .5, .35, .09, K.roze], ['o', .5, .5, .38, .09, K.geel], ['o', .7, .5, .35, .09, K.paars], ['o', .5, .5, .28, .2, K.groen]] },
+    // tv: met een tv in je kamer zien bezoekers je favoriete films en series en je kijklijst (uit Filmscore); de boekenkast doet
+    // hetzelfde met Boekenscore. Zonder tv of boekenkast ziet niemand iets.
+    tv: { naam: 'Tv', p: 160, v: [['b', .1, .3, 0, .8, .4, .45, K.hout2], ['b', .12, .45, .45, .76, .08, .55, K.zwart], ['b', .16, .54, .5, .68, .01, .45, '#3cc4ff'], ['g', .5, .7, .75, .9, 'rgba(60,196,255,.16)']] },
     schaaktafel: { naam: 'Schaaktafel', p: 120, v: [['b', .4, .4, 0, .2, .2, .55, K.hout2], ['b', .12, .12, .55, .76, .76, .06, K.zwart], ['b', .16, .16, .61, .34, .34, .01, K.wit], ['b', .5, .5, .61, .34, .34, .01, K.wit]] },
     // automaten voor als je op vakantie bent: staan ze in je kamer, dan zakt die behoefte nooit onder de 60
     voerbak: { naam: 'Automatische voerbak', p: 450, auto: 'e', v: [['b', .2, .2, 0, .6, .6, .18, K.zilver], ['b', .26, .26, .18, .48, .48, .02, '#a0642a'], ['b', .52, .22, .18, .26, .3, .7, K.zilver], ['b', .54, .24, .88, .22, .26, .08, K.blauw], ['o', .65, .38, .55, .05, '#5ee07a']] },
@@ -307,6 +310,58 @@
     for (const n of Object.values(perDag)) p += POTJE * Math.min(POTJES_PER_DAG, n);
     // zelf je huisdier verzorgd: +5 per dag
     for (const [d, wie] of Object.entries((alles.zorg || {})[pid] || {})) if (/^20\d\d-\d\d-\d\d$/.test(d) && wie && wie[pid]) p += ZORG_BONUS;
+    // de rest van de app gebruiken (film beoordelen, rekening vereffenen …): vaste punten per actie, geen maximum
+    p += doePunten(pid, alles);
+    return p;
+  }
+  /** Punten per actie buiten de spellen (/kas/doe/<speler>/<id> = { a, t }). Elke actie telt één keer (de id hoort
+      bij dat ene ding: dezelfde film twee keer beoordelen geeft niets extra). */
+  const DOE = {
+    film: { p: 5, naam: 'Film of serie beoordeeld' }, boek: { p: 5, naam: 'Boek beoordeeld' },
+    vereffen: { p: 10, naam: 'Rekening vereffend' }, kosten: { p: 2, naam: 'Uitgave in Kosten delen' },
+    weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
+    bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
+    taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }
+  };
+  /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
+      de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
+      Geeft tekst (JSON) voor /kas/media, of '' als er niets te laten zien is. */
+  function mediaTekst(lijst, soort) {
+    const wil = soort === 'kast' ? 'lees' : 'kijk';
+    const kort = (s, n) => schoon(s, n);
+    const sub = x => soort === 'kast' ? [x.auteur, x.jaar].filter(Boolean).join(' · ') : [x.jaar, x.soort === 'series' ? 'serie' : ''].filter(Boolean).join(' · ');
+    const L = Array.isArray(lijst) ? lijst.filter(x => x && x.titel) : [];
+    const f = L.filter(x => x.fav).sort((a, b) => (b.mijn || 0) - (a.mijn || 0)).slice(0, 15).map(x => [kort(x.titel, 60), kort(sub(x), 50), Math.max(0, Math.min(10, x.mijn | 0))]);
+    const k = L.filter(x => x.status === wil && !x.fav).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 15).map(x => [kort(x.titel, 60), kort(sub(x), 50)]);
+    if (!f.length && !k.length) return '';
+    return JSON.stringify({ f, k }).slice(0, 6000);
+  }
+  /** Terug van tekst naar { f: [[titel, sub, score]], k: [[titel, sub]] } (wat een ander erin zette: voorzichtig lezen). */
+  function mediaLees(l) {
+    let o = null;
+    try { o = JSON.parse(String(l || '')); } catch (e) { o = null; }
+    const rij = (r, n) => Array.isArray(r) ? [schoon(r[0], 60), schoon(r[1], 50)].concat(n ? [Math.max(0, Math.min(10, +r[2] | 0))] : []) : null;
+    return { f: (o && Array.isArray(o.f) ? o.f : []).slice(0, 15).map(r => rij(r, true)).filter(r => r && r[0]), k: (o && Array.isArray(o.k) ? o.k : []).slice(0, 15).map(r => rij(r)).filter(r => r && r[0]) };
+  }
+  /** Chess.com-gebruikersnaam (3–25 letters, cijfers, _ of -), of '' als hij niet klopt. Haalt een plakte link ook uit elkaar. */
+  function ccNaam(s) {
+    const m = /chess\.com\/(?:member|play)\/([A-Za-z0-9_-]+)/i.exec(String(s || ''));
+    const u = (m ? m[1] : String(s || '')).trim().replace(/^@/, '');
+    return /^[A-Za-z0-9_-]{3,25}$/.test(u) ? u : '';
+  }
+  const ccLinks = u => ({ uitdagen: 'https://www.chess.com/play/' + encodeURIComponent(u), profiel: 'https://www.chess.com/member/' + encodeURIComponent(u), api: 'https://api.chess.com/pub/player/' + encodeURIComponent(u.toLowerCase()) });
+  /** Ratings uit /stats van Chess.com: [{ soort, rating }] (alleen wat er is). */
+  function ccRatings(st) {
+    const uit = [];
+    for (const [k, naam] of [['chess_rapid', 'Rapid'], ['chess_blitz', 'Blitz'], ['chess_bullet', 'Bullet'], ['chess_daily', 'Daily']]) {
+      const r = st && st[k] && st[k].last && st[k].last.rating;
+      if (Number.isFinite(r)) uit.push({ soort: naam, rating: r });
+    }
+    return uit;
+  }
+  function doePunten(pid, alles) {
+    let p = 0;
+    for (const v of Object.values(((alles && alles.doe) || {})[pid] || {})) if (v && DOE[v.a]) p += DOE[v.a].p;
     return p;
   }
 
@@ -535,7 +590,7 @@
     K, CAT, SOORT, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
-    challengePunten, verdiend, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
+    challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
     bord, uitslag, zet, computerZet,
     ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };

@@ -1,0 +1,110 @@
+/* W2 Apps — kasteelpunten voor de rest van de app (december 2026).
+
+   Niet alleen spellen leveren punten op voor Royal Lounge Castle: ook een film of boek beoordelen, een rekening
+   vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven of een training loggen.
+   Vaste punten per actie, geen maximum (de tabel staat in kasteel/wereld.js: W2Kasteel.DOE).
+
+   Elke actie hoort bij één ding (sleutel): dezelfde film twee keer beoordelen telt één keer. In de database staat
+   alleen de soort actie en de tijd, nooit wat je precies deed:
+     /kas/doe/<speler-id>/<soort>-<code> = { a: soort, t }
+   Zonder speler (naam + avatar) of zonder internet blijft de actie op de telefoon staan en gaat hij later mee.
+
+   W2Doe.verdien(soort, sleutel) → Promise<{ nieuw, punten }>
+   In node (tests): module.exports = { maak, code, PUNTEN } met maak({ url, fetch, opslag, melding }). */
+(function (root) {
+  'use strict';
+  const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
+  const QKEY = 'w2-doe', SKEY = 'w2-speler';
+  // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
+  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5 };
+
+  /** Korte vaste code voor een sleutel (zelfde sleutel = zelfde code). */
+  function code(s) {
+    s = String(s == null ? '' : s);
+    let a = 0x811c9dc5, b = 0x01000193 ^ s.length;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619) >>> 0;
+      b = Math.imul(b + c, 2246822519) >>> 0;
+      b = (b << 13 | b >>> 19) >>> 0;
+    }
+    return (a.toString(36) + b.toString(36)).padEnd(8, '0').slice(0, 14);
+  }
+
+  function localOpslag() {
+    return {
+      get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+  }
+
+  function maak(env) {
+    env = env || {};
+    const O = env.opslag || localOpslag();
+    const url = () => String(env.url || root.W2_SAMEN_URL || DEFAULT_URL).replace(/\/+$/, '');
+    const F = (...a) => (env.fetch || root.fetch.bind(root))(...a);
+    /** Je speler-id, alleen als je een speler hebt (naam gekozen). */
+    function speler() {
+      const s = O.get(SKEY, null);
+      return s && /^[a-z0-9]{16}$/.test(s.id || '') && String(s.naam || '').trim().length >= 2 ? s.id : null;
+    }
+    const wachtrij = () => { const q = O.get(QKEY, null); return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; };
+
+    /** Iets gedaan dat punten oplevert. Geeft { nieuw (eerste keer voor dit ding), punten }. */
+    async function verdien(soort, sleutel) {
+      if (!PUNTEN[soort]) return { nieuw: false, punten: 0 };
+      const id = soort + '-' + code(sleutel);
+      const q = wachtrij();
+      if (q[id]) return { nieuw: false, punten: 0 };
+      q[id] = { a: soort, op: Date.now(), gemeld: false };
+      // klein houden: oude, al verstuurde dingen vergeten (de database onthoudt ze)
+      const ids = Object.keys(q);
+      if (ids.length > 600) ids.filter(k => q[k].gemeld).sort((x, y) => q[x].op - q[y].op).slice(0, ids.length - 500).forEach(k => { delete q[k]; });
+      O.set(QKEY, q);
+      if (env.melding !== false) melding(soort);
+      inhalen().catch(() => {});
+      return { nieuw: true, punten: PUNTEN[soort] };
+    }
+    function melding(soort) {
+      const tekst = '+' + PUNTEN[soort] + ' kasteelpunten 🏰';
+      try {
+        if (typeof env.melding === 'function') return env.melding(tekst);
+        if (!speler()) return;   // zonder speler tellen ze nog niet mee: dan ook niets beloven
+        // even na de eigen melding van de pagina ("Afgevinkt", "Bewaard"), zodat die niet wegvalt
+        if (root.UI && root.UI.toast) setTimeout(() => root.UI.toast(tekst, 2200), 1800);
+      } catch (e) {}
+    }
+
+    /** Wat nog niet in de database staat alsnog versturen. */
+    async function inhalen() {
+      const pid = speler();
+      if (!pid) return { verstuurd: 0, speler: false };
+      const q = wachtrij();
+      let verstuurd = 0;
+      for (const [id, x] of Object.entries(q)) {
+        if (x.gemeld) continue;
+        const pad = url() + '/kas/doe/' + pid + '/' + id + '.json';
+        let r;
+        try { r = await F(pad, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: x.a, t: { '.sv': 'timestamp' } }) }); }
+        catch (e) { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
+        if (r.ok) { x.gemeld = true; verstuurd++; continue; }
+        // stond hij er al (eerder verstuurd, antwoord kwam niet aan)? dan is het goed
+        try { const g = await F(pad); if (g.ok && await g.json()) x.gemeld = true; } catch (e) {}
+      }
+      O.set(QKEY, q);
+      return { verstuurd, speler: true };
+    }
+    const aantalWacht = () => Object.values(wachtrij()).filter(x => !x.gemeld).length;
+    return { verdien, inhalen, aantalWacht, PUNTEN };
+  }
+
+  const api = { maak, code, PUNTEN };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') {
+    const m = maak({});
+    root.W2Doe = m;
+    if (root.addEventListener) root.addEventListener('online', () => { m.inhalen().catch(() => {}); });
+    // wat nog wacht (bv. offline gedaan, of van voor je speler er was) even na het openen versturen
+    setTimeout(() => { if (m.aantalWacht()) m.inhalen().catch(() => {}); }, 3000);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -102,9 +102,12 @@
     async function syncWatch() {
       if (!canWatch() || !cfg) return 'n/a';
       const on = !!cfg.meldingen;
-      if (!on) return N.samenWatch(JSON.stringify({ on: false }));
+      // Vanaf native 17 kijkt de app ook zonder meldingen af en toe in de database, zodat de widget Boodschappen bij
+      // blijft (meld = wel of geen melding). Oudere apps kennen 'meld' niet: daar alleen aan als je meldingen wilt.
+      const widget = !!N.widgetVers;
+      if (!on && !widget) return N.samenWatch(JSON.stringify({ on: false }));
       const k = keys || await derive(cfg.code);
-      return N.samenWatch(JSON.stringify({ on: true, url: cfg.url, room: k.room, key: await rawKey(cfg.code), me: cfg.me ? cfg.me.id : '' }));
+      return N.samenWatch(JSON.stringify({ on: true, meld: on, url: cfg.url, room: k.room, key: await rawKey(cfg.code), me: cfg.me ? cfg.me.id : '' }));
     }
     async function setWatch(on) {
       cfg.meldingen = !!on;
@@ -184,6 +187,8 @@
         }
         if (full) { lastSync = Date.now(); D.set(K('samen-last'), lastSync); }
         if (changed) saveData();
+        // widget Boodschappen: groen bolletje = net gelijk met de database (alleen je eerste Samen)
+        if (!slot && window.W2 && W2.vers) W2.vers('boodschappen');
         emit(changed ? 'data' : 'sync');
       }).catch(e => console.error(e));
       return reconciling;

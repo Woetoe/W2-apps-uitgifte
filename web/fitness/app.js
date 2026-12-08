@@ -224,6 +224,7 @@
       const t = F.nieuweTraining(naam, bron, uid, nu());
       const id = uid();
       DB.put('trainingen', id, t);
+      window.W2Doe && W2Doe.verdien('training', id);
       s.close(null);
       open('training', id);
     });

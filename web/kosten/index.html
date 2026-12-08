@@ -61,6 +61,7 @@
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
 <script>window.W2_GROEPEN = 1;   // ?r=<groep>: kosten met een extra groep (bv. een maat)</script>
 <script src="../samen/sync.js"></script>
 <script src="../samen/deel.js"></script>
@@ -325,7 +326,7 @@ async function terugForm(g, u, pre) {
   stempel(g, u, isNew);
   if (isNew) { u.id = D.uid(); u.groep = g.id; u.t = Date.now(); data.uitgaven.push(u); }
   save(); render();
-  if (isNew) toast('Terugbetaling bijgeschreven.');
+  if (isNew) { toast('Terugbetaling bijgeschreven.'); window.W2Doe && W2Doe.verdien('vereffen', u.id); }
 }
 
 async function menu(g) {

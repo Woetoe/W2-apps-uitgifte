@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boekenscore</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* Boekenscore: leer en oud papier. Zelfde opbouw als Filmscore. */
+:root{--acc:#e0a95a;--acc-ink:#2a1700}
+.zoek{display:flex;gap:8px}
+.zoek .in{flex:1}
+.zoek .btn{flex:none;padding:10px 16px}
+.boek{display:flex;flex-direction:column;gap:12px}
+.kop{display:flex;gap:12px;align-items:flex-start}
+.cover{width:86px;aspect-ratio:2/3;border-radius:6px 10px 10px 6px;background:var(--panel2);flex:none;object-fit:cover;display:grid;place-items:center;font-size:34px;overflow:hidden;box-shadow:inset 4px 0 0 rgba(0,0,0,.25)}
+.kop h2{margin:0 0 4px;font:800 22px/1.1 var(--f-display)}
+.kop .sub{color:var(--muted);font-size:14px;line-height:1.35}
+.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sc{border-radius:14px;padding:10px 8px;text-align:center;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sc b{font:800 26px/1.05 var(--f-display);white-space:nowrap}
+.sc small{font-size:12px;color:var(--muted)}
+.sc.ol b{color:#e0a95a}.sc.gb b{color:#6fa8ff}
+.sc.leeg b{color:var(--muted);font-size:20px}
+.samen{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--panel2)}
+.samen b{font:800 34px/1 var(--f-display);min-width:54px;text-align:center}
+.samen span{flex:1;font-size:14px;color:var(--muted)}
+.samen span em{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--text)}
+.samen.top{background:#1f3a1a}.samen.top b{color:#7fe07a}
+.samen.goed{background:#21331b}.samen.goed b{color:#a6e06b}
+.samen.ok{background:#33301a}.samen.ok b{color:#f5d54a}
+.samen.twijfel{background:#3a2a17}.samen.twijfel b{color:#ffad5a}
+.samen.slecht{background:#3a1a1a}.samen.slecht b{color:#ff7a6b}
+.plot{font-size:15px;line-height:1.45}
+.plot small{color:var(--muted)}
+.meta{font-size:14px;color:var(--muted);line-height:1.45}
+.btns.k .btn{min-height:42px;font-size:15px}
+.btn.on{background:#1f3a1a;color:#7fe07a;border:1px solid #2f5a28}
+.btn.fav.on{background:#3a2f0a;color:#ffd84a;border:1px solid #6b5614}
+.mini{display:flex;gap:6px;align-items:center;flex:none}
+.mini b{font:800 18px var(--f-display);min-width:30px;text-align:right}
+.row .cover{width:40px;border-radius:4px 6px 6px 4px;font-size:18px}
+.kopje{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px -4px}
+.kopje h3{margin:0;font:800 18px var(--f-display)}
+.laden{display:flex;align-items:center;gap:10px;color:var(--muted);justify-content:center;padding:20px}
+.laden i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:draai .8s linear infinite}
+@keyframes draai{to{transform:rotate(360deg)}}
+.uitleg{font-size:14px;color:var(--muted);line-height:1.45}
+.mijn{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:10px 12px;background:var(--panel2)}
+.mijn>span{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cijfers{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cijfers button{min-height:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--text);font:800 15px var(--f-display);padding:0}
+.cijfers button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.tvreg{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.tvreg input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Boekenscore</h1><button class="ib" id="gear" type="button" aria-label="Instellingen"></button></div>
+<main class="page">
+  <form class="zoek" id="zoek" autocomplete="off"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Titel, schrijver of ISBN" aria-label="Zoek een boek"><button class="btn" type="submit" aria-label="Zoeken"></button></form>
+  <div id="app"></div>
+</main>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="boek.js"></script>
+<script>
+const { esc, $, $$, icon, sheet, toast } = UI;
+const D = W2D, B = BOEK, app = $('#app');
+$('#back').innerHTML = icon('back');
+$('#gear').innerHTML = icon('gear');
+$('#zoek .btn').innerHTML = icon('search');
+if (D.recent) D.recent('boek');
+if (!D.inApp) $('#back').href = '../index.html#samen';
+
+const KEY = 'boek';
+let data = Object.assign({ lijst: [], recent: [], cache: {}, kast: true }, D.get(KEY, null) || {});
+const save = () => D.set(KEY, data);
+let view = { k: 'thuis', tab: 'lees' }, bezig = 0;
+
+// ------------------------------------------------------------------ ophalen (Open Library en Google Books, zonder sleutel)
+async function haal(url) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('fout ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+function onthoud(b) {
+  data.cache[b.id] = { t: Date.now(), d: b };
+  const ids = Object.keys(data.cache).sort((x, y) => data.cache[y].t - data.cache[x].t);
+  ids.slice(120).forEach(x => { if (!data.lijst.some(l => l.id === x)) delete data.cache[x]; });
+  data.recent = [b.id].concat(data.recent.filter(x => x !== b.id)).slice(0, 20);
+  const l = data.lijst.find(x => x.id === b.id);
+  if (l) Object.assign(l, { titel: b.titel, auteur: b.auteur, jaar: b.jaar, cover: b.cover, s: b.s });
+  save();
+}
+const boekVan = id => (data.cache[id] && data.cache[id].d) || data.lijst.find(x => x.id === id) || null;
+
+// ------------------------------------------------------------------ tekenen
+const coverHTML = (b, cls) => b.cover ? `<img class="cover ${cls || ''}" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cover ${cls || ''}',textContent:'📖'}))">` : `<div class="cover ${cls || ''}">📖</div>`;
+function boekHTML(b) {
+  const o = B.oordeel(b.s), l = data.lijst.find(x => x.id === b.id);
+  const sub = [b.auteur, b.jaar, b.blz ? b.blz + ' blz' : ''].filter(Boolean).map(esc).join(' · ');
+  const sc = (cls, naam, x, klein) => `<div class="sc ${cls}${!x || x.score == null ? ' leeg' : ''}"><span>${naam}</span><b>${x && x.score != null ? '★ ' + B.op5(x.score) : '–'}</b><small>${klein}</small></div>`;
+  return `<div class="card boek">
+    <div class="kop">${coverHTML(b)}<div><h2>${esc(b.titel)}</h2><div class="sub">${sub}</div>${b.genre ? `<div class="sub">${esc(b.genre)}</div>` : ''}</div></div>
+    <div class="scores">${sc('ol', 'Open Library', b.ol, b.ol && b.ol.stemmen ? B.kort(b.ol.stemmen) + ' stemmen' : 'geen score')}${sc('gb', 'Google Books', b.gb, b.gb && b.gb.stemmen ? B.kort(b.gb.stemmen) + ' stemmen' : 'geen score')}</div>
+    <div class="samen ${o.kleur}"><b>${b.s == null ? '?' : b.s}</b><span><em>${esc(o.tekst)}</em>Samen-score: de lezerscijfers gemiddeld (op 100)</span></div>
+    ${b.ol && (b.ol.wil || b.ol.gelezen) ? `<div class="uitleg">📚 ${b.ol.wil ? B.kort(b.ol.wil) + ' mensen willen het lezen' : ''}${b.ol.wil && b.ol.gelezen ? ', ' : ''}${b.ol.gelezen ? B.kort(b.ol.gelezen) + ' hebben het gelezen' : ''} (Open Library)</div>` : ''}
+    ${b.plot ? `<div class="plot">${esc(b.plot)} <small>(van Google Books)</small></div>` : ''}
+    <div class="btns k"><button class="btn ${l && l.status === 'lees' ? 'on' : 'q'}" data-a="lees" data-id="${esc(b.id)}">${l && l.status === 'lees' ? '✓ Op leeslijst' : '＋ Leeslijst'}</button><button class="btn ${l && l.status === 'gelezen' ? 'on' : 'q'}" data-a="gelezen" data-id="${esc(b.id)}">${l && l.status === 'gelezen' ? '✓ Gelezen' : '📖 Gelezen'}</button></div>
+    <div class="btns k"><button class="btn q fav ${l && l.fav ? 'on' : ''}" data-a="fav" data-id="${esc(b.id)}">${l && l.fav ? '★ Favoriet' : '☆ Favoriet'}</button></div>
+    ${l && l.status === 'gelezen' ? `<div class="mijn"><span>Jouw score${l.mijn ? ': ' + l.mijn + '/10' : ''}</span><div class="cijfers">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-a="mijn" data-id="${esc(b.id)}" data-n="${n}" class="${l.mijn === n ? 'on' : ''}" aria-label="${n} van 10">${n}</button>`).join('')}</div></div>` : ''}
+    <div class="btns k"><button class="btn q" data-a="goodreads" data-id="${esc(b.id)}">Goodreads ↗</button><button class="btn q" data-a="ol" data-id="${esc(b.id)}">Open Library ↗</button></div>
+  </div>`;
+}
+function rijHTML(b) {
+  const l = data.lijst.find(x => x.id === b.id);
+  const extra = [l && l.fav ? '★' : '', l && l.mijn ? 'jij ' + l.mijn + '/10' : ''].filter(Boolean).join(' · ');
+  return `<button class="row" data-a="open" data-id="${esc(b.id)}" type="button">${coverHTML(b)}<div class="grow"><b>${esc(b.titel)}</b><span class="sub">${[b.auteur, b.jaar].filter(Boolean).map(esc).join(' · ')}${extra ? ' · ' + esc(extra) : ''}</span></div>
+    <span class="mini"><b>${b.s == null ? '' : b.s}</b></span></button>`;
+}
+const laden = t => `<div class="laden"><i></i>${esc(t || 'Ophalen…')}</div>`;
+function thuis() {
+  const tab = view.tab;
+  const lees = data.lijst.filter(x => x.status === 'lees').sort((a, b) => (b.s == null ? -1 : b.s) - (a.s == null ? -1 : a.s));
+  const gelezen = data.lijst.filter(x => x.status === 'gelezen').sort((a, b) => (b.wanneer || 0) - (a.wanneer || 0));
+  const favs = data.lijst.filter(x => x.fav).sort((a, b) => (b.mijn || 0) - (a.mijn || 0) || (b.s || 0) - (a.s || 0));
+  const recent = data.recent.map(boekVan).filter(Boolean);
+  const lijst = tab === 'lees' ? lees : tab === 'gelezen' ? gelezen : tab === 'fav' ? favs : recent;
+  const leeg = { lees: ['Je leeslijst is leeg', 'Zoek een boek en tik op ＋ Leeslijst. Hier staan ze dan op volgorde van score.'], gelezen: ['Nog niets gelezen', 'Tik bij een boek op 📖 Gelezen en geef het je eigen cijfer.'], fav: ['Nog geen favorieten', 'Tik bij een boek op ☆ Favoriet. Heb je een boekenkast in je kamer in het kasteel, dan zien bezoekers je favorieten en leeslijst.'], recent: ['Nog niets opgezocht', 'Typ hierboven een titel, schrijver of ISBN. Je ziet de lezerscijfers van Open Library en Google Books naast elkaar.'] }[tab];
+  app.innerHTML = `<div class="seg" id="tabs"><button type="button" data-tab="lees" class="${tab === 'lees' ? 'on' : ''}">Leeslijst${lees.length ? ' (' + lees.length + ')' : ''}</button><button type="button" data-tab="gelezen" class="${tab === 'gelezen' ? 'on' : ''}">Gelezen</button><button type="button" data-tab="fav" class="${tab === 'fav' ? 'on' : ''}">★${favs.length ? ' ' + favs.length : ''}</button><button type="button" data-tab="recent" class="${tab === 'recent' ? 'on' : ''}">Opgezocht</button></div>
+    ${lijst.length ? `<div class="list">${lijst.map(rijHTML).join('')}</div>` : `<div class="empty"><b>${leeg[0]}</b>${leeg[1]}</div>`}`;
+}
+function render() {
+  if (view.k === 'thuis') return thuis();
+  if (view.k === 'laden') { app.innerHTML = laden(view.tekst); return; }
+  if (view.k === 'fout') { app.innerHTML = `<div class="empty"><b>Dat lukte niet</b>${esc(view.tekst)}<br><button class="btn q" data-a="thuis" type="button">Terug</button></div>`; return; }
+  if (view.k === 'boek') {
+    const rest = (view.lijst || []).filter(x => x.id !== view.d.id);
+    app.innerHTML = boekHTML(view.d) + (rest.length ? `<div class="kopje"><h3>Of bedoel je…</h3><span class="muted small">tik voor de cijfers</span></div><div class="list">${rest.map(rijHTML).join('')}</div>` : '')
+      + '<button class="btn q wide" data-a="thuis" type="button">Naar je lijsten</button>';
+  }
+}
+
+// ------------------------------------------------------------------ zoeken
+async function zoek(tekst) {
+  const q = String(tekst || '').trim();
+  if (!q) return;
+  const nr = ++bezig;
+  view = { k: 'laden', tekst: 'Zoeken naar ' + q + '…' }; render();
+  const isbn = q.replace(/[^0-9Xx]/g, '');
+  const vraag = /^(97[89])?\d{9}[\dXx]$/.test(isbn) && isbn.length >= 10 ? isbn : q;
+  const [ol, gb] = await Promise.allSettled([haal(B.olUrl(vraag)), haal(B.gbUrl(vraag === isbn ? 'isbn:' + isbn : q))]);
+  if (nr !== bezig) return;
+  const lijst = B.samenvoegen(ol.status === 'fulfilled' ? ol.value.docs : [], gb.status === 'fulfilled' ? gb.value.items : []);
+  if (lijst.length) { onthoud(lijst[0]); lijst.slice(1).forEach(b => { data.cache[b.id] = { t: Date.now(), d: b }; }); save(); view = { k: 'boek', d: lijst[0], lijst: lijst.slice(0, 9) }; }
+  else if (ol.status === 'rejected' && gb.status === 'rejected') view = { k: 'fout', tekst: navigator.onLine === false ? 'Geen internet.' : 'Kon de boekensites niet bereiken. Probeer het zo nog eens.' };
+  else view = { k: 'fout', tekst: 'Niets gevonden. Probeer de schrijver erbij, of het ISBN van de achterkant.' };
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function open(id) {
+  const b = boekVan(id);
+  if (!b) return;
+  const vorige = view.k === 'boek' ? view.lijst : null;
+  onthoud(b);
+  view = { k: 'boek', d: b, lijst: vorige || [] };
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function inLijst(id, status) {
+  const b = boekVan(id);
+  let l = data.lijst.find(x => x.id === id);
+  if (!l && b) { l = Object.assign({ id }, { titel: b.titel, auteur: b.auteur, jaar: b.jaar, cover: b.cover, s: b.s }); data.lijst.push(l); }
+  if (l && status) l.status = status;
+  return l;
+}
+function zet(id, status) {
+  let l = data.lijst.find(x => x.id === id);
+  if (l && l.status === status) { data.lijst = data.lijst.filter(x => x !== l); toast(status === 'lees' ? 'Van je leeslijst gehaald' : 'Niet meer bij Gelezen'); }
+  else {
+    l = inLijst(id, status);
+    if (!l) return;
+    l.t = Date.now();
+    if (status === 'gelezen') { l.wanneer = Date.now(); if (window.W2Doe) W2Doe.verdien('boek', id); }
+    toast(status === 'lees' ? 'Op je leeslijst' : 'Bij Gelezen gezet');
+  }
+  save(); render();
+}
+function fav(id) {
+  const l = data.lijst.find(x => x.id === id) || inLijst(id, 'gelezen');
+  if (!l) return;
+  if (!l.status) l.status = 'gelezen';
+  l.fav = !l.fav;
+  toast(l.fav ? '★ Bij je favorieten' : 'Niet meer bij je favorieten');
+  save(); render();
+}
+function mijnScore(id, n) {
+  const l = data.lijst.find(x => x.id === id);
+  if (!l) return;
+  l.mijn = l.mijn === n ? 0 : n;
+  if (l.mijn && window.W2Doe) W2Doe.verdien('boek', id);
+  save(); render();
+}
+async function instellen() {
+  const r = await sheet('Boekenscore', `
+    <div class="uitleg">De cijfers komen van <b>Open Library</b> en <b>Google Books</b>: wat lezers het boek gemiddeld gaven (op 5). Goodreads deelt zijn cijfers niet meer met apps; de knop Goodreads ↗ opent het boek daar.</div>
+    <div class="card"><b>📚 Boekenkast in het kasteel</b><label class="tvreg" style="margin-top:6px"><input type="checkbox" name="kast" ${data.kast === false ? '' : 'checked'}><span>Staat er een boekenkast in je kamer in Royal Lounge Castle, dan zien bezoekers daarin je favorieten (met jouw score) en je leeslijst. Niet wat je verder gelezen hebt. Zonder boekenkast ziet niemand iets.</span></label></div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+  if (r.value !== 'ok') return;
+  data.kast = !!r.form.kast; save(); render();
+}
+
+// ------------------------------------------------------------------ bediening
+$('#zoek').addEventListener('submit', e => { e.preventDefault(); $('#q').blur(); zoek($('#q').value); });
+$('#gear').onclick = () => instellen();
+const linkOpen = url => { if (!(window.W2 && W2.openLink && W2.openLink(url))) window.open(url, '_blank', 'noopener'); };
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) { view = { k: 'thuis', tab: t.dataset.tab }; render(); return; }
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id;
+  if (a === 'open') open(id);
+  else if (a === 'lees') zet(id, 'lees');
+  else if (a === 'gelezen') zet(id, 'gelezen');
+  else if (a === 'fav') fav(id);
+  else if (a === 'mijn') mijnScore(id, +el.dataset.n);
+  else if (a === 'goodreads') { const b = boekVan(id); if (b) linkOpen(B.goodreadsUrl(b)); }
+  else if (a === 'ol') { const b = boekVan(id); if (b) linkOpen(B.olLink(b)); }
+  else if (a === 'thuis') { view = { k: 'thuis', tab: view.tab || 'lees' }; render(); }
+});
+window.UIback = function () {
+  if (view.k !== 'thuis') { view = { k: 'thuis', tab: 'lees' }; render(); return true; }
+  return false;
+};
+render();
+</script>
+</body>
+</html>

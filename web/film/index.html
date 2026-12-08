@@ -63,6 +63,15 @@
 @keyframes draai{to{transform:rotate(360deg)}}
 .uitleg{font-size:14px;color:var(--muted);line-height:1.45}
 .uitleg a{color:var(--acc)}
+.mijn{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:10px 12px;background:var(--panel2)}
+.mijn>span{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cijfers{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cijfers button{min-height:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--text);font:800 15px var(--f-display);padding:0}
+.cijfers button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.fav.on{background:#3a2f0a;color:#ffd84a;border:1px solid #6b5614}
+.mini em{font-style:normal;font-size:13px;font-weight:800;color:#ffd84a}
+.tvreg{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.tvreg input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -76,6 +85,7 @@
 <script src="../w2.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
 <script src="../ai.js"></script>
 <script src="film.js"></script>
 <script>
@@ -157,11 +167,14 @@ function filmHTML(d) {
     ${d.plot ? `<div class="plot">${esc(d.plot)} <small>(Engels, van OMDb)</small></div>` : ''}
     ${d.regie || d.spelers ? `<div class="meta">${d.regie ? `<b>Regie</b> ${esc(d.regie)}<br>` : ''}${d.spelers ? `<b>Met</b> ${esc(d.spelers)}` : ''}</div>` : ''}
     <div class="btns k"><button class="btn ${l && l.status === 'kijk' ? 'on' : 'q'}" data-a="kijk" data-id="${esc(d.id)}">${l && l.status === 'kijk' ? '✓ Op kijklijst' : '＋ Kijklijst'}</button><button class="btn ${l && l.status === 'gezien' ? 'on' : 'q'}" data-a="gezien" data-id="${esc(d.id)}">${l && l.status === 'gezien' ? '✓ Gezien' : '👁 Gezien'}</button></div>
+    <div class="btns k"><button class="btn q fav ${l && l.fav ? 'on' : ''}" data-a="fav" data-id="${esc(d.id)}">${l && l.fav ? '★ Favoriet' : '☆ Favoriet'}</button></div>
+    ${l && l.status === 'gezien' ? `<div class="mijn"><span>Jouw score${l.mijn ? ': ' + l.mijn + '/10' : ''}</span><div class="cijfers">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" data-a="mijn" data-id="${esc(d.id)}" data-n="${n}" class="${l.mijn === n ? 'on' : ''}" aria-label="${n} van 10">${n}</button>`).join('')}</div></div>` : ''}
     <div class="btns k"><button class="btn q" data-a="imdb" data-id="${esc(d.id)}">IMDb ↗</button><button class="btn q" data-a="rt" data-t="${esc(d.titel)}">Rotten Tomatoes ↗</button><button class="btn q ic" data-a="ververs" data-id="${esc(d.id)}" aria-label="Opnieuw ophalen">${icon('refresh')}</button></div>
   </div>`;
 }
 function rijHTML(d, extra) {
-  const c = d.c || {};
+  const c = d.c || {}, l = data.lijst.find(x => x.id === d.id);
+  if (l && (l.fav || l.mijn)) extra = [l.fav ? '★' : '', l.mijn ? 'jij ' + l.mijn + '/10' : '', extra].filter(Boolean).join(' · ');
   return `<button class="row" data-a="open" data-id="${esc(d.id)}" type="button">${posterHTML(d)}<div class="grow"><b>${esc(d.titel)}</b><span class="sub">${[d.jaar, soortTekst(d)].filter(Boolean).map(esc).join(' · ')}${extra ? ' · ' + esc(extra) : ''}</span></div>
     ${d.c ? `<span class="mini">${c.imdb != null ? `<i class="i">${c.imdb.toFixed(1).replace('.', ',')}</i>` : ''}${c.rt != null ? `<i class="r">${c.rt}%</i>` : ''}<b>${d.s == null ? '' : d.s}</b></span>` : ''}</button>`;
 }
@@ -174,10 +187,11 @@ function thuis() {
   const kijk = data.lijst.filter(x => x.status === 'kijk').sort((a, b) => (b.s == null ? -1 : b.s) - (a.s == null ? -1 : a.s));
   const gezien = data.lijst.filter(x => x.status === 'gezien').sort((a, b) => (b.wanneer || 0) - (a.wanneer || 0));
   const recent = data.recent.map(id => data.cache[id] && data.cache[id].d).filter(Boolean);
-  const lijst = tab === 'kijk' ? kijk : tab === 'gezien' ? gezien : recent;
-  const leegTekst = { kijk: ['Je kijklijst is leeg', 'Zoek een film of serie en tik op ＋ Kijklijst. Hier staan ze dan op volgorde van score: bovenaan wat je vanavond het beste kunt kijken.'], gezien: ['Nog niets gezien', 'Tik bij een film op 👁 Gezien.'], recent: ['Nog niets opgezocht', 'Typ hierboven een titel. Je ziet meteen IMDb, Rotten Tomatoes en Metacritic naast elkaar.'] }[tab];
+  const favs = data.lijst.filter(x => x.fav).sort((a, b) => (b.mijn || 0) - (a.mijn || 0) || (b.s || 0) - (a.s || 0));
+  const lijst = tab === 'kijk' ? kijk : tab === 'gezien' ? gezien : tab === 'fav' ? favs : recent;
+  const leegTekst = { fav: ['Nog geen favorieten', 'Tik bij een film of serie op ☆ Favoriet. Heb je een tv in je kamer in het kasteel, dan zien bezoekers je favorieten en kijklijst.'], kijk: ['Je kijklijst is leeg', 'Zoek een film of serie en tik op ＋ Kijklijst. Hier staan ze dan op volgorde van score: bovenaan wat je vanavond het beste kunt kijken.'], gezien: ['Nog niets gezien', 'Tik bij een film op 👁 Gezien.'], recent: ['Nog niets opgezocht', 'Typ hierboven een titel. Je ziet meteen IMDb, Rotten Tomatoes en Metacritic naast elkaar.'] }[tab];
   app.innerHTML = `${bron() ? '' : geenBronHTML()}
-    <div class="seg" id="tabs"><button type="button" data-tab="kijk" class="${tab === 'kijk' ? 'on' : ''}">Kijklijst${kijk.length ? ' (' + kijk.length + ')' : ''}</button><button type="button" data-tab="gezien" class="${tab === 'gezien' ? 'on' : ''}">Gezien</button><button type="button" data-tab="recent" class="${tab === 'recent' ? 'on' : ''}">Opgezocht</button></div>
+    <div class="seg" id="tabs"><button type="button" data-tab="kijk" class="${tab === 'kijk' ? 'on' : ''}">Kijklijst${kijk.length ? ' (' + kijk.length + ')' : ''}</button><button type="button" data-tab="gezien" class="${tab === 'gezien' ? 'on' : ''}">Gezien</button><button type="button" data-tab="fav" class="${tab === 'fav' ? 'on' : ''}">★${favs.length ? ' ' + favs.length : ''}</button><button type="button" data-tab="recent" class="${tab === 'recent' ? 'on' : ''}">Opgezocht</button></div>
     ${lijst.length ? `<div class="list">${lijst.map(d => rijHTML(d)).join('')}</div>` : `<div class="empty"><b>${leegTekst[0]}</b>${leegTekst[1]}</div>`}`;
 }
 function render() {
@@ -242,7 +256,29 @@ function zet(id, status) {
     Object.assign(l, { titel: d.titel, jaar: d.jaar, soort: d.soort, poster: d.poster, c: d.c, s: d.s, status, t: Date.now() });
     if (status === 'gezien') l.wanneer = Date.now();
     toast(status === 'kijk' ? 'Op je kijklijst' : 'Bij Gezien gezet');
+    if (status === 'gezien' && window.W2Doe) W2Doe.verdien('film', id);
   }
+  save(); render();
+}
+/** Favoriet aan/uit. Nog niet in je lijst? Dan komt hij bij Gezien. */
+function fav(id) {
+  const d = (data.cache[id] && data.cache[id].d) || (view.d && view.d.id === id ? view.d : null);
+  let l = data.lijst.find(x => x.id === id);
+  if (!l) {
+    if (!d) return;
+    l = { id, status: 'gezien', wanneer: Date.now() }; data.lijst.push(l);
+    Object.assign(l, { titel: d.titel, jaar: d.jaar, soort: d.soort, poster: d.poster, c: d.c, s: d.s, t: Date.now() });
+  }
+  l.fav = !l.fav;
+  toast(l.fav ? '★ Bij je favorieten' : 'Niet meer bij je favorieten');
+  save(); render();
+}
+/** Jouw eigen score (1–10). Nog een keer op hetzelfde cijfer = weghalen. */
+function mijnScore(id, n) {
+  const l = data.lijst.find(x => x.id === id);
+  if (!l) return;
+  l.mijn = l.mijn === n ? 0 : n;
+  if (l.mijn && window.W2Doe) W2Doe.verdien('film', id);
   save(); render();
 }
 
@@ -253,13 +289,16 @@ async function instellen() {
     <div class="uitleg">De cijfers komen van <b>OMDb</b>, een gratis filmdatabase met IMDb, Rotten Tomatoes en Metacritic erin.</div>
     <div class="card"><b>1. Code van Wouter</b><div class="uitleg">${code ? '✅ Staat op deze telefoon. Je zoekt via het tussenstation van Wouter (200 keer per dag).' : 'Nog niet ingesteld. Heb je er een gekregen? Zet hem bij Instellingen › Claude (of bij het tandwiel van Voorraadkast/Bierkeuze).'}</div>${code ? '' : '<button class="btn q wide" type="button" id="claude" style="margin-top:8px">Code invullen</button>'}</div>
     <div class="card"><b>2. Of een eigen gratis sleutel</b><div class="uitleg">Vraag er een aan op <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" id="omdblink">omdbapi.com/apikey.aspx</a> (kies FREE, 1000 per dag), klik op de link in de mail en plak de sleutel hier.${code ? ' Wordt alleen gebruikt als er geen code van Wouter is.' : ''}</div>
-      <input class="in" name="sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bv. 1a2b3c4d" value="${esc(data.sleutel)}" style="margin-top:8px"></div>`,
+      <input class="in" name="sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bv. 1a2b3c4d" value="${esc(data.sleutel)}" style="margin-top:8px"></div>
+    <div class="card"><b>📺 Tv in het kasteel</b><label class="tvreg" style="margin-top:6px"><input type="checkbox" name="tv" ${data.tv === false ? '' : 'checked'}><span>Staat er een tv in je kamer in Royal Lounge Castle, dan zien bezoekers daarop je favorieten (met jouw score) en je kijklijst. Niet wat je verder gezien hebt. Zonder tv ziet niemand iets.</span></label></div>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => f.sleutel.trim() && !/^[a-z0-9]{6,12}$/i.test(f.sleutel.trim()) ? 'Een OMDb-sleutel is 8 letters/cijfers, bv. 1a2b3c4d' : '' }]);
   const l = $('#omdblink', s.el); if (l) l.onclick = e => { if (window.W2 && W2.openLink && W2.openLink(l.href)) e.preventDefault(); };
   const cb = $('#claude', s.el); if (cb) cb.onclick = async () => { s.close(null); if (await W2AI.instellen('Met de code van Wouter zoekt Filmscore via zijn tussenstation; Claude leest ook foto\'s in andere onderdelen.')) render(); };
   const r = await s.done;
   if (r.value !== 'ok') return false;
-  data.sleutel = (r.form.sleutel || '').trim(); save();
+  data.sleutel = (r.form.sleutel || '').trim();
+  data.tv = !!r.form.tv;
+  save();
   if (!code && data.sleutel) {
     toast('Controleren…', 6000);
     try { await omdb({ i: 'tt0111161' }); toast('De sleutel werkt'); } catch (e) { toast(e.message, 4500); }
@@ -285,6 +324,8 @@ app.addEventListener('click', e => {
   else if (a === 'ververs') open(id, true);
   else if (a === 'kijk') zet(id, 'kijk');
   else if (a === 'gezien') zet(id, 'gezien');
+  else if (a === 'fav') fav(id);
+  else if (a === 'mijn') mijnScore(id, +el.dataset.n);
   else if (a === 'imdb') linkOpen(F.imdbUrl(id));
   else if (a === 'rt') linkOpen(F.rtUrl(el.dataset.t));
   else if (a === 'instellen') instellen();

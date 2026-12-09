@@ -59,6 +59,13 @@
     // automaten voor als je op vakantie bent: staan ze in je kamer, dan zakt die behoefte nooit onder de 60
     voerbak: { naam: 'Automatische voerbak', p: 450, auto: 'e', v: [['b', .2, .2, 0, .6, .6, .18, K.zilver], ['b', .26, .26, .18, .48, .48, .02, '#a0642a'], ['b', .52, .22, .18, .26, .3, .7, K.zilver], ['b', .54, .24, .88, .22, .26, .08, K.blauw], ['o', .65, .38, .55, .05, '#5ee07a']] },
     ballenwerper: { naam: 'Ballenwerper', p: 400, auto: 's', v: [['b', .22, .22, 0, .56, .56, .5, K.oranje], ['b', .3, .76, .25, .4, .02, .18, K.zwart], ['o', .4, .4, .62, .1, '#c8f04a'], ['o', .58, .5, .6, .1, '#c8f04a'], ['o', .5, .62, .64, .1, '#c8f04a']] },
+    // verblijven: sommige huisdieren hebben hun eigen huisje nodig voor een deel van de verzorging (ze lopen wel gewoon mee)
+    terrarium: { naam: 'Terrarium', p: 280, f: [2, 1], v: [['b', .04, .12, 0, 1.92, .76, .16, K.hout2], ['b', .08, .16, .16, 1.84, .68, .06, '#d9b878'], ['o', 1.45, .45, .26, .1, '#8a8478'], ['o', .45, .55, .3, .13, '#4f9a3c'], ['o', .32, .4, .36, .09, '#6dbb4a'], ['b', .04, .12, .16, 1.92, .76, .62, 'rgba(170,225,245,.26)'], ['b', .55, .4, .78, .5, .12, .05, K.zwart], ['o', .8, .46, .72, .07, '#ffb347'], ['g', .8, .46, .45, .8, 'rgba(255,170,60,.2)']] },
+    konijnenhok: { naam: 'Konijnenhok', p: 180, f: [2, 1], v: [['b', .06, .14, 0, 1.88, .72, .12, K.hout2], ['b', .1, .18, .12, 1.8, .64, .05, '#e8cf7a'], ['b', .06, .14, .12, .6, .72, .6, K.hout], ['b', .1, .84, .2, .5, .02, .36, '#3a2a1a'], ['b', .66, .14, .12, 1.28, .72, .5, 'rgba(210,210,210,.28)'], ['b', .02, .1, .72, 1.96, .8, .08, K.rood], ['o', 1.3, .5, .24, .1, '#f08a2a'], ['o', 1.55, .4, .22, .12, '#d8c060']] },
+    // automaten voor één soort dier
+    warmtelamp: { naam: 'Warmtelamp met tijdklok', p: 380, auto: 's', voor: ['sterschildpad'], v: [['b', .4, .4, 0, .2, .2, .05, K.zwart], ['b', .47, .47, 0, .06, .06, 1.05, K.zwart], ['b', .38, .38, 1.05, .24, .24, .1, K.zwart], ['o', .5, .5, 1.0, .09, '#ff8a3a'], ['g', .5, .5, .9, 1.1, 'rgba(255,120,40,.2)'], ['b', .55, .6, .4, .12, .03, .12, '#5ee07a']] },
+    vernevelaar: { naam: 'Vernevelaar', p: 340, auto: 'w', voor: ['sterschildpad'], v: [['b', .3, .3, 0, .4, .4, .4, K.wit], ['b', .44, .44, .4, .12, .12, .2, K.zilver], ['o', .5, .5, .75, .12, 'rgba(200,235,255,.6)'], ['o', .38, .48, .85, .08, 'rgba(200,235,255,.45)'], ['g', .5, .5, .8, .8, 'rgba(160,220,255,.16)']] },
+    hooiautomaat: { naam: 'Hooiautomaat', p: 360, auto: 'e', voor: ['konijn'], v: [['b', .2, .2, 0, .6, .6, .7, K.hout], ['b', .24, .76, .2, .52, .02, .4, '#3a2a1a'], ['b', .26, .7, .22, .48, .08, .3, '#e8cf7a'], ['b', .2, .2, .7, .6, .6, .06, K.groen2], ['o', .5, .82, .12, .1, '#f08a2a']] },
     wasmand: { naam: 'Zelfwassende mand', p: 380, auto: 'w', v: [['b', .12, .12, 0, .76, .76, .22, K.hout], ['b', .2, .2, .22, .6, .6, .02, '#cfe8ff'], ['o', .36, .4, .32, .08, '#ffffff'], ['o', .56, .5, .36, .1, '#ffffff'], ['o', .48, .66, .3, .07, '#ffffff'], ['g', .5, .5, .3, .7, 'rgba(160,220,255,.18)']] },
     // zeldzaam: alleen in de week dat ze in de winkel liggen, op = op
     goudtroon: { naam: 'Gouden troon', p: 1200, zeld: 1, v: [['b', .15, .15, 0, .7, .7, .45, K.goud], ['b', .2, .2, .45, .6, .6, .08, K.rood], ['b', .15, .15, .45, .14, .7, 1.1, K.goud], ['o', .22, .22, 1.6, .08, '#7de0ff'], ['o', .22, .78, 1.6, .08, '#ff5a8a']], zit: .52 },
@@ -78,6 +85,13 @@
   const D = {
     hond: { naam: 'Hondje', p: 200, e: '🐶', k: '#c8873e' }, kat: { naam: 'Kat', p: 200, e: '🐱', k: '#8d8d99' }, kikker: { naam: 'Kikker', p: 120, e: '🐸', k: '#4cbb4c' }, uil: { naam: 'Uil', p: 220, e: '🦉', k: '#9a7348' },
     draakje: { naam: 'Draakje', p: 450, e: '🐉', k: '#d94a3a' }, eenhoorn: { naam: 'Eenhoorn', p: 500, e: '🦄', k: '#ffffff' }, robotje: { naam: 'Robotje', p: 300, e: '🤖', k: '#9fb4cc' }, slijmpje: { naam: 'Slijmpje', p: 150, e: '🫧', k: '#7fe07a' },
+    // eigen verzorging: andere behoeften (z) en een verblijf (huis) waar een deel van de zorg gebeurt; ze lopen wel gewoon mee
+    sterschildpad: { naam: 'Indische sterschildpad', p: 320, e: '🐢', k: '#3d2e17', huis: 'terrarium', traag: 1,
+      info: 'Komt uit India en Sri Lanka en heeft gele sterren op zijn schild. Eet gras, onkruid en bladgroente, wil elke dag een warm plekje onder de lamp en af en toe een lauw badje. Thuis zit hij in zijn terrarium; meelopen doet hij op zijn gemak.',
+      z: { e: { doe: 'Gras en groente', emoji: '🥬', u: 48, auto: ['voerbak'] }, s: { naam: 'Warmte', doe: 'Onder de lamp', emoji: '☀️', u: 30, huis: 1, auto: ['warmtelamp'] }, w: { naam: 'Vocht', doe: 'Lauw badje', emoji: '💧', u: 72, auto: ['vernevelaar'] } } },
+    konijn: { naam: 'Konijn', p: 220, e: '🐰', k: '#d9c7aa', huis: 'konijnenhok',
+      info: 'Eet vooral hooi en wat groente, wil elke dag geknuffeld worden en een schoon hok. Thuis huppelt hij door je kamer.',
+      z: { e: { doe: 'Hooi en groente', emoji: '🥕', u: 24, auto: ['hooiautomaat'] }, s: { doe: 'Knuffelen', emoji: '💕', u: 36 }, w: { naam: 'Schoon hok', doe: 'Hok verschonen', emoji: '🧹', u: 48, huis: 1 } } },
     ijsdraak: { naam: 'IJsdraak', p: 1400, e: '🐲', k: '#8fdcff', zeld: 1 }, feniks: { naam: 'Feniks', p: 1400, e: '🔥', k: '#ff7a1a', zeld: 1 }
   };
   const CAT = {};
@@ -466,15 +480,31 @@
     w: { naam: 'Schoon', doe: 'Wassen', emoji: '🛁', u: 60 }
   };
   const ZORG_BONUS = 5, ASIEL = 50, WEG_NA = 48 * 3600e3, AUTO_MIN = 60, VOL = 85;
-  const automaten = kamer => { const a = {}; for (const m of leesMeubels(kamer && kamer.m)) if (CAT[m.i].auto) a[CAT[m.i].auto] = m.i; return a; };
+  /** Behoeften van dit dier: de gewone drie, of die van zijn soort (sterschildpad, konijn). Sleutels blijven e, s, w. */
+  function zorgVan(i) {
+    const eigen = (CAT[i] && CAT[i].z) || {}, uit = {};
+    for (const k of Object.keys(ZORG)) uit[k] = Object.assign({}, ZORG[k], eigen[k] || {});
+    return uit;
+  }
+  /** Welke automaat werkt voor deze behoefte van dit dier? Een soort met eigen automaten (auto: [...]) gebruikt alleen die;
+      automaten voor één soort (voor: [...]) werken alleen bij die soort. */
+  function automaatWerkt(mi, k, i) {
+    const c = CAT[mi], z = zorgVan(i)[k];
+    if (!c || c.auto !== k) return false;
+    if (z.auto) return z.auto.includes(mi);
+    return !c.voor || c.voor.includes(i);
+  }
+  const automaten = (kamer, i) => { const a = {}; for (const m of leesMeubels(kamer && kamer.m)) if (CAT[m.i].auto && (!i || automaatWerkt(m.i, CAT[m.i].auto, i))) a[CAT[m.i].auto] = m.i; return a; };
+  /** Staat het verblijf van dit dier (terrarium, konijnenhok) in de kamer? true als hij er geen nodig heeft. */
+  const heeftHuis = (kamer, i) => !(CAT[i] && CAT[i].huis) || leesMeubels(kamer && kamer.m).some(m => m.i === CAT[i].huis);
   /** Hoe gaat het met het dier? rec = { e, s, w, n, x, l }; kamer = kamer van de eigenaar.
       Geeft { e, s, w (0–100), auto, gem, stemming, verdrietig (alles op 0: loopt niet mee), weg (in het asiel), niveau, naam }. */
   function dierStand(rec, nu, kamer, i) {
     // nog nooit verzorgd (net gekocht, nog geen gegevens): dan is hij nog helemaal tevreden
     rec = rec && (rec.e || rec.s || rec.w) ? rec : Object.assign({}, rec, { e: nu, s: nu, w: nu });
-    const auto = automaten(kamer), uit = { auto };
+    const auto = automaten(kamer, i), uit = { auto, huis: heeftHuis(kamer, i) };
     let nulSinds = 0;
-    for (const [k, z] of Object.entries(ZORG)) {
+    for (const [k, z] of Object.entries(zorgVan(i))) {
       const t = +rec[k] || 0;
       let v = t ? Math.max(0, Math.min(100, 100 - (nu - t) / (z.u * 36e3))) : 0;
       if (auto[k]) v = Math.max(v, AUTO_MIN);
@@ -493,7 +523,9 @@
     return uit;
   }
   /** Wat het dier het meest nodig heeft (voor het wolkje boven zijn kop), of null. */
-  const nodig = st => { const k = Object.keys(ZORG).filter(k => st[k] < 30).sort((a, b) => st[a] - st[b])[0]; return k ? ZORG[k].emoji : null; };
+  const nodig = (st, i) => { const k = Object.keys(ZORG).filter(k => st[k] < 30).sort((a, b) => st[a] - st[b])[0]; return k ? zorgVan(i)[k].emoji : null; };
+  /** Kan deze behoefte nu verzorgd worden? Niet als hij daarvoor zijn verblijf nodig heeft en dat staat er niet. */
+  const kanZorg = (st, i, k) => !zorgVan(i)[k].huis || st.huis;
   /** Mag ik dit dier vandaag verzorgen? Eigen dier, of ik pas op (geaccepteerd en vandaag in de periode). */
   function magVerzorgen(ik, eigenaar, i, oppassen, d) {
     if (ik === eigenaar) return true;
@@ -592,7 +624,7 @@
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
     bord, uitslag, zet, computerZet,
-    ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
+    ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, zorgVan, automaatWerkt, heeftHuis, kanZorg, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.W2Kasteel = api;

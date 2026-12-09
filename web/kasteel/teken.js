@@ -291,14 +291,45 @@
     function dier(s) {
       const D = s.dier, c = W().CAT[D.i]; if (!c) return;
       if (D.richting) s = { richting: D.richting };
-      const k = c.k || '#ccc', [sx, sy0] = P(D.fx + .5, D.fy + .5, 0);
-      const hup = D.loopt ? Math.abs(Math.sin(performance.now() / 110)) * 4 : 0, sy = sy0 - hup;
+      const k = c.k || '#ccc', [sx, sy0] = P(D.fx + .5, D.fy + .5, D.z || 0);
+      const hup = D.loopt ? Math.abs(Math.sin(performance.now() / (D.i === 'konijn' ? 90 : 110))) * (D.i === 'sterschildpad' ? 1 : D.i === 'konijn' ? 7 : 4) : 0, sy = sy0 - hup;
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 10, 5, 0, 0, 7); ctx.fill();
       const vliegt = ['uil', 'draakje', 'feniks', 'ijsdraak'].includes(D.i);
       const y = vliegt ? sy - 22 - Math.sin(performance.now() / 300) * 3 : sy;
       if (vliegt) { ctx.fillStyle = tint(k, -.2); const fl = Math.sin(performance.now() / 90) * 5; ctx.beginPath(); ctx.moveTo(sx - 4, y - 8); ctx.lineTo(sx - 16, y - 16 + fl); ctx.lineTo(sx - 6, y - 2); ctx.moveTo(sx + 4, y - 8); ctx.lineTo(sx + 16, y - 16 + fl); ctx.lineTo(sx + 6, y - 2); ctx.fill(); }
-      if (D.i === 'slijmpje') { ctx.fillStyle = 'rgba(127,224,122,.85)'; ctx.beginPath(); ctx.ellipse(sx, y - 7, 11 + hup, 8 - hup / 2, 0, Math.PI, 0); ctx.lineTo(sx + 11, y); ctx.lineTo(sx - 11, y); ctx.fill(); }
+      if (D.i === 'sterschildpad') {
+        // Indische sterschildpad: hoog bol schild, donker met gele sterren (stralen vanuit elk schildplaatje)
+        const r = s.richting, kop = Math.sin(performance.now() / 700) * 1.5;
+        ctx.translate(sx, y); ctx.scale(1.25, 1.25); ctx.translate(-sx, -y);
+        ctx.fillStyle = '#b8a060'; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1;
+        for (const [px, py] of [[-7, -1], [7, -1], [-4, 1], [4, 1]]) { ctx.beginPath(); ctx.ellipse(sx + px, y + py - 1, 2.6, 2.2, 0, 0, 7); ctx.fill(); }
+        ctx.beginPath(); ctx.ellipse(sx + r * (13 + kop), y - 5, 3.6, 3, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + r * (14.5 + kop), y - 6, .9, 0, 7); ctx.fill();
+        ctx.fillStyle = k; ctx.beginPath(); ctx.ellipse(sx, y - 5, 11.5, 9, 0, Math.PI, 0); ctx.lineTo(sx + 11.5, y - 2); ctx.lineTo(sx - 11.5, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#f2cf4a'; ctx.lineWidth = 1.1;
+        for (const [cx, cy, n] of [[0, -10, 7], [-6.5, -6, 5], [6.5, -6, 5]]) {
+          for (let a = 0; a < n; a++) { const h = a / n * Math.PI * 2; ctx.beginPath(); ctx.moveTo(sx + cx, y + cy); ctx.lineTo(sx + cx + Math.cos(h) * 3.4, y + cy + Math.sin(h) * 2.6); ctx.stroke(); }
+          ctx.fillStyle = '#f2cf4a'; ctx.beginPath(); ctx.arc(sx + cx, y + cy, 1.2, 0, 7); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(242,207,74,.7)'; ctx.beginPath(); ctx.moveTo(sx - 11, y - 3); ctx.lineTo(sx + 11, y - 3); ctx.stroke();
+      }
+      else if (D.i === 'konijn') {
+        const r = s.richting, oor = Math.sin(performance.now() / 500) * .12;
+        ctx.fillStyle = k; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(sx - r * 1, y - 8, 10, 7.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx - r * 10, y - 10, 3.2, 0, 7); ctx.fill();
+        ctx.fillStyle = k; ctx.beginPath(); ctx.arc(sx + r * 7, y - 15, 6, 0, 7); ctx.fill(); ctx.stroke();
+        for (const [dx, h] of [[4, -.25], [8, .1]]) {
+          ctx.save(); ctx.translate(sx + r * dx, y - 19); ctx.rotate(r * (h + oor));
+          ctx.fillStyle = k; ctx.beginPath(); ctx.ellipse(0, -7, 2.6, 8, 0, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f4b6c6'; ctx.beginPath(); ctx.ellipse(0, -7, 1.2, 5.5, 0, 0, 7); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#e88aa0'; ctx.beginPath(); ctx.arc(sx + r * 12.5, y - 14, 1.2, 0, 7); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + r * 9, y - 16.5, 1.3, 0, 7); ctx.fill();
+      }
+      else if (D.i === 'slijmpje') { ctx.fillStyle = 'rgba(127,224,122,.85)'; ctx.beginPath(); ctx.ellipse(sx, y - 7, 11 + hup, 8 - hup / 2, 0, Math.PI, 0); ctx.lineTo(sx + 11, y); ctx.lineTo(sx - 11, y); ctx.fill(); }
       else if (D.i === 'robotje') { ctx.fillStyle = k; ctx.fillRect(sx - 8, y - 16, 16, 14); ctx.fillStyle = '#5ce1e6'; ctx.fillRect(sx - 5, y - 12, 10, 4); ctx.strokeStyle = '#666'; ctx.beginPath(); ctx.moveTo(sx, y - 16); ctx.lineTo(sx, y - 22); ctx.stroke(); ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(sx, y - 23, 2, 0, 7); ctx.fill(); }
       else {
         ctx.fillStyle = k; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
@@ -329,6 +360,9 @@
       T.dieren = (lijst || []).map((x, n) => {
         const d = oud.get(x.eig + '/' + x.i) || Object.assign({ fx: 0, fy: 0, pad: [], richting: 1, wacht: Math.random() * 2 }, plekVoorDier(n));
         d.i = x.i; d.eig = x.eig; d.wolk = x.wolk || null; d.traag = !!x.traag;
+        // in zijn eigen verblijf (terrarium): daar blijft hij zitten, op de bodem
+        if (x.thuis) { d.thuis = true; d.fx = x.thuis[0]; d.fy = x.thuis[1]; d.z = .22; d.pad = []; }
+        else if (d.thuis) { Object.assign(d, plekVoorDier(n)); d.thuis = false; d.z = 0; }
         return d;
       });
     }
@@ -340,6 +374,7 @@
     }
     function scharrel(dt) {
       for (const d of T.dieren) {
+        if (d.thuis) { d.loopt = false; d.wacht -= dt; if (d.wacht <= 0) { d.wacht = 4 + Math.random() * 8; d.richting = -d.richting; } continue; }
         if (d.pad.length) {
           const [tx, ty] = d.pad[0], dx = tx - d.fx, dy = ty - d.fy, l = Math.hypot(dx, dy), v = (d.traag ? .9 : 1.8) * dt;
           if (dx || dy) d.richting = (dx - dy) >= 0 ? 1 : -1;
@@ -436,7 +471,7 @@
           dingen.push({ d: s.fx + s.fy + .5, f: () => poppetje(s) });
           if (s.dier) dingen.push({ d: s.dier.fx + s.dier.fy + .45, f: () => dier(s) });
         }
-        for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + .45, f: () => dier({ dier: d, richting: d.richting }) });
+        for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + (d.thuis ? .56 : .45), f: () => dier({ dier: d, richting: d.richting }) });
         if (T.spook && !W().CAT[T.spook.i].plat) { const [w, d] = W().maat(T.spook); dingen.push({ d: T.spook.x + w - 1 + T.spook.y + d - 1 + .02, f: spookTeken }); }
         dingen.sort((a, b) => a.d - b.d).forEach(x => x.f());
         for (const s of T.spelers.values()) naamkaartje(s);

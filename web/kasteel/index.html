@@ -28,6 +28,7 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .chip{border:1px solid var(--line);background:rgba(29,32,44,.85);color:var(--text);border-radius:999px;height:44px;padding:0 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .chip.p{color:var(--goud)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@media (max-width:440px){.kop{gap:5px;padding-left:8px;padding-right:8px}.chip{padding:0 8px;font-size:14px;gap:4px}.zaalnaam{font-size:15px;padding:0 9px;gap:5px}}
 .onder{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0d0e1800,#0d0e18f0 40%);pointer-events:none}
 .onder>*{pointer-events:auto}
 .knoppen{display:flex;gap:5px;justify-content:space-between}
@@ -121,12 +122,14 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
   <button class="zaalnaam" id="zaalnaam" type="button"><span id="zaaltekst">Grote Hal</span></button>
   <button class="chip p" id="punten" type="button" aria-label="Je punten">🪙 <span id="puntental">…</span></button>
   <button class="chip" id="online" type="button" aria-label="Wie is er online"><i></i><span id="onlinetal">1</span></button>
+  <button class="chip" id="geluid" type="button" aria-label="Geluid" style="padding:0 10px">🔊</button>
 </div>
 <div class="onder" id="onder">
   <div class="log" id="log" hidden></div>
   <div class="inricht" id="inricht" hidden></div>
   <form class="chatrij" id="chatform" autocomplete="off">
     <button class="ib" type="button" id="logknop" aria-label="Chat tonen">💬</button>
+    <button class="ib" type="button" id="emoteknop" aria-label="Doe iets (zwaaien, dansen …)">😀</button>
     <input class="in" id="chatin" maxlength="120" placeholder="Zeg iets…" enterkeyhint="send">
     <button class="btn" type="submit">Zeg</button>
   </form>
@@ -145,9 +148,15 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 <script src="../w2ui.js"></script>
 <script src="../speler/avatar.js"></script>
 <script src="../speler/speler.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../boek/boek.js"></script>
+<script src="../wistjedat/weetjes.js"></script>
+<script src="../wistjedat/engine.js"></script>
 <script src="wereld.js"></script>
 <script src="net.js"></script>
 <script src="teken.js"></script>
+<script src="muziek.js"></script>
+<script src="meer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

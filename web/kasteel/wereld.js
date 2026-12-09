@@ -73,14 +73,48 @@
     drakenei: { naam: 'Drakenei', p: 1000, zeld: 1, v: [['b', .25, .25, 0, .5, .5, .12, K.hout2], ['o', .5, .5, .38, .22, '#3ec48a'], ['o', .5, .5, .58, .16, '#53dca0'], ['g', .5, .5, .45, .9, 'rgba(62,196,138,.2)']] },
     regenboogfontein: { naam: 'Regenboogfontein', p: 1500, zeld: 1, f: [2, 2], v: [['b', .1, .1, 0, 1.8, 1.8, .3, K.wit], ['b', .2, .2, .3, 1.6, 1.6, .02, '#9fe8ff'], ['b', .85, .85, 0, .3, .3, 1.0, K.wit], ['o', 1, 1, 1.15, .12, K.rood], ['o', 1, 1, 1.35, .1, K.geel], ['o', 1, 1, 1.52, .08, K.groen], ['o', 1, 1, 1.66, .06, K.blauw], ['g', 1, 1, 1, 1.5, 'rgba(255,255,255,.14)']] },
     spookharnas: { naam: 'Spookharnas', p: 1100, zeld: 1, v: [['b', .35, .35, 0, .3, .3, .06, K.steen2], ['b', .33, .38, .06, .34, .24, 1, 'rgba(170,230,255,.55)'], ['o', .5, .5, 1.12, .14, 'rgba(170,230,255,.7)'], ['g', .5, .5, .8, 1, 'rgba(120,220,255,.2)']] },
-    minikasteel: { naam: 'Mini-kasteel', p: 1300, zeld: 1, v: [['b', .15, .15, 0, .7, .7, .5, K.steen], ['b', .12, .12, 0, .2, .2, .8, K.steen2], ['b', .68, .12, 0, .2, .2, .8, K.steen2], ['b', .12, .68, 0, .2, .2, .8, K.steen2], ['b', .68, .68, 0, .2, .2, .8, K.steen2], ['b', .38, .8, 0, .2, .06, .3, K.hout2], ['b', .76, .76, .8, .02, .02, .3, K.zwart], ['b', .78, .78, .98, .14, .01, .1, K.rood]] }
+    minikasteel: { naam: 'Mini-kasteel', p: 1300, zeld: 1, v: [['b', .15, .15, 0, .7, .7, .5, K.steen], ['b', .12, .12, 0, .2, .2, .8, K.steen2], ['b', .68, .12, 0, .2, .2, .8, K.steen2], ['b', .12, .68, 0, .2, .2, .8, K.steen2], ['b', .68, .68, 0, .2, .2, .8, K.steen2], ['b', .38, .8, 0, .2, .06, .3, K.hout2], ['b', .76, .76, .8, .02, .02, .3, K.zwart], ['b', .78, .78, .98, .14, .01, .1, K.rood]] },
+    // judomat: tatami om op te staan; tik erop en je ziet iemands band, club en judo (uit de judoplanner)
+    judomat: { naam: 'Judomat', p: 160, f: [2, 2], plat: 1, v: [['b', .02, .02, 0, 1.96, 1.96, .06, '#e8b82e'], ['b', .2, .2, .06, 1.6, 1.6, .01, '#3f9a4a'], ['b', .98, .2, .07, .04, 1.6, .005, '#2d7337'], ['b', .2, .98, .07, 1.6, .04, .005, '#2d7337']] },
+    // feestavond (vrijdagavond): alleen dan te koop
+    discobal: { naam: 'Discobal', p: 350, feest: 1, v: [['b', .47, .47, 1.5, .06, .06, .5, K.zilver], ['o', .5, .5, 1.35, .22, '#dfe6ee'], ['g', .5, .5, 1.2, 1.6, 'rgba(255,120,220,.2)'], ['b', .3, .3, 0, .4, .4, .04, K.zwart]] },
+    // vaste dingen in de gedeelde zalen (niet te koop)
+    lift: { naam: 'Lift', vast: 1, v: [['b', .05, .1, 0, .9, .35, 2.2, '#b8a070'], ['b', .15, .42, .05, .7, .04, 1.9, '#d8c890'], ['b', .49, .44, .05, .02, .02, 1.9, '#8a7448'], ['o', .5, .48, 2.05, .07, '#ffd84a'], ['g', .5, .5, 2, .8, 'rgba(255,216,74,.16)']] },
+    weetjesbord: { naam: 'Weetjesbord', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .14, .38, .9, .72, .12, .62, K.hout], ['b', .18, .5, .95, .64, .01, .52, '#24384a'], ['o', .5, .52, 1.3, .06, K.geel]] },
+    rangbord: { naam: 'Erebord', vast: 1, v: [['b', .1, .4, 0, .8, .2, .2, K.steen2], ['b', .12, .45, .2, .76, .1, 1.3, K.hout2], ['b', .16, .56, .3, .68, .01, 1.1, '#3a2a1a'], ['b', .2, .57, 1.15, .6, .01, .14, K.goud], ['b', .2, .57, .9, .45, .01, .1, K.zilver], ['b', .2, .57, .68, .3, .01, .1, '#c8803c']] },
+    telescoop: { naam: 'Telescoop', vast: 1, v: [['b', .45, .45, 0, .1, .1, .7, K.hout2], ['b', .3, .3, 0, .4, .4, .04, K.hout2], ['b', .25, .44, .75, .6, .14, .14, K.goud], ['b', .78, .44, .82, .1, .16, .16, K.zwart]] },
+    badgekast: { naam: 'Prijzenkast', vast: 1, v: [['b', .1, .2, 0, .8, .5, 1.5, K.hout2], ['b', .14, .66, .1, .72, .02, 1.3, 'rgba(170,225,245,.35)'], ['o', .3, .45, .35, .08, K.goud], ['o', .55, .45, .37, .09, K.zilver], ['o', .72, .45, .85, .08, '#c8803c'], ['o', .4, .45, .9, .1, K.goud], ['o', .62, .45, 1.32, .08, '#7de0ff']] },
+    // spullen voor het thema van de week (zelfde thema als Wist je dat?)
+    kroonsokkel: { naam: 'Kroon op een kussen', vast: 1, v: [['b', .25, .25, 0, .5, .5, .7, K.steen], ['b', .22, .22, .7, .56, .56, .1, K.rood], ['b', .32, .32, .8, .36, .36, .16, K.goud], ['o', .5, .5, 1.02, .05, K.rood], ['o', .34, .34, 1.0, .04, '#7de0ff'], ['o', .66, .66, 1.0, .04, '#7de0ff']] },
+    wapenschild: { naam: 'Wapenschild', vast: 1, v: [['b', .45, .45, 0, .1, .1, 1.1, K.hout2], ['b', .2, .5, .8, .6, .06, .7, K.blauw], ['b', .3, .57, .95, .4, .01, .4, K.goud], ['o', .5, .58, 1.6, .08, K.goud]] },
+    taart: { naam: 'Feesttaart', vast: 1, v: [['b', .1, .1, 0, .8, .8, .3, '#ffffff'], ['b', .15, .15, .3, .7, .7, .28, '#ff9cc0'], ['b', .25, .25, .58, .5, .5, .26, '#ffffff'], ['b', .48, .48, .84, .04, .04, .18, K.geel], ['o', .5, .5, 1.05, .04, K.oranje], ['o', .3, .7, .45, .04, K.rood], ['o', .7, .3, .45, .04, K.blauw]] },
+    cadeaus: { naam: 'Stapel cadeaus', vast: 1, v: [['b', .1, .15, 0, .5, .5, .4, K.rood], ['b', .32, .15, 0, .06, .5, .41, K.goud], ['b', .5, .45, 0, .4, .4, .3, K.blauw], ['b', .67, .45, 0, .06, .4, .31, K.wit], ['b', .25, .3, .4, .35, .3, .3, K.groen], ['b', .4, .3, .4, .05, .3, .31, K.geel]] },
+    geldstapel: { naam: 'Stapels goudstukken', vast: 1, v: [['b', .15, .2, 0, .25, .25, .5, K.goud], ['b', .5, .15, 0, .25, .25, .8, K.goud], ['b', .35, .55, 0, .25, .25, .3, K.goud], ['b', .62, .55, 0, .25, .25, .6, '#e0b020'], ['o', .3, .75, .05, .08, K.goud]] },
+    koersbord: { naam: 'Koersbord', vast: 1, v: [['b', .4, .45, 0, .2, .1, .6, K.zwart], ['b', .05, .42, .6, .9, .12, .8, K.zwart], ['b', .1, .54, .7, .1, .01, .2, '#5ee07a'], ['b', .25, .54, .7, .1, .01, .35, '#5ee07a'], ['b', .4, .54, .7, .1, .01, .25, '#ff5a5a'], ['b', .55, .54, .7, .1, .01, .5, '#5ee07a'], ['b', .7, .54, .7, .1, .01, .6, '#5ee07a']] },
+    gloeilamp: { naam: 'Reuzengloeilamp', vast: 1, v: [['b', .35, .35, 0, .3, .3, .3, K.zilver], ['b', .38, .38, .3, .24, .24, .15, '#9aa4b0'], ['o', .5, .5, .75, .3, 'rgba(255,240,150,.85)'], ['g', .5, .5, .8, 1.4, 'rgba(255,230,120,.22)']] },
+    labtafel: { naam: 'Proefjestafel', vast: 1, f: [2, 1], v: [...poten(.1, .15, 1.82, .75, .6, K.zilver), ['b', .05, .1, .6, 1.9, .8, .06, K.wit], ['b', .3, .4, .66, .14, .14, .3, 'rgba(120,255,160,.7)'], ['b', .8, .35, .66, .1, .1, .4, 'rgba(255,120,200,.7)'], ['o', 1.4, .5, .78, .12, 'rgba(120,200,255,.75)'], ['g', 1.4, .5, .8, .6, 'rgba(120,200,255,.18)']] },
+    tulpen: { naam: 'Tulpenbak', vast: 1, v: [['b', .1, .3, 0, .8, .4, .25, K.terra], ['b', .2, .48, .25, .02, .02, .3, K.groen], ['o', .21, .5, .58, .07, K.rood], ['b', .4, .48, .25, .02, .02, .36, K.groen], ['o', .41, .5, .64, .07, K.geel], ['b', .6, .48, .25, .02, .02, .3, K.groen], ['o', .61, .5, .58, .07, K.oranje], ['b', .78, .48, .25, .02, .02, .34, K.groen], ['o', .79, .5, .62, .07, K.roze]] },
+    molen: { naam: 'Molentje', vast: 1, v: [['b', .3, .3, 0, .4, .4, 1.0, '#7a5a3a'], ['b', .26, .26, 1.0, .48, .48, .2, K.hout2], ['b', .48, .72, 1.08, .04, .02, .7, K.wit], ['b', .15, .72, .88, .7, .02, .04, K.wit], ['b', .2, .72, 1.08, .6, .02, .04, K.wit], ['b', .48, .72, .7, .04, .02, .5, K.wit]] },
+    zuil: { naam: 'Griekse zuil', vast: 1, v: [['b', .2, .2, 0, .6, .6, .1, '#e8e2d4'], ['b', .3, .3, .1, .4, .4, 1.4, '#efe9dc'], ['b', .2, .2, 1.5, .6, .6, .12, '#e8e2d4']] },
+    piramide: { naam: 'Mini-piramide', vast: 1, v: [['b', .1, .1, 0, .8, .8, .2, '#d9b878'], ['b', .2, .2, .2, .6, .6, .2, '#cfae6e'], ['b', .3, .3, .4, .4, .4, .2, '#d9b878'], ['b', .4, .4, .6, .2, .2, .2, '#cfae6e'], ['o', .5, .5, .85, .04, K.goud]] },
+    podium: { naam: 'Erepodium', vast: 1, f: [2, 1], v: [['b', .05, .2, 0, .6, .6, .4, K.zilver], ['b', .65, .2, 0, .7, .6, .6, K.goud], ['b', 1.35, .2, 0, .6, .6, .28, '#c8803c'], ['o', 1, .5, .75, .08, K.goud]] },
+    globe: { naam: 'Wereldbol', vast: 1, v: [['b', .35, .35, 0, .3, .3, .06, K.hout2], ['b', .47, .47, 0, .06, .06, .5, K.hout2], ['o', .5, .5, .85, .3, '#3c8ed0'], ['o', .42, .42, .92, .12, '#3f9a4a'], ['o', .6, .58, .76, .1, '#3f9a4a']] },
+    roer: { naam: 'Scheepsroer', vast: 1, v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['o', .5, .5, 1.0, .26, K.hout], ['o', .5, .5, 1.0, .12, K.hout2], ['b', .2, .5, 1.0, .6, .03, .03, K.hout2]] },
+    raket: { naam: 'Raketje', vast: 1, v: [['b', .3, .3, 0, .4, .4, .12, K.zwart], ['b', .38, .38, .12, .24, .24, 1.0, K.wit], ['b', .36, .36, .4, .28, .28, .12, K.rood], ['o', .5, .5, 1.2, .12, K.rood], ['o', .5, .62, .8, .05, '#7de0ff'], ['g', .5, .5, .1, .6, 'rgba(255,140,40,.25)']] },
+    ufo: { naam: 'Ufo', vast: 1, v: [['b', .45, .45, 0, .1, .1, .6, '#6a6f80'], ['b', .1, .1, .6, .8, .8, .12, K.zilver], ['o', .5, .5, .82, .2, 'rgba(120,255,160,.6)'], ['g', .5, .5, .6, 1.1, 'rgba(120,255,160,.18)']] },
+    paddenstoel: { naam: 'Reuzenpaddenstoel', vast: 1, v: [['b', .4, .4, 0, .2, .2, .55, K.wit], ['o', .5, .5, .7, .34, K.rood], ['o', .38, .55, .88, .05, K.wit], ['o', .62, .42, .82, .05, K.wit], ['o', .5, .66, .72, .04, K.wit]] },
+    kaasstapel: { naam: 'Kazen', vast: 1, v: [['b', .1, .2, 0, .5, .5, .2, '#ffc83a'], ['b', .4, .3, .2, .45, .45, .2, '#ffb820'], ['b', .2, .25, .4, .4, .4, .18, '#ffd050'], ['b', .1, .2, .2, .5, .5, .01, '#e8a020']] },
+    fruitmand: { naam: 'Fruitmand', vast: 1, v: [['b', .2, .2, 0, .6, .6, .25, K.hout], ['o', .35, .4, .32, .1, K.rood], ['o', .55, .38, .34, .1, K.oranje], ['o', .45, .58, .32, .1, K.geel], ['o', .64, .6, .3, .09, K.groen], ['o', .5, .48, .46, .09, K.paars]] },
+    lessenaar: { naam: 'Lessenaar met boek', vast: 1, v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .08, K.hout], ['b', .24, .34, .88, .26, .32, .04, '#f4ecd8'], ['b', .5, .34, .88, .26, .32, .04, '#efe4cc'], ['b', .72, .3, .92, .02, .02, .3, K.wit]] },
+    perkament: { naam: 'Perkamentrollen', vast: 1, v: [['b', .15, .2, 0, .6, .2, .2, '#efe2c0'], ['b', .25, .5, 0, .6, .2, .2, '#e8d8b0'], ['b', .2, .35, .2, .6, .2, .2, '#f4e8c8'], ['b', .3, .2, .05, .04, .2, .12, K.rood]] }
   };
   // Avatar-spullen (draag je in het kasteel, op je lijf); huisdieren lopen achter je aan.
   const A = {
     cape: { naam: 'Cape', p: 120, e: '🦸' }, vleugels: { naam: 'Engelenvleugels', p: 300, e: '👼' }, zwaard: { naam: 'Zwaard', p: 150, e: '⚔️' }, schild: { naam: 'Schild', p: 130, e: '🛡️' },
     toverstaf: { naam: 'Toverstaf', p: 160, e: '🪄' }, ballon: { naam: 'Ballon', p: 60, e: '🎈' }, gloed: { naam: 'Gouden gloed', p: 220, e: '✨' }, skateboard: { naam: 'Skateboard', p: 180, e: '🛹' },
     jetpack: { naam: 'Jetpack', p: 350, e: '🚀' }, paraplu: { naam: 'Paraplu', p: 80, e: '☂️' },
-    kosmoscape: { naam: 'Kosmische cape', p: 1000, e: '🌌', zeld: 1 }, sterrenstof: { naam: 'Sterrenstof', p: 900, e: '💫', zeld: 1 }
+    kosmoscape: { naam: 'Kosmische cape', p: 1000, e: '🌌', zeld: 1 }, sterrenstof: { naam: 'Sterrenstof', p: 900, e: '💫', zeld: 1 },
+    feesthoed: { naam: 'Feesthoedje', p: 150, e: '🥳', feest: 1 }
   };
   const D = {
     hond: { naam: 'Hondje', p: 200, e: '🐶', k: '#c8873e' }, kat: { naam: 'Kat', p: 200, e: '🐱', k: '#8d8d99' }, kikker: { naam: 'Kikker', p: 120, e: '🐸', k: '#4cbb4c' }, uil: { naam: 'Uil', p: 220, e: '🦉', k: '#9a7348' },
@@ -99,20 +133,23 @@
   for (const [id, x] of Object.entries(A)) CAT[id] = Object.assign({ id, soort: 'a' }, x);
   for (const [id, x] of Object.entries(D)) CAT[id] = Object.assign({ id, soort: 'd' }, x);
   const SOORT = { m: 'Meubels', a: 'Avatar-spullen', d: 'Huisdieren' };
+  /** In de winkel (niet: zeldzaam, alleen-feest of vaste dingen van de zalen). */
+  const TE_KOOP = i => CAT[i] && !CAT[i].zeld && !CAT[i].feest && !CAT[i].vast;
   const ZELD = Object.keys(CAT).filter(k => CAT[k].zeld);
   const ZELD_VOORRAAD = 5;
 
   // ------------------------------------------------------------------ zalen
   // Plattegrond: '.' vloer, ' ' niets; hoofdletters zijn deuren (H = terug naar de Grote Hal).
-  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', G: 'vleugel', H: 'hal' };
+  // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift.
+  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', G: 'vleugel', H: 'hal', L: 'lift' };
   const ZALEN = {
     hal: {
-      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T......V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
-      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 0, 5], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6]],
+      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T......V.G', '............', '............', 'U...........', '............', 'L...........', '............', 'K...........', '............', '............'],
+      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }]],
       start: [6, 8]
     },
     troon: {
-      naam: 'Troonzaal', vloer: 'marmer', muur: '#6a2430', kaart: ['..........', '..........', '..........', '..........', 'H.........', '..........', '..........', '..........'],
+      naam: 'Troonzaal', vloer: 'marmer', muur: '#6a2430', kaart: ['..........', '..........', 'L.........', '..........', 'H.........', '..........', '..........', '..........'],
       vast: [['goudtroon', 4, 0], ['tapijt', 4, 2], ['tapijt', 4, 4], ['tapijt', 4, 6], ['banier', 2, 0], ['banier', 7, 0], ['harnas', 1, 0], ['harnas', 8, 0], ['kandelaar', 9, 3], ['kandelaar', 9, 6], ['standbeeld', 0, 7]],
       start: [1, 4]
     },
@@ -130,15 +167,66 @@
       naam: 'Kerker', vloer: 'kerker', muur: '#2f2c38', kaart: ['.........', '.........', 'H........', '.........', '.........', '.........', '.........', '.........'],
       vast: [['kist', 8, 7, { actie: 'schat' }], ['vat', 0, 7], ['vat', 1, 7], ['kandelaar', 4, 0], ['kandelaar', 8, 2], ['harnas', 8, 0], ['tafel', 4, 4, { spel: 'vier', tafel: 'kerker-vier' }], ['kruk', 3, 4], ['kruk', 5, 4]],
       start: [1, 2]
+    },
+    // 1e verdieping: aan elke tafel wacht je op een tegenstander; is de tafel vol, dan begint het spel via internet
+    speelzaal: {
+      naam: 'Speelzaal', vloer: 'tegel', muur: '#2f4a5a', kaart: ['............', '............', '............', '............', 'L...........', '............', '............', '............', '............', '............'],
+      vast: [['schaaktafel', 3, 2, { lobby: 'schaken' }], ['kruk', 2, 2], ['kruk', 4, 2], ['tafel', 7, 2, { lobby: 'dammen' }], ['kruk', 6, 2], ['kruk', 8, 2], ['tafel', 3, 6, { lobby: 'woordbord' }], ['kruk', 2, 6], ['kruk', 4, 6],
+        ['tafel', 7, 6, { lobby: 'zeeslag' }], ['kruk', 6, 6], ['kruk', 8, 6], ['tafel', 10, 4, { lobby: 'halma' }], ['kruk', 10, 3], ['kruk', 10, 5], ['tafel', 5, 9, { lobby: 'slagveld' }], ['kruk', 4, 9], ['kruk', 6, 9],
+        ['arcade', 11, 0], ['arcade', 10, 0], ['lamp', 0, 0], ['lamp', 0, 9], ['banier', 5, 0], ['plant', 11, 9], ['zitzak', 9, 9], ['zitzak', 1, 8]],
+      start: [1, 4]
+    },
+    // bovenin: uitzicht, het erebord met de ranglijsten en de prijzenkast met je badges
+    toren: {
+      naam: 'Toren', vloer: 'steen', muur: '#4a4a5c', kaart: ['  ....  ', ' ...... ', '........', 'L.......', '........', '........', ' ...... ', '  ....  '],
+      vast: [['rangbord', 3, 0, { actie: 'rang' }], ['badgekast', 5, 1, { actie: 'badges' }], ['telescoop', 6, 5, { actie: 'uitzicht' }], ['banier', 1, 2], ['kandelaar', 2, 7], ['zitzak', 5, 6]],
+      start: [1, 3]
     }
+  };
+  /** Verdiepingen voor de lift (hoog eerst). */
+  const VERDIEPING = [
+    { n: 3, naam: 'Toren', zalen: ['toren'] },
+    { n: 2, naam: '2e verdieping', zalen: ['troon', 'vleugel'] },
+    { n: 1, naam: '1e verdieping', zalen: ['speelzaal'] },
+    { n: 0, naam: 'Begane grond', zalen: ['hal', 'taverne', 'tuin'] },
+    { n: -1, naam: 'Kelder', zalen: ['kerker'] }
+  ];
+  const verdiepingVan = id => { id = String(id || ''); if (id.startsWith('k-')) return 2; const v = VERDIEPING.find(v => v.zalen.includes(id)); return v ? v.n : 0; };
+
+  // ------------------------------------------------------------------ thema van de week (zelfde als Wist je dat?)
+  // Week 1 begint op maandag 30 november 2026; elke week het volgende thema (de volgorde staat in wistjedat/weetjes.js,
+  // een test bewaakt dat ze gelijk is). Per thema: kleur en spullen die in de gedeelde zalen komen te staan.
+  const THEMA_START = '2026-11-30';
+  const THEMA = [
+    { id: 'koningen', k: '#e8c26a', d: ['kroonsokkel', 'wapenschild'] }, { id: 'feest', k: '#ff8fb1', d: ['taart', 'cadeaus'] },
+    { id: 'geld', k: '#7fd08e', d: ['geldstapel', 'koersbord'] }, { id: 'ongeluk', k: '#ffd25e', d: ['gloeilamp', 'labtafel'] },
+    { id: 'nederland', k: '#ff9a3c', d: ['tulpen', 'molen'] }, { id: 'oudheid', k: '#c9a26b', d: ['zuil', 'piramide'] },
+    { id: 'sport', k: '#5b9bff', d: ['judomat', 'podium'] }, { id: 'reizen', k: '#5eead4', d: ['globe', 'roer'] },
+    { id: 'wetenschap', k: '#9d8cff', d: ['raket', 'telescoop'] }, { id: 'vreemd', k: '#ff6b5b', d: ['ufo', 'paddenstoel'] },
+    { id: 'eten', k: '#f4b400', d: ['kaasstapel', 'fruitmand'] }, { id: 'woorden', k: '#c58cff', d: ['lessenaar', 'perkament'] }
+  ];
+  for (const t of THEMA) CAT['vaan' + t.id] = { id: 'vaan' + t.id, soort: 'm', f: [1, 1], naam: 'Themavaan', vast: 1, v: [['b', .47, .47, 0, .06, .06, 1.7, K.hout2], ['b', .2, .5, .7, .6, .03, .9, t.k], ['b', .3, .52, 1.0, .4, .01, .3, '#ffffff'], ['o', .5, .54, 1.7, .08, K.goud]] };
+  /** Thema van de week op een datum ('2026-12-09' of Date). */
+  function themaVanDatum(d) {
+    const s = typeof d === 'string' ? d : datum(d);
+    const dag = x => { const [j, m, dd] = x.split('-').map(Number); return Math.round(Date.UTC(j, m - 1, dd) / 864e5); };
+    const w = Math.floor(Math.max(0, dag(s) - dag(THEMA_START)) / 7);
+    return THEMA[w % THEMA.length];
+  }
+  // Waar de themaspullen staan (per gedeelde zaal): [x, y] voor spul 1, spul 2 en de vaan.
+  const THEMA_PLEK = {
+    hal: [[9, 2], [2, 7], [7, 0]], troon: [[1, 6], [8, 2], [5, 0]], tuin: [[2, 2], [9, 8], [6, 0]], taverne: [[1, 6], [7, 3], [9, 0]],
+    kerker: [[6, 1], [2, 5], [6, 0]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]]
   };
   const KAMER_KAART = ['.........', '.........', '.........', '.........', 'H........', '.........', '.........', '.........', '.........'];
   const KAMER_VLOER = ['hout', 'steen', 'marmer', 'gras', 'tegel', 'tapijt', 'kerker', 'ijs'];
   const KAMER_MUUR = ['#6b4a2e', '#5a4a6a', '#6a2430', '#2f5a6a', '#4b6b3a', '#3a3a48', '#b0708a', '#d0b070'];
-  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
+  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|speelzaal|toren|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
 
-  /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }. */
-  function zaal(id, kamer) {
+  /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }.
+      opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal) }. */
+  function zaal(id, kamer, opts) {
+    opts = opts || {};
     id = zaalId(id) || 'hal';
     let def, meubels = [];
     if (id.startsWith('k-')) {
@@ -149,6 +237,9 @@
     } else {
       def = ZALEN[id];
       meubels = def.vast.map((v, n) => ({ i: v[0], x: v[1], y: v[2], r: 0, slot: 'v' + n, extra: v[3] || null }));
+      const th = opts.thema && THEMA.find(t => t.id === opts.thema), plek = THEMA_PLEK[id];
+      if (th && plek) [th.d[0], th.d[1], 'vaan' + th.id].forEach((i, n) => { if (plek[n]) meubels.push({ i, x: plek[n][0], y: plek[n][1], r: 0, slot: 't' + n, extra: { thema: th.id } }); });
+      if (opts.feest && id === 'troon') meubels.push({ i: 'discobal', x: 4, y: 4, r: 0, slot: 'f0', extra: { feest: 1 } });
     }
     const kaart = def.kaart, h = kaart.length, w = kaart[0].length;
     const cel = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? kaart[y][x] : ' ');
@@ -319,9 +410,10 @@
     const ch = (alles.challenges || {})[pid];
     let p = WELKOM + (ch ? ch.punten : 0);
     for (const [d, v] of Object.entries((alles.schat || {})[pid] || {})) if (v && /^20\d\d-\d\d-\d\d$/.test(d)) p += schatBuit(pid, d);
+    // gewonnen potjes: de eerste 5 per dag tellen; op de feestavond dubbel
     const perDag = {};
-    for (const v of Object.values((alles.potje || {})[pid] || {})) if (v && typeof v.d === 'string') perDag[v.d] = (perDag[v.d] || 0) + 1;
-    for (const n of Object.values(perDag)) p += POTJE * Math.min(POTJES_PER_DAG, n);
+    for (const v of Object.values((alles.potje || {})[pid] || {})) if (v && typeof v.d === 'string') (perDag[v.d] = perDag[v.d] || []).push(+v.t || 0);
+    for (const l of Object.values(perDag)) l.sort((a, b) => a - b).slice(0, POTJES_PER_DAG).forEach(t => { p += POTJE * (t && feestNu(t) ? 2 : 1); });
     // zelf je huisdier verzorgd: +5 per dag
     for (const [d, wie] of Object.entries((alles.zorg || {})[pid] || {})) if (/^20\d\d-\d\d-\d\d$/.test(d) && wie && wie[pid]) p += ZORG_BONUS;
     // de rest van de app gebruiken (film beoordelen, rekening vereffenen …): vaste punten per actie, geen maximum
@@ -423,6 +515,8 @@
         const s = ik(e.pid), c = CAT[e.k.i], prijs = c.p;
         if (s.punten < prijs) continue;
         if (c.zeld && !(e.k.w && zeldzaam(e.k.w).includes(c.id))) continue;
+        if (c.feest && !feestNu(e.t)) continue;
+        if (c.vast) continue;
         s.punten -= prijs; s.uitgegeven += prijs; s.spullen[c.id] = (s.spullen[c.id] || 0) + 1;
       } else {
         const r = e.r, a = ik(r.v), b = ik(r.n);
@@ -451,6 +545,8 @@
     if (c.zeld && !zeldzaam(wk).includes(i)) return 'Alleen te koop in de week dat het in de winkel ligt.';
     if (c.zeld && zeldOver(zeld, wk, i) <= 0) return 'Uitverkocht! Misschien wil iemand ruilen.';
     if (c.zeld && mijn.spullen[i]) return 'Je hebt er al een. Laat er ook een voor een ander over.';
+    if (c.vast) return 'Dit hoort bij het kasteel.';
+    if (c.feest && !feestNu()) return 'Alleen te koop op de feestavond (vrijdag vanaf 20:00).';
     if (mijn.punten < c.p) return 'Nog ' + (c.p - mijn.punten) + ' punten tekort.';
     return null;
   }
@@ -618,8 +714,109 @@
     return null;
   }
 
+  // ------------------------------------------------------------------ feestavond
+  // Elke vrijdag van 20:00 tot middernacht (tijd van de telefoon): disco in de Troonzaal, gewonnen potjes tellen dubbel
+  // en alleen dan liggen de discobal en het feesthoedje in de winkel.
+  const FEEST = { dag: 5, van: 20, tot: 24 };
+  const feestNu = d => { d = d ? new Date(d) : new Date(); return d.getDay() === FEEST.dag && d.getHours() >= FEEST.van && d.getHours() < FEEST.tot; };
+  /** Wanneer is het volgende feest (Date van het begin)? */
+  function volgendFeest(d) {
+    d = d ? new Date(d) : new Date();
+    const f = new Date(d.getFullYear(), d.getMonth(), d.getDate(), FEEST.van, 0, 0, 0);
+    let n = (FEEST.dag - d.getDay() + 7) % 7;
+    if (n === 0 && d.getHours() >= FEEST.tot) n = 7;
+    f.setDate(f.getDate() + n);
+    return f;
+  }
+
+  // ------------------------------------------------------------------ emotes
+  // Staan in je aanwezigheid (/kas/on/<jij>/e); duur in seconden, 0 = tot je weer loopt.
+  const EMOTE = {
+    zwaai: { e: '👋', naam: 'Zwaaien', duur: 5 }, dans: { e: '💃', naam: 'Dansen', duur: 12 }, lach: { e: '😂', naam: 'Lachen', duur: 5 },
+    klap: { e: '👏', naam: 'Klappen', duur: 5 }, hart: { e: '❤️', naam: 'Hartjes', duur: 5 }, denk: { e: '🤔', naam: 'Nadenken', duur: 8 },
+    zit: { e: '🧘', naam: 'Op de grond zitten', duur: 0 }, slaap: { e: '😴', naam: 'Slapen', duur: 0 }
+  };
+  const emoteId = s => (EMOTE[s] ? s : '');
+
+  // ------------------------------------------------------------------ judo
+  const BANDEN = [
+    { naam: 'Witte band', k: '#f4f4f4' }, { naam: 'Gele band (5e kyu)', k: '#ffd84a' }, { naam: 'Oranje band (4e kyu)', k: '#ff8a2a' },
+    { naam: 'Groene band (3e kyu)', k: '#3f9a4a' }, { naam: 'Blauwe band (2e kyu)', k: '#3c78c8' }, { naam: 'Bruine band (1e kyu)', k: '#7a4a24' },
+    { naam: 'Zwarte band, 1e dan', k: '#151515' }, { naam: 'Zwarte band, 2e dan', k: '#151515' }, { naam: 'Zwarte band, 3e dan', k: '#151515' },
+    { naam: 'Zwarte band, 4e dan', k: '#151515' }, { naam: 'Zwarte band, 5e dan', k: '#151515' }, { naam: 'Rood-wit, 6e dan', k: '#e04040', k2: '#ffffff' },
+    { naam: 'Rood-wit, 7e dan', k: '#e04040', k2: '#ffffff' }, { naam: 'Rood-wit, 8e dan', k: '#e04040', k2: '#ffffff' }, { naam: 'Rode band, 9e dan', k: '#d02020' }, { naam: 'Rode band, 10e dan', k: '#d02020' }
+  ];
+  const bandVan = b => (Number.isInteger(+b) && BANDEN[+b]) ? BANDEN[+b] : null;
+  /** Korte samenvatting uit de judoplanner (W2D 'judo') voor op je mat: examen, trainingen deze maand, wedstrijdpunten. */
+  function judoTekst(jd, nu, programmaNaam) {
+    if (!jd || typeof jd !== 'object') return '';
+    nu = nu ? new Date(nu) : new Date();
+    const maand = datum(nu).slice(0, 7), log = Array.isArray(jd.log) ? jd.log : [];
+    const deze = log.filter(l => l && typeof l.datum === 'string' && l.datum.slice(0, 7) === maand && l.soort !== 'kracht').length;
+    const delen = [];
+    if (programmaNaam && jd.examen && jd.examen.datum && jd.examen.datum >= datum(nu)) delen.push('Op weg naar ' + programmaNaam + ' (examen ' + jd.examen.datum.split('-').reverse().join('-') + ')');
+    else if (programmaNaam) delen.push('Traint voor ' + programmaNaam);
+    delen.push(deze + (deze === 1 ? ' training' : ' trainingen') + ' deze maand');
+    if (+((jd.examen || {}).punten) > 0) delen.push((+jd.examen.punten | 0) + ' wedstrijdpunten');
+    return schoon(delen.join(' · '), 300);
+  }
+
+  // ------------------------------------------------------------------ speelzaal: wachten aan een tafel (lobby)
+  // Spellen voor twee telefoons via internet; de map is die van het spel in www/.
+  const LOBBY = {
+    schaken: { naam: 'Schaken', e: '♟️' }, dammen: { naam: 'Dammen', e: '⚫' }, halma: { naam: 'Chinees dammen', e: '⭐' },
+    woordbord: { naam: 'Woordbord', e: '🔤' }, zeeslag: { naam: 'Zeeslag', e: '🚢' }, slagveld: { naam: 'Slagveld', e: '⚔️' }
+  };
+  const LOBBY_OUD = 10 * 60000, LOBBY_START = 3000;
+  /** Toestand van een lobbytafel { s, a, an, b, bn, c, g, t }: 'leeg' | 'wacht' (één speler) | 'vol' (start zo) | 'gestart'. */
+  function lobbyStand(l, nu) {
+    if (!l || !l.s || !l.a || !(nu - (+l.t || 0) < LOBBY_OUD)) return 'leeg';
+    if (l.g) return nu - l.g < 2 * 60000 ? 'gestart' : 'leeg';
+    return l.b ? 'vol' : 'wacht';
+  }
+  const lobbyCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = (root.crypto || globalThis.crypto), a = new Uint8Array(6); if (c && c.getRandomValues) c.getRandomValues(a); else a.forEach((_, i) => { a[i] = Math.random() * 256; }); return Array.from(a, b => A[b % A.length]).join(''); };
+
+  // ------------------------------------------------------------------ badges en titels
+  /** Alle badges met of je hem hebt: [{ id, e, naam, uitleg, titel, heb, nu, doel }]. extra = { kamer, feest, judo }. */
+  const BADGES = [
+    { id: 'koper', e: '🛍️', naam: 'Eerste aankoop', uitleg: 'Koop iets in de winkel', titel: 'Shopper', doel: 1, tel: x => x.b.uitgegeven > 0 ? 1 : 0 },
+    { id: 'verzamel', e: '💎', naam: 'Verzamelaar', uitleg: 'Heb 15 spullen', titel: 'Verzamelaar', doel: 15, tel: x => Object.values(x.b.spullen).reduce((a, n) => a + n, 0) },
+    { id: 'rijk', e: '🪙', naam: 'Rijke stinkerd', uitleg: 'Heb 1000 punten', titel: 'Rijke stinkerd', doel: 1000, tel: x => x.b.punten },
+    { id: 'zeld', e: '✨', naam: 'Zeldzaam', uitleg: 'Heb een zeldzaam ding', titel: 'Kenner', doel: 1, tel: x => Object.keys(x.b.spullen).filter(i => CAT[i] && CAT[i].zeld).length },
+    { id: 'ruil1', e: '🤝', naam: 'Eerste ruil', uitleg: 'Ruil één keer met iemand', titel: 'Handelaar', doel: 1, tel: x => x.b.ruilen },
+    { id: 'ruil10', e: '👑', naam: 'Ruilmeester', uitleg: 'Ruil 10 keer', titel: 'Ruilmeester', doel: 10, tel: x => x.b.ruilen },
+    { id: 'dier7', e: '🐾', naam: 'Dierenvriend', uitleg: 'Verzorg 7 dagen je huisdier', titel: 'Dierenvriend', doel: 7, tel: x => x.zorg },
+    { id: 'dier30', e: '🦄', naam: 'Dierenfluisteraar', uitleg: 'Verzorg 30 dagen je huisdier', titel: 'Dierenfluisteraar', doel: 30, tel: x => x.zorg },
+    { id: 'potje', e: '🏆', naam: 'Tafelkampioen', uitleg: 'Win 10 potjes aan tafel', titel: 'Tafelkampioen', doel: 10, tel: x => x.potjes },
+    { id: 'schat', e: '🗝️', naam: 'Schatzoeker', uitleg: 'Open 7 keer de schatkist', titel: 'Graaf van de kerker', doel: 7, tel: x => x.schat },
+    { id: 'gast', e: '🚪', naam: 'Gastvrij', uitleg: '10 verschillende bezoekers in je kamer', titel: 'Gastvrij', doel: 10, tel: x => x.bezoekers },
+    { id: 'reis', e: '🧭', naam: 'Kamerreiziger', uitleg: 'Bezoek 10 kamers van anderen', titel: 'Wereldreiziger', doel: 10, tel: x => x.bezocht },
+    { id: 'chal', e: '🥇', naam: 'Dagwinnaar', uitleg: 'Win een dagelijkse challenge', titel: 'Dagwinnaar', doel: 1, tel: x => x.ch.winst },
+    { id: 'chal25', e: '🔥', naam: 'Volhouder', uitleg: 'Speel 25 dagelijkse challenges', titel: 'Volhouder', doel: 25, tel: x => x.ch.dagen },
+    { id: 'inricht', e: '🛋️', naam: 'Binnenhuisarchitect', uitleg: 'Zet 20 dingen in je kamer', titel: 'Binnenhuisarchitect', doel: 20, tel: x => x.meubels },
+    { id: 'feest', e: '🪩', naam: 'Feestbeest', uitleg: 'Wees erbij op de feestavond', titel: 'Feestbeest', doel: 1, tel: x => x.feest ? 1 : 0 },
+    { id: 'judo', e: '🥋', naam: 'Judoka', uitleg: 'Leg een judomat in je kamer', titel: 'Judoka', doel: 1, tel: x => x.judo ? 1 : 0 }
+  ];
+  function badges(pid, alles, extra) {
+    alles = alles || {}; extra = extra || {};
+    const b = bezit(alles)[pid] || { punten: verdiend(pid, alles), spullen: {}, uitgegeven: 0, ruilen: 0 };
+    const x = {
+      b, ch: (alles.challenges || {})[pid] || { dagen: 0, winst: 0 },
+      zorg: Object.values((alles.zorg || {})[pid] || {}).filter(w => w && w[pid]).length,
+      potjes: Object.keys((alles.potje || {})[pid] || {}).length,
+      schat: Object.keys((alles.schat || {})[pid] || {}).length,
+      bezoekers: Object.keys((alles.bez || {})[pid] || {}).filter(q => q !== pid).length,
+      bezocht: Object.entries(alles.bez || {}).filter(([k, l]) => k !== pid && l && l[pid]).length,
+      meubels: leesMeubels(((alles.kamers || {})[pid] || {}).m).length,
+      feest: !!extra.feest, judo: leesMeubels(((alles.kamers || {})[pid] || {}).m).some(m => m.i === 'judomat')
+    };
+    return BADGES.map(d => { const nu = Math.max(0, +d.tel(x) || 0); return { id: d.id, e: d.e, naam: d.naam, uitleg: d.uitleg, titel: d.titel, doel: d.doel, nu: Math.min(nu, d.doel), heb: nu >= d.doel }; });
+  }
+  const titelOk = t => /^[A-Za-zÀ-ÿ' -]{2,24}$/.test(String(t || '')) && BADGES.some(b => b.titel === t);
+
   const api = {
-    K, CAT, SOORT, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
+    K, CAT, SOORT, TE_KOOP, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
+    BANDEN, bandVan, judoTekst, LOBBY, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,

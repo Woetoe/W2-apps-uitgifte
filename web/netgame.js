@@ -123,6 +123,13 @@
       }
     }
 
+    // Uit de speelzaal van het kasteel: meteen verbinden (wie als eerste aan tafel zat maakt het spel, de ander doet mee).
+    const ticket = NET && NET.lobbyTicket && NET.lobbyTicket();
+    if (ticket && self.status !== 'connected') {
+      if (!sharedName().trim() && ticket.naam) setSharedName(String(ticket.naam).slice(0, 16));
+      setTimeout(() => { if (self.status === 'idle' || self.status === 'lost') (ticket.rol === 'host' ? self.host : self.join)(); }, ticket.rol === 'host' ? 200 : 1500);
+    }
+
     self.host = function () {
       if (!sharedName().trim()) { self.error = 'Vul eerst je naam in, dan ziet de ander wie je bent.'; change(); return; }
       self.role = 'host'; writeRole('host'); self.error = ''; self.status = 'hosting'; NET.host(sharedName()); change();

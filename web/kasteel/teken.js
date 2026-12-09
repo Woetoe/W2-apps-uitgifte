@@ -35,7 +35,7 @@
   function maak(canvas, opts) {
     opts = opts || {};
     const ctx = canvas.getContext('2d');
-    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {}, dieren: [], effecten: [] };
+    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {}, dieren: [], effecten: [], labels: new Map(), feest: false };
     const cam = { x: 0, y: 0, s: 1, volg: null, handmatig: 0 };
     let dpr = 1, bw = 0, bh = 0, laatste = 0, gestopt = false;
     const gezicht = new Map();
@@ -51,7 +51,7 @@
 
     // ------------------------------------------------------------------ zaal
     function zaal(z) {
-      T.zaal = z; T.raster = W().raster(z); T.doel = null; T.dieren = []; T.effecten = [];
+      T.zaal = z; T.raster = W().raster(z); T.doel = null; T.dieren = []; T.effecten = []; T.labels.clear();
       // camera: hele zaal passend, maar niet te klein (dan sleep je)
       const breed = (z.w + z.h) * W().TW / 2 + 40, hoog = (z.w + z.h) * W().TH / 2 + WANDH * W().HZ + 80;
       cam.s = Math.max(.5, Math.min(1.25, Math.min(bw / breed, (bh - 250) / hoog)));
@@ -72,6 +72,11 @@
         T.spelers.set(id, s);
       }
       s.naam = v.naam; s.ik = !!v.ik; s.z = v.z || '';
+      // emote (zwaaien, dansen …): onthoud wanneer hij begon; titel en judoband
+      const e = W().emoteId(v.e || '');
+      if (e !== (s.e || '')) { s.e = e; s.eAt = performance.now(); }
+      s.ti = v.ti || '';
+      s.band = Number.isInteger(v.j) ? v.j : null;
       if (v.av && s.avCode !== JSON.stringify(v.av)) { s.avCode = JSON.stringify(v.av); s.av = v.av; s.img = plaatje(v.av); }
       const dier = String(s.z).split(',').find(i => W().CAT[i] && W().CAT[i].soort === 'd') || null;
       if (dier !== (s.dier && s.dier.i)) s.dier = dier ? { i: dier, eig: id, fx: s.fx - .6, fy: s.fy + .3, spoor: [] } : null;
@@ -122,6 +127,7 @@
           if (d <= v) { s.fx = tx; s.fy = ty; s.pad.shift(); if (!s.pad.length && s.ik) { T.doel = null; if (s.aanKomst) { const f = s.aanKomst; s.aanKomst = null; f(); } } }
           else { s.fx += dx / d * v; s.fy += dy / d * v; }
           s.stap += dt * 9;
+          if (s.e && !W().EMOTE[s.e].duur) s.e = '';
           if (s.dier) s.dier.spoor.push([s.fx, s.fy]);
         } else s.stap = 0;
         if (s.dier) {
@@ -232,12 +238,29 @@
     }
 
     // ---------------- poppetje
+    /** Loopt de emote nog? (duur 0 = tot je weer loopt) */
+    function emote(s) {
+      if (!s.e) return null;
+      const d = W().EMOTE[s.e]; if (!d) return null;
+      const t = (performance.now() - (s.eAt || 0)) / 1000;
+      return d.duur && t > d.duur ? null : { id: s.e, t, d };
+    }
+    /** Staat iemand op een judomat? */
+    function opMat(s) {
+      if (!T.zaal || s.pad.length) return false;
+      const x = Math.round(s.fx), y = Math.round(s.fy);
+      return T.zaal.meubels.some(m => m.i === 'judomat' && W().tegelsVan(m).some(([a, b]) => a === x && b === y));
+    }
     function poppetje(s) {
-      const W_ = W(), zit = zitHoogte(s);
+      const W_ = W(), em = emote(s), grond = em && (em.id === 'zit' || em.id === 'slaap');
+      const zit = zitHoogte(s) || (grond ? .001 : 0);
+      const dans = em && em.id === 'dans' ? Math.sin(em.t * 9) * 4 : 0;
       const x = s.fx + .5, y = s.fy + .5;   // midden van de tegel
-      const [sx, sy] = P(x, y, zit);
+      let [sx, sy] = P(x, y, zit);
+      sx += dans; if (grond) sy += 8;
       const spul = new Set(String(s.z).split(','));
-      const kk = (s.av && s.av.kk && s.av.kk !== 'regenboog' && s.av.kleding !== 'geen') ? s.av.kk : '#3c78c8';
+      const gi = opMat(s) && s.band != null ? W_.bandVan(s.band) : null;
+      const kk = gi ? '#f6f4ee' : (s.av && s.av.kk && s.av.kk !== 'regenboog' && s.av.kleding !== 'geen') ? s.av.kk : '#3c78c8';
       const loop = s.pad.length ? Math.sin(s.stap) * 3 : 0;
       ctx.save();
       // schaduw
@@ -252,16 +275,31 @@
       if (spul.has('vleugels')) { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; for (const k of [-1, 1]) { const fl = Math.sin(performance.now() / 180) * 3; ctx.beginPath(); ctx.moveTo(sx + k * 4, voet - 36); ctx.quadraticCurveTo(sx + k * (26 + fl), voet - 58, sx + k * 24, voet - 26); ctx.quadraticCurveTo(sx + k * 14, voet - 30, sx + k * 4, voet - 24); ctx.fill(); ctx.stroke(); } }
       if (spul.has('cape') || spul.has('kosmoscape')) { const kos = spul.has('kosmoscape'); const g = kos ? ctx.createLinearGradient(sx, voet - 40, sx, voet) : null; if (g) { g.addColorStop(0, '#2a1a6a'); g.addColorStop(1, '#c04aff'); } ctx.fillStyle = g || '#c4373a'; ctx.beginPath(); ctx.moveTo(sx - 9, voet - 38); ctx.lineTo(sx + 9, voet - 38); ctx.lineTo(sx + 13 + loop, voet - 2); ctx.lineTo(sx - 13 + loop, voet - 2); ctx.fill(); if (kos) { ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) ctx.fillRect(sx - 8 + (i * 7) % 16, voet - 30 + i * 5, 1.5, 1.5); } }
       if (spul.has('jetpack')) { ctx.fillStyle = '#9fb4cc'; ctx.fillRect(sx - 12, voet - 38, 8, 16); ctx.fillRect(sx + 4, voet - 38, 8, 16); if (s.pad.length) { ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.moveTo(sx - 12, voet - 22); ctx.lineTo(sx - 8, voet - 10 - Math.random() * 6); ctx.lineTo(sx - 4, voet - 22); ctx.moveTo(sx + 4, voet - 22); ctx.lineTo(sx + 8, voet - 10 - Math.random() * 6); ctx.lineTo(sx + 12, voet - 22); ctx.fill(); } }
-      // benen
-      ctx.fillStyle = '#2b2d42';
+      // benen (in een judopak wit)
+      ctx.fillStyle = gi ? '#e8e4da' : '#2b2d42';
       if (zit) { ctx.fillRect(sx - 8, voet - 12, 7, 8); ctx.fillRect(sx + 1, voet - 12, 7, 8); }
       else { ctx.fillRect(sx - 8, voet - 16 + loop, 6, 15 - loop); ctx.fillRect(sx + 2, voet - 16 - loop, 6, 15 + loop); ctx.fillStyle = '#1a1a22'; ctx.fillRect(sx - 9, voet - 3, 8, 3); ctx.fillRect(sx + 1, voet - 3, 8, 3); }
       // romp en armen
       ctx.fillStyle = kk; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - 10, voet - 36, 20, 22, 5) : ctx.rect(sx - 10, voet - 36, 20, 22); ctx.fill(); ctx.stroke();
       const huid = (s.av && s.av.skin) || '#f9d7b9';
-      ctx.fillStyle = tint(kk, -.15); ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.fillRect(sx + 9, voet - 34 + loop, 5, 15);
-      ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); ctx.fillRect(sx + 9, voet - 20 + loop, 5, 4);
+      if (gi) {   // band om het judopak, met de kleur van je graad
+        ctx.fillStyle = gi.k; ctx.fillRect(sx - 10, voet - 22, 20, 4);
+        if (gi.k2) { ctx.fillStyle = gi.k2; for (let i = 0; i < 4; i++) ctx.fillRect(sx - 10 + i * 5, voet - 22, 2.5, 4); }
+        ctx.fillRect(sx + 2, voet - 18, 3, 6); ctx.fillRect(sx + 5, voet - 18, 3, 5);
+        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.moveTo(sx - 6, voet - 36); ctx.lineTo(sx + 1, voet - 24); ctx.lineTo(sx + 6, voet - 36); ctx.stroke();
+      }
+      // armen: bij zwaaien, dansen en klappen omhoog
+      const armOp = em && (em.id === 'zwaai' || em.id === 'dans' || em.id === 'klap');
+      ctx.fillStyle = tint(kk, -.15);
+      if (armOp) {
+        const zw = Math.sin(em.t * (em.id === 'klap' ? 16 : 10)) * 5;
+        if (em.id === 'zwaai') { ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.save(); ctx.translate(sx + 11, voet - 34); ctx.rotate(-2.6 + zw / 20); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); }
+        else for (const k of [-1, 1]) { ctx.save(); ctx.translate(sx + k * 11, voet - 34); ctx.rotate(k * (em.id === 'klap' ? 2.4 + zw / 30 : 2.7 + zw / 15)); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); }
+      } else {
+        ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.fillRect(sx + 9, voet - 34 + loop, 5, 15);
+        ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); ctx.fillRect(sx + 9, voet - 20 + loop, 5, 4);
+      }
       // in de hand
       const hand = r > 0 ? [sx + 11, voet - 18 + loop] : [sx - 11, voet - 18 - loop];
       if (spul.has('zwaard')) { ctx.fillStyle = '#dfe6ee'; ctx.fillRect(hand[0] - 1.5, hand[1] - 26, 3, 24); ctx.fillStyle = '#f2c230'; ctx.fillRect(hand[0] - 5, hand[1] - 3, 10, 3); }
@@ -277,6 +315,15 @@
         ctx.drawImage(s.img, sx - G / 2, top, G, G);
         ctx.restore();
       } else { ctx.fillStyle = huid; ctx.beginPath(); ctx.arc(sx, voet - 48, 14, 0, 7); ctx.fill(); }
+      if (spul.has('feesthoed')) { ctx.fillStyle = '#ff4fa3'; ctx.beginPath(); ctx.moveTo(sx - 9, top + 8); ctx.lineTo(sx + 9, top + 8); ctx.lineTo(sx + 2, top - 14); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(sx + 2, top - 15, 3, 0, 7); ctx.fill(); }
+      // emote boven het hoofd
+      if (em) {
+        ctx.font = '20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const op = Math.sin(em.t * 4) * 3;
+        if (em.id === 'slaap') { ctx.font = '800 13px Figtree, system-ui'; ctx.fillStyle = '#cfe0ff'; for (let i = 0; i < 3; i++) { const f = (em.t * .8 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.fillText('z', sx + 14 + f * 14, top - 2 - f * 26); } ctx.globalAlpha = 1; }
+        else if (em.id === 'hart') { for (let i = 0; i < 3; i++) { const f = (em.t * .7 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.font = '14px system-ui'; ctx.fillText('❤️', sx - 12 + i * 12, top - 6 - f * 30); } ctx.globalAlpha = 1; }
+        else ctx.fillText(em.d.e, sx + 20, top + 2 + op);
+      }
       ctx.restore();
       s.raakVak = [sx - 20, top, 40, voet - top + 4];
       s.kop = [sx, top + 4];
@@ -417,6 +464,7 @@
       ctx.fillStyle = s.ik ? 'rgba(255,200,61,.92)' : 'rgba(20,22,31,.7)';
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 13, w, 15, 7) : ctx.rect(x - w / 2, y - 13, w, 15); ctx.fill();
       ctx.fillStyle = s.ik ? '#211a02' : '#fff'; ctx.fillText(t, x, y - 2);
+      if (s.ti) { ctx.font = 'italic 700 9px Figtree, system-ui, sans-serif'; ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 2.5; ctx.strokeText(s.ti, x, y + 9); ctx.fillText(s.ti, x, y + 9); }
       ctx.restore();
     }
     function ballonnen(s) {
@@ -445,6 +493,31 @@
       if (r) uit.push(r);
       return uit.slice(0, 4);
     }
+    /** Bordjes boven meubels (bv. "♟️ 1/2" boven een tafel in de speelzaal): labels = Map(slot → tekst). */
+    function bordjes() {
+      if (!T.labels.size) return;
+      ctx.save(); ctx.font = '800 12px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const m of T.zaal.meubels) {
+        const tekst = T.labels.get(m.slot); if (!tekst) continue;
+        const [w, d] = W().maat(m), [x, y] = P(m.x + w / 2, m.y + d / 2, 1.6), b = ctx.measureText(tekst).width + 14;
+        ctx.fillStyle = 'rgba(20,22,31,.85)'; ctx.strokeStyle = 'rgba(255,200,61,.8)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - b / 2, y - 10, b, 20, 10) : ctx.rect(x - b / 2, y - 10, b, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillText(tekst, x, y + 1);
+      }
+      ctx.restore();
+    }
+    /** Feestavond: gekleurde lichtvlekken die over de vloer dansen. */
+    function disco() {
+      if (!T.feest) return;
+      const z = T.zaal, t = performance.now() / 1000, kl = ['rgba(255,80,200,.22)', 'rgba(80,200,255,.22)', 'rgba(255,220,80,.2)', 'rgba(120,255,140,.2)'];
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 9; i++) {
+        const fx = (z.w / 2) + Math.sin(t * (.6 + i * .13) + i) * z.w * .4, fy = (z.h / 2) + Math.cos(t * (.5 + i * .11) + i * 2) * z.h * .4;
+        const [x, y] = P(fx, fy, 0);
+        ctx.fillStyle = kl[i % kl.length]; ctx.beginPath(); ctx.ellipse(x, y, 34, 17, 0, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
     function doelTegel() {
       if (!T.doel) return;
       const [x, y] = T.doel;
@@ -464,6 +537,7 @@
         // platte dingen (tapijt) eerst
         for (const m of T.zaal.meubels) if (W().CAT[m.i] && W().CAT[m.i].plat) meubel(m);
         if (T.spook && W().CAT[T.spook.i].plat) spookTeken();
+        disco();
         doelTegel();
         const dingen = [];
         for (const m of T.zaal.meubels) { const c = W().CAT[m.i]; if (!c || c.plat) continue; const [w, d] = W().maat(m); dingen.push({ d: m.x + w - 1 + m.y + d - 1 + .01, f: () => meubel(m) }); }
@@ -474,6 +548,7 @@
         for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + (d.thuis ? .56 : .45), f: () => dier({ dier: d, richting: d.richting }) });
         if (T.spook && !W().CAT[T.spook.i].plat) { const [w, d] = W().maat(T.spook); dingen.push({ d: T.spook.x + w - 1 + T.spook.y + d - 1 + .02, f: spookTeken }); }
         dingen.sort((a, b) => a.d - b.d).forEach(x => x.f());
+        bordjes();
         for (const s of T.spelers.values()) naamkaartje(s);
         for (const s of T.spelers.values()) ballonnen(s);
         effectenTeken();
@@ -527,6 +602,9 @@
     root.requestAnimationFrame(teken);
     return {
       zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
+      label(slot, tekst) { if (tekst) T.labels.set(slot, tekst); else T.labels.delete(slot); },
+      labelsWeg() { T.labels.clear(); },
+      feest(aan) { T.feest = !!aan; },
       spook(m) { T.spook = m; },
       ik: () => [...T.spelers.values()].find(s => s.ik) || null,
       spelers: () => T.spelers,

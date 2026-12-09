@@ -18,6 +18,10 @@
      /kas/doe/<speler>/<id>         punten voor iets buiten de spellen (speler/doe.js): { a (soort), t }
      /kas/cc/<speler>               je Chess.com-naam (schaaktafel in je kamer): { u, t }
      /kas/media/<speler>/<tv|kast>  wat bezoekers op je tv / in je boekenkast zien: { l (lijst als tekst), t } (alleen met tv/kast in je kamer)
+     /kas/judo/<speler>             je judo (judomat in je kamer): { b (band), c (club), f (favoriete techniek), x (uit de judoplanner), t }
+     /kas/vriend/<speler>/<vriend>  wie je als vriend hebt toegevoegd (tijd)
+     /kas/lob/<spel>                tafel in de speelzaal: { s, a, an, b, bn, c (spelcode), g (gestart), t }
+   In /kas/on staan ook e (emote), ti (titel) en j (judoband); een chatbericht met v is gefluisterd naar die speler.
 
    Meelezen gaat via de REST-stream (EventSource); lukt dat niet, dan steeds opnieuw ophalen.
    window.W2KasteelNet.maak({ url, fetch, EventSource }) → net. In node: module.exports. */
@@ -40,7 +44,14 @@
       const o = { method: methode || 'GET', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
       if (body !== undefined) o.body = JSON.stringify(body);
       if (opts && opts.keepalive) o.keepalive = true;
-      const r = await F(url() + pad + '.json', o);
+      // nooit eeuwig wachten: na 12 s geven we het op (anders blijft een scherm hangen op één trage verbinding)
+      const AC = root.AbortController, stopper = AC && !o.keepalive ? new AC() : null;
+      if (stopper) o.signal = stopper.signal;
+      const klok = stopper ? setTimeout(() => stopper.abort(), env.timeout || 12000) : null;
+      let r;
+      try { r = await F(url() + pad + '.json', o); }
+      catch (x) { const e = new Error(stopper && stopper.signal.aborted ? 'Database reageert niet' : 'Geen verbinding'); e.status = 0; throw e; }
+      finally { clearTimeout(klok); }
       if (r.status === 401 || r.status === 403) { regelsFout = true; const e = new Error('regels'); e.regels = true; e.status = r.status; throw e; }
       if (!r.ok) { const e = new Error('Database (' + r.status + ')'); e.status = r.status; throw e; }
       return r.json();
@@ -115,9 +126,18 @@
     const net = {
       nu, lees, volg, regelsFout: () => regelsFout,
       /** Waar ik ben (ook als teken van leven). */
-      aanwezig: (ik, v) => schrijf('/kas/on/' + ik.id, { n: ik.naam, a: ik.a || '', z: v.z || '', r: v.r, x: v.x | 0, y: v.y | 0, t: SV }),
+      aanwezig: (ik, v) => {
+        const o = { n: ik.naam, a: ik.a || '', z: v.z || '', r: v.r, x: v.x | 0, y: v.y | 0, t: SV };
+        if (v.e) o.e = v.e;
+        if (v.ti) o.ti = v.ti;
+        if (Number.isInteger(v.j) && v.j >= 0 && v.j <= 20) o.j = v.j;
+        return schrijf('/kas/on/' + ik.id, o);
+      },
       weg: ik => vraag('/kas/on/' + ik.id + '/r', 'PUT', 'weg', { keepalive: true }).catch(() => {}),
-      chat: (zaal, d, ik, tekst) => schrijf('/kas/chat/' + zaal + '/' + d + '/' + root.W2Kasteel.berichtId(nu()), { p: ik.id, n: ik.naam, m: tekst, t: SV }),
+      chat: (zaal, d, ik, tekst, voor) => schrijf('/kas/chat/' + zaal + '/' + d + '/' + root.W2Kasteel.berichtId(nu()), voor ? { p: ik.id, n: ik.naam, m: tekst, v: voor, t: SV } : { p: ik.id, n: ik.naam, m: tekst, t: SV }),
+      judo: (pid, v) => (v ? schrijf('/kas/judo/' + pid, Object.assign({}, v, { t: SV })) : wis('/kas/judo/' + pid)),
+      vriend: (pid, q, aan) => (ok(pid) && ok(q) && pid !== q ? (aan ? vraag('/kas/vriend/' + pid + '/' + q, 'PUT', SV) : wis('/kas/vriend/' + pid + '/' + q)) : Promise.resolve()),
+      lob: (spel, v) => (v ? schrijf('/kas/lob/' + spel, Object.assign({}, v, { t: SV })) : wis('/kas/lob/' + spel)),
       kamer: (pid, k) => vraag('/kas/kamer/' + pid, 'PUT', k),
       koop: (pid, i, w) => schrijf('/kas/koop/' + pid + '/' + root.W2Kasteel.nieuwId(12), w ? { i, w, t: SV } : { i, t: SV }),
       zeldTel: (w, i, pid) => vraag('/kas/zeld/' + w + '/' + i + '/' + pid, 'PUT', SV),

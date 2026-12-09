@@ -83,6 +83,7 @@
     weetjesbord: { naam: 'Weetjesbord', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .14, .38, .9, .72, .12, .62, K.hout], ['b', .18, .5, .95, .64, .01, .52, '#24384a'], ['o', .5, .52, 1.3, .06, K.geel]] },
     rangbord: { naam: 'Erebord', vast: 1, v: [['b', .1, .4, 0, .8, .2, .2, K.steen2], ['b', .12, .45, .2, .76, .1, 1.3, K.hout2], ['b', .16, .56, .3, .68, .01, 1.1, '#3a2a1a'], ['b', .2, .57, 1.15, .6, .01, .14, K.goud], ['b', .2, .57, .9, .45, .01, .1, K.zilver], ['b', .2, .57, .68, .3, .01, .1, '#c8803c']] },
     telescoop: { naam: 'Telescoop', vast: 1, v: [['b', .45, .45, 0, .1, .1, .7, K.hout2], ['b', .3, .3, 0, .4, .4, .04, K.hout2], ['b', .25, .44, .75, .6, .14, .14, K.goud], ['b', .78, .44, .82, .1, .16, .16, K.zwart]] },
+    kamerbord: { naam: 'Bord met alle kamers', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .1, .38, .85, .8, .12, .75, K.hout], ['b', .16, .5, .92, .68, .01, .6, '#f1ede4'], ['b', .22, .51, 1.35, .3, .01, .06, K.rood], ['b', .22, .51, 1.2, .5, .01, .05, K.zwart], ['b', .22, .51, 1.08, .42, .01, .05, K.zwart], ['b', .22, .51, .98, .46, .01, .05, K.zwart]] },
     badgekast: { naam: 'Prijzenkast', vast: 1, v: [['b', .1, .2, 0, .8, .5, 1.5, K.hout2], ['b', .14, .66, .1, .72, .02, 1.3, 'rgba(170,225,245,.35)'], ['o', .3, .45, .35, .08, K.goud], ['o', .55, .45, .37, .09, K.zilver], ['o', .72, .45, .85, .08, '#c8803c'], ['o', .4, .45, .9, .1, K.goud], ['o', .62, .45, 1.32, .08, '#7de0ff']] },
     // spullen voor het thema van de week (zelfde thema als Wist je dat?)
     kroonsokkel: { naam: 'Kroon op een kussen', vast: 1, v: [['b', .25, .25, 0, .5, .5, .7, K.steen], ['b', .22, .22, .7, .56, .56, .1, K.rood], ['b', .32, .32, .8, .36, .36, .16, K.goud], ['o', .5, .5, 1.02, .05, K.rood], ['o', .34, .34, 1.0, .04, '#7de0ff'], ['o', .66, .66, 1.0, .04, '#7de0ff']] },
@@ -140,11 +141,13 @@
 
   // ------------------------------------------------------------------ zalen
   // Plattegrond: '.' vloer, ' ' niets; hoofdletters zijn deuren (H = terug naar de Grote Hal).
-  // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift.
-  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', G: 'vleugel', H: 'hal', L: 'lift' };
+  // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift. R = deur naar iemands kamer (Gastenvleugel).
+  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', G: 'vleugel', H: 'hal', L: 'lift', R: 'kamer' };
+  /** Bordje boven een deur: icoon + waar hij heen gaat. */
+  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', G: '🚪 Gastenvleugel', H: '🏰 Grote Hal', L: '🛗 Lift' };
   const ZALEN = {
     hal: {
-      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T......V.G', '............', '............', 'U...........', '............', 'L...........', '............', 'K...........', '............', '............'],
+      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L...V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
       vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }]],
       start: [6, 8]
     },
@@ -175,6 +178,12 @@
         ['tafel', 7, 6, { lobby: 'zeeslag' }], ['kruk', 6, 6], ['kruk', 8, 6], ['tafel', 10, 4, { lobby: 'halma' }], ['kruk', 10, 3], ['kruk', 10, 5], ['tafel', 5, 9, { lobby: 'slagveld' }], ['kruk', 4, 9], ['kruk', 6, 9],
         ['arcade', 11, 0], ['arcade', 10, 0], ['lamp', 0, 0], ['lamp', 0, 9], ['banier', 5, 0], ['plant', 11, 9], ['zitzak', 9, 9], ['zitzak', 1, 8]],
       start: [1, 4]
+    },
+    // 2e verdieping: een vierkante gang met een deur naar ieders kamer (de deuren R vult zaal() met opts.kamers)
+    vleugel: {
+      naam: 'Gastenvleugel', vloer: 'hout', muur: '#5a3a4a', kaart: ['............', '............', '............', '............', '............', '............', '............', '............', '............', 'L...........', '............', 'H...........'],
+      vast: [['tapijt', 4, 4], ['tapijt', 6, 4], ['tapijt', 4, 6], ['tapijt', 6, 6], ['standbeeld', 8, 8], ['plant', 11, 6], ['kandelaar', 11, 10], ['bank', 4, 11], ['kamerbord', 11, 3, { actie: 'kamers' }], ['zitzak', 9, 2], ['plant', 2, 2]],
+      start: [2, 11], deuren: [[1, 0], [3, 0], [5, 0], [7, 0], [9, 0], [11, 0], [0, 1], [0, 3], [0, 5], [0, 7]]
     },
     // bovenin: uitzicht, het erebord met de ranglijsten en de prijzenkast met je badges
     toren: {
@@ -216,15 +225,18 @@
   // Waar de themaspullen staan (per gedeelde zaal): [x, y] voor spul 1, spul 2 en de vaan.
   const THEMA_PLEK = {
     hal: [[9, 2], [2, 7], [7, 0]], troon: [[1, 6], [8, 2], [5, 0]], tuin: [[2, 2], [9, 8], [6, 0]], taverne: [[1, 6], [7, 3], [9, 0]],
-    kerker: [[6, 1], [2, 5], [6, 0]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]]
+    kerker: [[6, 1], [2, 5], [6, 0]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]], vleugel: [[2, 9], [9, 10], [11, 8]]
   };
-  const KAMER_KAART = ['.........', '.........', '.........', '.........', 'H........', '.........', '.........', '.........', '.........'];
+  // de deur van een kamer (G) gaat terug naar de Gastenvleugel
+  const KAMER_KAART = ['.........', '.........', '.........', '.........', 'G........', '.........', '.........', '.........', '.........'];
   const KAMER_VLOER = ['hout', 'steen', 'marmer', 'gras', 'tegel', 'tapijt', 'kerker', 'ijs'];
   const KAMER_MUUR = ['#6b4a2e', '#5a4a6a', '#6a2430', '#2f5a6a', '#4b6b3a', '#3a3a48', '#b0708a', '#d0b070'];
-  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|speelzaal|toren|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
+  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
 
   /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }.
-      opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal) }. */
+      opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal),
+              kamers (Gastenvleugel: [{ p: speler, t: tekst op het bordje }], in volgorde van de deuren) }.
+      Extra: deurNaar(x, y) → speler van die kamerdeur; bord(x, y) → tekst op het bordje boven een deur. */
   function zaal(id, kamer, opts) {
     opts = opts || {};
     id = zaalId(id) || 'hal';
@@ -241,9 +253,21 @@
       if (th && plek) [th.d[0], th.d[1], 'vaan' + th.id].forEach((i, n) => { if (plek[n]) meubels.push({ i, x: plek[n][0], y: plek[n][1], r: 0, slot: 't' + n, extra: { thema: th.id } }); });
       if (opts.feest && id === 'troon') meubels.push({ i: 'discobal', x: 4, y: 4, r: 0, slot: 'f0', extra: { feest: 1 } });
     }
-    const kaart = def.kaart, h = kaart.length, w = kaart[0].length;
+    let kaart = def.kaart;
+    const kamerDeur = {}, kamerBord = {};
+    if (def.deuren) {
+      kaart = kaart.map(r => r.split(''));
+      (opts.kamers || []).filter(k => k && /^[a-z0-9]{16}$/.test(k.p)).slice(0, def.deuren.length).forEach((k, n) => {
+        const [x, y] = def.deuren[n]; kaart[y][x] = 'R'; kamerDeur[x + ',' + y] = k.p; kamerBord[x + ',' + y] = schoon(k.t, 16) || '🚪 Kamer';
+      });
+      kaart = kaart.map(r => r.join(''));
+    }
+    const h = kaart.length, w = kaart[0].length;
     const cel = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? kaart[y][x] : ' ');
-    return { id, naam: def.naam, vloer: def.vloer, muur: def.muur, w, h, cel, meubels, start: def.start.slice(), eigen: id.startsWith('k-') ? id.slice(2) : null };
+    const terug = id.startsWith('k-') ? '🚪 Gastenvleugel' : null;
+    const bord = (x, y) => { const c = cel(x, y); if (c === 'R') return kamerBord[x + ',' + y] || ''; if (c === 'G' && terug) return terug; return BORD[c] || ''; };
+    const deurNaar = (x, y) => kamerDeur[x + ',' + y] || null;
+    return { id, naam: def.naam, vloer: def.vloer, muur: def.muur, w, h, cel, meubels, start: def.start.slice(), eigen: id.startsWith('k-') ? id.slice(2) : null, bord, deurNaar, deurVan: p => { const k = Object.keys(kamerDeur).find(k => kamerDeur[k] === p); return k ? k.split(',').map(Number) : null; } };
   }
   const kamerNaam = k => (k && typeof k.n === 'string' && k.n.trim() ? schoon(k.n, 30) : 'Kamer');
 
@@ -815,7 +839,7 @@
   const titelOk = t => /^[A-Za-zÀ-ÿ' -]{2,24}$/.test(String(t || '')) && BADGES.some(b => b.titel === t);
 
   const api = {
-    K, CAT, SOORT, TE_KOOP, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
+    K, CAT, SOORT, TE_KOOP, BORD, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
     BANDEN, bandVan, judoTekst, LOBBY, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,

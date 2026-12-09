@@ -223,18 +223,64 @@
         if (z.cel(x, 0) === ' ') continue;
         const deur = z.cel(x, 0) !== '.';
         poly([P(x, 0, 0), P(x + 1, 0, 0), P(x + 1, 0, WANDH), P(x, 0, WANDH)], tint(c, -.12), 'rgba(0,0,0,.18)');
-        if (deur) poly([P(x + .18, 0, 0), P(x + .82, 0, 0), P(x + .82, 0, 1.55), P(x + .5, 0, 1.8), P(x + .18, 0, 1.55)], '#1b1420', 'rgba(255,214,90,.6)');
+        if (deur) deurTeken(z.cel(x, 0), t => P(x + t, 0, 0), (t, h) => P(x + t, 0, h));
         poly([P(x, 0, WANDH), P(x + 1, 0, WANDH), P(x + 1, -.18, WANDH), P(x, -.18, WANDH)], tint(c, .2));
       }
       for (let y = 0; y < z.h; y++) {
         if (z.cel(0, y) === ' ') continue;
         const deur = z.cel(0, y) !== '.';
         poly([P(0, y, 0), P(0, y + 1, 0), P(0, y + 1, WANDH), P(0, y, WANDH)], c, 'rgba(0,0,0,.18)');
-        if (deur) poly([P(0, y + .18, 0), P(0, y + .82, 0), P(0, y + .82, 1.55), P(0, y + .5, 1.8), P(0, y + .18, 1.55)], '#1b1420', 'rgba(255,214,90,.6)');
+        if (deur) deurTeken(z.cel(0, y), t => P(0, y + t, 0), (t, h) => P(0, y + t, h));
         poly([P(0, y, WANDH), P(0, y + 1, WANDH), P(-.18, y + 1, WANDH), P(-.18, y, WANDH)], tint(c, .2));
       }
       // ramen op de muur (sfeer)
       if (z.vloer !== 'kerker') for (let x = 2; x < z.w - 1; x += 4) if (z.cel(x, 0) === '.') poly([P(x + .2, 0, 1.1), P(x + .8, 0, 1.1), P(x + .8, 0, 2.1), P(x + .5, 0, 2.3), P(x + .2, 0, 2.1)], 'rgba(140,200,255,.45)', 'rgba(0,0,0,.4)');
+    }
+
+    /** Een deur in de muur. Q(t, h) = punt op de muur (t = 0…1 langs de muur, h = hoogte). Lift: zilveren schuifdeuren
+        met een gouden lijst en pijltjes; kamerdeur: houten deur met een knop; anders een donkere boog. */
+    function deurTeken(letter, _, Q) {
+      if (letter === 'L') {
+        poly([Q(.1, 0), Q(.9, 0), Q(.9, 1.9), Q(.1, 1.9)], '#c8a640', 'rgba(0,0,0,.5)');
+        poly([Q(.16, 0), Q(.49, 0), Q(.49, 1.78), Q(.16, 1.78)], '#c9d1dc', 'rgba(0,0,0,.35)');
+        poly([Q(.51, 0), Q(.84, 0), Q(.84, 1.78), Q(.51, 1.78)], '#b4bdc9', 'rgba(0,0,0,.35)');
+        poly([Q(.42, 1.95), Q(.58, 1.95), Q(.58, 2.3), Q(.42, 2.3)], '#1b1420', 'rgba(255,214,90,.8)');
+        const aan = Math.sin(performance.now() / 500) > 0;
+        poly([Q(.46, 2.05), Q(.54, 2.05), Q(.5, 2.16)], aan ? '#ffd84a' : '#6a5a2a');
+        poly([Q(.46, 2.25), Q(.54, 2.25), Q(.5, 2.14)], aan ? '#6a5a2a' : '#ffd84a');
+        return;
+      }
+      if (letter === 'R') {
+        poly([Q(.15, 0), Q(.85, 0), Q(.85, 1.6), Q(.5, 1.82), Q(.15, 1.6)], '#8a5a2e', 'rgba(255,214,90,.7)');
+        poly([Q(.22, .1), Q(.78, .1), Q(.78, 1.5), Q(.5, 1.68), Q(.22, 1.5)], '#a06a36', 'rgba(0,0,0,.25)');
+        const [kx, ky] = Q(.7, .8); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(kx, ky, 2.2, 0, 7); ctx.fill();
+        return;
+      }
+      poly([Q(.18, 0), Q(.82, 0), Q(.82, 1.55), Q(.5, 1.8), Q(.18, 1.55)], '#1b1420', 'rgba(255,214,90,.6)');
+    }
+    /** Bordjes met icoon boven de deuren (waar gaat hij heen, of van wie is de kamer). */
+    function deurBordjes() {
+      const z = T.zaal; if (!z.bord) return;
+      // even groot op het scherm, hoe ver je ook in- of uitzoomt
+      const f = Math.max(.9, .8 / cam.s);
+      ctx.save(); ctx.font = '800 ' + Math.round(12 * f) + 'px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const een = (x, y, wx, wy, hoger) => {
+        const tekst = z.bord(x, y); if (!tekst) return;
+        let [sx, sy] = P(wx, wy, WANDH - .12);
+        if (hoger) sy -= 30 * f;   // om en om hoger, zodat bordjes van deuren vlak naast elkaar niet overlappen
+        let t = tekst; while (ctx.measureText(t).width > 92 * f && t.length > 4) t = t.slice(0, -2) + '…';
+        const b = ctx.measureText(t).width + 14 * f, h = 22 * f;
+        ctx.fillStyle = z.cel(x, y) === 'L' ? 'rgba(200,166,64,.95)' : 'rgba(20,22,31,.9)'; ctx.strokeStyle = 'rgba(255,214,90,.85)'; ctx.lineWidth = f;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - b / 2, sy - h / 2, b, h, 7 * f) : ctx.rect(sx - b / 2, sy - h / 2, b, h); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = z.cel(x, y) === 'L' ? '#211a02' : '#fff'; ctx.fillText(t, sx, sy + 1);
+      };
+      const isDeur = c => c !== '.' && c !== ' ';
+      // langs een muur ligt de volgende deur lager op het scherm: tel van achteren en zet om en om de voorgaande hoger
+      let n = 0, vorige = 99;
+      for (let x = z.w - 1; x >= 0; x--) if (isDeur(z.cel(x, 0))) { n = vorige - x <= 3 ? n + 1 : 0; vorige = x; een(x, 0, x + .5, 0, n % 2 === 1); }
+      n = 0; vorige = 99;
+      for (let y = z.h - 1; y >= 1; y--) if (isDeur(z.cel(0, y))) { n = vorige - y <= 3 ? n + 1 : 0; vorige = y; een(0, y, 0, y + .5, n % 2 === 1); }
+      ctx.restore();
     }
 
     // ---------------- poppetje
@@ -538,6 +584,7 @@
         for (const m of T.zaal.meubels) if (W().CAT[m.i] && W().CAT[m.i].plat) meubel(m);
         if (T.spook && W().CAT[T.spook.i].plat) spookTeken();
         disco();
+        plekStippen();
         doelTegel();
         const dingen = [];
         for (const m of T.zaal.meubels) { const c = W().CAT[m.i]; if (!c || c.plat) continue; const [w, d] = W().maat(m); dingen.push({ d: m.x + w - 1 + m.y + d - 1 + .01, f: () => meubel(m) }); }
@@ -548,12 +595,20 @@
         for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + (d.thuis ? .56 : .45), f: () => dier({ dier: d, richting: d.richting }) });
         if (T.spook && !W().CAT[T.spook.i].plat) { const [w, d] = W().maat(T.spook); dingen.push({ d: T.spook.x + w - 1 + T.spook.y + d - 1 + .02, f: spookTeken }); }
         dingen.sort((a, b) => a.d - b.d).forEach(x => x.f());
+        deurBordjes();
         bordjes();
         for (const s of T.spelers.values()) naamkaartje(s);
         for (const s of T.spelers.values()) ballonnen(s);
         effectenTeken();
       }
       root.requestAnimationFrame(teken);
+    }
+    /** Bij het neerzetten: een groene stip op elke plek waar het meubel past. */
+    function plekStippen() {
+      const l = T.spook && T.spook.plekken; if (!l) return;
+      ctx.save();
+      for (const [x, y] of l) { const [sx, sy] = P(x + .5, y + .5, 0); ctx.fillStyle = 'rgba(94,224,122,.55)'; ctx.beginPath(); ctx.ellipse(sx, sy, 5, 2.6, 0, 0, 7); ctx.fill(); }
+      ctx.restore();
     }
     function spookTeken() {
       const m = T.spook, goed = T.spook.goed !== false;
@@ -602,6 +657,8 @@
     root.requestAnimationFrame(teken);
     return {
       zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
+      /** Tegel onder een punt op het scherm (ook als er iets op staat). */
+      tegelOnder(px, py) { return W().vanScherm(...naarWereld(px, py)); },
       label(slot, tekst) { if (tekst) T.labels.set(slot, tekst); else T.labels.delete(slot); },
       labelsWeg() { T.labels.clear(); },
       feest(aan) { T.feest = !!aan; },

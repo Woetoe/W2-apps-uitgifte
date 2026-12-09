@@ -64,9 +64,8 @@
       const tel = {};
       for (const o of Object.values(S.online)) if (ctx.isOnline(o)) tel[o.r] = (tel[o.r] || 0) + 1;
       const wachten = Object.values(L.boom || {}).filter(l => W.lobbyStand(l, N.nu()) === 'wacht').length;
-      const sub = { tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
+      const sub = { vleugel: 'een deur naar ieders kamer', tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
       const rij = id => {
-        if (id === 'vleugel') return `<div class="rij2"><div class="pk" style="font-size:24px;width:34px">🚪</div><div class="t"><b>Gastenvleugel</b><small>alle kamers</small></div><button class="btn q" data-vl="1" type="button">Ga</button></div>`;
         const t = ctx.zaalTitel(id);
         return `<div class="rij2 ${id === S.zaalId ? 'ik' : ''}"><div class="pk" style="font-size:24px;width:34px">${t.split(' ')[0]}</div><div class="t"><b>${esc(t.replace(/^\S+ /, ''))}</b><small>${tel[id] || 0} online${sub[id] ? ' · ' + sub[id] : ''}${id === 'speelzaal' && wachten ? ' · ' + wachten + ' wacht' : ''}</small></div>${id === S.zaalId ? '<small class="muted">hier</small>' : `<button class="btn q" data-z="${id}" type="button">Ga</button>`}</div>`;
       };
@@ -396,7 +395,7 @@
       const per = {};
       for (const [p, o] of Object.entries(S.online)) if (ok(p) && ctx.isOnline(o)) (per[o.r] = per[o.r] || []).push(p === ik.id ? 'jij' : W.schoon(o.n, 20));
       const html = `<p class="muted" style="margin:0">Door de telescoop zie je het hele kasteel. ${W.feestNu() ? '🪩 In de Troonzaal is het feest!' : ''}</p>
-        ${W.VERDIEPING.map(v => `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">${esc(v.naam)}</h4>${v.zalen.filter(z => z !== 'vleugel').map(z => `<div class="rij2"><div class="t"><b>${esc(ctx.zaalTitel(z))}</b><small>${per[z] ? esc(per[z].join(', ')) : 'leeg'}</small></div></div>`).join('')}`).join('')}
+        ${W.VERDIEPING.map(v => `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">${esc(v.naam)}</h4>${v.zalen.map(z => `<div class="rij2"><div class="t"><b>${esc(ctx.zaalTitel(z))}</b><small>${per[z] ? esc(per[z].join(', ')) : 'leeg'}</small></div></div>`).join('')}`).join('')}
         ${Object.keys(per).filter(z => z.startsWith('k-')).length ? `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">In de kamers</h4>${Object.keys(per).filter(z => z.startsWith('k-')).map(z => `<div class="rij2"><div class="t"><b>${esc(ctx.zaalTitel(z, S.alles && S.alles.kamers[z.slice(2)]))}</b><small>${esc(per[z].join(', '))}</small></div></div>`).join('')}` : ''}`;
       U.sheet('🔭 Uitzicht', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
     }

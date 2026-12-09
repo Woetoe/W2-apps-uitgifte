@@ -64,6 +64,8 @@
       S.dieren = S.alles.dier || {}; S.oppas = S.alles.oppas || {};
       oppasNieuws(); dierenBijwerken();
       mediaBijwerken();
+      // in de Gastenvleugel: deuren bijwerken als er kamers bij kwamen
+      if (S.zaalId === 'vleugel' && !S.inricht) { const k = JSON.stringify(vleugelKamers()); if (k !== S.vleugelSleutel) { S.vleugelSleutel = k; S.zaal = Z('vleugel'); T.vernieuw(S.zaal); } }
     } catch (e) { if (e.regels) regelsMelding(); }
     $('puntental').textContent = S.alles ? S.mijn.punten : '…';
   }
@@ -161,9 +163,22 @@
   const bezVan = pid => (S.bezit && S.bezit[pid]) || { punten: S.alles ? W.verdiend(pid, S.alles) : 0, spullen: {}, uitgegeven: 0, ruilen: 0 };
 
   // ------------------------------------------------------------------ zalen
-  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', speelzaal: '🎲', toren: '🗼' };
-  /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. */
-  const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu() });
+  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', speelzaal: '🎲', toren: '🗼', vleugel: '🚪' };
+  /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. In de Gastenvleugel
+      krijgt elke kamer een deur met een bordje (jij eerst, dan vrienden, wie thuis is, en de mooist ingerichte kamers). */
+  const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), kamers: id === 'vleugel' ? vleugelKamers() : null });
+  function vleugelKamers() {
+    const pids = new Set([ik.id, ...Object.keys((S.alles && S.alles.kamers) || {}), ...Object.keys(S.online).filter(p => /^[a-z0-9]{16}$/.test(p))]);
+    const bez = (S.alles && S.alles.bez) || {};
+    return [...pids].map(pid => ({ pid, n: Object.keys((((S.alles && S.alles.kamers) || {})[pid] || {}).m || {}).length, b: Object.keys(bez[pid] || {}).length,
+      thuis: isOnline(S.online[pid]) && S.online[pid].r === 'k-' + pid, vr: !!(M && M.isVriend(pid)) }))
+      .sort((a, b) => (b.pid === ik.id) - (a.pid === ik.id) || b.vr - a.vr || b.thuis - a.thuis || b.n - a.n || b.b - a.b)
+      .map(k => {
+        const kamer = ((S.alles && S.alles.kamers) || {})[k.pid] || {}, naam = naamVan(k.pid);
+        const wie = naam !== 'Iemand' ? naam : kamer.n ? W.kamerNaam(kamer) : 'Kamer';
+        return { p: k.pid, t: k.pid === ik.id ? '🏠 Jij' : (k.thuis ? '🟢 ' : k.vr ? '⭐ ' : '🚪 ') + wie.slice(0, 12) };
+      });
+  }
   let M = null;   // de uitbreiding uit meer.js (lift, speelzaal, emotes, vrienden, badges, judo, boeken, muziek)
   function naamVan(pid) {
     const o = S.online[pid]; if (o && o.n) return W.schoon(o.n, 20);
@@ -180,7 +195,9 @@
   function plekBij(z, van) {
     let letter = null;
     const heeft = l => { for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.cel(x, y) === l) return true; return false; };
-    if (z.id === 'hal') letter = van && van.startsWith('k-') ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
+    if (z.id === 'vleugel' && van && van.startsWith('k-') && z.deurVan(van.slice(2))) { const [dx, dy] = z.deurVan(van.slice(2)); return dx === 0 ? [1, dy] : [dx, 1]; }
+    if (z.id === 'hal') letter = van && van.startsWith('k-') || van === 'vleugel' ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
+    else if (z.id.startsWith('k-')) letter = 'G';
     else letter = (van === 'lift' || !heeft('H')) && heeft('L') ? 'L' : 'H';
     // naast de deur, op een vrij plekje (niet bovenop iemand die net ook binnenkwam)
     if (letter) for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.cel(x, y) === letter) {
@@ -207,6 +224,7 @@
       if (S.zaalId !== id) return;
     }
     S.zaal = Z(id, S.kamer);
+    if (id === 'vleugel') S.vleugelSleutel = JSON.stringify(vleugelKamers());
     T.zaal(S.zaal);
     const [x, y] = plekBij(S.zaal, van);
     T.speler(ik.id, Object.assign({ naam: ik.naam, av: ik.av, z: bijMe(), x, y, ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) }, M ? M.ikExtra() : {}));
@@ -317,6 +335,11 @@
     cv.setPointerCapture(e.pointerId);
     vingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (vingers.size === 1) sleep = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, bewogen: false };
+    // inrichten: begint je vinger op (of naast) het meubel dat je neerzet, dan sleep je het meubel en niet de kamer
+    if (vingers.size === 1 && S.inricht && S.inricht.spook) {
+      const [tx, ty] = T.tegelOnder(e.clientX, e.clientY);
+      S.inricht.sleepSpook = W.tegelsVan(S.inricht.spook).some(([a, b]) => Math.abs(a - tx) <= 1 && Math.abs(b - ty) <= 1);
+    }
     if (vingers.size === 2) { const [a, b] = [...vingers.values()]; knijp = Math.hypot(a[0] - b[0], a[1] - b[1]); sleep = null; }
     if (document.activeElement === $('chatin')) $('chatin').blur();
   });
@@ -329,15 +352,16 @@
     }
     if (!sleep) return;
     if (Math.hypot(e.clientX - sleep.x0, e.clientY - sleep.y0) > 9) sleep.bewogen = true;
-    if (sleep.bewogen) { T.camera.sleep(e.clientX - sleep.x, e.clientY - sleep.y); }
+    const spookSlepen = S.inricht && S.inricht.spook && S.inricht.sleepSpook;
+    if (sleep.bewogen && !spookSlepen) { T.camera.sleep(e.clientX - sleep.x, e.clientY - sleep.y); }
     sleep.x = e.clientX; sleep.y = e.clientY;
-    if (S.inricht && S.inricht.spook && sleep.bewogen && S.inricht.sleepSpook) zetSpook(T.raak(e.clientX, e.clientY));
+    if (spookSlepen && sleep.bewogen) { const [tx, ty] = T.tegelOnder(e.clientX, e.clientY); zetSpookOp(tx, ty, true); }
   });
   const los = e => {
     vingers.delete(e.pointerId);
     if (vingers.size < 2) knijp = null;
     if (sleep && !sleep.bewogen && e.type === 'pointerup') tik(e.clientX, e.clientY);
-    if (!vingers.size) sleep = null;
+    if (!vingers.size) { sleep = null; if (S.inricht) S.inricht.sleepSpook = false; }
   };
   cv.addEventListener('pointerup', los);
   cv.addEventListener('pointercancel', los);
@@ -354,6 +378,7 @@
       if (M && M.meubel(m)) return;
       if (x.spel) { loopNaast(m, () => tafelBlad(x.tafel, x.spel)); return; }
       if (x.actie === 'schat') { loopNaast(m, schatkist); return; }
+      if (x.actie === 'kamers') { loopNaast(m, kamersBlad); return; }
       if (m.i === 'schaaktafel' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => schaakBlad(pid)); return; }
       if ((m.i === 'tv' || m.i === 'boekenkast') && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => mediaBlad(pid, m.i === 'tv' ? 'tv' : 'kast')); return; }
       if (c.zit) { const [a, b] = W.tegelsVan(m)[0]; loopNaar(a, b); return; }
@@ -362,7 +387,7 @@
     }
     if (r.soort === 'tegel') {
       const c = S.zaal.cel(r.x, r.y);
-      if (c !== '.' && W.DEUR[c]) loopNaar(r.x, r.y, () => deur(c));
+      if (c !== '.' && W.DEUR[c]) loopNaar(r.x, r.y, () => deur(c, r.x, r.y));
       else if (r.plat && r.plat.i === 'judomat' && M) loopNaar(r.x, r.y, () => M.plat(r.plat));
       else loopNaar(r.x, r.y);
     }
@@ -386,12 +411,12 @@
     }
     toast('Daar kun je niet bij');
   }
-  function deur(letter) {
+  function deur(letter, x, y) {
     const naar = W.DEUR[letter];
     if (M && M.deur(letter)) return;
-    if (naar === 'vleugel') { kamersBlad(); return; }
+    if (naar === 'kamer') { const p = S.zaal.deurNaar(x, y); if (p) gaNaar('k-' + p, 'vleugel'); return; }
     if (naar === 'hal') gaNaar('hal', S.zaalId);
-    else gaNaar(naar, 'hal');
+    else gaNaar(naar, String(S.zaalId).startsWith('k-') ? S.zaalId : 'hal');
   }
 
   // ------------------------------------------------------------------ onderbladen
@@ -594,7 +619,10 @@
     $('k-kamer').innerHTML = '✅<small>Klaar</small>';
     if (R.spook) {
       const c = W.CAT[R.spook.i];
-      el.innerHTML = `<h4><span>${esc(c.naam)} neerzetten</span><small class="muted">tik op de vloer</small></h4>
+      spookPlekken();
+      el.innerHTML = `<h4><span>${esc(c.naam)} neerzetten</span><small class="muted">${R.spook.goed ? '✅ past hier' : '❌ past hier niet'}</small></h4>
+        <p class="muted small" style="margin:0">Kies zelf de plek: tik op een groene stip, sleep het meubel met je vinger, of schuif het met de pijltjes.</p>
+        <div class="acties pijlen"><button class="btn q" type="button" data-a="pijl" data-d="-1,0" aria-label="Naar linksboven">↖</button><button class="btn q" type="button" data-a="pijl" data-d="0,-1" aria-label="Naar rechtsboven">↗</button><button class="btn q" type="button" data-a="pijl" data-d="0,1" aria-label="Naar linksonder">↙</button><button class="btn q" type="button" data-a="pijl" data-d="1,0" aria-label="Naar rechtsonder">↘</button></div>
         <div class="acties"><button class="btn q" type="button" data-a="weg">${R.spook.slot ? 'Opbergen' : 'Annuleer'}</button><button class="btn q" type="button" data-a="draai">↻ Draai</button><button class="btn" type="button" data-a="zet" ${R.spook.goed ? '' : 'disabled'}>Zet neer</button></div>`;
     } else {
       const meubels = Object.keys(S.mijn.spullen).filter(i => W.CAT[i].soort === 'm');
@@ -616,6 +644,7 @@
     const a = e.target.closest('button[data-a]'); if (!a) return;
     if (a.dataset.a === 'instel') { kamerInstel(); return; }
     if (a.dataset.a === 'draai') { R.spook.r = R.spook.r ? 0 : 1; R.spook.goed = W.pastHier(S.zaal, R.spook, R.spook.slot); T.spook(R.spook); tekenInricht(); return; }
+    if (a.dataset.a === 'pijl') { const [dx, dy] = a.dataset.d.split(',').map(Number); zetSpookOp(R.spook.x + dx, R.spook.y + dy); return; }
     if (a.dataset.a === 'weg') {
       if (R.spook.slot) { delete R.kamer.m[R.spook.slot]; await bewaarKamer(); }
       R.spook = null; T.spook(null); tekenInricht(); return;
@@ -634,8 +663,24 @@
     const x = r.soort === 'tegel' ? r.x : r.soort === 'meubel' ? r.m.x : null;
     const y = r.soort === 'tegel' ? r.y : r.soort === 'meubel' ? r.m.y : null;
     if (x == null) return;
+    zetSpookOp(x, y);
+  }
+  /** Meubel dat je neerzet naar tegel (x, y) verplaatsen (binnen de kamer); stil = tijdens slepen het paneel niet opnieuw tekenen. */
+  function zetSpookOp(x, y, stil) {
+    const R = S.inricht; if (!R || !R.spook) return;
+    const [w, d] = W.maat(R.spook);
+    x = Math.max(0, Math.min(S.zaal.w - w, x)); y = Math.max(0, Math.min(S.zaal.h - d, y));
+    if (R.spook.x === x && R.spook.y === y && stil) return;
     R.spook.x = x; R.spook.y = y; R.spook.goed = W.pastHier(S.zaal, R.spook, R.spook.slot);
-    T.spook(R.spook); tekenInricht();
+    T.spook(R.spook);
+    if (!stil || R.spook.goed !== R.laatsteGoed) { R.laatsteGoed = R.spook.goed; tekenInricht(); }
+  }
+  /** Alle plekken waar het meubel (zo gedraaid) past: daar komt een groene stip. */
+  function spookPlekken() {
+    const R = S.inricht; if (!R || !R.spook) return;
+    const l = [];
+    for (let y = 0; y < S.zaal.h; y++) for (let x = 0; x < S.zaal.w; x++) if (W.pastHier(S.zaal, Object.assign({}, R.spook, { x, y }), R.spook.slot)) l.push([x, y]);
+    R.spook.plekken = l;
   }
   function tikInrichten(r) {
     const R = S.inricht;

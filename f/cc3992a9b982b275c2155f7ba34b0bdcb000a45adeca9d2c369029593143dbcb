@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Royal Lounge Castle</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ffc83d;--acc-ink:#211a02;--goud:#ffc83d}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#wereld{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.kop{position:fixed;left:0;right:0;top:0;z-index:4;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;pointer-events:none;background:linear-gradient(#0d0e18ee,#0d0e1800)}
+.kop>*{pointer-events:auto}
+.kop .ib{background:rgba(29,32,44,.85);border:1px solid var(--line)}
+.zaalnaam{flex:1;min-width:0;border:0;background:rgba(29,32,44,.85);border:1px solid var(--line);color:var(--text);border-radius:14px;height:44px;padding:0 12px;text-align:left;font:800 17px/1.1 var(--f-display);display:flex;align-items:center;gap:8px;cursor:pointer;overflow:hidden}
+.zaalnaam span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{border:1px solid var(--line);background:rgba(29,32,44,.85);color:var(--text);border-radius:999px;height:44px;padding:0 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.chip.p{color:var(--goud)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@media (max-width:440px){.kop{gap:5px;padding-left:8px;padding-right:8px}.chip{padding:0 8px;font-size:14px;gap:4px}.zaalnaam{font-size:15px;padding:0 9px;gap:5px}}
+.onder{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0d0e1800,#0d0e18f0 40%);pointer-events:none}
+.onder>*{pointer-events:auto}
+.knoppen{display:flex;gap:5px;justify-content:space-between}
+.knop{flex:1;min-width:0;height:54px;border-radius:16px;border:1px solid var(--line);background:rgba(29,32,44,.92);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:20px;cursor:pointer;position:relative;padding:0}
+.knop small{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+.knop b{position:absolute;top:3px;right:5px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;line-height:18px;padding:0 4px}
+.knop.aan{background:var(--acc);color:var(--acc-ink)}
+.knop.aan small{color:var(--acc-ink)}
+.chatrij{display:flex;gap:7px}
+.chatrij .in{flex:1;min-height:44px;padding:9px 12px;background:rgba(20,22,31,.92)}
+.chatrij .btn{min-height:44px;padding:0 14px}
+.chatrij .ib{background:rgba(29,32,44,.92);border:1px solid var(--line)}
+.log{max-height:28vh;overflow-y:auto;background:rgba(20,22,31,.92);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:14px;display:flex;flex-direction:column;gap:3px;user-select:text;-webkit-user-select:text}
+.log p{margin:0;line-height:1.35}
+.log b{color:var(--goud)}
+.log .sys{color:var(--muted);font-style:italic}
+.inricht{background:rgba(20,22,31,.96);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.inricht .rij{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.inricht .ding{flex:none;width:78px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
+.inricht .ding img{width:56px;height:56px}
+.inricht .ding[disabled]{opacity:.4}
+.inricht .acties{display:flex;gap:7px}
+.inricht .acties .btn{flex:1;min-height:44px;padding:0 8px;font-size:14px}
+.inricht .pijlen .btn{font-size:22px;min-height:40px}
+.inricht h4{margin:0;font:800 15px var(--f-display);display:flex;justify-content:space-between;align-items:center}
+/* onderbladen */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.waren{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.waar{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.waar.zeld{border-color:#c69cff;background:linear-gradient(160deg,#2a1d48,var(--bg))}
+.waar .pl{width:76px;height:76px;display:grid;place-items:center;font-size:44px}
+.waar .pl img{width:76px;height:76px}
+.waar b{font-size:14px;line-height:1.15}
+.waar small{color:var(--muted);font-size:12px}
+.waar .btn{min-height:38px;width:100%;font-size:14px;padding:6px 8px}
+.prijs{color:var(--goud);font-weight:800;font-size:14px}
+.lijst{display:flex;flex-direction:column;gap:7px}
+.rij2{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.rij2 svg,.rij2 img{flex:none;border-radius:12px}
+.rij2 .t{flex:1;min-width:0}
+.rij2 .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rij2 .t small{display:block;color:var(--muted);font-size:13px}
+.rij2 .w{font:800 18px var(--f-display);color:var(--goud)}
+.rij2 .btn{min-height:38px;padding:6px 12px;font-size:14px}
+.rij2.ik{border-color:var(--acc)}
+.rij2 .pk{width:24px;text-align:center;font:800 16px var(--f-display);color:var(--muted)}
+.groot{display:flex;align-items:center;gap:14px}
+.groot svg{border-radius:20px;flex:none}
+.groot b{font:800 22px/1.1 var(--f-display);display:block}
+.groot small{color:var(--muted);display:block}
+.opsom{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}
+.opsom span:nth-child(even){text-align:right;font-weight:800}
+.opsom .tot{border-top:1px solid var(--line);padding-top:6px;color:var(--goud);font-size:17px}
+.bord{display:grid;gap:5px;margin:0 auto;background:#1e3a8a;border-radius:14px;padding:8px;width:min(100%,360px)}
+.bord.bke{background:#3a2a1a;grid-template-columns:repeat(3,1fr)}
+.bord.vier{grid-template-columns:repeat(7,1fr)}
+.bord button{aspect-ratio:1;border:0;border-radius:50%;background:#0d1530;cursor:pointer;padding:0;font:800 34px var(--f-display);color:#fff}
+.bord.bke button{border-radius:10px;background:#f3e6cc;color:#3a2a1a}
+.bord .r1{background:#ff4b4b!important}.bord .r2{background:#ffd23f!important}
+.bord.bke .r1,.bord.bke .r2{background:#f3e6cc!important}
+.bord .win{box-shadow:0 0 0 3px #fff inset}
+.spelers{display:flex;justify-content:space-between;gap:8px}
+.spelers div{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-weight:700;font-size:14px}
+.spelers div.beurt{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.ruilk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ruilk h4{margin:0 0 4px;font:800 15px var(--f-display)}
+.ruilk .kol{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tel{display:flex;align-items:center;gap:6px;font-size:13px}
+.tel .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tel button{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:800;cursor:pointer}
+.tel b{width:18px;text-align:center}
+.ruil{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ruil .acties{display:flex;gap:8px}
+.ruil .acties .btn{flex:1;min-height:40px;font-size:14px}
+.kleuren{display:flex;gap:6px;flex-wrap:wrap}
+.kleuren button{width:40px;height:40px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.kleuren button[aria-pressed=true]{border-color:#fff}
+.welkom{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#2a2050,#0d0e18 70%)}
+.welkom h1{margin:0;font:800 32px/1.1 var(--f-display)}
+.welkom p{margin:0;color:var(--muted);max-width:420px;line-height:1.45}
+.welkom .art{font-size:76px;line-height:1}
+.laden{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<canvas id="wereld" aria-label="Royal Lounge Castle"></canvas>
+<div class="laden" id="laden">Kasteel laden…</div>
+<div class="kop">
+  <a class="ib" id="terug" href="../index.html#spellen" aria-label="Terug"></a>
+  <button class="zaalnaam" id="zaalnaam" type="button"><span id="zaaltekst">Grote Hal</span></button>
+  <button class="chip p" id="punten" type="button" aria-label="Je punten">🪙 <span id="puntental">…</span></button>
+  <button class="chip" id="online" type="button" aria-label="Wie is er online"><i></i><span id="onlinetal">1</span></button>
+  <button class="chip" id="geluid" type="button" aria-label="Geluid" style="padding:0 10px">🔊</button>
+</div>
+<div class="onder" id="onder">
+  <div class="log" id="log" hidden></div>
+  <div class="inricht" id="inricht" hidden></div>
+  <form class="chatrij" id="chatform" autocomplete="off">
+    <button class="ib" type="button" id="logknop" aria-label="Chat tonen">💬</button>
+    <button class="ib" type="button" id="emoteknop" aria-label="Doe iets (zwaaien, dansen …)">😀</button>
+    <input class="in" id="chatin" maxlength="120" placeholder="Zeg iets…" enterkeyhint="send">
+    <button class="btn" type="submit">Zeg</button>
+  </form>
+  <div class="knoppen">
+    <button class="knop" type="button" id="k-winkel">🛒<small>Winkel</small></button>
+    <button class="knop" type="button" id="k-spullen">🎒<small>Spullen</small></button>
+    <button class="knop" type="button" id="k-kamer">🏠<small>Kamer</small></button>
+    <button class="knop" type="button" id="k-dier">🐾<small>Dieren</small></button>
+    <button class="knop" type="button" id="k-ruil">🔄<small>Ruilen</small></button>
+    <button class="knop" type="button" id="k-rang">🏆<small>Ranglijst</small></button>
+  </div>
+</div>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../boek/boek.js"></script>
+<script src="../wistjedat/weetjes.js"></script>
+<script src="../wistjedat/engine.js"></script>
+<script src="wereld.js"></script>
+<script src="net.js"></script>
+<script src="teken.js"></script>
+<script src="muziek.js"></script>
+<script src="meer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

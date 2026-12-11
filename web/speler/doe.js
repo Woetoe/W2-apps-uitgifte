@@ -1,7 +1,8 @@
 /* W2 Apps — kasteelpunten voor de rest van de app (december 2026).
 
    Niet alleen spellen leveren punten op voor Royal Lounge Castle: ook een film of boek beoordelen, een rekening
-   vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven of een training loggen.
+   vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven of een training loggen,
+   en elke kroon die je in de Kroonschuiver wint (1 punt per kroon).
    Vaste punten per actie, geen maximum (de tabel staat in kasteel/wereld.js: W2Kasteel.DOE).
 
    Elke actie hoort bij één ding (sleutel): dezelfde film twee keer beoordelen telt één keer. In de database staat
@@ -16,7 +17,7 @@
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const QKEY = 'w2-doe', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
-  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5 };
+  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, kroon: 1 };
 
   /** Korte vaste code voor een sleutel (zelfde sleutel = zelfde code). */
   function code(s) {
@@ -66,7 +67,7 @@
       return { nieuw: true, punten: PUNTEN[soort] };
     }
     function melding(soort) {
-      const tekst = '+' + PUNTEN[soort] + ' kasteelpunten 🏰';
+      const tekst = '+' + PUNTEN[soort] + (PUNTEN[soort] === 1 ? ' kasteelpunt 🏰' : ' kasteelpunten 🏰');
       try {
         if (typeof env.melding === 'function') return env.melding(tekst);
         if (!speler()) return;   // zonder speler tellen ze nog niet mee: dan ook niets beloven

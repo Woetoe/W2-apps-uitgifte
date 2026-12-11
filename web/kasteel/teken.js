@@ -35,7 +35,7 @@
   function maak(canvas, opts) {
     opts = opts || {};
     const ctx = canvas.getContext('2d');
-    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {}, dieren: [], effecten: [], labels: new Map(), feest: false };
+    const T = { zaal: null, raster: null, spelers: new Map(), spook: null, doel: null, tafels: {}, dieren: [], effecten: [], labels: new Map(), feest: false, weer: '' };
     const cam = { x: 0, y: 0, s: 1, volg: null, handmatig: 0 };
     let dpr = 1, bw = 0, bh = 0, laatste = 0, gestopt = false;
     const gezicht = new Map();
@@ -372,7 +372,9 @@
       }
       ctx.restore();
       s.raakVak = [sx - 20, top, 40, voet - top + 4];
-      s.kop = [sx, top + 4];
+      // naamkaartje boven het hoofd; met een gekocht hoedje (feesthoedje, punt tot top − 18) gaat het erboven,
+      // en met een titel nog iets hoger, want die staat onder de naam
+      s.kop = [sx, spul.has('feesthoed') ? top - 20 - (s.ti ? 10 : 0) : top + 4];
     }
     function zitHoogte(s) {
       if (s.pad.length) return 0;
@@ -545,7 +547,8 @@
       ctx.save(); ctx.font = '800 12px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const m of T.zaal.meubels) {
         const tekst = T.labels.get(m.slot); if (!tekst) continue;
-        const [w, d] = W().maat(m), [x, y] = P(m.x + w / 2, m.y + d / 2, 1.6), b = ctx.measureText(tekst).width + 14;
+        const [w, d] = W().maat(m), c = W().CAT[m.i], hoog = c && c.v ? Math.max(...c.v.map(v => v[0] === 'b' ? v[3] + v[6] : v[3] + v[4])) : 0;
+        const [x, y] = P(m.x + w / 2, m.y + d / 2, Math.max(1.6, hoog + .35)), b = ctx.measureText(tekst).width + 14;
         ctx.fillStyle = 'rgba(20,22,31,.85)'; ctx.strokeStyle = 'rgba(255,200,61,.8)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - b / 2, y - 10, b, 20, 10) : ctx.rect(x - b / 2, y - 10, b, 20); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.fillText(tekst, x, y + 1);
@@ -561,6 +564,37 @@
         const fx = (z.w / 2) + Math.sin(t * (.6 + i * .13) + i) * z.w * .4, fy = (z.h / 2) + Math.cos(t * (.5 + i * .11) + i * 2) * z.h * .4;
         const [x, y] = P(fx, fy, 0);
         ctx.fillStyle = kl[i % kl.length]; ctx.beginPath(); ctx.ellipse(x, y, 34, 17, 0, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    /** Weer in de kasteeltuin (weer/weer.js): regen, sneeuw, onweer, mist of zon, over het hele scherm. */
+    const druppels = Array.from({ length: 110 }, (_, i) => [((i * 7919) % 997) / 997, ((i * 104729) % 991) / 991, .7 + ((i * 31) % 10) / 20]);
+    function weerTeken() {
+      const w = T.weer; if (!w) return;
+      const t = performance.now() / 1000;
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (w === 'regen' || w === 'onweer') {
+        ctx.strokeStyle = 'rgba(170,210,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (const [a, b, v] of druppels) {
+          const x = ((a * bw + t * 70 * v) % (bw + 40)) - 20, y = ((b * bh + t * 520 * v) % (bh + 40)) - 20;
+          ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14);
+        }
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(20,30,60,.16)'; ctx.fillRect(0, 0, bw, bh);
+        if (w === 'onweer' && Math.sin(t * 1.7) * Math.sin(t * 5.3) > .93) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(0, 0, bw, bh); }
+      } else if (w === 'sneeuw') {
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        for (const [a, b, v] of druppels) {
+          const x = ((a * bw + Math.sin(t * v + a * 9) * 18) % bw + bw) % bw, y = ((b * bh + t * 40 * v) % (bh + 10)) - 5;
+          ctx.beginPath(); ctx.arc(x, y, 1.4 + v, 0, 7); ctx.fill();
+        }
+      } else if (w === 'mist') {
+        const g = ctx.createLinearGradient(0, 0, 0, bh); g.addColorStop(0, 'rgba(220,225,235,.05)'); g.addColorStop(1, 'rgba(220,225,235,.3)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, bw, bh);
+      } else if (w === 'zon') {
+        const g = ctx.createRadialGradient(bw * .85, bh * .08, 10, bw * .85, bh * .08, Math.max(bw, bh) * .7);
+        g.addColorStop(0, 'rgba(255,230,140,.32)'); g.addColorStop(1, 'rgba(255,230,140,0)');
+        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, bw, bh);
       }
       ctx.restore();
     }
@@ -600,6 +634,7 @@
         for (const s of T.spelers.values()) naamkaartje(s);
         for (const s of T.spelers.values()) ballonnen(s);
         effectenTeken();
+        weerTeken();
       }
       root.requestAnimationFrame(teken);
     }
@@ -662,6 +697,8 @@
       label(slot, tekst) { if (tekst) T.labels.set(slot, tekst); else T.labels.delete(slot); },
       labelsWeg() { T.labels.clear(); },
       feest(aan) { T.feest = !!aan; },
+      /** Weer in de zaal: 'regen', 'sneeuw', 'onweer', 'mist', 'zon' of '' (alleen in de tuin). */
+      weer(w) { T.weer = w || ''; },
       spook(m) { T.spook = m; },
       ik: () => [...T.spelers.values()].find(s => s.ik) || null,
       spelers: () => T.spelers,

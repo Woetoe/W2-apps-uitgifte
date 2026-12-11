@@ -83,10 +83,22 @@
       const data = (window.W2D && W2D.get(m.bron, null)) || {};
       const tekst = W.neergezet(kamer, m.meubel) > 0 && data[m.aan] !== false ? W.mediaTekst(data.lijst, soort) : '';
       if ((oud[soort] || '') === tekst) continue;
-      N.media(ik.id, soort, tekst || null).then(() => {
-        try { const nu = JSON.parse(localStorage.getItem(MEDIA_LS) || '{}') || {}; nu[soort] = tekst; localStorage.setItem(MEDIA_LS, JSON.stringify(nu)); } catch (e) {}
-      }).catch(e => { if (e.regels) regelsMelding(); });
+      mediaZet(soort, tekst);
     }
+    // halterbank: je zwaarste gewicht per oefening uit Fitness (echt getild)
+    const bank = W.neergezet(kamer, 'halterbank') > 0 ? W.bankTekst(fitRecords()) : '';
+    if ((oud.bank || '') !== bank) mediaZet('bank', bank);
+  }
+  function fitRecords() {
+    const d = window.W2D && W2D.get('fit-data', null);
+    if (!d || !window.Fit) return {};
+    const lijst = k => Object.entries(d[k] || {}).map(([id, x]) => Object.assign({ id }, x));
+    try { return Fit.records(lijst('trainingen'), lijst('metingen')).huidig.oef; } catch (e) { return {}; }
+  }
+  function mediaZet(soort, tekst) {
+    N.media(ik.id, soort, tekst || null).then(() => {
+      try { const nu = JSON.parse(localStorage.getItem(MEDIA_LS) || '{}') || {}; nu[soort] = tekst; localStorage.setItem(MEDIA_LS, JSON.stringify(nu)); } catch (e) {}
+    }).catch(e => { if (e.regels) regelsMelding(); });
   }
   // ------------------------------------------------------------------ schaaktafel: Chess.com
   // Chess.com laat apps alleen lezen (geen uitdagingen of vriendschapsverzoeken versturen). Daarom: naam, ratings en
@@ -155,6 +167,19 @@
       if (r.value === 'ga') { verlaat(); location.href = '../' + m.bron + '/index.html'; }
       if (r.value === 'boek') setTimeout(() => M.boekToevoegen(), 230);
     });
+  }
+  async function bankBlad(pid) {
+    const zelf = pid === ik.id;
+    let l = null;
+    try { l = await N.lees('/kas/media/' + pid + '/bank'); } catch (e) { if (e.regels) return regelsMelding(); return toast('Geen internet?'); }
+    const rijen = W.bankLees(l && l.l);
+    const naam = zelf ? 'jouw kamer' : zaalTitel('k-' + pid, S.kamer).replace(/^\S+ /, '');
+    const html = `<style>.mrij{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#333)}.mrij div{flex:1;min-width:0}.mrij b{display:block}.mrij em{font-style:normal;font-weight:800;color:#ffd84a;white-space:nowrap}.mrij small{color:var(--muted,#aaa)}</style>
+      ${rijen.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">💪 Zwaarste gewicht</h3>${rijen.map(r => `<div class="mrij"><div><b>${esc(r[0])}</b></div><em>${String(r[1]).replace('.', ',')} kg</em>${r[2] ? `<small>× ${r[2]}</small>` : ''}</div>`).join('')}`
+        : `<p class="muted" style="margin:0">${zelf ? 'Nog niets op de halterbank. Log trainingen in Fitness, dan zien bezoekers hier per oefening je zwaarste gewicht.' : 'Hier staat nog niets op de halterbank.'}</p>`}
+      <p class="muted small" style="margin:6px 0 0">${zelf ? 'Uit Fitness: per oefening het zwaarste gewicht dat je echt tilde (alleen volledige herhalingen), met hoe vaak. Niet geschat. Wil je het niet laten zien? Berg de halterbank op.' : 'Echt getild, uit Fitness: het zwaarste gewicht per oefening en hoe vaak.'}</p>`;
+    const kn = zelf ? [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar Fitness', value: 'ga' }] : [{ label: 'Sluiten', value: null, kind: 'q' }];
+    U.sheet('🏋️ Halterbank · ' + naam, html, kn).done.then(r => { if (r.value === 'ga') { verlaat(); location.href = '../fitness/index.html'; } });
   }
   const draagt = () => String(instel.z || '');
   /** Wat je echt bij je hebt: een verdrietig dier (of een dier in het asiel) loopt niet mee. */
@@ -360,9 +385,20 @@
   const los = e => {
     vingers.delete(e.pointerId);
     if (vingers.size < 2) knijp = null;
-    if (sleep && !sleep.bewogen && e.type === 'pointerup') tik(e.clientX, e.clientY);
+    if (sleep && !sleep.bewogen && e.type === 'pointerup') { spookKlikTot = Date.now() + 600; tik(e.clientX, e.clientY); }
     if (!vingers.size) { sleep = null; if (S.inricht) S.inricht.sleepSpook = false; }
   };
+  // Een tik opent een blad al bij het loslaten. De telefoon stuurt daarna nog een "klik" op dezelfde plek,
+  // en die landt op het nieuwe blad: op het donkere vlak erachter (blad meteen weer dicht) of op een knop
+  // die toevallig onder je vinger komt (bv. Sluiten). Zo ging het blad van een huisdier of speler meteen weer weg.
+  // Die ene klik vlak na een tik op de wereld slikken we in.
+  let spookKlikTot = 0;
+  document.addEventListener('click', e => {
+    if (Date.now() > spookKlikTot) return;
+    spookKlikTot = 0;
+    if (e.target === cv) return;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
   cv.addEventListener('pointerup', los);
   cv.addEventListener('pointercancel', los);
   cv.addEventListener('wheel', e => { e.preventDefault(); T.camera.zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
@@ -380,6 +416,7 @@
       if (x.actie === 'schat') { loopNaast(m, schatkist); return; }
       if (x.actie === 'kamers') { loopNaast(m, kamersBlad); return; }
       if (m.i === 'schaaktafel' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => schaakBlad(pid)); return; }
+      if (m.i === 'halterbank' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => bankBlad(pid)); return; }
       if ((m.i === 'tv' || m.i === 'boekenkast') && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => mediaBlad(pid, m.i === 'tv' ? 'tv' : 'kast')); return; }
       if (c.zit) { const [a, b] = W.tegelsVan(m)[0]; loopNaar(a, b); return; }
       loopNaast(m, () => { if (c.zeld) toast('✨ ' + c.naam + ' (zeldzaam)'); });
@@ -388,7 +425,7 @@
     if (r.soort === 'tegel') {
       const c = S.zaal.cel(r.x, r.y);
       if (c !== '.' && W.DEUR[c]) loopNaar(r.x, r.y, () => deur(c, r.x, r.y));
-      else if (r.plat && r.plat.i === 'judomat' && M) loopNaar(r.x, r.y, () => M.plat(r.plat));
+      else if (r.plat && M && (r.plat.i === 'judomat' || (W.CAT[r.plat.i] && W.CAT[r.plat.i].app))) loopNaar(r.x, r.y, () => M.plat(r.plat));
       else loopNaar(r.x, r.y);
     }
   }
@@ -519,13 +556,18 @@
   $('k-winkel').onclick = () => winkelBlad(instel.winkelTab || 'zeld');
   function winkelBlad(tab) {
     const wk = W.week(), zeld = W.zeldzaam(wk);
-    const tabs = [['zeld', '⭐ Deze week'], ['m', '🪑 Meubels'], ['a', '🦸 Avatar'], ['d', '🐾 Huisdieren']];
+    const tabs = [['zeld', '⭐ Deze week'], ['m', '🪑 Meubels'], ['app', '📱 Apps'], ['a', '🦸 Avatar'], ['d', '🐾 Huisdieren']];
     const feest = Object.keys(W.CAT).filter(i => W.CAT[i].feest);
-    const items = tab === 'zeld' ? zeld.concat(W.feestNu() ? feest : []) : Object.keys(W.CAT).filter(i => W.CAT[i].soort === tab && W.TE_KOOP(i));
+    // 📱 Apps: bij elk onderdeel van W2 Apps iets voor in je kamer (fitness, boekenkast, biertap …), gesorteerd op onderdeel
+    const appNaam = i => (W.APPS[W.CAT[i].app] || [''])[0];
+    const items = tab === 'zeld' ? zeld.concat(W.feestNu() ? feest : [])
+      : tab === 'app' ? Object.keys(W.CAT).filter(i => W.CAT[i].app && W.TE_KOOP(i)).sort((a, b) => (W.CAT[a].app === 'fitness' ? -1 : 0) - (W.CAT[b].app === 'fitness' ? -1 : 0) || appNaam(a).localeCompare(appNaam(b), 'nl') || W.CAT[a].p - W.CAT[b].p)
+      : Object.keys(W.CAT).filter(i => W.CAT[i].soort === tab && W.TE_KOOP(i) && (tab !== 'm' || !W.CAT[i].app || W.CAT[i].ook));
     const kaart = i => {
       const c = W.CAT[i], fout = W.magKopen(i, S.mijn, S.alles && S.alles.zeld, wk), heb = S.mijn.spullen[i] || 0;
       return `<div class="waar ${c.zeld ? 'zeld' : ''}"><div class="pl">${plaatje(i)}</div><b>${esc(c.naam)}</b>
         ${c.zeld ? `<small>Nog ${W.zeldOver(S.alles && S.alles.zeld, wk, i)} van ${W.ZELD_VOORRAAD} · ${esc(W.SOORT[c.soort])}</small>` : c.feest ? '<small>🪩 Alleen op de feestavond</small>' : ''}
+        ${c.app && W.APPS[c.app] ? `<small>${W.APPS[c.app][1]} ${esc(W.APPS[c.app][0])}</small>` : ''}
         ${c.huis ? `<small>🏠 Heeft een ${esc(W.CAT[c.huis].naam.toLowerCase())} nodig</small>` : c.voor ? `<small>Alleen voor ${esc(c.voor.map(d => W.CAT[d].naam.toLowerCase()).join(', '))}</small>` : ''}
         <span class="prijs">🪙 ${c.p}</span>${heb ? `<small>Je hebt er ${heb}</small>` : ''}
         <button class="btn ${fout ? 'q' : ''}" type="button" data-koop="${i}">${!fout ? 'Koop' : /tekort/.test(fout) ? 'Te duur' : /Uitverkocht/.test(fout) ? 'Op' : /al een/.test(fout) ? 'Heb je al' : 'Koop'}</button></div>`;
@@ -533,6 +575,7 @@
     const html = `<div class="tabs">${tabs.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
       ${tab === 'zeld' ? `<p class="muted small" style="margin:0">Zeldzame spullen liggen maar één week in de winkel, van elk maar ${W.ZELD_VOORRAAD} stuks voor iedereen samen. Daarna kun je ze alleen nog krijgen door te ruilen. Maandag komt er iets nieuws.</p>
         <p class="muted small" style="margin:0">${W.feestNu() ? '🪩 Het is feestavond: de discobal en het feesthoedje liggen alleen vanavond in de winkel!' : '🪩 Op de feestavond (vrijdag vanaf 20:00) liggen hier ook de discobal en het feesthoedje.'}</p>` : ''}
+      ${tab === 'app' ? '<p class="muted small" style="margin:0">Bij elk onderdeel van W2 Apps iets voor in je kamer, met bovenaan een complete fitnessruimte. Tik er in je kamer op en je gaat meteen naar dat onderdeel.</p>' : ''}
       <div class="waren">${items.map(kaart).join('')}</div>`;
     const b = U.sheet('🛒 Winkel · 🪙 ' + S.mijn.punten, html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
     b.el.addEventListener('click', async e => {

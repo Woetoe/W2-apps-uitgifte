@@ -17,7 +17,7 @@
      /kas/asiel/<speler>/<id>       dier opgehaald uit het asiel (kost 50): { d, t }
      /kas/doe/<speler>/<id>         punten voor iets buiten de spellen (speler/doe.js): { a (soort), t }
      /kas/cc/<speler>               je Chess.com-naam (schaaktafel in je kamer): { u, t }
-     /kas/media/<speler>/<tv|kast>  wat bezoekers op je tv / in je boekenkast zien: { l (lijst als tekst), t } (alleen met tv/kast in je kamer)
+     /kas/media/<speler>/<tv|kast|bank>  wat bezoekers op je tv / in je boekenkast / op je halterbank zien: { l (lijst als tekst), t } (alleen met dat meubel in je kamer)
      /kas/judo/<speler>             je judo (judomat in je kamer): { b (band), c (club), f (favoriete techniek), x (uit de judoplanner), t }
      /kas/vriend/<speler>/<vriend>  wie je als vriend hebt toegevoegd (tijd)
      /kas/lob/<spel>                tafel in de speelzaal: { s, a, an, b, bn, c (spelcode), g (gestart), t }

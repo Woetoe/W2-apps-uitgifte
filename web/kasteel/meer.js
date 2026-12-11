@@ -59,6 +59,21 @@
       });
     }
 
+    // ================================================================== meubels bij de onderdelen van de app
+    /** Tik op bv. de halterbank of de biertap: wat het is, en (als je wilt) meteen naar dat onderdeel van W2 Apps. */
+    function appBlad(m, eigenaar) {
+      const c = W.CAT[m.i], a = W.APPS[c.app]; if (!a) return;
+      const zelf = !eigenaar || eigenaar === ik.id;
+      const html = `<div style="display:flex;gap:12px;align-items:center"><span style="font-size:40px">${a[1]}</span><div><b style="font:800 18px var(--f-display)">${esc(c.naam)}</b><small class="muted" style="display:block">Hoort bij ${esc(a[0])}</small></div></div>
+        ${c.zin ? `<p style="margin:0">${esc(c.zin)}</p>` : ''}
+        <p class="muted small" style="margin:0">${zelf ? 'Tik op de knop en je gaat meteen naar ' + esc(a[0]) + '. Terug in het kasteel kom je via Spellen › Royal Lounge Castle.' : esc(ctx.naamVan(eigenaar)) + ' heeft dit in de kamer staan. Zelf ook gebruiken? Ga naar ' + esc(a[0]) + '.'}</p>`;
+      U.sheet(a[1] + ' ' + c.naam, html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar ' + a[0], value: 'ga' }]).done.then(r => {
+        if (r.value !== 'ga') return;
+        ctx.verlaat();
+        location.href = '../' + c.app + '/index.html';
+      });
+    }
+
     // ================================================================== verdiepingen en lift
     function liftBlad(viaLift) {
       const tel = {};
@@ -400,6 +415,58 @@
       U.sheet('🔭 Uitzicht', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
     }
 
+    // ================================================================== Weerman Wim (weer/weer.js)
+    const WR = () => root.W2Weer;
+    /** Het weer van je hoofdplaats; ververst het als het ouder is dan een kwartier (stil, zonder te wachten). */
+    function weerNu(vers) {
+      const D = W2D_(); if (!WR() || !D) return Promise.resolve(null);
+      const l = WR().laatste(D);
+      if (!l) return Promise.resolve(null);
+      if (l.w && (!l.oud || !vers || navigator.onLine === false)) return Promise.resolve(l);
+      return WR().haal(D, l.p).then(() => WR().laatste(D)).catch(() => l.w ? l : null);
+    }
+    /** Bordje boven Wim en het weer in de tuin. */
+    function weerInZaal(id) {
+      if (!WR()) return;
+      const l = W2D_() && WR().laatste(W2D_());
+      const zet = l => {
+        if (S.zaalId !== id) return;
+        T.weer(id === 'tuin' && l && l.w ? WR().tuin(l.w) : '');
+        const wim = S.zaal && S.zaal.meubels.find(m => m.i === 'weerman');
+        if (wim) T.label(wim.slot, l && l.w ? 'Weerman Wim · ' + WR().bordje(l.w) : '🌦️ Weerman Wim');
+      };
+      zet(l);
+      if (l && l.oud) weerNu(true).then(zet);
+    }
+    async function weerBlad() {
+      const E = WR();
+      if (!E) { toast('Wim is even weg'); return; }
+      let l = W2D_() ? E.laatste(W2D_()) : null;
+      if (!l) {
+        U.sheet('🌦️ Weerman Wim', `<div class="ruil"><b>Hé ${esc(W.schoon(ik.naam, 20))}!</b><div>Ik wil je best vertellen wat voor weer het wordt, maar ik weet nog niet waar je bent. Kies je plaats in Weer, dan kom ik je hier alles vertellen.</div></div>`,
+          [{ label: 'Later', value: null, kind: 'q' }, { label: '📍 Plaats kiezen', value: 'kies' }]).done.then(r => { if (r.value === 'kies') { ctx.verlaat(); location.href = '../weer/index.html'; } });
+        return;
+      }
+      if (!l.w || l.oud) { toast('🌦️ Wim kijkt even op zijn radar…'); l = await weerNu(true); }
+      if (!l || !l.w) { toast('Wim kan zijn radar niet bereiken. Geen internet?'); return; }
+      const z = E.verhaal(l.w, l.p.naam), r = E.regen(l.w), uren = E.komend(l.w, 7).slice(1, 7);
+      const html = `<div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:none;width:64px;height:64px;border-radius:16px;background:#2a6fb0;display:grid;place-items:center;font-size:40px">${E.emoji(l.w.nu.code, l.w.nu.dag)}</div>
+          <div class="ruil" style="flex:1;margin:0;position:relative"><b>Weerman Wim</b>${z.map(x => `<div style="margin-top:4px">${esc(x)}</div>`).join('')}</div></div>
+        ${r.balken.length ? `<div style="display:flex;gap:2px;align-items:flex-end;height:34px;padding:0 4px;border-bottom:1px solid var(--line)" aria-label="Regen per kwartier">${r.balken.slice(0, 12).map(b => `<i style="flex:1;border-radius:3px 3px 0 0;background:${b.mm < .2 ? 'var(--line)' : '#5ab8f0'};height:${Math.round(Math.max(.06, Math.min(1, b.mm / 6)) * 100)}%"></i>`).join('')}</div>
+          <div class="muted small" style="display:flex;justify-content:space-between;margin-top:-4px"><span>${esc(r.balken[0].u)}</span><span>regen per kwartier</span><span>${esc(r.balken[Math.min(11, r.balken.length - 1)].u)}</span></div>` : ''}
+        <div style="display:flex;gap:6px;overflow-x:auto">${uren.map(x => `<div style="flex:none;min-width:50px;text-align:center;border-radius:12px;background:var(--panel2);padding:6px 4px;font-size:13px"><div class="muted">${esc(x.u.slice(0, 2))}u</div><div style="font-size:22px">${E.emoji(x.code, x.dag)}</div><b>${esc(E.graden(x.temp))}</b></div>`).join('')}</div>
+        <button class="btn" type="button" data-wim="spreek" style="width:100%">🔊 Laat Wim het vertellen</button>`;
+      const b = U.sheet('🌦️ Het weer in ' + l.p.naam, html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Hele weerbericht', value: 'pagina' }]);
+      b.el.addEventListener('click', e => {
+        const k = e.target.closest('[data-wim]'); if (!k) return;
+        if (E.spreek(z.join(' '))) toast('🔊 Wim vertelt…'); else toast('Voorlezen kan hier niet');
+      });
+      b.done.then(x => { E.zwijg(); if (x.value === 'pagina') { ctx.verlaat(); location.href = '../weer/index.html'; } });
+    }
+    // Vanaf de pagina Weer ("Vraag het Weerman Wim"): meteen naar Wim lopen
+    let naarWim = /^#weerman$/.test(location.hash || '');
+
     // ================================================================== feestavond
     let feestWas = W.feestNu();
     function feestCheck() {
@@ -421,6 +488,22 @@
         if (id === 'speelzaal') lobbyBijwerken();
         muziekBij();
         feestCheck();
+        weerInZaal(id);
+        if (id === 'taverne') { const ks = S.zaal && S.zaal.meubels.find(m => m.i === 'kroonschuiver'); if (ks) T.label(ks.slot, '👑 Kroonschuiver'); }
+        if (id === 'hal' && !naarWim && !instel.wimNieuw && instel.intro && root.W2Weer) {
+          instel.wimNieuw = 1; bewaarInstel();
+          setTimeout(() => toast('🌦️ Nieuw: Weerman Wim staat in de Grote Hal. Tik op hem en hij vertelt het weer!', 5000), 1500);
+        }
+        if ((id === 'hal' || id === 'taverne') && !instel.schuiverNieuw && instel.intro) {
+          instel.schuiverNieuw = 1; bewaarInstel();
+          setTimeout(() => toast('👑 Nieuw in de Taverne: de Kroonschuiver! Elke kroon die je eraf duwt is een kasteelpunt.', 5000), id === 'hal' ? 7500 : 1500);
+        }
+        if (naarWim && id === 'hal') {
+          naarWim = false; instel.wimNieuw = 1; bewaarInstel();
+          try { history.replaceState(null, '', location.pathname); } catch (e) {}
+          const wim = S.zaal && S.zaal.meubels.find(m => m.i === 'weerman');
+          if (wim) setTimeout(() => ctx.loopNaast(wim, weerBlad), 600);
+        }
       },
       /** Tik op een meubel: true = afgehandeld. */
       meubel(m) {
@@ -431,19 +514,24 @@
         if (x.actie === 'rang') { ctx.loopNaast(m, () => ctx.rangBlad(instel.rangTab || 'rijk')); return true; }
         if (x.actie === 'badges') { ctx.loopNaast(m, () => badgeBlad(ik.id)); return true; }
         if (x.actie === 'uitzicht') { ctx.loopNaast(m, uitzichtBlad); return true; }
+        if (x.actie === 'weer' || m.i === 'weerman') { ctx.loopNaast(m, weerBlad); return true; }
+        if (x.actie === 'schuiver' || m.i === 'kroonschuiver') { ctx.loopNaast(m, () => { ctx.verlaat(); location.href = '../schuiver/index.html?van=kasteel'; }); return true; }
         if (m.i === 'discobal') { toast('🪩 Feest! Potjes tellen vanavond dubbel.'); return true; }
         if (m.i === 'jukebox') { ctx.loopNaast(m, jukeboxBlad); return true; }
+        if (W.CAT[m.i] && W.CAT[m.i].app && !W.CAT[m.i].ook) { ctx.loopNaast(m, () => appBlad(m, eig)); return true; }
+        if (m.i === 'ezel') { ctx.loopNaast(m, () => appBlad(m, eig)); return true; }
         return false;
       },
       /** Tik op een platte tegel (bv. een judomat). */
       plat(p) {
-        if (p.i !== 'judomat') return false;
-        const zaal = S.zaalId || '';
-        judoBlad(zaal.startsWith('k-') ? zaal.slice(2) : ik.id);
-        return true;
+        const zaal = S.zaalId || '', eig = zaal.startsWith('k-') ? zaal.slice(2) : null;
+        if (p.i === 'judomat') { judoBlad(eig || ik.id); return true; }
+        const c = W.CAT[p.i];
+        if (c && c.app && !c.ook) { appBlad(p, eig); return true; }
+        return false;
       },
       deur(letter) { if (W.DEUR[letter] === 'lift') { liftBlad(true); return true; } return false; },
-      liftBlad, emoteBlad, badgeBlad, fluisterBlad, vriendWissel, boekToevoegen, judoBlad, chatFilter, onlineVeranderd, muziekBij,
+      liftBlad, weerBlad, emoteBlad, badgeBlad, fluisterBlad, vriendWissel, boekToevoegen, judoBlad, chatFilter, onlineVeranderd, muziekBij,
       /** Extra velden voor /kas/on. */
       aanwezig: () => ({ e: emoteNu(), ti: titelNu(), j: Number.isInteger(instel.band) && S.judo ? instel.band : undefined }),
       /** Voor je eigen poppetje. */

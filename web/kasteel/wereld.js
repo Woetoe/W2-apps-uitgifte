@@ -54,6 +54,9 @@
     bloembak: { naam: 'Bloembak', p: 40, v: [['b', .15, .3, 0, .7, .4, .25, K.terra], ['o', .3, .5, .35, .09, K.roze], ['o', .5, .5, .38, .09, K.geel], ['o', .7, .5, .35, .09, K.paars], ['o', .5, .5, .28, .2, K.groen]] },
     // tv: met een tv in je kamer zien bezoekers je favoriete films en series en je kijklijst (uit Filmscore); de boekenkast doet
     // hetzelfde met Boekenscore. Zonder tv of boekenkast ziet niemand iets.
+    // halterbank: bezoekers zien je zwaarste gewicht per oefening uit Fitness (echt getild, niet geschat)
+    halterbank: { naam: 'Halterbank', p: 180, f: [2, 1], zit: .46, v: [['b', .3, .38, 0, .12, .24, .38, K.zwart], ['b', 1.3, .38, 0, .12, .24, .38, K.zwart], ['b', .2, .33, .38, 1.36, .34, .1, K.rood],
+      ['b', 1.56, .1, 0, .07, .07, .95, K.zilver], ['b', 1.56, .83, 0, .07, .07, .95, K.zilver], ['b', 1.5, .02, .95, .1, .96, .04, K.zilver], ['b', 1.44, .06, .8, .22, .07, .34, K.zwart], ['b', 1.44, .87, .8, .22, .07, .34, K.zwart]] },
     tv: { naam: 'Tv', p: 160, v: [['b', .1, .3, 0, .8, .4, .45, K.hout2], ['b', .12, .45, .45, .76, .08, .55, K.zwart], ['b', .16, .54, .5, .68, .01, .45, '#3cc4ff'], ['g', .5, .7, .75, .9, 'rgba(60,196,255,.16)']] },
     schaaktafel: { naam: 'Schaaktafel', p: 120, v: [['b', .4, .4, 0, .2, .2, .55, K.hout2], ['b', .12, .12, .55, .76, .76, .06, K.zwart], ['b', .16, .16, .61, .34, .34, .01, K.wit], ['b', .5, .5, .61, .34, .34, .01, K.wit]] },
     // automaten voor als je op vakantie bent: staan ze in je kamer, dan zakt die behoefte nooit onder de 60
@@ -83,6 +86,15 @@
     weetjesbord: { naam: 'Weetjesbord', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .14, .38, .9, .72, .12, .62, K.hout], ['b', .18, .5, .95, .64, .01, .52, '#24384a'], ['o', .5, .52, 1.3, .06, K.geel]] },
     rangbord: { naam: 'Erebord', vast: 1, v: [['b', .1, .4, 0, .8, .2, .2, K.steen2], ['b', .12, .45, .2, .76, .1, 1.3, K.hout2], ['b', .16, .56, .3, .68, .01, 1.1, '#3a2a1a'], ['b', .2, .57, 1.15, .6, .01, .14, K.goud], ['b', .2, .57, .9, .45, .01, .1, K.zilver], ['b', .2, .57, .68, .3, .01, .1, '#c8803c']] },
     telescoop: { naam: 'Telescoop', vast: 1, v: [['b', .45, .45, 0, .1, .1, .7, K.hout2], ['b', .3, .3, 0, .4, .4, .04, K.hout2], ['b', .25, .44, .75, .6, .14, .14, K.goud], ['b', .78, .44, .82, .1, .16, .16, K.zwart]] },
+    // Kroonschuiver (Taverne): muntenschuiver; tik = naar het spel (schuiver/). Kronen daaruit zijn kasteelpunten.
+    kroonschuiver: { naam: 'Kroonschuiver', vast: 1, v: [['b', .08, .18, 0, .84, .64, .55, '#3b2866'], ['b', .1, .8, .12, .8, .02, .3, K.goud], ['b', .08, .18, .55, .84, .64, .5, 'rgba(160,220,255,.35)'],
+      ['b', .14, .24, .58, .72, .52, .02, '#2b5a3c'], ['o', .35, .5, .62, .07, K.goud], ['o', .55, .42, .62, .07, K.goud], ['o', .62, .62, .62, .07, K.goud], ['b', .08, .18, 1.05, .84, .64, .22, '#5a2e9e'],
+      ['b', .3, .78, 1.1, .4, .02, .12, K.goud], ['o', .5, .5, 1.42, .12, K.goud], ['g', .5, .7, .8, 1.0, 'rgba(242,194,48,.18)']] },
+    // Weerman Wim (Grote Hal): gele regenjas en zuidwester, met zijn weerkaart. Tik = hij vertelt het weer (weer/weer.js).
+    weerman: { naam: 'Weerman Wim', vast: 1, f: [2, 1], v: [['b', 0.34, 0.42, 0.00, 0.12, 0.14, 0.11, '#2a2a30'], ['b', 0.54, 0.42, 0.00, 0.12, 0.14, 0.11, '#2a2a30'], ['b', 0.35, 0.43, 0.11, 0.11, 0.12, 0.53, '#3c5a8a'], ['b', 0.55, 0.43, 0.11, 0.11, 0.12, 0.53, '#3c5a8a'], ['b', 0.28, 0.36, 0.62, 0.44, 0.30, 0.67, K.geel], ['b', 0.20, 0.42, 0.70, 0.09, 0.18, 0.50, K.geel], ['b', 0.72, 0.42, 1.04, 0.26, 0.13, 0.11, K.geel], ['b', 0.44, 0.66, 0.73, 0.12, 0.02, 0.42, '#e8b82e'],
+      ['o', 0.50, 0.50, 1.51, 0.17, '#f2c9a0'], ['o', 0.44, 0.66, 1.54, 0.03, K.zwart], ['o', 0.57, 0.66, 1.54, 0.03, K.zwart], ['b', 0.47, 0.67, 1.40, 0.07, 0.01, 0.03, '#c0504a'], ['b', 0.26, 0.30, 1.62, 0.48, 0.44, 0.06, K.geel], ['b', 0.38, 0.42, 1.67, 0.24, 0.20, 0.14, K.geel], ['b', 0.96, 0.46, 1.12, 0.20, 0.03, 0.04, K.wit],
+      ['b', 1.3, .4, 0, .06, .06, 1.25, K.hout2], ['b', 1.7, .4, 0, .06, .06, 1.25, K.hout2], ['b', 1.06, .36, 1.0, .9, .1, .8, '#2a6fb0'], ['b', 1.28, .47, 1.1, .38, .01, .44, '#4f9a3c'], ['b', 1.42, .47, 1.42, .12, .01, .1, '#4f9a3c'],
+      ['o', 1.74, .48, 1.62, .09, K.geel], ['o', 1.3, .48, 1.64, .08, K.wit], ['o', 1.42, .48, 1.66, .07, K.wit], ['b', 1.55, .48, 1.2, .02, .01, .14, K.water], ['b', 1.63, .48, 1.18, .02, .01, .14, K.water]] },
     kamerbord: { naam: 'Bord met alle kamers', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .1, .38, .85, .8, .12, .75, K.hout], ['b', .16, .5, .92, .68, .01, .6, '#f1ede4'], ['b', .22, .51, 1.35, .3, .01, .06, K.rood], ['b', .22, .51, 1.2, .5, .01, .05, K.zwart], ['b', .22, .51, 1.08, .42, .01, .05, K.zwart], ['b', .22, .51, .98, .46, .01, .05, K.zwart]] },
     badgekast: { naam: 'Prijzenkast', vast: 1, v: [['b', .1, .2, 0, .8, .5, 1.5, K.hout2], ['b', .14, .66, .1, .72, .02, 1.3, 'rgba(170,225,245,.35)'], ['o', .3, .45, .35, .08, K.goud], ['o', .55, .45, .37, .09, K.zilver], ['o', .72, .45, .85, .08, '#c8803c'], ['o', .4, .45, .9, .1, K.goud], ['o', .62, .45, 1.32, .08, '#7de0ff']] },
     // spullen voor het thema van de week (zelfde thema als Wist je dat?)
@@ -110,6 +122,85 @@
     perkament: { naam: 'Perkamentrollen', vast: 1, v: [['b', .15, .2, 0, .6, .2, .2, '#efe2c0'], ['b', .25, .5, 0, .6, .2, .2, '#e8d8b0'], ['b', .2, .35, .2, .6, .2, .2, '#f4e8c8'], ['b', .3, .2, .05, .04, .2, .12, K.rood]] }
   };
   // Avatar-spullen (draag je in het kasteel, op je lijf); huisdieren lopen achter je aan.
+  // ------------------------------------------------------------------ meubels bij de onderdelen van W2 Apps
+  // app = map van het onderdeel in www/ (tik erop: naar dat onderdeel); zin = wat je erover ziet als je erop tikt.
+  // In de winkel staan ze onder 📱 Apps. Fitnessspullen horen bij Fitness (de loopband bij Hardlopen; de halterbank zelf
+  // komt uit de branch kasteel-hoed-halterbank en laat je echte gewichten zien).
+  const APPMEUBELS = {
+    // --- fitnessruimte
+    dumbbellrek: { naam: 'Dumbbellrek', p: 180, f: [2, 1], app: 'fitness', zin: 'Van 2 tot 30 kilo.', v: [...poten(.15, .35, 1.78, .6, .55, K.zwart), ['b', .1, .3, .55, 1.8, .4, .06, '#3a3a44'], ...[.25, .6, .95, 1.3, 1.65].map((x, i) => ['b', x, .38, .61, .12, .24, .1 + i * .025, i % 2 ? '#c9302c' : '#1b1b1b']), ['b', .1, .3, .2, 1.8, .4, .05, '#3a3a44'], ['o', .4, .5, .3, .08, '#1b1b1b'], ['o', 1.4, .5, .3, .1, '#1b1b1b']] },
+    kettlebells: { naam: 'Kettlebells', p: 90, app: 'fitness', zin: 'Swing, goblet squat en turkish get-up.', v: [['o', .3, .4, .14, .15, '#1b1b1b'], ['b', .24, .38, .28, .12, .04, .08, '#1b1b1b'], ['o', .66, .55, .12, .13, '#ff6a3d'], ['b', .6, .53, .24, .12, .04, .07, '#ff6a3d'], ['o', .45, .75, .1, .1, '#3c78c8']] },
+    squatrek: { naam: 'Squatrek', p: 320, app: 'fitness', zin: 'Squats, met een halterstang in de haken.', v: [['b', .08, .08, 0, .08, .08, 2.0, K.zwart], ['b', .84, .08, 0, .08, .08, 2.0, K.zwart], ['b', .08, .84, 0, .08, .08, 2.0, K.zwart], ['b', .84, .84, 0, .08, .08, 2.0, K.zwart], ['b', .08, .08, 1.94, .84, .08, .06, K.zwart], ['b', .08, .84, 1.94, .84, .08, .06, K.zwart], ['b', .16, .1, 1.25, .04, .06, .08, K.zilver], ['b', .8, .1, 1.25, .04, .06, .08, K.zilver], ['b', .02, .5, 1.3, .96, .04, .04, K.zilver], ['o', .02, .52, 1.32, .14, '#1b1b1b'], ['o', .98, .52, 1.32, .14, '#1b1b1b']] },
+    roeimachine: { naam: 'Roeimachine', p: 300, f: [2, 1], app: 'fitness', zin: 'Even cardio na de krachttraining.', v: [['b', .1, .42, 0, 1.8, .16, .12, K.zilver], ['b', .15, .3, .12, .3, .4, .06, K.zwart], ['o', 1.65, .5, .35, .28, '#2b2d42'], ['b', 1.4, .44, .4, .1, .12, .06, K.zwart], ['b', .55, .35, .12, .12, .3, .04, K.zwart]] },
+    spinfiets: { naam: 'Spinningfiets', p: 240, app: 'fitness', zin: 'Trappen tot het zweet eraf druipt.', v: [['b', .15, .45, 0, .7, .1, .06, K.zwart], ['b', .3, .47, 0, .06, .06, .8, K.zwart], ['b', .22, .4, .8, .2, .2, .06, '#2b2d42'], ['o', .7, .5, .35, .22, K.zilver], ['b', .66, .47, .35, .06, .06, .65, K.zwart], ['b', .6, .3, 1.0, .1, .4, .04, K.zwart]] },
+    boksbal: { naam: 'Bokszak', p: 150, app: 'fitness', zin: 'Even alles eruit slaan.', v: [['b', .45, .45, 1.7, .1, .1, .4, K.zwart], ['b', .3, .3, .5, .4, .4, 1.2, '#c9302c'], ['b', .3, .3, .5, .4, .4, .06, K.zwart], ['b', .3, .3, 1.64, .4, .4, .06, K.zwart], ['b', .2, .2, 0, .6, .6, .5, '#3a3a44']] },
+    sportmat: { naam: 'Sportmatje', p: 60, plat: 1, app: 'fitness', zin: 'Voor buikspieren en rekken.', v: [['b', .1, .05, 0, .8, .9, .04, '#7b4fd1'], ['b', .1, .05, .04, .8, .12, .06, '#6a40bd']] },
+    loopband: { naam: 'Loopband', p: 380, f: [2, 1], app: 'hardlopen', zin: 'Kilometers maken als het buiten regent.', v: [['b', .1, .25, 0, 1.6, .5, .14, K.zwart], ['b', .14, .3, .14, 1.5, .4, .02, '#2b2d42'], ['b', 1.6, .22, 0, .06, .06, 1.1, K.zilver], ['b', 1.6, .72, 0, .06, .06, 1.1, K.zilver], ['b', 1.5, .2, 1.05, .3, .6, .12, K.zwart], ['b', 1.55, .3, 1.12, .2, .4, .01, '#3cc4ff']] },
+    // --- spellen
+    backgammontafel: { naam: 'Backgammontafel', p: 220, app: 'backgammon', zin: 'Wie gooit er dubbel zes?', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .08, K.hout], ['b', .12, .12, .68, .76, .76, .01, '#2e6b3e'], ['b', .48, .12, .68, .04, .76, .03, K.hout], ...[.16, .26, .36, .56, .66, .76].map(x => ['b', x, .14, .69, .06, .25, .01, '#f1e1b5']), ['o', .25, .7, .72, .04, K.wit], ['o', .7, .3, .72, .04, K.rood]] },
+    halmabord: { naam: 'Chinees-dambord', p: 200, app: 'halma', zin: 'Een ster vol knikkers.', v: [...poten(.2, .2, .75, .75, .55, K.hout2), ['b', .1, .1, .55, .8, .8, .06, K.hout], ['o', .5, .5, .62, .3, '#e8d2a0'], ['o', .5, .3, .66, .04, K.rood], ['o', .35, .6, .66, .04, K.blauw], ['o', .65, .6, .66, .04, K.groen], ['o', .5, .7, .66, .04, K.geel], ['o', .32, .4, .66, .04, K.paars], ['o', .68, .4, .66, .04, K.oranje]] },
+    woordbordtafel: { naam: 'Woordbordtafel', p: 200, app: 'woordbord', zin: 'Letterplankjes klaar voor een woord van 50 punten.', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .06, K.hout], ['b', .14, .14, .66, .72, .72, .01, '#2fbf71'], ['b', .3, .3, .67, .08, .08, .03, '#f6e7c1'], ['b', .4, .3, .67, .08, .08, .03, '#f6e7c1'], ['b', .5, .3, .67, .08, .08, .03, '#f6e7c1'], ['b', .5, .4, .67, .08, .08, .03, '#f6e7c1'], ['b', .2, .82, .66, .6, .06, .1, K.hout2]] },
+    kronkelkast: { naam: 'Kronkel-speelkast', p: 280, app: 'kronkel', zin: 'Kronkel tot je niemand meer raakt.', v: [['b', .15, .2, 0, .7, .55, 1.4, '#2b0f0f'], ['b', .2, .76, .7, .6, .01, .4, '#101018'], ['b', .25, .77, .8, .3, .01, .03, '#ff4d4d'], ['b', .5, .77, .9, .03, .01, .15, '#5ee07a'], ['b', .4, .77, .75, .25, .01, .03, '#3c78c8'], ['b', .2, .7, .5, .6, .1, .12, K.zwart], ['b', .15, .2, 1.4, .7, .55, .12, '#ff4d4d'], ['g', .5, .8, .9, .8, 'rgba(255,77,77,.16)']] },
+    rummytafel: { naam: 'Tegelrummy-tafel', p: 180, app: 'tegelrummy', zin: 'Wie legt als eerste uit?', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .06, '#22b5a4'], ['b', .12, .1, .66, .7, .1, .12, '#e8d2a0'], ['b', .12, .8, .66, .7, .1, .12, '#e8d2a0'], ['b', .35, .4, .66, .07, .1, .02, '#f6f1e4'], ['b', .43, .4, .66, .07, .1, .02, '#f6f1e4'], ['b', .51, .4, .66, .07, .1, .02, '#f6f1e4']] },
+    zandloper: { naam: 'Reuzenzandloper', p: 120, app: 'legtuit', zin: '30 seconden: leg het uit!', v: [['b', .25, .25, 0, .5, .5, .08, K.hout2], ['b', .25, .25, 1.0, .5, .5, .08, K.hout2], ['b', .27, .27, 0, .04, .04, 1.08, K.hout2], ['b', .69, .69, 0, .04, .04, 1.08, K.hout2], ['o', .5, .5, .75, .17, 'rgba(200,230,255,.45)'], ['o', .5, .5, .32, .17, 'rgba(200,230,255,.45)'], ['o', .5, .5, .27, .12, '#e8c26a']] },
+    kaarttafel: { naam: 'Kaarttafel', p: 200, app: 'klaverjassen', zin: 'Klaverjassen: wie roemt er?', v: [...poten(.15, .15, .78, .78, .62, K.hout2), ['b', .08, .08, .62, .84, .84, .06, K.hout], ['b', .12, .12, .68, .76, .76, .01, '#1f6b3a'], ['b', .3, .4, .69, .12, .17, .01, K.wit], ['b', .45, .36, .69, .12, .17, .01, K.wit], ['b', .6, .42, .69, .12, .17, .01, K.wit], ['o', .36, .48, .7, .03, K.rood], ['o', .66, .5, .7, .03, K.zwart]] },
+    damtafel: { naam: 'Damtafel', p: 200, app: 'dammen', zin: 'Dam! (en dan blazen).', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .06, K.hout], ...[0, 1, 2, 3].flatMap(r => [0, 1].map(c => ['b', .14 + c * .36 + (r % 2) * .18, .14 + r * .18, .66, .18, .18, .01, '#2a1d12'])), ['o', .3, .3, .69, .05, K.wit], ['o', .65, .6, .69, .05, K.zwart]] },
+    flesschip: { naam: 'Schip in een fles', p: 140, app: 'zeeslag', zin: 'B5... raak!', v: [['b', .2, .35, 0, .6, .3, .2, K.hout2], ['b', .15, .38, .2, .7, .24, .26, 'rgba(180,230,255,.4)'], ['b', .3, .45, .22, .4, .1, .06, K.hout], ['b', .48, .48, .28, .02, .02, .16, K.wit], ['b', .4, .47, .32, .16, .01, .1, K.wit], ['b', .85, .46, .27, .1, .08, .1, K.hout]] },
+    boombox: { naam: 'Reggae-boombox', p: 180, app: 'pressure', zin: 'Bass omhoog voor High Pressure.', v: [['b', .1, .3, 0, .8, .4, .5, '#1b1b1b'], ['o', .3, .71, .25, .13, '#3a3a44'], ['o', .7, .71, .25, .13, '#3a3a44'], ['b', .1, .3, .5, .8, .4, .04, '#e03c31'], ['b', .1, .3, .46, .8, .4, .04, '#f7d117'], ['b', .1, .3, .42, .8, .4, .04, '#3a9b3a'], ['b', .3, .4, .54, .4, .06, .12, K.zilver]] },
+    museumlijst: { naam: 'Gouden museumlijst', p: 300, app: 'kunstkamer', zin: 'Een meesterwerk dat Robin Hood terughaalde.', v: [['b', .4, .45, 0, .2, .2, .2, K.steen2], ['b', .44, .48, .2, .1, .1, .5, K.hout2], ['b', .12, .45, .65, .76, .1, .85, K.goud], ['b', .18, .56, .71, .64, .01, .72, '#5a3a20'], ['o', .4, .57, 1.1, .1, '#d9a35a'], ['b', .2, .57, .73, .6, .01, .2, '#3a4a2a'], ['g', .5, .6, 1.1, .9, 'rgba(255,214,90,.12)']] },
+    wereldbol: { naam: 'Wereldbol op standaard', p: 200, app: 'wereldprik', zin: 'Prik de plek zo dicht mogelijk.', v: [['b', .35, .35, 0, .3, .3, .06, K.hout2], ['b', .47, .47, 0, .06, .06, .5, K.hout2], ['o', .5, .5, .85, .3, '#3c8ed0'], ['o', .42, .42, .92, .12, '#3f9a4a'], ['o', .6, .58, .76, .1, '#3f9a4a'], ['b', .2, .48, .55, .04, .04, .6, K.goud]] },
+    scheurkalender: { naam: 'Scheurkalender', p: 60, app: 'dagwoord', zin: 'Elke dag een nieuw woord.', v: [['b', .44, .48, 0, .12, .06, .9, K.hout2], ['b', .26, .45, .9, .48, .08, .55, K.wit], ['b', .26, .45, 1.3, .48, .08, .15, K.rood], ['b', .32, .54, 1.0, .36, .01, .05, K.zwart], ['b', .36, .54, 1.12, .28, .01, .1, K.zwart]] },
+    woordenboek: { naam: 'Dik woordenboek', p: 120, app: 'raadwoord', zin: 'Bestaat dat woord echt?', v: [['b', .45, .45, 0, .1, .1, .85, K.hout2], ['b', .2, .3, .85, .6, .45, .06, K.hout], ['b', .22, .32, .91, .56, .4, .2, '#2a3f8a'], ['b', .24, .7, .93, .52, .03, .16, '#f4ecd8'], ['b', .3, .33, 1.11, .4, .1, .01, K.goud]] },
+    dobbelstenen: { naam: 'Reuzendobbelstenen', p: 100, app: 'vijfworp', zin: 'Vijf dezelfde? Vijfworp!', v: [['b', .1, .15, 0, .38, .38, .38, K.wit], ['o', .29, .54, .19, .04, K.zwart], ['b', .52, .4, 0, .34, .34, .34, K.rood], ['o', .62, .75, .1, .035, K.wit], ['o', .76, .75, .24, .035, K.wit], ['b', .25, .55, 0, .3, .3, .3, '#2b2d42'], ['o', .4, .86, .15, .035, K.wit]] },
+    eenhoornknuffel: { naam: 'Eenhoornknuffel', p: 180, app: 'kudde', zin: 'Hoort bij je kudde.', v: [['b', .2, .35, .2, .6, .3, .35, '#fbeaf6'], ...poten(.25, .38, .68, .58, .22, '#fbeaf6'), ['o', .78, .5, .7, .14, '#fbeaf6'], ['b', .76, .47, .82, .04, .04, .25, K.goud], ['b', .25, .4, .5, .2, .2, .2, '#c58cff'], ['o', .2, .5, .45, .08, '#ff8fd1']] },
+    ontdekkerskist: { naam: 'Ontdekkerskist', p: 150, app: 'werelden', zin: 'Op zoek naar verloren werelden.', v: [['b', .12, .25, 0, .76, .5, .45, '#6a4a2a'], ['b', .12, .25, .45, .76, .5, .12, '#5a3a1a'], ['b', .12, .48, 0, .76, .04, .57, K.goud], ['b', .25, .3, .57, .5, .35, .02, '#e8d8b0'], ['b', .4, .4, .58, .08, .08, .01, K.rood]] },
+    slangenmand: { naam: 'Slangenmand', p: 140, app: 'slangen', zin: 'Snakemunch: muizen, kikkers en eieren.', v: [['b', .2, .2, 0, .6, .6, .45, '#c9a26b'], ['b', .22, .22, .45, .56, .56, .04, '#a8834a'], ['b', .45, .45, .45, .1, .1, .5, '#4caf50'], ['o', .52, .5, 1.0, .09, '#4caf50'], ['o', .56, .58, 1.03, .02, K.zwart]] },
+    tegeltableau: { naam: 'Tegeltableau', p: 220, app: 'tegeltje', zin: 'Tegels van over de hele wereld.', v: [['b', .1, .55, 0, .8, .12, .06, K.hout2], ['b', .12, .58, .06, .76, .08, 1.0, '#f4f0e6'], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => ['b', .16 + c * .18, .67, .12 + r * .23, .16, .01, .2, ['#2a6fd1', '#e0a020', '#d94a38', '#2fa87a'][(r + c) % 4]]))] },
+    popcorn: { naam: 'Popcornmachine', p: 160, app: 'film', zin: 'Film aan, popcorn erbij.', v: [['b', .2, .2, 0, .6, .6, .5, '#c9302c'], ['b', .22, .22, .5, .56, .56, .5, 'rgba(255,240,200,.35)'], ['o', .5, .5, .62, .18, '#fff2c4'], ['b', .2, .2, 1.0, .6, .6, .12, '#c9302c'], ['b', .3, .78, .1, .4, .02, .3, '#ffd84a']] },
+    kampvuur: { naam: 'Kampvuur', p: 160, app: 'weerwolven', zin: 'Het wordt nacht in het dorp…', v: [['b', .2, .45, 0, .6, .1, .1, K.hout2], ['b', .45, .2, 0, .1, .6, .1, K.hout2], ['o', .5, .5, .25, .14, '#ff8a2a'], ['o', .5, .5, .4, .09, '#ffd84a'], ['g', .5, .5, .3, 1.4, 'rgba(255,140,40,.25)'], ...[[.15, .2], [.8, .25], [.2, .8], [.82, .8]].map(([x, y]) => ['b', x, y, 0, .12, .12, .1, K.steen2])] },
+    veldkanon: { naam: 'Kanon', p: 250, f: [2, 1], app: 'slagveld', zin: 'Klaar voor het Slagveld.', v: [['o', .4, .25, .25, .25, K.hout2], ['o', .4, .75, .25, .25, K.hout2], ['b', .2, .35, .2, 1.6, .3, .3, '#2b2d42'], ['b', 1.6, .32, .2, .25, .36, .36, '#1b1b1b'], ['o', 1.9, .5, .38, .04, K.zwart], ['b', .1, .45, .1, .6, .1, .12, K.hout2]] },
+    weetjesboek: { naam: 'Boek vol weetjes', p: 120, app: 'wistjedat', zin: 'Iets om op een verjaardag te vertellen.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .08, K.hout], ['b', .24, .34, .88, .26, .32, .04, '#f4ecd8'], ['b', .5, .34, .88, .26, .32, .04, '#efe4cc'], ['o', .62, .45, 1.05, .06, K.geel], ['g', .62, .45, 1.05, .4, 'rgba(255,220,80,.2)']] },
+    krantenrek: { naam: 'Krantenrek', p: 80, app: 'vandaag', zin: 'De Dagelijkse Dosis van vandaag.', v: [['b', .2, .4, 0, .6, .25, .7, K.hout2], ['b', .24, .5, .4, .52, .02, .5, '#f1ede4'], ['b', .28, .53, .75, .44, .01, .1, K.zwart], ['b', .28, .53, .55, .2, .01, .14, '#3c78c8'], ['b', .52, .53, .5, .2, .01, .2, '#888']] },
+    // --- samen en persoonlijk
+    boodschappenbord: { naam: 'Magneetbord met lijstjes', p: 90, app: 'samen', zin: 'Boodschappen, klusjes en to-do’s van jullie samen.', v: [['b', .3, .45, 0, .08, .08, 1.0, K.zilver], ['b', .62, .45, 0, .08, .08, 1.0, K.zilver], ['b', .1, .43, .85, .8, .1, .7, K.wit], ['b', .18, .54, 1.3, .3, .01, .15, '#ffe27a'], ['b', .52, .54, 1.2, .3, .01, .2, '#9fe0ff'], ['b', .25, .54, .95, .35, .01, .2, '#ffb3c7'], ['o', .33, .55, 1.44, .03, K.rood]] },
+    reiskoffers: { naam: 'Reiskoffers', p: 150, app: 'reizen', zin: 'Ingepakt voor de volgende reis.', v: [['b', .1, .3, 0, .45, .3, .7, '#2ec4b6'], ['b', .25, .4, .7, .15, .1, .12, K.zwart], ['b', .55, .35, 0, .38, .28, .5, '#ff8a3d'], ['b', .66, .43, .5, .15, .08, .1, K.zwart], ['b', .12, .6, .3, .1, .01, .1, '#f1ede4']] },
+    kluis: { naam: 'Kluis', p: 400, app: 'kluis', zin: 'Alles veilig achter slot en grendel.', v: [['b', .15, .2, 0, .7, .6, 1.0, '#3a3f48'], ['b', .2, .8, .1, .6, .01, .8, '#4a515c'], ['o', .5, .81, .55, .12, K.zilver], ['o', .5, .82, .55, .04, K.zwart], ['b', .7, .81, .4, .04, .02, .3, K.zilver]] },
+    aftelklok: { naam: 'Aftelklok', p: 160, app: 'aftellen', zin: 'Nog zoveel nachtjes slapen…', v: [['b', .3, .4, 0, .4, .2, 1.4, K.hout], ['o', .5, .62, 1.55, .25, '#f6f1e4'], ['b', .48, .86, 1.5, .03, .01, .16, K.zwart], ['b', .5, .86, 1.53, .12, .01, .03, K.zwart], ['b', .36, .6, .3, .28, .01, .4, '#ff6b6b'], ['o', .5, .62, 1.55, .27, '#ff6b6b']] },
+    fornuis: { naam: 'Fornuis', p: 350, app: 'recepten', zin: 'Er staat iets lekkers op het vuur.', v: [['b', .05, .1, 0, .9, .8, .85, K.wit], ['b', .1, .88, .15, .8, .02, .5, '#2b2d42'], ['b', .05, .1, .85, .9, .8, .04, K.zwart], ['o', .3, .35, .9, .12, '#3a3a44'], ['o', .7, .65, .9, .12, '#3a3a44'], ['b', .55, .2, .9, .3, .3, .25, K.zilver], ['g', .3, .35, .92, .3, 'rgba(255,120,40,.25)']] },
+    weekmenubord: { naam: 'Krijtbord met weekmenu', p: 90, app: 'weekmenu', zin: 'Wat eten we deze week?', v: [['b', .25, .45, 0, .06, .06, 1.0, K.hout2], ['b', .69, .45, 0, .06, .06, 1.0, K.hout2], ['b', .15, .42, .75, .7, .12, .8, K.hout2], ['b', .2, .55, .8, .6, .01, .7, '#2b3a2b'], ...[0, 1, 2, 3, 4].map(i => ['b', .26, .56, .9 + i * .12, .35 + (i % 2) * .1, .01, .03, '#e8e8e0'])] },
+    spaarvarken: { naam: 'Spaarvarken', p: 120, app: 'kosten', zin: 'Wie betaalt wat? Hier staat het netjes.', v: [['b', .3, .35, .15, .4, .3, .3, '#ff9cc0'], ...poten(.32, .37, .62, .57, .15, '#ff8ab5'), ['o', .73, .5, .32, .08, '#ff8ab5'], ['b', .45, .45, .45, .1, .1, .01, '#7a3050'], ['o', .52, .5, .5, .03, K.goud]] },
+    biertap: { naam: 'Biertap', p: 300, app: 'bier', zin: 'Welk biertje past bij het eten?', v: [['b', .1, .2, 0, .8, .6, .9, K.hout2], ['b', .1, .2, .9, .8, .6, .06, K.hout], ['b', .45, .35, .96, .1, .1, .45, K.zilver], ['b', .5, .35, 1.3, .03, .25, .04, K.zilver], ['b', .43, .55, 1.3, .14, .04, .2, '#f4b400'], ['b', .2, .5, .96, .14, .14, .28, 'rgba(244,180,0,.75)'], ['b', .2, .5, 1.2, .14, .14, .05, '#fffbe8']] },
+    wijnrek: { naam: 'Wijnrek', p: 260, app: 'wijn', zin: 'Een goed gevulde wijnkelder.', v: [['b', .1, .3, 0, .8, .4, 1.4, K.hout2], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => ['o', .25 + c * .25, .7, .2 + r * .32, .08, ['#5a0f1f', '#2a5a2a', '#e8d27a'][(r + c) % 3]]))] },
+    koelkast: { naam: 'Koelkast', p: 280, app: 'voorraad', zin: 'Wat is er nog en wat moet op?', v: [['b', .15, .2, 0, .7, .6, 1.8, '#e9edf2'], ['b', .15, .8, .9, .7, .01, .02, '#b8c0ca'], ['b', .72, .81, 1.1, .04, .02, .4, K.zilver], ['b', .72, .81, .5, .04, .02, .3, K.zilver], ['b', .25, .81, 1.4, .15, .01, .15, '#ffe27a']] },
+    platenspeler: { naam: 'Platenspeler', p: 220, app: 'verzameling', zin: 'Een plaat uit de verzameling.', v: [...poten(.15, .2, .78, .7, .55, K.hout2), ['b', .1, .15, .55, .8, .65, .12, K.hout], ['o', .45, .5, .69, .26, '#151515'], ['o', .45, .5, .7, .08, '#e03c31'], ['b', .75, .25, .69, .04, .4, .04, K.zilver]] },
+    kaartvitrine: { naam: 'Vitrine met kaarten', p: 260, app: 'verzameling', zin: 'De mooiste kaarten achter glas.', v: [['b', .1, .3, 0, .8, .4, .8, K.hout2], ['b', .1, .3, .8, .8, .4, .5, 'rgba(180,230,255,.3)'], ['b', .2, .5, .85, .14, .02, .2, '#ffd84a'], ['b', .4, .5, .85, .14, .02, .2, '#5b9bff'], ['b', .6, .5, .85, .14, .02, .2, '#ff6b5b'], ['b', .3, .5, 1.08, .14, .02, .2, '#5ee07a'], ['b', .5, .5, 1.08, .14, .02, .2, '#c58cff']] },
+    gereedschap: { naam: 'Werkbank met gereedschap', p: 200, f: [2, 1], app: 'huis', zin: 'Klussen in en om het huis.', v: [...poten(.1, .3, 1.8, .65, .7, K.hout2), ['b', .05, .25, .7, 1.9, .5, .08, K.hout], ['b', .1, .2, .78, 1.8, .06, .8, '#7a8a5a'], ['b', .3, .26, 1.1, .06, .01, .3, K.rood], ['b', .7, .26, 1.2, .3, .01, .06, K.zilver], ['b', 1.2, .26, 1.0, .06, .01, .35, '#ffd84a'], ['b', 1.4, .35, .78, .3, .2, .15, '#c9302c']] },
+    judogi: { naam: 'Judopakken aan de kapstok', p: 90, app: 'judo', zin: 'Klaar voor de training.', v: [['b', .45, .45, 0, .1, .1, 1.6, K.hout2], ['b', .2, .45, 1.55, .6, .1, .05, K.hout2], ['b', .2, .5, .9, .28, .1, .6, '#f6f4ee'], ['b', .52, .5, .95, .28, .1, .55, '#3c5fd0'], ['b', .2, .5, 1.1, .28, .11, .05, '#151515'], ['b', .52, .5, 1.12, .28, .11, .05, '#ffd84a']] },
+    studiebureau: { naam: 'Studiebureau', p: 220, f: [2, 1], app: 'rai', zin: 'Studeren voor het RAI-examen.', v: [...poten(.1, .2, 1.8, .7, .7, K.hout2), ['b', .05, .15, .7, 1.9, .65, .06, K.hout], ['b', .2, .3, .76, .4, .3, .3, '#2a3f8a'], ['b', .2, .3, 1.06, .4, .3, .06, '#8a2a2a'], ['b', .9, .25, .76, .6, .4, .02, K.wit], ['b', 1.6, .3, .76, .06, .06, .5, K.zwart], ['o', 1.6, .4, 1.25, .12, '#ffe27a']] },
+    takenbord: { naam: 'Takenbord', p: 100, app: 'taken', zin: 'Afvinken geeft een goed gevoel.', v: [['b', .3, .45, 0, .08, .08, 1.0, K.zilver], ['b', .62, .45, 0, .08, .08, 1.0, K.zilver], ['b', .1, .43, .85, .8, .1, .7, K.wit], ...[0, 1, 2].map(i => ['b', .18, .54, 1.35 - i * .18, .06, .01, .06, i ? '#5ee07a' : '#ccc']), ...[0, 1, 2].map(i => ['b', .3, .54, 1.36 - i * .18, .45, .01, .03, '#555'])] },
+    projectbord: { naam: 'Projectbord met briefjes', p: 120, app: 'projecten', zin: 'Alle projecten op een rij.', v: [['b', .1, .45, 0, .08, .08, .9, K.hout2], ['b', .82, .45, 0, .08, .08, .9, K.hout2], ['b', .05, .43, .8, .9, .1, .8, '#c9a26b'], ...[[.12, 1.35, '#ffe27a'], [.4, 1.38, '#9fe0ff'], [.68, 1.33, '#ffb3c7'], [.2, 1.0, '#b8f0a0'], [.5, 1.05, '#ffe27a']].map(([x, z, c]) => ['b', x, .54, z, .2, .01, .2, c])] },
+    giraf: { naam: 'Giraffenbeeld', p: 300, app: 'artis', zin: 'Op naar de volgende dierentuin-speurtocht.', v: [['b', .3, .35, .5, .4, .25, .3, '#e8b860'], ...poten(.32, .37, .62, .55, .5, '#e8b860'), ['b', .58, .42, .75, .1, .1, .9, '#e8b860'], ['b', .55, .4, 1.6, .25, .14, .14, '#e8b860'], ['o', .4, .45, .7, .05, '#9a6a2a'], ['o', .55, .48, .6, .05, '#9a6a2a'], ['o', .62, .47, 1.1, .03, '#9a6a2a'], ['b', .6, .44, 1.74, .03, .03, .1, '#9a6a2a']] }
+  };
+  Object.assign(M, APPMEUBELS);
+  // bestaande meubels die ook bij een onderdeel horen (die doen al iets eigens als je erop tikt)
+  // (ook: blijven ook onder 🪑 Meubels staan)
+  Object.assign(M.boekenkast, { app: 'boek', ook: 1 }); Object.assign(M.tv, { app: 'film', ook: 1 }); Object.assign(M.judomat, { app: 'judo', ook: 1 });
+  // de halterbank (branch kasteel-hoed-halterbank) toont je gewichten uit Fitness: als hij er is, hoort hij ook bij 📱 Apps
+  if (M.halterbank) Object.assign(M.halterbank, { app: 'fitness', ook: 1 });
+  Object.assign(M.schaaktafel, { app: 'schaken', ook: 1 }); Object.assign(M.ezel, { app: 'tekenen', ook: 1, zin: 'Teken & Raad: wat stelt dit voor?' });
+  /** Onderdelen van W2 Apps (naam en icoon voor de winkel en het blad). */
+  const APPS = {
+    fitness: ['Fitness', '🏋️'], hardlopen: ['Hardlopen', '🏃'], backgammon: ['Backgammon', '🎲'], halma: ['Chinees dammen', '⭐'], woordbord: ['Woordbord', '🔤'],
+    kronkel: ['Kronkel', '🐍'], tegelrummy: ['Tegelrummy', '🀄'], legtuit: ["Leg 't Uit", '⏳'], klaverjassen: ['Klaverjassen', '🃏'], dammen: ['Dammen', '⚫'],
+    zeeslag: ['Zeeslag', '🚢'], pressure: ['High Pressure', '🌴'], kunstkamer: ['Kunstkamer', '🖼️'], wereldprik: ['Wereldprik', '🌍'], dagwoord: ['Woord van de dag', '📅'],
+    raadwoord: ['Raad het woord', '📖'], vijfworp: ['Vijfworp', '🎲'], kudde: ['Eenhoornkudde', '🦄'], werelden: ['Verloren Werelden', '🗺️'], slangen: ['Snakemunch', '🐍'],
+    tegeltje: ['Tegeltjetegeltje', '🟦'], film: ['Filmscore', '🎬'], weerwolven: ['Weerwolven', '🐺'], slagveld: ['Slagveld', '⚔️'], wistjedat: ['Wist je dat?', '💡'],
+    vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
+    weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], voorraad: ['Voorraadkast', '🥫'],
+    verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
+    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨']
+  };
+
   const A = {
     cape: { naam: 'Cape', p: 120, e: '🦸' }, vleugels: { naam: 'Engelenvleugels', p: 300, e: '👼' }, zwaard: { naam: 'Zwaard', p: 150, e: '⚔️' }, schild: { naam: 'Schild', p: 130, e: '🛡️' },
     toverstaf: { naam: 'Toverstaf', p: 160, e: '🪄' }, ballon: { naam: 'Ballon', p: 60, e: '🎈' }, gloed: { naam: 'Gouden gloed', p: 220, e: '✨' }, skateboard: { naam: 'Skateboard', p: 180, e: '🛹' },
@@ -148,7 +239,7 @@
   const ZALEN = {
     hal: {
       naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L...V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
-      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }]],
+      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }], ['weerman', 8, 7, { actie: 'weer' }]],
       start: [6, 8]
     },
     troon: {
@@ -163,7 +254,7 @@
     },
     taverne: {
       naam: 'Taverne De Gouden Dosis', vloer: 'hout', muur: '#6b4a2e', kaart: ['..........', '..........', '..........', 'H.........', '..........', '..........', '..........', '..........'],
-      vast: [['toog', 3, 0], ['vat', 1, 0], ['vat', 6, 0], ['vat', 7, 0], ['haard', 9, 3], ['tafel', 3, 4], ['kruk', 2, 4], ['kruk', 4, 4], ['tafel', 6, 6, { spel: 'vier', tafel: 'taverne-vier' }], ['kruk', 5, 6], ['kruk', 7, 6], ['jukebox', 9, 7], ['kandelaar', 0, 7]],
+      vast: [['toog', 3, 0], ['vat', 1, 0], ['vat', 6, 0], ['vat', 7, 0], ['haard', 9, 3], ['tafel', 3, 4], ['kruk', 2, 4], ['kruk', 4, 4], ['tafel', 6, 6, { spel: 'vier', tafel: 'taverne-vier' }], ['kruk', 5, 6], ['kruk', 7, 6], ['jukebox', 9, 7], ['kandelaar', 0, 7], ['kroonschuiver', 8, 0, { actie: 'schuiver' }]],
       start: [1, 3]
     },
     kerker: {
@@ -451,7 +542,8 @@
     vereffen: { p: 10, naam: 'Rekening vereffend' }, kosten: { p: 2, naam: 'Uitgave in Kosten delen' },
     weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
     bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
-    taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }
+    taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' },
+    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }
   };
   /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
       de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
@@ -472,6 +564,24 @@
     try { o = JSON.parse(String(l || '')); } catch (e) { o = null; }
     const rij = (r, n) => Array.isArray(r) ? [schoon(r[0], 60), schoon(r[1], 50)].concat(n ? [Math.max(0, Math.min(10, +r[2] | 0))] : []) : null;
     return { f: (o && Array.isArray(o.f) ? o.f : []).slice(0, 15).map(r => rij(r, true)).filter(r => r && r[0]), k: (o && Array.isArray(o.k) ? o.k : []).slice(0, 15).map(r => rij(r)).filter(r => r && r[0]) };
+  }
+  /** Wat bezoekers op je halterbank zien: per oefening het zwaarste gewicht dat je echt tilde (uit Fitness, alleen
+      volledige ROM) met het aantal herhalingen op dat gewicht. oef = records(...).huidig.oef uit Fitness ({ naam, kg, reps }).
+      Geeft tekst (JSON) voor /kas/media/<jij>/bank, of '' als er niets is. */
+  function bankTekst(oef) {
+    const r1 = n => Math.round(n * 10) / 10;
+    const rijen = Object.values(oef || {}).filter(o => o && o.naam && +o.kg > 0)
+      .map(o => { const kg = r1(+o.kg); const n = Math.max(0, Math.floor(+((o.reps || {})[kg]) || 0)); return [schoon(o.naam, 40), kg, n]; })
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 20);
+    return rijen.length ? JSON.stringify({ r: rijen }).slice(0, 6000) : '';
+  }
+  /** Terug van tekst naar [[oefening, kg, herhalingen]] (wat een ander erin zette: voorzichtig lezen). */
+  function bankLees(l) {
+    let o = null;
+    try { o = JSON.parse(String(l || '')); } catch (e) { o = null; }
+    return (o && Array.isArray(o.r) ? o.r : []).slice(0, 20).filter(Array.isArray)
+      .map(r => [schoon(r[0], 40), Math.max(0, Math.min(2000, Math.round((+r[1] || 0) * 10) / 10)), Math.max(0, Math.min(999, Math.floor(+r[2] || 0)))])
+      .filter(r => r[0] && r[1] > 0);
   }
   /** Chess.com-gebruikersnaam (3–25 letters, cijfers, _ of -), of '' als hij niet klopt. Haalt een plakte link ook uit elkaar. */
   function ccNaam(s) {
@@ -839,11 +949,11 @@
   const titelOk = t => /^[A-Za-zÀ-ÿ' -]{2,24}$/.test(String(t || '')) && BADGES.some(b => b.titel === t);
 
   const api = {
-    K, CAT, SOORT, TE_KOOP, BORD, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
+    K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
     BANDEN, bandVan, judoTekst, LOBBY, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
-    challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
+    challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
     bord, uitslag, zet, computerZet,
     ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, zorgVan, automaatWerkt, heeftHuis, kanZorg, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };

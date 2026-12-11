@@ -78,6 +78,8 @@ nav.tabs button.on .pip{background:#3a3220;color:#ffc83d}
 .dcard .big b{font:800 26px/1 var(--f-display)}
 .dcard .big small{font-size:11px;font-weight:700;opacity:.85;margin-top:3px;text-transform:uppercase;letter-spacing:.04em}
 .dcard .big.em{font-size:30px}
+.weerk{margin-bottom:12px}.dcard.weerk .big small{font-size:22px;margin-top:4px;text-transform:none}
+.wbalk{display:flex;gap:2px;align-items:flex-end;height:16px;margin-top:6px}.wbalk i{flex:1;background:#5ab8f0;border-radius:2px 2px 0 0;min-height:2px;opacity:.9}
 .dcard .tx{flex:1;min-width:0}
 .dcard .tx b{display:block;font:800 18px/1.2 var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dcard .tx span{display:block;color:var(--muted);font-size:14px}
@@ -142,6 +144,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 .tile.wj{background:#161d2d;color:#eef2fb}
 .tile.rw{background:#2a1c18;color:#fbf3ee}
 .tile.as{background:#10201a;color:#eef6f0}
+.tile.ks{background:#241838;color:#f6f0ff}
 .hint{display:flex;gap:14px;align-items:flex-start;background:#1f2538;border:1px solid #3b4468;border-radius:18px;padding:16px}
 .hint svg{width:28px;height:28px;flex:none;color:#ffc83d;margin-top:2px}
 .hint b{display:block;font:800 17px/1.25 var(--f-display);margin-bottom:4px}
@@ -180,6 +183,16 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
     </a>
     <h2>Spellen</h2>
     <div class="tiles">
+    <a class="tile ks" href="schuiver/index.html">
+      <svg class="art" viewBox="0 0 84 84" aria-hidden="true">
+        <rect width="84" height="84" rx="14" fill="#2a1d46"/>
+        <path d="M14 20h56l-4 50H18z" fill="#2b5a3c"/><rect x="12" y="14" width="60" height="12" rx="3" fill="#5a2e3c"/><rect x="12" y="24" width="60" height="3" fill="#f2c230"/>
+        <ellipse cx="30" cy="40" rx="8" ry="5" fill="#e8b62a" stroke="#8a6408"/><ellipse cx="50" cy="36" rx="8" ry="5" fill="#e8b62a" stroke="#8a6408"/><ellipse cx="40" cy="52" rx="8" ry="5" fill="#e8b62a" stroke="#8a6408"/><ellipse cx="24" cy="60" rx="8" ry="5" fill="#e8b62a" stroke="#8a6408"/>
+        <ellipse cx="57" cy="58" rx="10" ry="6.5" fill="#f2c230" stroke="#a77bff" stroke-width="2"/><path d="M52 60v-5l2.5 2.5 2.5-4 2.5 4 2.5-2.5v5z" fill="#7a3fd0"/>
+        <rect x="16" y="70" width="52" height="4" rx="2" fill="#f2c230"/>
+      </svg>
+      <div><b>Kroonschuiver</b><span>Muntenschuiver die je wél kunt winnen: elke kroon over de rand is een kasteelpunt</span></div>
+    </a>
     <a class="tile as" href="artis/index.html">
       <svg class="art" viewBox="0 0 84 84" aria-hidden="true">
         <rect width="84" height="84" rx="14" fill="#f5eedb"/>
@@ -493,6 +506,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
   </section>
 
   <section class="panel" id="p-samen" aria-label="Samen">
+    <div id="weercard"></div>
     <h2>Lijsten</h2>
     <div id="samenwrap"></div>
     <h2 style="margin-top:8px">Samen bijhouden</h2>
@@ -702,6 +716,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 </script>
 <script src="w2data.js"></script>
 <script src="samen/sync.js"></script>
+<script src="weer/weer.js"></script>
 <script>
 (function () {
   const D = W2D, S = Samen;
@@ -737,9 +752,12 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
     S.peek().then(draw);
     if (S.groepen) S.groepen().slice(1).forEach(g => { const r = S.ruimte(g.slot); if (r.cfg) r.peek().then(draw); });
   }
+  // Weer van je hoofdplaats bovenaan (weer/weer.js)
+  const weer = () => { if (window.W2Weer) W2Weer.kaart(document.getElementById('weercard'), D, esc); };
   draw();
+  weer();
   peekAll();
-  addEventListener('pageshow', () => { draw(); peekAll(); });
+  addEventListener('pageshow', () => { draw(); weer(); peekAll(); });
 })();
 </script>
 <script src="speler/avatar.js"></script>

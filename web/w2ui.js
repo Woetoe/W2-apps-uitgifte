@@ -165,7 +165,8 @@
       m = document.createElement('div');
       m.className = 'spraak-luister';
       m.innerHTML = '<span>🎤</span><b>Luistert…</b><small>Tik om te stoppen</small>';
-      m.onclick = () => W2.spraak.stop();
+      // Meteen weg bij een tik, ook als de browser (Safari) nooit laat weten dat hij gestopt is.
+      m.onclick = () => { m.remove(); W2.spraak.stop(); };
       document.body.appendChild(m);
     }
     try { return await W2.spraak.luister(prompt); } finally { if (m) m.remove(); }

@@ -1,0 +1,309 @@
+/* W2 Apps — Ontwikkeling › Beheer (alleen voor Wouter).
+
+   Praat met het tussenstation (tools/claude-proxy/worker.js, /beheer) met Wouters eigen code (Instellingen › Claude):
+   - Claude-codes: iemand toevoegen, intrekken, per persoon model en daglimiet; standaardmodel voor iedereen.
+   - Claude-gebruik per persoon: vragen, foto's, kosten, laatst gebruikt.
+   - App-gebruik (W2Stat in w2.js): bezoeken per dag, wie actief is, hoe vaak elk spel en onderdeel geopend werd.
+
+   samenvatting() is los te testen in node (tests/beheer.test.js). */
+(function (root) {
+  'use strict';
+
+  const MODELLEN = [
+    { id: 'claude-sonnet-5-5', naam: 'Sonnet', uitleg: 'nauwkeurig, ± 1–2 cent per foto' },
+    { id: 'claude-haiku-5-5', naam: 'Haiku', uitleg: 'snel en goedkoop, minder dan 0,1 cent per foto' }
+  ];
+  const modelNaam = id => (MODELLEN.find(m => m.id === id) || { naam: id || '?' }).naam;
+
+  const NAMEN = {
+    start: 'Startscherm', samen: 'Lijsten (Samen)', reizen: 'Reizen', recepten: 'Recepten', aftellen: 'Aftellen', kosten: 'Kosten delen',
+    voorraad: 'Voorraadkast', bier: 'Bierkeuze', wijn: 'Wijnkelder', feedback: 'Feedback', speler: 'Speler maken', vandaag: 'De Dagelijkse Dosis',
+    film: 'Filmscore', weer: 'Weer', fitness: 'Fitness', instellingen: 'Instellingen', ontwikkeling: 'Ontwikkeling', kluis: 'Kluis', taken: 'Taken',
+    projecten: 'Projecten', weekmenu: 'Weekmenu', judo: 'Judo', hardlopen: 'Hardlopen', huis: 'Huis', verzameling: 'Verzameling', rai: 'RAI Quest',
+    delen: 'Delen naar W2', persoonlijk: 'Persoonlijk',
+    backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy',
+    legtuit: "Leg 't Uit", vingerspel: 'Vingerspel', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars',
+    pressure: 'High Pressure', kunstkamer: 'Kunstkamer', wereldprik: 'Wereldprik', dagwoord: 'Woord van de dag', vijfworp: 'Vijfworp',
+    kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', slangen: 'Snakemunch', tegeltje: 'Tegeltjetegeltje', tekenen: 'Teken & Raad',
+    weerwolven: 'Weerwolven der Royalen', slagveld: 'Slagveld', wistjedat: 'Wist je dat?', raadwoord: 'Raad het woord', kasteel: 'Royal Lounge Castle', artis: 'ARTIS-speurtocht', schuiver: 'Kroonschuiver'
+  };
+  const naamVan = k => NAMEN[k] || (k.charAt(0).toUpperCase() + k.slice(1));
+  const PLATFORM = { android: 'Android-app', iphone: 'iPhone', web: 'browser' };
+
+  const dagMin = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
+  const optel = (doel, bron) => { for (const [k, v] of Object.entries(bron || {})) doel[k] = (doel[k] || 0) + (+v || 0); return doel; };
+  const rang = obj => Object.entries(obj).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  /** Ruwe /beheer-gegevens → alles wat het scherm laat zien, over de laatste n dagen. */
+  function samenvatting(data, n) {
+    n = n || 30;
+    const vandaag = data.dag, van = dagMin(vandaag, n - 1);
+    const dagen = Array.from({ length: n }, (_, i) => dagMin(vandaag, n - 1 - i));
+    const apps = (data.apps || []).filter(a => a.dag >= van && a.dag <= vandaag);
+
+    // per telefoon
+    const per = {};
+    for (const a of apps.slice().sort((x, y) => x.dag.localeCompare(y.dag))) {
+      const m = per[a.id] = per[a.id] || { id: a.id, naam: '', code: '', p: '', v: '', laatst: '', dagen: 0, bezoeken: 0, onderdelen: {}, spellen: {}, perDag: {} };
+      if (a.n) m.naam = a.n;
+      if (a.cn) m.code = a.cn;
+      if (a.p) m.p = a.p;
+      if (a.v) m.v = a.v;
+      m.laatst = a.dag; m.dagen++; m.bezoeken += +a.b || 0;
+      optel(m.onderdelen, a.d); optel(m.spellen, a.s);
+      m.perDag[a.dag] = { b: +a.b || 0, d: a.d || {}, s: a.s || {} };
+    }
+    const mensen = Object.values(per).map(m => Object.assign(m, { toon: m.naam || m.code || 'Onbekend (' + (PLATFORM[m.p] || m.p || '?') + ')' }))
+      .sort((a, b) => b.laatst.localeCompare(a.laatst) || b.bezoeken - a.bezoeken);
+
+    // spellen en onderdelen: keer geopend + aantal mensen
+    const lijst = veld => {
+      const keer = {}, wie = {};
+      for (const a of apps) for (const [k, v] of Object.entries(a[veld] || {})) { keer[k] = (keer[k] || 0) + (+v || 0); (wie[k] = wie[k] || new Set()).add(a.id); }
+      return rang(keer).filter(([k]) => k !== 'start').map(([k, v]) => ({ id: k, naam: naamVan(k), keer: v, mensen: wie[k].size }));
+    };
+
+    // per dag: bezoeken en actieve telefoons
+    const perDag = dagen.map(d => { const x = apps.filter(a => a.dag === d); return { dag: d, bezoeken: x.reduce((s, a) => s + (+a.b || 0), 0), actief: new Set(x.map(a => a.id)).size }; });
+
+    // Claude per code
+    const codes = (data.codes || []).map(c => {
+      const g = (data.claude || {})[c.code] || {}, tot = { n: 0, f: 0, k: 0 };
+      let laatst = '';
+      for (const [d, v] of Object.entries(g)) if (d >= van) { tot.n += +v.n || 0; tot.f += +v.f || 0; tot.k += +v.k || 0; if (d > laatst) laatst = d; }
+      for (const d of Object.keys(g)) if (d > laatst) laatst = d;
+      const vd = g[vandaag] || { n: 0 };
+      return Object.assign({}, c, { vandaag: +vd.n || 0, tot, laatst, effectief: c.model || data.standaard });
+    }).sort((a, b) => (a.uit - b.uit) || (b.beheer - a.beheer) || b.tot.n - a.tot.n || a.naam.localeCompare(b.naam));
+    const claudeTot = codes.reduce((s, c) => ({ n: s.n + c.tot.n, f: s.f + c.tot.f, k: s.k + c.tot.k, vandaag: s.vandaag + c.vandaag }), { n: 0, f: 0, k: 0, vandaag: 0 });
+
+    const vd = perDag[perDag.length - 1] || { bezoeken: 0, actief: 0 };
+    return {
+      n, van, vandaag, dagen, perDag, mensen, codes, claudeTot,
+      spellen: lijst('s'), onderdelen: lijst('d'),
+      kop: { bezoekenVandaag: vd.bezoeken, actiefVandaag: vd.actief, actief: mensen.length, bezoeken: perDag.reduce((s, x) => s + x.bezoeken, 0) }
+    };
+  }
+
+  /** dollarcent → "$ 0,12" (Claude rekent in dollars) */
+  const dollar = cent => '$ ' + ((+cent || 0) / 100).toFixed(2).replace('.', ',');
+
+  const api = { MODELLEN, NAMEN, naamVan, modelNaam, samenvatting, dollar, dagMin };
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+
+  // ================================================================ in de app
+  const UI = root.UI, W2AI = root.W2AI;
+  const { esc, sheet, toast, confirm, icon } = UI || {};
+  const datum = d => { try { return new Date(d + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+  const geleden = (d, vandaag) => { if (!d) return 'nooit'; if (d === vandaag) return 'vandaag'; if (d === dagMin(vandaag, 1)) return 'gisteren'; const n = Math.round((new Date(vandaag) - new Date(d)) / 864e5); return n + ' dagen geleden'; };
+
+  function verbinding() {
+    const c = W2AI && W2AI.get(), code = c && W2AI.leesCode(c.code);
+    return code ? { url: W2AI.proxyUrl(code.sub) + '/beheer', code: code.code, sub: code.sub } : null;
+  }
+  async function haal() {
+    const v = verbinding();
+    if (!v) throw Object.assign(new Error('geen code'), { soort: 'geencode' });
+    const r = await fetch(v.url, { headers: { 'x-w2-code': v.code } });
+    const j = await r.json().catch(() => null);
+    if (r.status === 403) throw Object.assign(new Error('geen beheerder'), { soort: 'geenbeheer' });
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error && j.error.message) || 'Het tussenstation gaf een fout (' + r.status + ').');
+    return j;
+  }
+  async function opdracht(o) {
+    const v = verbinding();
+    const r = await fetch(v.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-w2-code': v.code }, body: JSON.stringify(o) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error((j && j.error && j.error.message) || 'Dat lukte niet (' + r.status + ').');
+    return j;
+  }
+
+  const STIJL = `<style>
+  #bh-n{margin-bottom:12px}
+  .bh-kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bh-kpi .card{padding:12px 14px}
+  .bh-kpi b{display:block;font:800 26px/1.1 var(--f-display)}
+  .bh-kpi small{color:var(--muted);font-size:13px}
+  .bh-bars{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:8px}
+  .bh-bars i{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+  .bh-bars i.leeg{background:var(--panel2)}
+  .bh-as{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
+  .bh-rij{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;text-align:left;font:inherit}
+  .bh-rij:last-child{border-bottom:0}
+  .bh-rij .grow{flex:1;min-width:0}
+  .bh-rij b{display:block;font-weight:700}
+  .bh-rij small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+  .bh-rij .n{flex:none;text-align:right;font-weight:800}
+  .bh-rij .n small{font-weight:400}
+  .bh-chip{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--panel2);color:var(--muted);margin-left:6px;vertical-align:1px}
+  .bh-chip.acc{background:var(--acc);color:var(--acc-ink)}
+  .bh-chip.uit{background:#5a2330;color:#ffd0d8}
+  .bh-meter{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:6px}
+  .bh-meter i{display:block;height:100%;background:var(--acc)}
+  .bh-code{font:600 14px/1.4 ui-monospace,monospace;word-break:break-all;background:var(--panel2);border-radius:10px;padding:10px 12px;user-select:all;-webkit-user-select:all}
+  </style>`;
+
+  let staat = { data: null, n: 30, fout: null };
+
+  function balkjes(perDag, veld) {
+    const max = Math.max(1, ...perDag.map(x => x[veld]));
+    return `<div class="bh-bars">${perDag.map(x => `<i class="${x[veld] ? '' : 'leeg'}" style="height:${Math.round(x[veld] / max * 100)}%" title="${esc(x.dag)}: ${x[veld]}"></i>`).join('')}</div>
+      <div class="bh-as"><span>${esc(datum(perDag[0].dag))}</span><span>vandaag</span></div>`;
+  }
+
+  function codeRij(c, s) {
+    const pct = Math.min(100, Math.round(c.vandaag / c.dag * 100));
+    return `<button class="bh-rij" type="button" data-code="${esc(c.code)}">
+      <span class="grow"><b>${esc(c.naam || c.code)}${c.beheer ? '<span class="bh-chip acc">jij</span>' : ''}${c.uit ? '<span class="bh-chip uit">ingetrokken</span>' : ''}<span class="bh-chip">${esc(modelNaam(c.effectief))}${c.model ? '' : ' · standaard'}</span></b>
+      <small>${c.tot.f} foto's · ${c.tot.n} vragen · ${dollar(c.tot.k)} in ${s.n} dagen · laatst ${esc(geleden(c.laatst, s.vandaag))}</small>
+      ${c.uit ? '' : `<div class="bh-meter"><i style="width:${pct}%"></i></div><small>Vandaag ${c.vandaag} van ${c.dag}</small>`}</span></button>`;
+  }
+
+  function render(el) {
+    if (!el || (el.dataset.v && el.dataset.v !== 'beheer')) return;   // intussen naar een ander tabblad
+    if (staat.fout) {
+      const f = staat.fout;
+      el.innerHTML = STIJL + (f.soort === 'geencode'
+        ? `<div class="empty"><b>Eerst je eigen code</b>Het beheer werkt met jouw code van het tussenstation. Vul hem in bij Instellingen › Claude.<br><a class="btn" href="../instellingen/index.html#claude">Naar Instellingen</a></div>`
+        : f.soort === 'geenbeheer'
+          ? `<div class="empty"><b>Geen beheerderscode</b>De code op deze telefoon is niet die van de beheerder (Wouter). Vul bij Instellingen › Claude je eigen code in.</div>`
+          : `<div class="empty"><b>Kon het beheer niet laden</b>${esc(f.message || '')}<br><button class="btn" type="button" data-bh="laad">Opnieuw</button></div>`);
+      return;
+    }
+    if (!staat.data) { el.innerHTML = STIJL + '<div class="empty"><b>Laden…</b>Gegevens ophalen bij het tussenstation.</div>'; return; }
+    const s = samenvatting(staat.data, staat.n);
+    const actieveCodes = s.codes.filter(c => !c.uit), uit = s.codes.filter(c => c.uit);
+    el.innerHTML = STIJL + `
+      <div class="seg" id="bh-n"><button type="button" data-n="7"${s.n === 7 ? ' class="on"' : ''}>7 dagen</button><button type="button" data-n="30"${s.n === 30 ? ' class="on"' : ''}>30 dagen</button></div>
+      <div class="bh-kpi">
+        <div class="card"><b>${s.kop.bezoekenVandaag}</b><small>keer geopend vandaag · ${s.kop.actiefVandaag} ${s.kop.actiefVandaag === 1 ? 'persoon' : 'mensen'}</small></div>
+        <div class="card"><b>${s.kop.actief}</b><small>actieve telefoons in ${s.n} dagen</small></div>
+        <div class="card"><b>${s.claudeTot.vandaag}</b><small>vragen aan Claude vandaag</small></div>
+        <div class="card"><b>${dollar(s.claudeTot.k)}</b><small>Claude in ${s.n} dagen · ${s.claudeTot.f} foto's</small></div>
+      </div>
+
+      <h2>Bezoeken per dag</h2>
+      <div class="card">${balkjes(s.perDag, 'bezoeken')}<small class="muted">${s.kop.bezoeken} keer geopend in ${s.n} dagen</small></div>
+
+      <h2>Claude-codes</h2>
+      <div class="card">
+        <button class="bh-rij" type="button" data-bh="standaard"><span class="grow"><b>Standaardmodel</b><small>Voor iedereen zonder eigen keuze. Niemand kan het zelf kiezen.</small></span><span class="n">${esc(modelNaam(staat.data.standaard))} ›</span></button>
+        ${actieveCodes.map(c => codeRij(c, s)).join('')}
+      </div>
+      <div class="btns"><button class="btn" type="button" data-bh="nieuw">${icon('plus')}Nieuwe persoon</button></div>
+      ${uit.length ? `<details class="klaar"><summary>Ingetrokken (${uit.length})</summary><div class="card">${uit.map(c => codeRij(c, s)).join('')}</div></details>` : ''}
+
+      <h2>Wie gebruikt de app</h2>
+      <div class="card">${s.mensen.length ? s.mensen.map(m => `<button class="bh-rij" type="button" data-mens="${esc(m.id)}"><span class="grow"><b>${esc(m.toon)}</b>
+        <small>${esc(PLATFORM[m.p] || m.p || '')}${m.v ? ' · versie ' + esc(m.v) : ''} · laatst ${esc(geleden(m.laatst, s.vandaag))} · ${m.dagen} ${m.dagen === 1 ? 'dag' : 'dagen'} actief</small>
+        <small>${esc(rang(Object.assign({}, m.onderdelen, m.spellen)).filter(([k]) => k !== 'start').slice(0, 3).map(([k]) => naamVan(k)).join(', ') || '–')}</small></span>
+        <span class="n">${m.bezoeken}<small>keer</small></span></button>`).join('') : '<p class="muted" style="margin:0">Nog niets binnen. Telefoons sturen hun gebruik na de update hooguit elke 3 uur.</p>'}</div>
+
+      <h2>Spellen</h2>
+      <div class="card">${s.spellen.length ? s.spellen.map(x => `<div class="bh-rij"><span class="grow"><b>${esc(x.naam)}</b><small>${x.mensen} ${x.mensen === 1 ? 'persoon' : 'mensen'}</small></span><span class="n">${x.keer}<small>keer geopend</small></span></div>`).join('') : '<p class="muted" style="margin:0">Nog geen spellen geopend.</p>'}</div>
+
+      <h2>Onderdelen</h2>
+      <div class="card">${s.onderdelen.length ? s.onderdelen.map(x => `<div class="bh-rij"><span class="grow"><b>${esc(x.naam)}</b><small>${x.mensen} ${x.mensen === 1 ? 'persoon' : 'mensen'}</small></span><span class="n">${x.keer}<small>keer geopend</small></span></div>`).join('') : '<p class="muted" style="margin:0">Nog niets.</p>'}</div>
+      <p class="muted small">Alleen aantallen: hoe vaak iemand de app opent en welke onderdelen en spellen. Geen inhoud en geen scores. Iedereen kan het uitzetten bij Instellingen › Privacy.</p>`;
+  }
+
+  async function laad(el) {
+    staat.fout = null;
+    if (!staat.data) render(el);
+    try { staat.data = await haal(); } catch (e) { staat.fout = e; }
+    render(el);
+  }
+
+  function codeTekst(c) { return 'W2AI:' + (staat.data.sub || verbinding().sub) + ':' + c; }
+  // Twee berichten: eerst de uitleg, dan alleen de code (makkelijk te kopiëren voor de ander).
+  async function stuurCode(naam, c) {
+    const tekst = `Hoi${naam ? ' ' + naam : ''}! Hiermee kun je in W2 Apps Claude gebruiken (foto's van je bier en je voorraad, inspreken). Ga in de app naar Instellingen › Claude en plak de code uit mijn volgende bericht bij "Code van Wouter".`;
+    const r = await root.W2.sendText(tekst);
+    if (!r) return;
+    const ok = await root.W2.copy(codeTekst(c));
+    toast(ok ? 'De code staat op je klembord: plak hem in WhatsApp als tweede bericht.' : 'Stuur de code nog los: tik op Kopiëren.', 6000);
+  }
+
+  const modelKeuze = (huidig, metStandaard) => `<select class="in" name="model">${metStandaard ? `<option value="">Standaard (${esc(modelNaam(staat.data.standaard))})</option>` : ''}${MODELLEN.map(m => `<option value="${m.id}"${m.id === huidig ? ' selected' : ''}>${esc(m.naam)}: ${esc(m.uitleg)}</option>`).join('')}</select>`;
+
+  async function nieuw(el) {
+    const r = await sheet('Nieuwe persoon', `<label class="f">Naam<input class="in" name="naam" placeholder="Bv. Robin" maxlength="20"></label>
+      <label class="f">Vragen per dag<input class="in" name="dag" type="number" inputmode="numeric" min="1" max="500" value="40"></label>
+      <label class="f">Model${modelKeuze('', true)}</label>`,
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Code maken', value: 'ok', check: f => f.naam.trim().length < 2 ? 'Vul een naam in.' : '' }], { focus: true }).done;
+    if (r.value !== 'ok') return;
+    try {
+      const j = await opdracht({ actie: 'nieuw', naam: r.form.naam.trim(), dag: +r.form.dag || 40, model: r.form.model });
+      await laad(el);
+      toon(el, j.code, true);
+    } catch (e) { toast(e.message, 5000); }
+  }
+
+  async function toon(el, code, isNieuw) {
+    const c = staat.data.codes.find(x => x.code === code);
+    if (!c) return;
+    const s = samenvatting(staat.data, staat.n), cs = s.codes.find(x => x.code === code);
+    const knoppen = [{ label: 'Sluiten', value: null, kind: 'q' }];
+    if (!c.beheer) knoppen.unshift(c.uit ? { label: 'Terugzetten', value: 'terug', kind: 'q' } : { label: 'Intrekken', value: 'uit', kind: 'danger' });
+    knoppen.push({ label: 'Bewaren', value: 'ok' });
+    const r = await sheet(c.naam || code, `${isNieuw ? '<p style="margin-top:0"><b>Code gemaakt.</b> Stuur hem naar de persoon; die plakt hem bij Instellingen › Claude.</p>' : ''}
+      <div class="bh-code">${esc(codeTekst(code))}</div>
+      <div class="btns"><button class="btn q" type="button" data-x="stuur">Stuur via WhatsApp</button><button class="btn q" type="button" data-x="kopie">${icon('copy')}Kopiëren</button></div>
+      <p class="muted small">${cs ? `${cs.tot.f} foto's en ${cs.tot.n} vragen in ${s.n} dagen (${dollar(cs.tot.k)}), vandaag ${cs.vandaag} van ${c.dag}. Laatst gebruikt: ${esc(geleden(cs.laatst, s.vandaag))}.` : ''}${c.bron === 'github' ? ' Deze code staat in GitHub (W2AI_CODES); wat je hier aanpast gaat voor.' : ''}</p>
+      <label class="f">Naam<input class="in" name="naam" maxlength="20" value="${esc(c.naam)}"></label>
+      <label class="f">Vragen per dag<input class="in" name="dag" type="number" inputmode="numeric" min="1" max="500" value="${c.dag}"></label>
+      <label class="f">Model${modelKeuze(c.model, true)}</label>`, knoppen).done;
+    if (r.value === 'ok') {
+      try { await opdracht({ actie: 'wijzig', code, naam: r.form.naam, dag: +r.form.dag || c.dag, model: r.form.model }); toast('Bewaard. Geldt meteen.'); } catch (e) { toast(e.message, 5000); }
+    } else if (r.value === 'uit') {
+      if (!(await confirm(`De code van ${c.naam} intrekken? Daarna werkt Claude niet meer met deze code. Je kunt hem later terugzetten.`, 'Intrekken', true))) return;
+      try { await opdracht({ actie: 'intrekken', code }); toast('Ingetrokken.'); } catch (e) { toast(e.message, 5000); }
+    } else if (r.value === 'terug') {
+      try { await opdracht({ actie: 'terug', code }); toast('De code werkt weer.'); } catch (e) { toast(e.message, 5000); }
+    } else return;
+    laad(el);
+  }
+
+  async function standaard(el) {
+    const r = await sheet('Standaardmodel', `<p class="muted" style="margin-top:0">Voor iedereen zonder eigen model. Wat iemand in zijn app kiest, telt niet.</p>
+      <label class="f">Model${modelKeuze(staat.data.standaard, false)}</label>`, [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+    if (r.value !== 'ok') return;
+    try { await opdracht({ actie: 'standaard', model: r.form.model }); toast('Bewaard. Geldt meteen.'); laad(el); } catch (e) { toast(e.message, 5000); }
+  }
+
+  function mens(id) {
+    const s = samenvatting(staat.data, staat.n), m = s.mensen.find(x => x.id === id);
+    if (!m) return;
+    const rij = ([k, v]) => `<div class="bh-rij"><span class="grow"><b>${esc(naamVan(k))}</b></span><span class="n">${v}</span></div>`;
+    const dagen = Object.keys(m.perDag).sort().reverse().slice(0, 10);
+    sheet(m.toon, `<p class="muted" style="margin-top:0">${esc(PLATFORM[m.p] || m.p || '')}${m.v ? ' · versie ' + esc(m.v) : ''}${m.code && m.code !== m.toon ? ' · Claude-code van ' + esc(m.code) : ''} · ${m.bezoeken} keer geopend op ${m.dagen} ${m.dagen === 1 ? 'dag' : 'dagen'}</p>
+      ${rang(m.spellen).length ? `<h3>Spellen</h3><div class="card">${rang(m.spellen).map(rij).join('')}</div>` : ''}
+      ${rang(m.onderdelen).filter(([k]) => k !== 'start').length ? `<h3>Onderdelen</h3><div class="card">${rang(m.onderdelen).filter(([k]) => k !== 'start').map(rij).join('')}</div>` : ''}
+      <h3>Per dag</h3><div class="card">${dagen.map(d => `<div class="bh-rij"><span class="grow"><b>${esc(datum(d))}</b><small>${esc(rang(Object.assign({}, m.perDag[d].d, m.perDag[d].s)).filter(([k]) => k !== 'start').map(([k, v]) => naamVan(k) + (v > 1 ? ' ×' + v : '')).join(', ') || '–')}</small></span><span class="n">${m.perDag[d].b}<small>keer</small></span></div>`).join('')}</div>`,
+    [{ label: 'Sluiten', value: null }]);
+  }
+
+  function koppel(el) {
+    el.addEventListener('click', e => {
+      const n = e.target.closest('[data-n]');
+      if (n && n.closest('#bh-n')) { staat.n = +n.dataset.n; return render(el); }
+      const b = e.target.closest('[data-bh]');
+      if (b) { const a = b.dataset.bh; if (a === 'laad') return laad(el); if (a === 'nieuw') return nieuw(el); if (a === 'standaard') return standaard(el); }
+      const c = e.target.closest('[data-code]');
+      if (c) return toon(el, c.dataset.code);
+      const m = e.target.closest('[data-mens]');
+      if (m) return mens(m.dataset.mens);
+    });
+    // knoppen in het blad van een code
+    document.addEventListener('click', async e => {
+      const x = e.target.closest('.sheet [data-x]');
+      if (!x) return;
+      const t = x.closest('.sheet').querySelector('.bh-code').textContent, code = t.split(':').pop();
+      const c = staat.data.codes.find(y => y.code === code);
+      if (x.dataset.x === 'kopie') toast((await root.W2.copy(t)) ? 'Gekopieerd.' : 'Kopiëren lukte niet.');
+      if (x.dataset.x === 'stuur') stuurCode((c && c.naam) || '', code);
+    });
+  }
+
+  root.W2Beheer = Object.assign(api, { haal, opdracht, laad, render, koppel, staat: () => staat });
+})(typeof window !== 'undefined' ? window : this);

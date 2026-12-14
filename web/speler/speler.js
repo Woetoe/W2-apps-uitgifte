@@ -106,7 +106,7 @@
           const body = { naam: ik.naam, av: avx() ? avx().code(ik.av) : '', s: r.s, t: { '.sv': 'timestamp' } };
           if (r.x) body.x = r.x;
           let res;
-          try { res = await F(pad, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+          try { res = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(pad) : pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
           catch (e) { O.set(HKEY, s); return { verstuurd, wacht: aantalWacht(), offline: true, speler: true }; }
           if (res.ok) { r.gemeld = true; verstuurd++; s.regels = false; continue; }
           // Stond er al iets (eerder verstuurd, alleen het antwoord kwam niet aan)? Dan is het goed.

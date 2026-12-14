@@ -100,14 +100,27 @@
           if (l && (snap[id] !== hl || wacht[id])) { merged[id] = l; out.push(id); continue; }
           merged[id] = r; snap[id] = hr; changed.push(id);
         }
+        const elders = [];   // stond in Firebase, nu weg: elders verwijderd
         for (const [id, l] of Object.entries(local)) {
           if (remote[id]) continue;
           if (onServer(id)) { merged[id] = l; continue; }   // staat in Firebase maar is nog niet ontsleuteld: afwachten
-          if (gezien[id] && !wacht[id] && !pendingHere(id) && snap[id] === hash(l)) {   // stond in Firebase, nu weg: elders verwijderd
-            delete snap[id]; delete gezien[id]; changed.push(id); continue;
-          }
+          if (gezien[id] && !wacht[id] && !pendingHere(id) && snap[id] === hash(l)) { elders.push(id); continue; }
           merged[id] = l; out.push(id);   // nieuw hier, nooit aangekomen, of hier gewijzigd na verwijderen elders: (opnieuw) delen
         }
+        // Bescherming tegen alles-wissen: verdwijnt meer dan de helft in één keer, dan eerst vragen (Samen).
+        const vd = S.verdwenen || null, lijst = new Set(vd && vd.soorten && vd.soorten[kind] || []);
+        const nieuw = elders.filter(id => !lijst.has(id));
+        const teVeel = nieuw.length >= 3 && nieuw.length * 2 > Object.keys(local).length;
+        if (teVeel && S.meldVerdwenen) S.meldVerdwenen(kind, nieuw);
+        const klaar = [];
+        for (const id of elders) {
+          const keuze = lijst.has(id) ? (vd.keuze || 'vraag') : teVeel ? 'vraag' : 'weg';
+          if (keuze === 'vraag') { merged[id] = local[id]; continue; }   // laten staan tot er gekozen is
+          if (keuze === 'terug') { delete gezien[id]; merged[id] = local[id]; out.push(id); }
+          else { delete snap[id]; delete gezien[id]; changed.push(id); }
+          if (lijst.has(id)) klaar.push(id);
+        }
+        if (klaar.length && S.verdwenenKlaar) S.verdwenenKlaar(kind, klaar);
         out.forEach(id => { const h = hash(merged[id]); S.put(kind, id, { o: copy(merged[id]), door: me }); snap[id] = h; wacht[id] = h; });
         saveSnap();
         if (changed.length) await opts.schrijf(merged, changed);
@@ -189,20 +202,21 @@
     const draw = () => {
       if (!S.cfg) { b.className = 'deelst'; b.innerHTML = '<i></i>Niet gedeeld'; b.title = 'Koppel Samen om dit met je partner te delen'; return; }
       const st = S.status;
+      if (S.verdwenen && !S.verdwenen.keuze) { b.className = 'deelst fout'; b.innerHTML = '<i></i>Let op'; b.title = 'Bijna alles is in één keer verdwenen. Kijk in Samen.'; return; }
       const half = st.status === 'live' && (st.niet || []).length;
       b.className = 'deelst ' + (half ? 'half' : st.status);
       b.innerHTML = '<i></i>' + (half ? 'Niet alles gedeeld' : st.status === 'live' ? 'Gedeeld' : st.status === 'offline' ? 'Offline' : st.status === 'fout' ? 'Fout' : 'Verbinden…');
       b.title = st.msg || '';
     };
     b.addEventListener('click', e => {
-      if (!S.cfg) return;   // naar Samen om te koppelen
+      if (!S.cfg || (S.verdwenen && !S.verdwenen.keuze)) return;   // naar Samen om te koppelen of te kiezen
       e.preventDefault();
       const st = S.status;
       const t = st.status === 'live' && (st.niet || []).length ? nietTekst(st.niet) : st.status === 'fout' ? st.msg : st.status === 'live' ? 'Gedeeld met ' + Object.values(S.data.leden).map(m => m.naam).join(' & ') + '. Wijzigingen gaan meteen naar de anderen.'
         : st.status === 'offline' ? 'Geen internet. Wijzigingen gaan mee zodra je weer online bent.' : 'Bezig met verbinden…';
       window.UI ? UI.toast(t, 4500) : alert(t);
     });
-    S.on(w => { if (w === 'status' || w === 'sync') draw(); });
+    S.on(w => { if (w === 'status' || w === 'sync' || w === 'verdwenen') draw(); });
     draw();
   }
 

@@ -158,6 +158,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 <div id="app"></div>
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="engine.js"></script>
 <script>
 (function () {
@@ -370,6 +371,7 @@ function vHome() {
     }).join('')}</div>
     <h2 style="font-size:22px;margin-top:6px">Samen spelen</h2>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('werelden') : ''}
       <button class="choice" data-a="vrij"><span class="ic">🎲</span><span><b>Vrij spel</b><span>Elke wereld, 2 tot 5 spelers op één telefoon, met of zonder computer</span></span></button>
       <button class="btn quiet" data-a="rules">Spelregels</button>
     </div></div>`;
@@ -585,7 +587,17 @@ function sheetResult() {
       <button class="btn${kanVerder ? ' quiet' : ''}" data-a="again">Nog een keer</button><button class="btn quiet" data-a="close">Bladen bekijken</button><button class="btn quiet" data-a="home">Naar de kaart</button></div>`;
 }
 
+function meldPotje() {
+  if (!window.W2Potje || !M || !M.over) return;
+  const sp = M.spelers, m = mensen();
+  if (m.length !== 1 || !sp.some(p => p.type === 'cpu')) return;   // alleen jij tegen de computer(s)
+  const ik = m[0], l = E.uitslag(M), top = l[0].totaal;
+  const gelijk = l.filter(x => x.totaal === top).map(x => x.i);
+  const u = M.mode === 'avontuur' ? (E.sterren(M, ik) ? 'w' : 'v') : !gelijk.includes(ik) ? 'v' : gelijk.length > 1 ? 'g' : 'w';
+  W2Potje.klaar('werelden', u, { moeilijk: sp.every(p => p.type !== 'cpu' || (p.level || 'normal') === 'strong'), id: M.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'game' && M ? vGame() : view === 'vrij' ? vVrij() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, result: sheetResult, intro: sheetIntro }[ui.sheet];

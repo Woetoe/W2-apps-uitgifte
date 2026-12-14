@@ -196,4 +196,97 @@
     };
     return self;
   };
+  /* Groepsspel (Dampoe Wars, Kronkel): één host, tot MAXP spelers via hostMulti/joinMulti.
+     Dit deel regelt alleen de verbinding; de lobby en het spel blijven in het spel zelf. De berichten zijn
+     dezelfde als vóór deze gedeelde versie ({t:'hi'|'lobby'|…, game}), dus oudere versies spelen gewoon mee.
+     o = { game, net (toestand: status, found, hostName, peers, err, lobby, busy), rol() → 'host'|'join'|null,
+           hi() → extra velden voor het hallo-bericht, hostMsg(id, m), clientMsg(m), peerGone(id), hostGone(),
+           refresh(), render() } */
+  window.W2NetGame.groep = function (o) {
+    const net = o.net;
+    // alleen w2-name, net als de lobby van de spellen zelf (die stuurt die naam mee als host)
+    const myName = () => { try { return localStorage.getItem('w2-name') || ''; } catch (e) { return ''; } };
+    const ok = () => !!(NET && NET.multiAvailable && NET.multiAvailable());
+    const g = {
+      ok,
+      badge: () => (NET && NET.badge ? NET.badge() : ''),
+      nearby: () => !!(NET && NET.can && NET.can().near),
+      tip: () => (NET && NET.tip ? NET.tip() : ''),
+      inet: () => !!(NET && NET.via && NET.via() === 'inet'),
+      send(m) { if (NET && o.rol() && ok()) { m.game = o.game; NET.send(m); } },
+      sendTo(id, m) { if (NET && ok()) { m.game = o.game; NET.sendTo(id, m); } },
+      advertise() {
+        if (!ok()) return;
+        if (!myName().trim()) setSharedName('Speler');
+        net.status = 'hosting'; NET.hostMulti(myName());
+      },
+      openJoin() { net.err = ''; net.lobby = null; net.busy = false; net.status = 'idle'; net.found.clear(); },
+      search() {
+        if (!ok()) return;
+        if (!myName().trim()) { net.err = 'Vul eerst je naam in, dan ziet de host wie je bent.'; o.render(); return; }
+        net.err = ''; net.status = 'searching'; net.found.clear(); NET.joinMulti(myName());
+      },
+      stopSearch() { NET.stop(); net.status = 'idle'; },
+      connect(id) { net.status = 'connecting'; net.hostName = net.found.get(id) || ''; NET.connect(id); },
+      // Weggaan: meedoener zegt netjes gedag, de verbinding stopt en de toestand gaat terug naar niets.
+      leave() {
+        if (o.rol() === 'join' && net.status === 'connected') g.send({ t: 'bye' });
+        if (NET && o.rol() && ok()) NET.stop();
+        net.status = 'idle'; net.lobby = null; net.peers.clear(); net.found.clear();
+      },
+      // Lobby-tekst voor wie meedoet terwijl er gezocht of verbonden wordt (zelfde opmaak als de spellen zelf).
+      zoekHTML(esc) {
+        const list = [...net.found.entries()], inet = g.inet();
+        return `<div class="status"><span class="pulse"></span><div><b>${inet ? 'Verbinden via internet…' : 'Zoeken naar spellen in de buurt…'}</b><span class="note">${inet ? 'Vul de spelcode in van wie het spel maakte.' : 'Houd de telefoons bij elkaar.'}</span></div></div>
+      <div class="list">${list.map(([id, nm]) => `<button class="btn" data-a="connect" data-id="${esc(id)}">Meedoen met ${esc(nm)}</button>`).join('')}</div>
+      <button class="btn quiet" data-a="stopsearch">Stoppen</button>`;
+      },
+      verbindHTML(esc) { return `<div class="status"><span class="pulse"></span><b>Verbinden met ${esc(net.hostName || 'de host')}…</b></div>`; },
+      wachtKop(esc) {
+        const lb = net.lobby;
+        return `<div class="status"><span class="pulse"></span><div><b>${lb ? `Wachten tot ${esc(lb.host)} start…` : 'Verbonden'}</b><span class="note">${net.busy ? 'Er loopt nog een spel. Je doet mee vanaf het volgende.' : 'Het spel begint vanzelf op jouw telefoon.'}</span></div></div>`;
+      },
+      // Naam getypt: bij de host past nu(v) meteen de eigen regel in de lobby aan en volgt later() na even niet typen;
+      // wie meedoet stuurt de nieuwe naam naar de host.
+      naam(v, nu, later) {
+        setSharedName(v);
+        clearTimeout(g._nt);
+        if (o.rol() === 'host') { if (nu && nu(v) !== false && later) g._nt = setTimeout(later, 400); }
+        else if (o.rol() === 'join' && net.status === 'connected') g._nt = setTimeout(() => g.send({ t: 'name', name: v.trim() || 'Speler' }), 500);
+      },
+    };
+    if (NET) NET.on(ev => {
+      const role = o.rol();
+      if (!role) return;
+      switch (ev.type) {
+        case 'hosting': if (role === 'host') net.status = 'hosting'; break;
+        case 'searching': if (role === 'join') net.status = 'searching'; break;
+        case 'found': net.found.set(ev.id, ev.name); break;
+        case 'lost': net.found.delete(ev.id); break;
+        case 'connecting': if (role === 'join') { net.status = 'connecting'; net.hostName = ev.name || net.hostName; } break;
+        case 'connected':
+          if (role === 'host') net.peers.set(ev.id, { name: ev.name || 'Speler', tok: null });
+          else { net.status = 'connected'; net.hostName = ev.name || net.hostName; net.found.clear(); net.err = ''; g.send(Object.assign({ t: 'hi', name: myName() || 'Speler' }, o.hi())); }
+          break;
+        case 'disconnected':
+          if (role === 'host') o.peerGone(ev.id); else o.hostGone();
+          break;
+        case 'error':
+          net.err = NET.explain(ev);
+          if (role === 'join' && net.status !== 'connected') net.status = 'idle';
+          if (role === 'host' && net.status === 'hosting' && ev.where === 'host') net.status = 'idle';
+          break;
+        case 'stopped': net.status = 'idle'; break;
+        case 'message': {
+          let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          if (!m || m.game !== o.game) return;
+          if (role === 'host') o.hostMsg(ev.id, m); else o.clientMsg(m);
+          return;
+        }
+        default: return;
+      }
+      o.refresh();
+    });
+    return g;
+  };
 })();

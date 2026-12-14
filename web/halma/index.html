@@ -93,6 +93,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../netgame.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -335,6 +336,7 @@ function vHome() {
     <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">${IC.gear}</button></div>
     <div class="hero"><h1>Chinees dammen</h1>${heroStar()}</div>
     <div class="choices">
+${window.W2Potje ? W2Potje.regel('halma') : ''}
       <button class="choice" data-a="setup"><span class="ic">${IC.one}</span><span><b>Op deze telefoon</b><span>2 tot 6 spelers, mensen en computers</span></span></button>
       ${inProgress(loc) ? `<div class="resume"><button class="btn quiet" data-a="resume" data-m="local">Doorgaan · ${loc.players.length} spelers</button></div>` : ''}
       <button class="choice" data-a="lobby" ${net.available() ? '' : 'disabled'}><span class="ic">${IC.phones}</span><span><b>Twee telefoons</b><span>${net.available() ? W2.net.how() : 'Werkt alleen in de geïnstalleerde app'}</span></span></button>
@@ -423,7 +425,14 @@ function sheetResult() {
     <div class="list"><button class="btn" data-a="rematch" ${canNext ? '' : 'disabled'}>Nog een potje</button><button class="btn quiet" data-a="close">Bord bekijken</button></div>`;
 }
 
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode !== 'local' || G.winner === null) return;
+  const mens = G.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || G.players.length < 2) return;   // alleen jij tegen de computer(s)
+  W2Potje.klaar('halma', G.winner === mens[0] ? 'w' : 'v', { moeilijk: (G.level || S.level) === 'normal', id: G.gid + '-' + G.wins.join('.') });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'setup' ? vSetup() : view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, result: sheetResult }[ui.sheet];

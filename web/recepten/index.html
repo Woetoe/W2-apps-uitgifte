@@ -194,7 +194,7 @@ async function renderList() {
   qi.oninput = () => { q = qi.value; limit = 150; const pos = qi.selectionStart; renderList(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
   thumbs();
 }
-const row = r => `<button class="row rc" data-r="${r.id}" type="button"><span class="ico" data-thumb="${r.heeftFoto ? r.id : ''}">${r.heeftFoto ? '' : '🍲'}</span><span class="grow"><b>${r.fav ? '★ ' : ''}${esc(r.titel)}</b><span class="sub">${[r.boek, r.personen ? r.personen + ' pers.' : '', r.tijd ? r.tijd + ' min' : '', r.ingr.length ? r.ingr.length + ' ingrediënten' : ''].filter(Boolean).map(esc).join(' · ')}</span></span></button>`;
+const row = r => `<button class="row rc" data-r="${esc(r.id)}" type="button"><span class="ico" data-thumb="${r.heeftFoto ? r.id : ''}">${r.heeftFoto ? '' : '🍲'}</span><span class="grow"><b>${r.fav ? '★ ' : ''}${esc(r.titel)}</b><span class="sub">${[r.boek, r.personen ? r.personen + ' pers.' : '', r.tijd ? r.tijd + ' min' : '', r.ingr.length ? r.ingr.length + ' ingrediënten' : ''].filter(Boolean).map(esc).join(' · ')}</span></span></button>`;
 // Fotootjes pas laden als ze in beeld komen
 let io = null;
 function thumbs() {
@@ -203,7 +203,7 @@ function thumbs() {
     if (!e.isIntersecting) return;
     io.unobserve(e.target);
     const src = await fotos.get(e.target.dataset.thumb);
-    if (src) e.target.innerHTML = `<img src="${src}" alt="">`;
+    if (src) e.target.innerHTML = `<img src="${esc(src)}" alt="">`;
   }), { rootMargin: '200px' });
   $$('[data-thumb]').forEach(el => el.dataset.thumb && io.observe(el));
 }
@@ -215,7 +215,7 @@ async function renderRecipe(r) {
   const f = base && n ? n / base : 1;
   const foto = r.heeftFoto ? await fotos.get(r.id) : '';
   app.innerHTML = `
-    ${foto ? `<img class="photo" src="${foto}" alt="">` : ''}
+    ${foto ? `<img class="photo" src="${esc(foto)}" alt="">` : ''}
     <h2 class="rtitle sel">${esc(r.titel)}</h2>
     <div class="meta">${r.boek ? `<span class="pill">${esc(r.boek)}</span>` : ''}${r.tijd ? `<span class="pill">${icon('timer', 'width="14" height="14"')}${r.tijd} min</span>` : ''}</div>
     ${r.bron ? `<div><button class="bron" data-act="bron" type="button">${icon('open')}Bron: ${esc(WebRecept.host(r.bron) || r.bron)}</button></div>` : ''}
@@ -457,7 +457,7 @@ async function importUrl(url) {
   const books = Array.from(new Set(all.map(x => x.boek).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'nl'));
   let withPhoto = !!foto;
   const sh = sheet(old ? 'Recept bijwerken' : 'Recept gevonden', `
-    ${foto ? `<img src="${foto}" alt="" style="width:100%;border-radius:14px;aspect-ratio:16/10;object-fit:cover">` : ''}
+    ${foto ? `<img src="${esc(foto)}" alt="" style="width:100%;border-radius:14px;aspect-ratio:16/10;object-fit:cover">` : ''}
     <label class="f">Naam<input class="in" name="titel" value="${esc(rec.titel)}"></label>
     <div class="muted small">${[rec.personen ? rec.personen + ' pers.' : '', rec.tijd ? rec.tijd + ' min' : '', rec.ingr.length + ' ingrediënten', rec.stappen.length + ' stappen', 'van ' + WebRecept.host(bron)].filter(Boolean).map(esc).join(' · ')}</div>
     <label class="f">Categorie<input class="in" name="boek" value="${esc(old ? old.boek || '' : 'Van internet')}" list="boeken2"><datalist id="boeken2">${books.map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>

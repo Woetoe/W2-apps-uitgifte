@@ -415,7 +415,7 @@
       const cat = {}; ((window.FitMeer && window.FitMeer.MEDAILLES) || []).forEach(m => { cat[m.id] = m; });
       const dat = t => t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
       return `<h3 style="margin:16px 0 6px">🏋️ Fitnessmedailles <small class="muted">${l.length}</small></h3>
-        <p class="muted small" style="margin:0 0 8px">${zelf ? 'Jouw medailles uit Fitness, nieuwste eerst.' : 'Medailles die ' + esc(ctx.naamVan(pid)) + ' haalde in Fitness.'} Elke medaille is 15 kasteelpunten.</p>
+        <p class="muted small" style="margin:0 0 8px">${zelf ? 'Jouw medailles uit Fitness, nieuwste eerst.' : 'Medailles die ' + esc(ctx.naamVan(pid)) + ' haalde in Fitness.'} Elke medaille is 1 kasteelpunt.</p>
         <div class="waren">${l.map(x => { const m = cat[x.m]; return `<div class="waar"><div class="pl" style="font-size:34px;height:48px;width:48px">${m ? m.e : '🏅'}</div><b>${esc(m ? m.naam : 'Medaille')}</b><small>${esc(m ? m.uitleg : 'Behaald in Fitness')}</small><small style="color:var(--goud)">${dat(x.t)}</small></div>`; }).join('')}</div>`;
     }
     async function badgeBlad(pid) {

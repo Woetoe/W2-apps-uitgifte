@@ -186,6 +186,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="engine.js"></script>
 <script>
 (function () {
@@ -735,6 +736,7 @@ function vHome() {
     <div class="choices">
       ${inProgress(loc) ? `<div class="resume"><div><b>Lopend spel</b><p class="note">${loc.players.map(p => esc(p.name)).join(', ')} · ${loc.match.of > 1 ? `spel ${loc.match.game} van ${loc.match.of} · ` : ''}${loc.pool.length} in de pot</p></div>
         <div class="row2"><button class="btn" data-a="resume">Doorgaan</button><button class="btn quiet" data-a="abandon">Stoppen</button></div></div>` : ''}
+      ${window.W2Potje ? W2Potje.regel('tegelrummy') : ''}
       <button class="choice" data-a="setup" data-k="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>Makkelijk, normaal of sterk, met 1 tot 3 computers</span></span></button>
       <button class="choice" data-a="setup" data-k="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>2 tot 4 spelers, je stenen blijven geheim bij het doorgeven</span></span></button>
       <button class="choice" data-a="host" ${multiOK() ? '' : 'disabled'}><span class="ic">${IC.host}</span><span><b>Spel maken voor meer telefoons</b><span>${multiOK() ? 'Anderen doen mee op hun eigen telefoon, aangevuld met computers' : why}</span></span></button>
@@ -1027,7 +1029,15 @@ function resultHTML() {
 }
 
 /* ---------------- render ---------------- */
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode === 'net' || !G.over) return;
+  const mens = G.players.map((p, i) => (p.type === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || G.players.length < 2) return;   // alleen jij tegen de computer(s)
+  const ik = mens[0], win = G.over.winners.includes(ik);
+  W2Potje.klaar('tegelrummy', win ? (G.over.winners.length > 1 ? 'g' : 'w') : 'v', { moeilijk: G.players.every(p => p.type !== 'cpu' || p.level === 'strong'), id: G.gid + '-' + G.match.game });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html;
   if (view === 'game' && G) {
     const felt = document.getElementById('felt'), rack = document.getElementById('rack');

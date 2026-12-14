@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Sudoku</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Sudoku: een puzzelboekje op een houten tafel. Papier, blauwe inkt voor wat jij invult. */
+:root{
+  --room:#1e1812; --room-2:#2a2119; --panel:#33281e; --line:#4a3a2c;
+  --papier:#fbf7ee; --papier-2:#f1e9d8; --inkt:#22324f; --mijn:#2b5fd1; --sub:#8a7b66;
+  --accent:#2b5fd1; --accent-ink:#fff; --text:#f6efe6; --muted:#c3b39f; --good:#3f9b5a; --bad:#d0392b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.balk{display:flex;justify-content:space-between;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.raster{display:grid;grid-template-columns:repeat(9,1fr);background:var(--inkt);border:3px solid var(--inkt);border-radius:8px;gap:1px;aspect-ratio:1;width:100%;box-shadow:0 12px 30px #000a}
+.v{background:var(--papier);border:0;padding:0;position:relative;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:clamp(18px,6.2vw,30px);color:var(--mijn)}
+.v.g{color:var(--inkt);font-weight:800}
+.v.rb{box-shadow:inset -2px 0 0 var(--inkt)}
+.v.bb{box-shadow:inset 0 -2px 0 var(--inkt)}
+.v.rb.bb{box-shadow:inset -2px 0 0 var(--inkt),inset 0 -2px 0 var(--inkt)}
+.v.zelfde{background:#e3ecfb}
+.v.lijn{background:var(--papier-2)}
+.v.sel{background:#bcd2fa}
+.v.fout{color:var(--bad);background:#fbe1de}
+.v .p{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(8px,2.3vw,12px);color:var(--sub);font-weight:700;line-height:1}
+.v .p i{font-style:normal;display:grid;place-items:center}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.pad button{border:1px solid var(--line);background:var(--papier);color:var(--inkt);border-radius:10px;min-height:52px;font-family:var(--f-display);font-weight:800;font-size:24px;position:relative}
+.pad button small{position:absolute;bottom:1px;right:4px;font-size:10px;color:var(--sub)}
+.pad button:disabled{opacity:.25}
+.gereed{display:flex;gap:8px}
+.gereed button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:48px;font-weight:800;font-size:14px}
+.gereed button.aan{background:var(--accent);border-color:var(--accent)}
+.gereed button:disabled{opacity:.4}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const SU = window.Sudoku, app = document.getElementById('app');
+const KEY = 'w2-sudoku', MAXFOUT = 3, MAXHINT = 3;
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+opslag.best = opslag.best || {};
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+let S = opslag.spel || null, view = S && !S.klaar ? 'spel' : 'menu', sel = -1, potlood = false, t0 = Date.now() - ((S && S.duur) || 0), terug = [];
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const sec = () => Math.floor(((S && S.klaar) ? S.duur : Date.now() - t0) / 1000);
+function slaOp() { if (S && !S.klaar) S.duur = Date.now() - t0; opslag.spel = S; bewaar(); }
+
+function nieuw(niveau) {
+  if (S && !S.klaar && S.ingevuld > 2 && window.W2Potje) W2Potje.klaar('sudoku', 'o', { id: S.id, moeilijk: S.niveau === 'moeilijk' });
+  const p = SU.maak(niveau, (Math.random() * 2 ** 32) >>> 0);
+  S = { id: 's' + Date.now().toString(36), niveau: p.niveau, start: p.start, opl: p.oplossing, g: p.start.slice(), pot: new Array(81).fill(0), fout: 0, hint: 0, ingevuld: 0, duur: 0 };
+  t0 = Date.now(); sel = -1; potlood = false; terug = []; view = 'spel'; slaOp(); render();
+}
+function klaar(u) {
+  S.klaar = u; S.duur = Date.now() - t0;
+  if (u === 'w') { const b = opslag.best[S.niveau]; if (!b || S.duur < b) { opslag.best[S.niveau] = S.duur; S.record = true; } opslag.gewonnen = (opslag.gewonnen || 0) + 1; }
+  if (window.W2Potje) W2Potje.klaar('sudoku', u, { id: S.id, moeilijk: S.niveau === 'moeilijk' && S.hint === 0 });
+  try { navigator.vibrate && navigator.vibrate(u === 'w' ? [30, 40, 30] : 200); } catch (e) {}
+  slaOp();
+}
+function zet(d) {
+  if (sel < 0 || S.start[sel] || S.klaar) return;
+  terug.push({ i: sel, g: S.g[sel], p: S.pot[sel] }); if (terug.length > 300) terug.shift();
+  if (potlood && d) { S.pot[sel] ^= 1 << d; S.g[sel] = 0; }
+  else if (!d) { S.g[sel] = 0; S.pot[sel] = 0; }
+  else {
+    if (S.g[sel] === d) { S.g[sel] = 0; }
+    else {
+      S.g[sel] = d; S.pot[sel] = 0; S.ingevuld++;
+      if (d !== S.opl[sel]) { S.fout++; try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} }
+      else for (const j of SU.buren(sel)) S.pot[j] &= ~(1 << d);   // potloodjes van dat cijfer eromheen weg
+    }
+  }
+  if (S.fout >= MAXFOUT) klaar('v');
+  else if (S.g.every((v, i) => v === S.opl[i])) klaar('w');
+  slaOp(); render();
+}
+function hint() {
+  if (S.klaar || S.hint >= MAXHINT) return;
+  let i = sel >= 0 && S.g[sel] !== S.opl[sel] ? sel : -1;
+  if (i < 0) { const leeg = []; for (let k = 0; k < 81; k++) if (S.g[k] !== S.opl[k]) leeg.push(k); i = leeg[Math.floor(Math.random() * leeg.length)]; }
+  if (i == null) return;
+  S.hint++; sel = i; S.g[i] = S.opl[i]; S.pot[i] = 0;
+  for (const j of SU.buren(i)) S.pot[j] &= ~(1 << S.opl[i]);
+  if (S.g.every((v, k) => v === S.opl[k])) klaar('w');
+  slaOp(); render();
+}
+
+function vMenu() {
+  const best = n => (opslag.best[n] ? ' · record ' + mmss(Math.floor(opslag.best[n] / 1000)) : '');
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🔢 Sudoku</h1>
+    <p class="muted">Vul het raster zo dat in elke rij, kolom en elk blok van 3 × 3 de cijfers 1 tot en met 9 precies één keer staan. Elke puzzel heeft één oplossing.</p>
+    ${window.W2Potje ? W2Potje.regel('sudoku') : ''}
+    <div class="niv">${Object.entries(SU.NIVEAUS).map(([k, n]) => `<button data-a="niv" data-n="${k}"><span><b>${n.naam}</b><br><span>${n.doel} cijfers gegeven${best(k)}</span></span><span style="font-size:22px">›</span></button>`).join('')}
+      ${S && !S.klaar ? `<button data-a="verder"><span><b>Verder met je puzzel</b><br><span>${SU.NIVEAUS[S.niveau].naam} · ${mmss(Math.floor((S.duur || 0) / 1000))}</span></span><span style="font-size:22px">›</span></button>` : ''}</div>
+    <div class="kaart uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Tik een vakje aan en dan een cijfer. ✏️ Potlood zet kleine kladcijfers.</li>
+      <li>Een fout cijfer wordt rood. Bij ${MAXFOUT} fouten is het potje voorbij.</li>
+      <li>💡 Hint vult één vakje in (${MAXHINT} per puzzel). Moeilijk zonder hints telt dubbel voor kasteelpunten.</li></ul></div>
+  </div>`;
+}
+function vSpel() {
+  const s = S, f = SU.fouten(s.g), selD = sel >= 0 ? s.g[sel] : 0;
+  const sr = sel >= 0 ? (sel / 9) | 0 : -1, sc = sel >= 0 ? sel % 9 : -1, sb = sel >= 0 ? ((sr / 3) | 0) * 3 + ((sc / 3) | 0) : -1;
+  let cellen = '';
+  for (let i = 0; i < 81; i++) {
+    const r = (i / 9) | 0, c = i % 9, b = ((r / 3) | 0) * 3 + ((c / 3) | 0);
+    let cls = 'v';
+    if (s.start[i]) cls += ' g';
+    if (c === 2 || c === 5) cls += ' rb';
+    if (r === 2 || r === 5) cls += ' bb';
+    if (i === sel) cls += ' sel';
+    else if (selD && s.g[i] === selD) cls += ' zelfde';
+    else if (sel >= 0 && (r === sr || c === sc || b === sb)) cls += ' lijn';
+    if (s.g[i] && !s.start[i] && (s.g[i] !== s.opl[i] || f.has(i))) cls += ' fout';
+    let t = s.g[i] || '';
+    if (!t && s.pot[i]) { t = '<span class="p">'; for (let d = 1; d <= 9; d++) t += `<i>${s.pot[i] & (1 << d) ? d : ''}</i>`; t += '</span>'; }
+    cellen += `<button class="${cls}" data-i="${i}">${t}</button>`;
+  }
+  const over = d => 9 - s.g.filter((v, i) => v === d && v === s.opl[i]).length;
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Sudoku</button><span class="muted">${SU.NIVEAUS[s.niveau].naam}</span></div>
+    <div class="balk"><span>❌ ${s.fout}/${MAXFOUT}</span><span>💡 ${MAXHINT - s.hint} over</span><span id="tijd">${mmss(sec())}</span></div>
+    <div class="raster">${cellen}</div>
+    ${s.klaar ? `<div class="kaart uitslag"><h2>${s.klaar === 'w' ? '🎉 Opgelost!' : '😬 Drie fouten'}</h2>
+        <p class="muted">${s.klaar === 'w' ? 'In ' + mmss(Math.floor(s.duur / 1000)) + (s.record ? ' · nieuw record!' : '') + (s.hint ? ' met ' + s.hint + ' hint' + (s.hint > 1 ? 's' : '') : '') : 'Dit potje is voorbij. Probeer een nieuwe!'}</p>
+        <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="niv" data-n="${s.niveau}">Nieuwe puzzel</button></div></div>`
+    : `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}" ${over(d) ? '' : 'disabled'}>${d}<small>${over(d) || ''}</small></button>`).join('')}</div>
+      <div class="gereed"><button data-a="terug" ${terug.length ? '' : 'disabled'}>↶ Terug</button><button data-a="wis">⌫ Wissen</button><button data-a="potlood" class="${potlood ? 'aan' : ''}">✏️ Potlood</button><button data-a="hint" ${s.hint < MAXHINT ? '' : 'disabled'}>💡 Hint</button></div>`}
+  </div>`;
+}
+function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
+app.addEventListener('click', e => {
+  const c = e.target.closest('.v'); if (c) { sel = +c.dataset.i; render(); return; }
+  const d = e.target.closest('[data-d]'); if (d) { zet(+d.dataset.d); return; }
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  switch (a.dataset.a) {
+    case 'exit': slaOp(); location.href = '../index.html#spellen'; return;
+    case 'niv': nieuw(a.dataset.n); return;
+    case 'verder': t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); return;
+    case 'menu': slaOp(); view = 'menu'; render(); return;
+    case 'wis': zet(0); return;
+    case 'potlood': potlood = !potlood; render(); return;
+    case 'hint': hint(); return;
+    case 'terug': { const x = terug.pop(); if (x && !S.klaar) { S.g[x.i] = x.g; S.pot[x.i] = x.p; sel = x.i; slaOp(); render(); } return; }
+  }
+});
+document.addEventListener('keydown', e => { if (view === 'spel' && /^[1-9]$/.test(e.key)) zet(+e.key); else if (view === 'spel' && (e.key === 'Backspace' || e.key === 'Delete')) zet(0); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); else t0 = Date.now() - ((S && S.duur) || 0); });
+setInterval(() => { const el = document.getElementById('tijd'); if (el && S && !S.klaar) el.textContent = mmss(sec()); }, 1000);
+window.__w2back = function () { if (view !== 'menu') { slaOp(); view = 'menu'; render(); return true; } return false; };
+render();
+</script>
+</body>
+</html>

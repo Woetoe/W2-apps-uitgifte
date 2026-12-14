@@ -562,7 +562,12 @@
     const schat = Object.keys((a.schat || {})[ik.id] || {}).reduce((s, d) => s + W.schatBuit(ik.id, d), 0);
     const doe = W.doePunten(ik.id, a);
     const rad = Object.keys((a.rad || {})[ik.id] || {}).reduce((s, d) => s + W.radBuit(ik.id, d), 0);
-    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - rad - doe;
+    // Kroonschuiver en fitnessmedailles apart laten zien (ze zitten in doePunten)
+    const doeL = Object.values(((a.doe || {})[ik.id]) || {});
+    const kroon = doeL.filter(v => v && v.a === 'kroon').length * W.DOE.kroon.p;
+    const med = doeL.filter(v => v && v.a === 'medaille').length * W.DOE.medaille.p;
+    const pc = W.pcPunten(ik.id, a);
+    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - rad - doe - pc;
     const ruil = S.mijn.punten - (W.verdiend(ik.id, a) - S.mijn.uitgegeven);
     const html = `<div class="opsom">
       <span>Welkomstcadeau</span><span>${W.WELKOM}</span>
@@ -570,11 +575,14 @@
       <span>Schatkist in de kerker</span><span>${schat}</span>
       <span>Rad van fortuin in de tuin</span><span>${rad}</span>
       <span>Gewonnen potjes aan tafel${potjes ? ' en huisdier verzorgen' : ''}</span><span>${potjes}</span>
-      <span>De rest van de app (film, boek, wbw, weekmenu …)</span><span>${doe}</span>
+      <span>Kroonschuiver (kronen en fiches)</span><span>${kroon}</span>
+      <span>Medailles in Fitness</span><span>${med}</span>
+      <span>Potjes tegen de computer</span><span>${pc}</span>
+      <span>De rest van de app (film, boek, wbw, weekmenu …)</span><span>${doe - kroon - med}</span>
       ${ruil ? `<span>Geruild</span><span>${ruil > 0 ? '+' : ''}${ruil}</span>` : ''}
       <span>Uitgegeven in de winkel</span><span>−${S.mijn.uitgegeven}</span>
       <span class="tot">Je hebt nu</span><span class="tot">🪙 ${S.mijn.punten}</span></div>
-      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker en het rad van fortuin in de tuin, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag).</p>
+      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker en het rad van fortuin in de tuin, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag). Tegen de computer: +${W.PC.gespeeld} per gespeeld potje (max ${W.PC.gespeeldPerDag} per dag) en +${W.PC.winst} per gewonnen potje (max ${W.PC.winstPerDag} per dag, op het moeilijkste niveau dubbel).</p>
       <p class="muted small" style="margin:0"><b>Ook buiten de spellen:</b> ${Object.values(W.DOE).map(x => x.naam.toLowerCase() + ' +' + x.p).join(', ')}. Elk ding telt één keer.</p>`;
     U.sheet('🪙 Je punten', html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar de challenges', value: 'dosis' }]).done.then(r => {
       if (r.value === 'dosis') { verlaat(); location.href = '../vandaag/index.html'; }
@@ -1102,11 +1110,12 @@
     if (!S.alles) await laadAlles();
     const spelers = {};
     for (const spel of Object.values((S.alles && S.alles.h) || {})) for (const d of Object.keys(spel || {}).sort()) for (const [pid, v] of Object.entries(spel[d] || {})) if (v && v.naam) spelers[pid] = { naam: W.schoon(v.naam, 20), av: v.av };
+    for (const [pid, rij] of Object.entries((S.alles && S.alles.pc) || {})) if (!spelers[pid] && /^[a-z0-9]{16}$/.test(pid)) { const v = Object.values(rij || {}).find(x => x && typeof x.n === 'string' && x.n); if (v) spelers[pid] = { naam: W.schoon(v.n, 20), av: '' }; }
     for (const [pid, o] of Object.entries(S.online)) if (o && o.n) spelers[pid] = { naam: W.schoon(o.n, 20), av: o.a };
     spelers[ik.id] = { naam: ik.naam, av: ik.a };
     const R = W.ranglijsten(S.alles || {}, spelers);
-    const tabs = [['rijk', '🪙 Rijkst'], ['verzamel', '💎 Verzamelaar'], ['populair', '🚪 Populairste kamer'], ['ruil', '🤝 Ruilkoning']];
-    const een = { rijk: 'punten', verzamel: 'waarde aan spullen', populair: 'verschillende bezoekers', ruil: 'keer geruild' };
+    const tabs = [['rijk', '🪙 Rijkst'], ['verzamel', '💎 Verzamelaar'], ['populair', '🚪 Populairste kamer'], ['ruil', '🤝 Ruilkoning'], ['reeks', '🔥 Winstreeks']];
+    const een = { rijk: 'punten', verzamel: 'waarde aan spullen', populair: 'verschillende bezoekers', ruil: 'keer geruild', reeks: 'op rij gewonnen tegen de computer' };
     const lijst = R[tab].slice(0, 25);
     const html = `<div class="tabs">${tabs.map(([k, t]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>
       <div class="lijst">${lijst.length ? lijst.map((x, n) => `<div class="rij2 ${x.pid === ik.id ? 'ik' : ''}"><div class="pk">${['🥇', '🥈', '🥉'][n] || n + 1}</div>${avSvg(x.av, 40)}<div class="t"><b>${esc(x.naam)}</b><small>${een[tab]}</small></div><div class="w">${x.w}</div></div>`).join('') : '<p class="muted" style="margin:0">Nog niemand.</p>'}</div>`;

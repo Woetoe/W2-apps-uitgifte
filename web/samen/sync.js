@@ -82,6 +82,40 @@
     return JSON.parse(dec.decode(pt));
   }
 
+  // ---------------------------------------------------------------- binnenkomend veilig maken
+  // Wat een ander groepslid stuurt, komt op deze telefoon in pagina's terecht. Velden die pagina's vaak zonder
+  // esc() neerzetten (id, emoji, kleur, plaatjes) worden hier al bij binnenkomst schoongemaakt, zodat een kapotte
+  // of kwaadwillende versie bij een ander geen script in de pagina kan krijgen. Gewone tekst blijft zoals hij is.
+  const ID_OK = /^[\w:.@+-]{0,160}$/;
+  const isIdVeld = k => k === 'id' || /Id$/.test(k) || k === 'door' || k === 'wie' || k === 'kok' || k === 'betaald';
+  const EMOJI_VELD = new Set(['emoji', 'em', 'ico', 'icon', 'cat']);
+  const KLEUR_VELD = new Set(['kleur', 'color', 'kl']);
+  const PLAATJE_VELD = new Set(['foto', 'img', 'plaatje', 'src', 'thumb', 'afbeelding']);
+  const geenHtml = s => s.replace(/[<>"'`&\\]/g, '');
+  function schoonWaarde(k, v) {
+    if (typeof v !== 'string') return v;
+    if (isIdVeld(k)) return ID_OK.test(v) ? v : v.replace(/[^\w:.@+-]/g, '').slice(0, 160);
+    if (EMOJI_VELD.has(k)) return geenHtml(v).slice(0, 40);
+    if (KLEUR_VELD.has(k)) return /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z-]{1,24}$/i.test(v) ? v : undefined;
+    if (k === 'crop') return /^[A-Za-z0-9+/=]*$/.test(v) ? v : undefined;
+    if (PLAATJE_VELD.has(k)) return /[<>"'`\s\\]/.test(v) || /^\s*(javascript|vbscript):/i.test(v) ? undefined : v;
+    return v;
+  }
+  function schoon(v, k, diep) {
+    if ((diep || 0) > 40) return undefined;
+    if (Array.isArray(v)) return v.map(x => schoon(x, k, (diep || 0) + 1)).filter(x => x !== undefined);
+    if (v && typeof v === 'object') {
+      const o = {};
+      for (const [kk, x] of Object.entries(v)) {
+        if (kk === '__proto__' || kk === 'constructor' || kk === 'prototype') continue;
+        const c = schoon(x, kk, (diep || 0) + 1);
+        if (c !== undefined) o[kk] = c;
+      }
+      return o;
+    }
+    return k ? schoonWaarde(k, v) : v;
+  }
+
   // ---------------------------------------------------------------- één groep (ruimte)
   // Je eerste Samen (slot '') gebruikt de opslag zoals altijd. Extra groepen (bv. met een maat) hebben elk een eigen code,
   // eigen ruimte in Firebase en eigen opslag op de telefoon (sleutels met @<slot>), en zien dus niets van elkaar.
@@ -107,12 +141,81 @@
       const widget = !!N.widgetVers;
       if (!on && !widget) return N.samenWatch(JSON.stringify({ on: false }));
       const k = keys || await derive(cfg.code);
-      return N.samenWatch(JSON.stringify({ on: true, meld: on, url: cfg.url, room: k.room, key: await rawKey(cfg.code), me: cfg.me ? cfg.me.id : '' }));
+      return N.samenWatch(JSON.stringify({ on: true, meld: on, url: cfg.url, room: k.room, key: await rawKey(cfg.code), me: cfg.me ? cfg.me.id : '', uit: stil() }));
     }
     async function setWatch(on) {
       cfg.meldingen = !!on;
       D.set(K('samen-cfg'), cfg);
       return syncWatch();
+    }
+
+    // ---------------------------------------------------------------- meldingen per lijst, en op de iPhone (F4)
+    /* Per lijst uit te zetten (cfg.stil = [lijst-id], alleen op deze telefoon). In de app kijkt SamenWatch zelf;
+       in de webversie (iPhone, laptop) komt de melding via web-push van het tussenstation van Wouter (/push).
+       Wie iets op een lijst zet, meldt dat (na 20 s, samengevoegd) aan het tussenstation: alleen de ruimte-id, wie,
+       de naam van de lijst en hoeveel dingen, nooit wat er op de lijst staat. Het tussenstation stuurt het door naar
+       de telefoons in die ruimte die web-push aan hebben (niet naar jezelf, en niet als die lijst daar stil staat). */
+    const PUSH = 'https://w2-claude.boschwouter92.workers.dev/push';
+    const stil = () => (cfg && Array.isArray(cfg.stil) ? cfg.stil.filter(x => typeof x === 'string').slice(0, 200) : []);
+    async function zetStil(lijst, isStil) {
+      if (!cfg) return;
+      const l = new Set(stil());
+      if (isStil) l.add(lijst); else l.delete(lijst);
+      cfg.stil = [...l];
+      D.set(K('samen-cfg'), cfg);
+      try { await syncWatch(); } catch (e) {}
+      if (cfg.webpush) try { await webPush(true); } catch (e) {}
+    }
+    const webPushKan = () => !N && !!(window.navigator && navigator.serviceWorker && window.PushManager && window.Notification);
+    /** iPhone/iPad: web-push werkt alleen als de webversie vanaf het beginscherm geopend is. */
+    const opBeginscherm = () => { try { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
+    const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const b64u = s => { const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(t, c => c.charCodeAt(0)); };
+    /** Web-push aan of uit. Geeft 'ok', 'beginscherm' (iPhone: eerst op het beginscherm zetten), 'geweigerd', 'kan-niet' of 'fout'. */
+    async function webPush(on) {
+      if (!cfg || !webPushKan()) return 'kan-niet';
+      const k = keys || await derive(cfg.code);
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!on) {
+        cfg.webpush = false; D.set(K('samen-cfg'), cfg);
+        try { const sub = reg && await reg.pushManager.getSubscription(); if (sub) await fetch(PUSH + '/uit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, endpoint: sub.endpoint }) }); } catch (e) {}
+        return 'ok';
+      }
+      if (isIos() && !opBeginscherm()) return 'beginscherm';
+      if (!reg) return 'kan-niet';
+      if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return 'geweigerd';
+      try {
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          const r = await fetch(PUSH + '/sleutel'); if (!r.ok) return 'fout';
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u((await r.json()).key) });
+        }
+        const r = await fetch(PUSH + '/aan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, me: cfg.me ? cfg.me.id : '', sub: sub.toJSON(), uit: stil() }) });
+        if (!r.ok) return 'fout';
+      } catch (e) { return 'fout'; }
+      cfg.webpush = true; D.set(K('samen-cfg'), cfg);
+      return 'ok';
+    }
+    let pushBuf = {}, pushT = null;
+    function pushNieuw(lijst) {
+      if (!cfg || !cfg.me || !lijst) return;
+      pushBuf[lijst] = (pushBuf[lijst] || 0) + 1;
+      clearTimeout(pushT); pushT = setTimeout(() => pushStuur().catch(() => {}), 20000);
+      if (pushT && pushT.unref) pushT.unref();   // in node (tests) niet blijven wachten
+    }
+    async function pushStuur() {
+      const buf = pushBuf; pushBuf = {};
+      if (!cfg || !cfg.me) return;
+      const k = keys || await derive(cfg.code);
+      for (const [lijst, n] of Object.entries(buf)) {
+        const l = data.lijsten && data.lijsten[lijst];
+        const naam = l ? ((l.emoji || '') + ' ' + (l.naam || 'Lijst')).trim() : 'een gedeelde lijst';
+        const titel = (cfg.me.naam || 'Iemand') + ' zette ' + (n === 1 ? 'iets' : n + ' dingen') + ' op ' + naam;
+        try {
+          await fetch(PUSH + '/meld', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ room: k.room, door: cfg.me.id, lijst, titel: titel.slice(0, 120), url: 'samen/index.html' + (slot ? '?r=' + encodeURIComponent(slot) : '') + '#l=' + lijst }) });
+        } catch (e) {}
+      }
     }
 
     // ---------------------------------------------------------------- toestand
@@ -132,6 +235,48 @@
     const MAX_V = 990000;
     let es = null, esFails = 0, esGotData = false, pollT = null, retryT = null, flushing = false, backoff = 2000;
     let rulesOld = false;   // database-regels kennen de nieuwe soorten nog niet
+    // Bescherming tegen alles-wissen: verdwijnt bij de ander in één keer meer dan de helft, dan hier niets weggooien
+    // maar eerst vragen. {t, soorten: {soort: [id, ...]}, keuze: ''|'terug'|'weg'}. Ook deel.js kijkt hiernaar.
+    let verdw = D.get(K('samen-verdwenen'), null);
+    const saveVerdw = () => D.set(K('samen-verdwenen'), verdw && Object.values(verdw.soorten).some(l => l.length) ? verdw : null);
+    const verdwenenIds = kind => (verdw && verdw.soorten[kind]) || [];
+    function meldVerdwenen(kind, ids) {
+      if (!ids.length) return;
+      if (!verdw || verdw.keuze) verdw = { t: Date.now(), soorten: {}, keuze: '' };
+      verdw.soorten[kind] = [...new Set(verdwenenIds(kind).concat(ids))];
+      saveVerdw();
+      emit('verdwenen');
+    }
+    /** deel.js (of hieronder) heeft deze ids afgehandeld. */
+    function verdwenenKlaar(kind, ids) {
+      if (!verdw || !verdw.soorten[kind]) return;
+      const weg = new Set(ids);
+      verdw.soorten[kind] = verdw.soorten[kind].filter(id => !weg.has(id));
+      if (!verdw.soorten[kind].length) delete verdw.soorten[kind];
+      if (!Object.keys(verdw.soorten).length) verdw = null;
+      saveVerdw();
+    }
+    /** Antwoord op de vraag: 'terug' = alles weer in de groep zetten, 'weg' = hier ook weghalen. */
+    function kiesVerdwenen(keuze) {
+      if (!verdw || !['terug', 'weg'].includes(keuze)) return;
+      verdw.keuze = keuze;
+      saveVerdw();
+      for (const [kind, ids] of Object.entries(verdw.soorten)) {
+        const klaar = [];
+        for (const id of ids) {
+          if (!data[kind] || !data[kind][id]) continue;   // bv. Reizen na herstarten: dat regelt deel.js op de pagina zelf
+          if (keuze === 'terug') { const o = Object.assign({}, data[kind][id]); delete o.t; put(kind, id, o); klaar.push(id); }
+          else {
+            delete data[kind][id]; delete seenV[kind + '/' + id];
+            // Onderdelen die via deel.js delen (Recepten, Aftellen, ...) halen het daarna ook uit hun eigen opslag.
+            if (BASIC.has(kind)) klaar.push(id);
+          }
+        }
+        verdwenenKlaar(kind, klaar);
+      }
+      saveData();
+      emit('data');
+    }
 
     const emit = what => { saveDash(); listeners.forEach(fn => { try { fn(what || 'data'); } catch (e) { console.error(e); } }); };
     const saveData = () => D.set(K('samen-data'), Object.fromEntries(KINDS.filter(k => !PRIVATE.has(k)).map(k => [k, data[k]])));
@@ -165,10 +310,10 @@
         for (const k of KINDS) {
           for (const [id, node] of Object.entries(raw[k])) {
             const tag = k + '/' + id;
-            if (!node || typeof node.v !== 'string' || waiting.has(tag)) continue;
+            if (!node || typeof node.v !== 'string' || waiting.has(tag) || !ID_OK.test(id)) continue;
             if (seenV[tag] === node.v && data[k][id]) continue;
             try {
-              const obj = await open(keys.key, node.v);
+              const obj = schoon(await open(keys.key, node.v));
               seenV[tag] = node.v;
               // De stand in Firebase is leidend (de volgorde waarin de server het kreeg), behalve wat hier nog wacht.
               if (JSON.stringify(data[k][id] || null) !== JSON.stringify(obj)) { data[k][id] = obj; changed = true; }
@@ -177,12 +322,26 @@
               seenV[tag] = node.v;
             }
           }
-          // Verwijderd bij de ander: alleen na een volledige stand, en niet als hier nog iets op versturen wacht.
-          if (synced) {
+        }
+        // Verwijderd bij de ander: alleen na een volledige stand, en niet als hier nog iets op versturen wacht.
+        if (synced) {
+          const weg = [];
+          let totaal = 0;
+          for (const k of KINDS) {
+            const vast = new Set(verdw && !verdw.keuze ? verdwenenIds(k) : []);   // wacht nog op de vraag
             for (const id of Object.keys(data[k])) {
+              totaal++;
               const tag = k + '/' + id;
-              if (!raw[k][id] && !waiting.has(tag)) { delete data[k][id]; delete seenV[tag]; changed = true; }
+              if (!raw[k][id] && !waiting.has(tag) && !vast.has(id)) weg.push([k, id]);
             }
+          }
+          // Meer dan de helft in één keer weg (en niet maar een paar dingen): niets weggooien, eerst vragen.
+          if (weg.length >= 3 && weg.length * 2 > totaal) {
+            const per = {};
+            weg.forEach(([k, id]) => (per[k] = per[k] || []).push(id));
+            Object.entries(per).forEach(([k, ids]) => meldVerdwenen(k, ids));
+          } else {
+            weg.forEach(([k, id]) => { delete data[k][id]; delete seenV[k + '/' + id]; changed = true; });
           }
         }
         if (full) { lastSync = Date.now(); D.set(K('samen-last'), lastSync); }
@@ -353,6 +512,8 @@
     }
 
     function put(kind, id, obj) {
+      // iets nieuws op een lijst gezet: de anderen (web-push) laten weten
+      if (kind === 'items' && obj && !obj.ok && !data.items[id] && obj.lijst) pushNieuw(obj.lijst);
       obj = Object.assign({}, obj, { t: Date.now() });
       data[kind][id] = obj;
       queue.push({ k: kind, id, n: ++seq });
@@ -492,7 +653,8 @@
       const all = (await r.json()) || {};
       const leden = [];
       for (const [id, node] of Object.entries(all.leden || {})) {
-        try { const m = await open(k.key, node.v); leden.push(Object.assign({ id }, m)); } catch (e) {}
+        if (!ID_OK.test(id)) continue;
+        try { const m = schoon(await open(k.key, node.v)); leden.push(Object.assign({ id }, m)); } catch (e) {}
       }
       leden.sort((a, b) => (a.sinds || 0) - (b.sinds || 0));
       return { url, leden, lijsten: Object.keys(all.lijsten || {}).length };
@@ -541,7 +703,8 @@
       try { if (canWatch()) N.samenWatch(JSON.stringify({ on: false })); } catch (e) {}
       cfg = null; keys = null; started = false; synced = false;
       data = emptyData(); queue = []; raw = emptyData();
-      [K('samen-cfg'), K('samen-data'), K('samen-queue'), K('samen-niet'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) {} });
+      verdw = null;
+      [K('samen-cfg'), K('samen-data'), K('samen-queue'), K('samen-niet'), K('samen-verdwenen'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) {} });
       setStatus('uit');
     }
 
@@ -581,6 +744,9 @@
       get cfg() { return cfg; },
       get data() { return data; },
       get status() { return { status, msg: statusMsg, pending: pending(), lastSync, synced, niet: Object.values(niet) }; },
+      /** Bijna alles in één keer verdwenen bij de ander: {t, soorten, keuze, n} of null. */
+      get verdwenen() { return verdw ? Object.assign({ n: Object.values(verdw.soorten).reduce((a, l) => a + l.length, 0) }, verdw) : null; },
+      meldVerdwenen, verdwenenKlaar, kiesVerdwenen,
       /** Staat dit item echt in Firebase (laatst bekende stand van de server, ook als het nog niet ontsleuteld is)? */
       onServer: (kind, id) => !!(raw[kind] && raw[kind][id]),
       /** Wacht er voor dit item nog iets op versturen? */
@@ -589,6 +755,7 @@
       start, stop, peek, preview, setup, uploadFile, downloadFile, deleteFile, KINDS, leave, setMe, invite, inviteIntro, put, del, update, summary,
       newCode, prettyCode, parseInvite, urlOk, cleanUrl, flush,
       canWatch, setWatch, get watching() { return !!(cfg && cfg.meldingen); },
+      stil, zetStil, webPushKan, webPush, opBeginscherm, isIos, get webPushAan() { return !!(cfg && cfg.webpush); },
       watchStatus() { try { return JSON.parse(N.samenWatchStatus()); } catch (e) { return {}; } },
       seen() { if (slot) return; try { N && N.samenSeen && N.samenSeen(); } catch (e) {} },
       _derive: derive, _seal: seal, _open: open
@@ -641,5 +808,6 @@
   let want = '';
   try { if (window.W2_GROEPEN) want = new URLSearchParams(location.search).get('r') || ''; } catch (e) {}
   if (want && !lijst().some(r => r.slot === want)) want = '';
+  extra.schoon = schoon;
   window.Samen = Object.assign(ruimte(want), extra);
 })();

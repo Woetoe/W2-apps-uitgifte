@@ -230,7 +230,7 @@ function renderList() {
     const d = D.date.days(t.van), dt = D.date.days(t.tot || t.van);
     const status = d == null ? '' : d > 0 ? `<span class="pill acc">${D.date.rel(d)}</span>` : dt >= 0 ? '<span class="pill acc">nu</span>' : '';
     const pk = t.pak.length ? ` · ${t.pak.filter(x => x.ok).length}/${t.pak.length} ingepakt` : '';
-    return `<button class="row" data-open="${t.id}" type="button"><span class="ico">${t.emoji || '✈️'}</span><span class="grow"><b>${esc(t.naam)}</b><span class="sub">${esc(whenText(t))}${pk}</span></span><span class="end">${status}</span></button>`;
+    return `<button class="row" data-open="${esc(t.id)}" type="button"><span class="ico">${esc(t.emoji || '✈️')}</span><span class="grow"><b>${esc(t.naam)}</b><span class="sub">${esc(whenText(t))}${pk}</span></span><span class="end">${status}</span></button>`;
   };
   const nx = Tickets.komend(data.trips)[0];
   app.innerHTML = (nx ? `<div class="sec"><h2>Eerstvolgende ticket</h2></div><div class="tk-next">${ticketCard(nx.t, nx.trip)}</div><div style="height:12px"></div>` : '') +
@@ -303,7 +303,7 @@ function heroHtml(t) {
   let count = '';
   if (d != null && d > 0) count = `<div class="count"><b>${d}</b><span>${d === 1 ? 'nachtje slapen' : 'nachtjes slapen'}</span></div>`;
   else if (d != null && dt >= 0) count = `<div class="count"><b>Dag ${1 - d}</b><span>van ${D.date.days(t.tot) - d + 1}</span></div>`;
-  return `<div class="hero"><span class="em">${t.emoji || '✈️'}</span><b>${esc(t.naam)}</b><span class="when">${esc(whenText(t))}${t.bestemming ? ' · ' + esc(t.bestemming) : ''}</span>${count}</div>`;
+  return `<div class="hero"><span class="em">${esc(t.emoji || '✈️')}</span><b>${esc(t.naam)}</b><span class="when">${esc(whenText(t))}${t.bestemming ? ' · ' + esc(t.bestemming) : ''}</span>${count}</div>`;
 }
 function tripInfo(t) {
   const tk = Tickets.sorteer(t.tickets.filter(x => Tickets.komt(x, t)), t)[0];
@@ -685,7 +685,7 @@ async function zoekCodes(t, docs, stil) {
     return;
   }
   const B = await Tickets.bwip().catch(() => null);
-  const pv = x => x.crop ? `<img src="data:image/png;base64,${x.crop}" alt="">` : (B ? Tickets.svgSync(B, x) : QR_ICON);
+  const pv = x => x.crop ? `<img src="data:image/png;base64,${esc(x.crop)}" alt="">` : (B ? Tickets.svgSync(B, x) : QR_ICON);
   const r = await sheet(cand.length === 1 ? 'Code gevonden' : `${cand.length} codes gevonden`, `
     <p class="muted small" style="margin-top:0">Als ticket bewaren? Titel en tijd pas je daarna aan: open het ticket en tik op ⋯.</p>
     <div>${cand.map((x, i) => `<label class="cand"><input type="checkbox" name="c${i}" checked><span class="pv">${pv(x)}</span><span class="tx"><b>${esc(x.titel)}</b><span>${esc([x.sub, wanneerTekst(x.wanneer), Tickets.FMT_NAAM[x.fmt]].filter(Boolean).join(' · '))}</span></span></label>`).join('')}</div>`,
@@ -795,10 +795,10 @@ async function fsShow() {
   const kan = Tickets.kanTekenen(x);
   const orig = (fs.orig || !kan) && x.crop;
   let code = '';
-  if (orig) code = `<img src="data:image/png;base64,${x.crop}" alt="Code">`;
+  if (orig) code = `<img src="data:image/png;base64,${esc(x.crop)}" alt="Code">`;
   else if (kan) { try { code = await Tickets.svg(x); } catch (e) { code = ''; } }
   if (!fs) return;
-  if (!code && x.crop) code = `<img src="data:image/png;base64,${x.crop}" alt="Code">`;
+  if (!code && x.crop) code = `<img src="data:image/png;base64,${esc(x.crop)}" alt="Code">`;
   if (!code) code = '<p style="color:#a00">Deze code kan niet getekend worden.</p>';
   const sq = !Tickets.LINEAIR[x.fmt] && x.fmt !== 'pdf417';
   const tekst = x.tekst || (Tickets.LINEAIR[x.fmt] && x.data && x.data.length <= 40 ? x.data : '');
@@ -928,7 +928,7 @@ async function importExcel(file) {
   const bestaand = prev.some(p => !p.nieuw);
   const r = await sheet('Uit Excel laden', `<div class="imp">
     <p class="muted small" style="margin-top:0">${esc(file.name)}</p>
-    <div class="list">${prev.map(p => `<div class="row"><span class="ico">${p.trip.emoji || '✈️'}</span><span class="grow"><b>${esc(p.trip.naam)}</b><span class="sub">${p.nieuw ? 'Nieuw' : 'Bijwerken'} · ${esc(whenText(p.trip))}<br>${what(p)}</span></span></div>`).join('')}</div>
+    <div class="list">${prev.map(p => `<div class="row"><span class="ico">${esc(p.trip.emoji || '✈️')}</span><span class="grow"><b>${esc(p.trip.naam)}</b><span class="sub">${p.nieuw ? 'Nieuw' : 'Bijwerken'} · ${esc(whenText(p.trip))}<br>${what(p)}</span></span></div>`).join('')}</div>
     ${res.warnings.length ? `<div class="warn"><b>Let op</b>${res.warnings.map(w => `<div>${esc(w)}</div>`).join('')}</div>` : ''}
     <p class="muted small">${bestaand ? 'Het bestand is leidend: gegevens, paklijst, te regelen en notities worden vervangen door wat erin staat. Wat je al had afgevinkt blijft afgevinkt; documenten en tickets blijven staan. Liever niets weggooien? Kies <b style="color:var(--text)">Alleen aanvullen</b>.' : 'Tickets voeg je daarna per reis toe bij Documenten.'}</p></div>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }].concat(bestaand ? [{ label: 'Alleen aanvullen', value: 'aanvul', kind: 'q' }] : [],

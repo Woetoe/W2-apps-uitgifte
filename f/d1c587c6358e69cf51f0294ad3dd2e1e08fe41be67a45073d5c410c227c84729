@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drankkast</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#d9a441;--acc-ink:#2a1a04}
+.top .ib.r{margin-left:auto}
+h3{font:800 16px var(--f-display);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.chip i{width:10px;height:10px;border-radius:5px;flex:none}
+.add .kop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.add .kop .grow{flex:1;min-width:0}
+.add .kop b{display:block;font:800 18px var(--f-display)}
+.add .kop span{display:block;color:var(--muted);font-size:14px}
+.add .big{font-size:34px;flex:none}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted)}
+.stat b{color:var(--text)}
+.zoekbalk{display:flex;gap:8px}
+.zoekbalk .in{flex:1;min-width:0}
+.zoekbalk select{flex:none;width:auto}
+.row .ico.glas{background:#0f1118;overflow:hidden;padding:0}
+.row .ico img{width:100%;height:100%;object-fit:cover}
+.row .end{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sc{font:800 17px var(--f-display);color:#ffc83d;white-space:nowrap}
+.sc.leeg{color:var(--muted);font-weight:600;font-size:14px}
+.end small{font-size:12px;white-space:nowrap}
+.hero{display:flex;flex-direction:column;gap:10px}
+.hero .foto{width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#0f1118}
+.hero h2{margin:0;font:800 23px var(--f-display);line-height:1.15}
+.hero .prod{color:var(--muted);font-size:15px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.beo{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.beo:first-of-type{border-top:0;padding-top:0}
+.beo .hd{display:flex;align-items:baseline;gap:10px}
+.beo .hd .wie{font-weight:800;flex:1}
+.beo .groot{font:800 26px var(--f-display);color:#ffc83d}
+.fbar{display:grid;grid-template-columns:96px 1fr 30px;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.fbar .b{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.fbar .b i{display:block;height:100%;background:#ffc83d;border-radius:4px}
+.prof{display:grid;grid-template-columns:62px 1fr 62px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.prof .r{text-align:right}
+.prof .sl{position:relative;height:8px;border-radius:4px;background:var(--panel2)}
+.prof .sl i{position:absolute;top:-3px;width:14px;height:14px;border-radius:7px;background:var(--acc);margin-left:-7px}
+.prof .sl i.ander{background:#7fd1ff;opacity:.85}
+.rat{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);cursor:pointer;color:inherit;text-decoration:none}
+.rat .s{font:800 21px var(--f-display);min-width:62px}
+.rat .s small{font:600 12px var(--f-body);color:var(--muted)}
+.rat .grow{flex:1;min-width:0}
+.rat .grow b{display:block}
+.rat .grow span{display:block;color:var(--muted);font-size:13px}
+.rat svg{width:18px;height:18px;color:var(--muted);flex:none}
+.rats{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.bronnen{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.bronnen button{border:0;background:none;color:var(--muted);text-align:left;padding:3px 0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tekst{font-size:15px;line-height:1.5}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;font:inherit;font-weight:700;text-align:left}
+.kel{display:flex;align-items:center;gap:12px}
+.kel .grow{flex:1;min-width:0}
+.n{display:flex;align-items:center;gap:6px;flex:none}
+.n button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
+.n b{min-width:24px;text-align:center;font-size:18px}
+.wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
+.wacht img{max-width:100%;max-height:30vh;border-radius:14px;opacity:.85}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
+.spin.k{width:20px;height:20px;border-width:3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bezig{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+/* beoordelen */
+.fr{display:flex;flex-direction:column;gap:4px;padding:6px 0}
+.fr .t{display:flex;align-items:baseline;gap:8px}
+.fr .t b{flex:1}
+.fr .t span{color:var(--muted);font-size:13px}
+.str{display:flex;gap:4px}
+.str button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:#5a5d70;font-size:22px;cursor:pointer;padding:0;position:relative;overflow:hidden}
+.str button.on{color:#ffc83d;border-color:#6b5520}
+.str button.half{color:#5a5d70}
+.str button.half::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:#ffc83d;clip-path:inset(0 50% 0 0)}
+.pk{display:flex;gap:4px}
+.pk button{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--muted);font-size:13px;padding:0}
+.pk button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:800}
+.tot{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:14px;padding:12px}
+.tot .groot{font:800 30px var(--f-display);color:#ffc83d}
+.tot .grow{flex:1;font-size:14px;color:var(--muted)}
+.sub2{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
+.seg.k button{font-size:14px}
+#lijsten button{font-size:14px;white-space:nowrap;padding-left:4px;padding-right:4px}
+.zoekbalk select{max-width:42%}
+.warn{background:#3a2a10;color:#ffd77a;border-radius:12px;padding:10px 12px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Drankkast</h1><button class="ib r" id="inst" type="button" aria-label="Instellingen"></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Fles toevoegen"></button>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="../ai.js"></script>
+<script src="drank.js"></script>
+<script src="../wijn/kelder-ui.js"></script>
+<script>
+const { esc, $, $$, icon, sheet, confirm, toast } = UI;
+const D = W2D, Wn = Drank;
+$('#back').innerHTML = icon('back');
+$('#inst').innerHTML = icon('gear');
+$('#fab').innerHTML = icon('plus');
+D.recent('drank');
+
+const KEY = 'drank';
+const fotos = D.idb('w2-drank-foto');
+let data = Object.assign({ dranken: [], beoord: [] }, D.get(KEY, null) || {});
+let lijst = D.get('drank-lijst', 'alle'), sort = D.get('drank-sort', 'score'), soort = '', q = '', open = null, deel = null;
+const bezig = new Set();   // flessen die nu opgezocht worden
+const app = $('#app');
+const { vandaag, kopie } = W2Kelder;   // gedeelde kern met de Wijnkelder (../wijn/kelder-ui.js)
+
+// ---------------------------------------------------------------- wie ben ik (per persoon een eigen beoordeling)
+const S = () => window.Samen && Samen.cfg ? Samen : null;
+const { ik, mijnNaam, naamVan, verhuisIk } = W2Kelder.samen({ veld: 'drank', data: () => data });
+
+// ---------------------------------------------------------------- opslaan en delen
+function bewaar(zonderTekenen) {
+  D.set(KEY, data);
+  if (deel) deel.push();
+  if (!zonderTekenen) render();
+}
+const drank = id => data.dranken.find(w => w.id === id);
+const beoordVan = id => data.beoord.filter(b => b.drank === id).sort((a, b) => (a.wie === ik() ? -1 : 0) - (b.wie === ik() ? -1 : 0) || (b.t || 0) - (a.t || 0));
+const mijnBeoord = id => data.beoord.find(b => b.drank === id && b.wie === ik());
+const door = () => (S() && Samen.cfg.me ? Samen.cfg.me.id : '');
+
+function koppelDeel() {
+  if (deel || !window.W2Deel) return;
+  deel = W2Deel.koppel({
+    kind: 'drank',
+    // flessen als "w:<id>", beoordelingen als "b:<drank>:<wie>" (los, zodat twee mensen tegelijk kunnen beoordelen)
+    lees: async () => Object.fromEntries([
+      ...data.dranken.map(w => ['w:' + w.id, w]),
+      ...data.beoord.map(b => ['b:' + b.drank + ':' + b.wie, b])
+    ]),
+    schrijf: async (map, changed) => {
+      const oud = new Map(data.dranken.map(w => [w.id, w]));
+      data.dranken = Object.entries(map).filter(([k, v]) => k.startsWith('w:') && v).map(([k, v]) => Object.assign(kopie(v), { id: k.slice(2) }));
+      data.beoord = Object.entries(map).filter(([k, v]) => k.startsWith('b:') && v).map(([, v]) => kopie(v));
+      for (const k of changed) {
+        if (!k.startsWith('w:')) continue;
+        const o = oud.get(k.slice(2)), n = map[k];
+        if (o && o.foto && (!n || n.foto !== o.foto)) fotos.del(o.foto).catch(() => {});
+      }
+      if (open && !drank(open)) open = null;
+      D.set(KEY, data);
+      render();
+    },
+    bestanden: o => o && o.foto && !o.drank ? [{ id: 'dr-' + o.foto, naam: o.naam, mime: 'image/jpeg', get: async () => (await fotos.get(o.foto)) || '', put: v => fotos.put(o.foto, v) }] : [],
+    bestandBinnen: () => hydrate()
+  });
+  W2Deel.badge();
+}
+
+// ---------------------------------------------------------------- kleine stukjes html
+function glas(st) {
+  const c = (Wn.SOORT[st] || Wn.SOORT.anders).kl;
+  return `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M10 11h20l-2 20a3 3 0 0 1-3 2.6H15A3 3 0 0 1 12 31z" fill="#ffffff14" stroke="#d8d8e0" stroke-width="1.6"/><path d="M11.4 19h17.2l-1.2 12a2 2 0 0 1-2 1.8H14.6a2 2 0 0 1-2-1.8z" fill="${c}"/><rect x="15" y="15" width="7" height="7" rx="1.4" fill="#ffffff55" transform="rotate(-12 18.5 18.5)"/></svg>`;
+}
+const fotoImg = (w, cls) => w.foto ? `<img class="${cls || ''}" data-ph="${esc(w.foto)}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">` : '';
+async function hydrate() {
+  for (const img of $$('img[data-ph]')) { const v = await fotos.get(img.dataset.ph).catch(() => null); if (v) img.src = v; else if (img.classList.contains('foto')) img.remove(); }
+}
+const titel = w => esc(w.naam || 'Drank') + (w.leeftijd && !new RegExp('\\b' + w.leeftijd + '\\b').test(w.naam || '') ? ' ' + w.leeftijd + ' jaar' : '');
+const waar = w => [w.regio, w.land].filter(Boolean).join(', ');
+const sc = s => s == null ? '' : '★ ' + Wn.komma(s);
+function beste(w) {
+  const r = ((w.info || {}).ratings || []).slice().sort((a, b) => (/whiskybase|distiller/i.test(b.bron)) - (/whiskybase|distiller/i.test(a.bron)) || (Wn.naarVijf(b) || 0) - (Wn.naarVijf(a) || 0))[0];
+  return r ? `${r.bron} ${r.score}${r.schaal === 5 ? '' : '/' + r.schaal}` : '';
+}
+
+// ---------------------------------------------------------------- tekenen: lijst
+function render() {
+  if (open && drank(open)) return renderDrank(drank(open));
+  open = null;
+  $('#titel').textContent = 'Drankkast';
+  $('#fab').hidden = false;
+  const st = Wn.stats(data.dranken, data.beoord, ik());
+  const bijna = Wn.bijnaOp(data.dranken);
+  const n = l => Wn.filter(data.dranken, { lijst: l }, data.beoord, ik()).length;
+  const ok = Wn.ai.klaar();
+  const items = Wn.filter(data.dranken, { lijst: lijst === 'alle' ? '' : lijst, soort, q, sort }, data.beoord, ik());
+  const soortenAanwezig = Wn.SOORTEN.filter(k => data.dranken.some(w => w.soort === k.id));
+  app.innerHTML = `
+    <div class="card add"><div class="kop"><span class="big">🥃</span><div class="grow"><b>Fles toevoegen</b><span>${ok ? 'Whisky, rum, gin, likeur, aperitief… Maak een foto van het etiket of zoek op naam. Claude zoekt de beschrijving en de ratings van Whiskybase, Distiller en co erbij.' : 'Whisky, rum, gin, likeur, aperitief… Maak een foto van het etiket of vul hem zelf in. Zet Claude aan om ook de beschrijving en ratings op te zoeken.'}</span></div></div>
+      <div class="btns"><button class="btn" type="button" data-a="foto">${icon('camera')}Etiket</button><button class="btn q" type="button" data-a="naam">${icon('search')}Op naam</button></div>
+      ${ok ? '' : `<button class="lnk" type="button" data-a="claude">Claude aanzetten</button>`}</div>
+    ${data.dranken.length ? `<div class="stat">${st.geproefd ? `<span><b>${st.geproefd}</b> geproefd${st.gem != null ? ` · gemiddeld <b>${sc(st.gem)}</b>` : ''}</span>` : ''}${st.kast ? `<span><b>${st.kast}</b> ${st.kast === 1 ? 'fles' : 'flessen'} in de kast</span>` : ''}${st.soort ? `<span>favoriete soort <b>${esc(st.soort.naam)}</b> (${Wn.komma(st.soort.score)})</span>` : ''}${st.land ? `<span>favoriete land <b>${esc(st.land.naam)}</b> (${Wn.komma(st.land.score)})</span>` : ''}</div>` : ''}
+    ${bijna.length ? `<div class="card acc"><h3>🫗 Bijna op</h3><div class="list">${bijna.map(w => `<div class="row" data-w="${esc(w.id)}"><div class="ico glas">${glas(w.soort)}</div><div class="grow"><b>${titel(w)}</b><span class="sub">laatste fles, ${esc(Wn.vullingTekst(w.kast.vulling))}</span></div></div>`).join('')}</div>${S() ? '<div class="muted small" style="margin-top:6px">Tik op een fles en dan op 🛒 Op de lijst: dan staat hij op de boodschappenlijst.</div>' : ''}</div>` : ''}
+    <div class="seg" id="lijsten">${[['alle', 'Alle'], ['geproefd', 'Geproefd'], ['kast', 'In de kast'], ['wil', 'Verlanglijst']].map(([id, t]) => `<button type="button" data-l="${id}" class="${id === lijst ? 'on' : ''}">${t}${id !== 'alle' && n(id) ? ` <span class="muted">${n(id)}</span>` : ''}</button>`).join('')}</div>
+    ${data.dranken.length ? `<div class="zoekbalk"><input class="in" id="q" type="search" placeholder="Zoeken op naam, merk, land…" autocomplete="off" value="${esc(q)}"><select class="in" id="sort">${[['score', 'Hoogste score'], ['mijn', 'Mijn score'], ['online', 'Beste online'], ['nieuw', 'Nieuwste'], ['naam', 'Naam'], ['oud', 'Oudste']].map(([v, t]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
+    ${soortenAanwezig.length > 1 ? `<div class="chips" id="soorten">${soortenAanwezig.map(k => `<button type="button" class="chip${k.id === soort ? ' on' : ''}" data-k="${esc(k.id)}"><i style="background:${k.kl}"></i>${k.naam}</button>`).join('')}</div>` : ''}
+    <section class="list" id="lijst">${lijstHtml(items)}</section>`;
+  hydrate();
+}
+function lijstHtml(items) {
+  if (!data.dranken.length) return `<div class="empty"><b>Nog niets in de kast</b>Alles wat geen wijn of bier is: whisky, rum, gin, cognac, tequila, jenever, likeur, aperitief, sake… Maak een foto van het etiket. Je geeft hem je eigen sterren (neus, smaak, afdronk) en ziet wat Whiskybase, Distiller en co ervan vinden.</div>`;
+  if (!items.length) return `<div class="muted" style="text-align:center;padding:20px">Niets gevonden${q ? ` voor "${esc(q)}"` : ''}.</div>`;
+  return items.map(w => {
+    const mijn = Wn.score(mijnBeoord(w.id)), gem = Wn.gemiddeld(beoordVan(w.id)), on = beste(w), k = w.kast || {};
+    const sub = [w.merk && w.merk !== w.naam ? esc(w.merk) : '', esc((Wn.SOORT[w.soort] || {}).naam || ''), esc(waar(w))].filter(Boolean).join(' · ');
+    const s = mijn != null ? mijn : gem;
+    return `<div class="row" data-w="${esc(w.id)}"><div class="ico glas">${w.foto ? fotoImg(w) : glas(w.soort)}</div><div class="grow"><b>${titel(w)}</b>${sub ? `<span class="sub">${sub}</span>` : ''}</div>
+      <div class="end">${s != null ? `<span class="sc">${sc(s)}</span>` : `<span class="sc leeg">${w.wil ? '♡ wil ik' : 'nog niet geproefd'}</span>`}${on ? `<small>${esc(on)}</small>` : ''}${k.aantal ? `<small>🍾 ${k.aantal}${k.vulling != null && k.vulling < 100 ? ' · ' + esc(Wn.vullingTekst(k.vulling)) : ''}</small>` : ''}</div></div>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- tekenen: één fles
+function balk(label, v, max) { return `<div class="fbar"><span>${esc(label)}</span><span class="b"><i style="width:${Math.round((v || 0) / (max || 5) * 100)}%"></i></span><span>${v == null ? '–' : Wn.komma(v, v % 1 ? 1 : 0)}</span></div>`; }
+/** Rook alleen tonen waar het past (whisky, mezcal, overig) of als er iets is ingevuld. */
+const profielVelden = (st, p, ander) => Wn.PROFIEL.filter(x => !x.bij || x.bij.includes(st) || (p && p[x.id] != null) || (ander && ander[x.id] != null));
+function profielHtml(p, ander, st) {
+  return profielVelden(st, p, ander).filter(x => p[x.id] != null || (ander && ander[x.id] != null))
+    .map(x => `<div class="prof"><span>${x.l}</span><span class="sl">${ander && ander[x.id] != null ? `<i class="ander" style="left:${(ander[x.id] - 1) * 25}%" title="online"></i>` : ''}${p[x.id] != null ? `<i style="left:${(p[x.id] - 1) * 25}%"></i>` : ''}</span><span class="r">${x.r}</span></div>`).join('');
+}
+const aromaPills = a => (a || []).length ? `<div class="meta">${a.map(x => `<span class="pill">${esc(Wn.AROMA[x] || x)}</span>`).join('')}</div>` : '';
+const datumNl = d => d ? D.date.nice(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+function renderDrank(w) {
+  $('#titel').textContent = w.naam || 'Drank';
+  $('#fab').hidden = true;
+  const bs = beoordVan(w.id), mijn = mijnBeoord(w.id), k = w.kast || {};
+  const so = Wn.SOORT[w.soort] || Wn.SOORT.anders;
+  const beoHtml = bs.map(b => {
+    const s = Wn.score(b);
+    return `<div class="beo"><div class="hd"><span class="wie">${esc(naamVan(b))}</span>${s != null ? `<span class="groot">${sc(s)}</span><span class="muted small">≈ ${Wn.punten(s)} pnt</span>` : ''}</div>
+      ${Wn.FACTOREN.filter(f => (b.f || {})[f.id] != null).map(f => balk(f.naam, b.f[f.id])).join('')}
+      ${profielHtml(b.p || {}, null, w.soort)}${aromaPills(b.aromas)}
+      ${b.notitie ? `<div class="tekst">“${esc(b.notitie)}”</div>` : ''}
+      <div class="muted small">${[b.opnieuw ? Wn.OPNIEUW[b.opnieuw] : '', b.bij ? esc(b.bij) : '', datumNl(b.datum)].filter(Boolean).join(' · ')}</div>
+      ${b.wie === ik() ? `<button class="lnk" type="button" data-a="beoordeel">Aanpassen</button>` : ''}</div>`;
+  }).join('');
+  const vul = k.vulling != null ? k.vulling : 100;
+  app.innerHTML = `
+    <div class="card hero">${fotoImg(w, 'foto')}
+      <div><h2>${titel(w)}</h2>${w.merk && w.merk !== w.naam ? `<div class="prod">${esc(w.merk)}</div>` : ''}</div>
+      <div class="meta"><span class="pill" style="color:${so.kl === '#8b4a1c' || so.kl === '#a8541f' ? '#e9a46a' : so.kl}">● ${so.naam}</span>${w.leeftijd ? `<span class="pill">${w.leeftijd} jaar</span>` : ''}${w.alcohol ? `<span class="pill">${Wn.komma(w.alcohol, w.alcohol % 1 ? 1 : 0)}%</span>` : ''}${w.prijs ? `<span class="pill">€ ${esc(w.prijs)}</span>` : ''}${w.wil ? '<span class="pill acc">♡ verlanglijst</span>' : ''}</div>
+      ${waar(w) ? `<div class="muted">📍 ${esc(waar(w))}</div>` : ''}
+      ${w.vat ? `<div class="muted">🛢️ ${esc(w.vat)}</div>` : ''}
+      ${w.winkel ? `<div class="muted small">Gekocht bij ${esc(w.winkel)}</div>` : ''}
+    </div>
+    <div class="card"><h3>Beoordelingen</h3>${beoHtml || '<div class="muted small" style="margin-bottom:8px">Nog niemand heeft hem beoordeeld.</div>'}
+      ${mijn ? '' : `<button class="btn wide" type="button" data-a="beoordeel">${icon('star')}Beoordelen</button>`}</div>
+    <div class="card" id="online">${onlineHtml(w)}</div>
+    <div class="card"><h3>In de kast</h3>
+      <div class="kel"><div class="grow"><b>${k.aantal || 0} ${k.aantal === 1 ? 'fles' : 'flessen'}</b><div class="muted small">${[k.plek, k.aantal ? 'open fles ' + Wn.vullingTekst(vul) : ''].filter(Boolean).map(esc).join(' · ') || 'Tik op Kast om de plek in te vullen'}</div></div>
+        <div class="n"><button type="button" data-a="min" aria-label="Eén minder">−</button><b>${k.aantal || 0}</b><button type="button" data-a="plus" aria-label="Eén meer">+</button></div></div>
+      ${k.aantal ? `<div class="sub2">Hoe vol is de open fles?</div><div class="pk" id="vulling">${Wn.VULLING.map(([v, t]) => `<button type="button" data-v="${v}" class="${Math.abs(vul - v) < 5 ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+      <div class="btns" style="margin-top:10px">${k.aantal ? `<button class="btn" type="button" data-a="schenk">🥃 Inschenken</button>` : ''}<button class="btn q" type="button" data-a="kast">Kast</button>${S() && k.aantal <= 1 ? `<button class="btn q" type="button" data-a="lijst">🛒 Op de lijst</button>` : ''}</div></div>
+    <div class="btns"><button class="btn q" type="button" data-a="wil">${w.wil ? '♥ Van verlanglijst' : '♡ Op verlanglijst'}</button><button class="btn q" type="button" data-a="bewerk">${icon('edit')}Gegevens</button><button class="btn danger" type="button" data-a="weg" aria-label="Verwijderen">${icon('trash')}</button></div>
+    ${w.door && S() && Samen.data.leden && Samen.data.leden[w.door] && w.door !== ik() ? `<div class="muted small">Toegevoegd door ${esc(Samen.data.leden[w.door].naam)}.</div>` : ''}`;
+  hydrate();
+}
+function onlineHtml(w) {
+  const info = w.info, ok = Wn.ai.klaar();
+  if (bezig.has(w.id)) return `<h3>Online</h3><div class="bezig"><span class="spin k"></span><span>Claude zoekt op Whiskybase, Distiller en andere sites… Dat duurt meestal een halve minuut. Je kunt gewoon verder.</span></div>`;
+  if (!info) return `<h3>Online</h3><div class="muted small" style="margin-bottom:10px">Nog niet opgezocht. Claude zoekt de beschrijving, het smaakprofiel en de ratings van ${esc(Wn.SITES.split(',').slice(0, 4).join(','))} en anderen.</div>
+    <button class="btn wide" type="button" data-a="${ok ? 'zoek' : 'claude'}">${icon('search')}${ok ? 'Opzoeken (± 5 cent)' : 'Claude aanzetten'}</button>`;
+  const p = info.profiel || {};
+  return `<h3>Online</h3>
+    ${!info.gevonden ? `<div class="warn">Claude vond deze fles niet zeker terug. Klopt de naam? Pas hem aan bij Gegevens en zoek opnieuw.</div>` : ''}
+    ${info.let_op ? `<div class="warn">⚠️ ${esc(info.let_op)}</div>` : ''}
+    ${info.ratings.length ? `<div class="rats">${info.ratings.map((r, i) => `<div class="rat" data-url="${i}"><div class="s">${esc(r.score)}<small> /${r.schaal}</small></div><div class="grow"><b>${esc(r.bron)}</b><span>${[r.aantal ? r.aantal + ' beoordelingen' : '', r.jaar ? r.jaar : ''].filter(Boolean).map(esc).join(' · ') || '≈ ' + Wn.komma(Wn.naarVijf(r)) + ' sterren'}</span></div>${icon('open')}</div>`).join('')}</div>` : info.gevonden ? '<div class="muted small">Geen ratings gevonden die Claude echt kon nalopen.</div>' : ''}
+    ${info.beschrijving ? `<div class="tekst" style="margin:8px 0">${esc(info.beschrijving)}</div>` : ''}
+    ${Object.keys(p).length ? `<div class="sub2">Smaakprofiel</div>${profielHtml(p, null, w.soort)}` : ''}
+    ${(info.aromas || []).length ? `<div class="sub2">Aroma's</div>${aromaPills(info.aromas)}` : ''}
+    ${(info.serveren || []).length ? `<div class="sub2">Zo drink je hem</div><div class="tekst">${esc(info.serveren.join(' · '))}</div>` : ''}
+    ${info.prijs ? `<div class="sub2">Prijs</div><div class="tekst">${esc(info.prijs)}</div>` : ''}
+    ${info.bronnen.length ? `<details style="margin-top:10px"><summary class="muted small">Bronnen (${info.bronnen.length})</summary><div class="bronnen">${info.bronnen.map((b, i) => `<button type="button" data-bron="${i}">${esc(b.titel)}</button>`).join('')}</div></details>` : ''}
+    <div class="muted small" style="margin-top:8px">Opgezocht ${datumNl(new Date(info.t).toISOString().slice(0, 10))}${ok ? ` · <button class="lnk" type="button" data-a="zoek" style="padding:0">opnieuw</button>` : ''}</div>`;
+}
+
+// ---------------------------------------------------------------- foto
+function pickFoto(camera) {
+  return new Promise(res => {
+    const inp = $('#file');
+    inp.value = '';
+    if (camera) inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return res(null);
+      try {
+        const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(f));
+        const maak = (max, kw) => {
+          const s = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+          c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+          return c.toDataURL('image/jpeg', kw);
+        };
+        // Claude kijkt naar hooguit ± 1568 pixels; voor in de app is 720 genoeg (± 60 kB, gaat mee met Samen).
+        res({ groot: maak(1568, .85), klein: maak(720, .72) });
+      } catch (e) { toast('Deze foto kon niet gelezen worden.'); res(null); }
+    };
+    inp.click();
+  });
+}
+/** Wachtblad terwijl Claude bezig is. Geeft {close(), weg (true als de gebruiker op Stoppen tikte)} */
+function wacht(tekst, sub, img) {
+  const w = sheet(null, `<div class="wacht">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="spin"></div><div><b>${esc(tekst)}</b>${sub ? `<div class="muted small">${esc(sub)}</div>` : ''}</div></div>`, [{ label: 'Stoppen', value: null, kind: 'q' }]);
+  let weg = false; w.done.then(() => { weg = true; });
+  return { close: v => w.close(v || 'ok'), get weg() { return weg; } };
+}
+
+async function viaFoto() {
+  const kies = await sheet('Foto van het etiket', `<div class="muted small">Zorg dat de naam en de leeftijd (als die erop staat) leesbaar zijn.${Wn.ai.klaar() ? ' Claude leest het etiket (± 1 cent).' : ''}</div>`,
+    [{ label: icon('image') + 'Galerij', value: 'gal', kind: 'q' }, { label: icon('camera') + 'Camera', value: 'cam' }]).done;
+  if (!kies.value) return;
+  const f = await pickFoto(kies.value === 'cam');
+  if (!f) return;
+  let w = {};
+  if (Wn.ai.klaar()) {
+    const v = wacht('Claude leest het etiket…', '', f.klein);
+    let fout = null;
+    try { w = await Wn.ai.leesEtiket(f.groot); } catch (e) { fout = e; w = {}; }
+    const gestopt = v.weg;
+    if (!gestopt) v.close();
+    if (gestopt) w = {};                      // gestopt: zelf invullen, de foto blijft
+    else if (fout) toast((fout.message || String(fout)) + ' Vul hem zelf in.', 5000);
+    else if (w.isDrank === false) toast('Claude ziet geen fles sterke drank, likeur of aperitief op de foto (wijn hoort in de Wijnkelder, bier in Bierkeuze). Vul hem zelf in, of probeer een andere foto.', 5000);
+    else if (w.zeker != null && w.zeker < .5) toast('Claude twijfelt over het etiket. Kijk de gegevens even na.', 4000);
+  }
+  delete w.isDrank; delete w.zeker;
+  nieuw(w, { foto: f.klein });
+}
+
+async function viaNaam() {
+  const ok = Wn.ai.klaar();
+  const r = await sheet('Fles zoeken op naam', `<label class="f">Naam<input class="in" name="q" placeholder="Bv. Lagavulin 16, Diplomático Reserva" autocomplete="off"></label>
+    <div class="muted small">${ok ? 'Claude zoekt hem op bij Whiskybase, Distiller en co (± 5 cent, duurt een halve minuut).' : 'Claude staat nog niet aan, dus je vult de rest zelf in.'}</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: ok ? 'Zoeken' : 'Verder', value: 'ok', check: f => f.q.trim().length < 3 ? 'Typ de naam van de fles.' : '' }], { focus: true }).done;
+  if (r.value !== 'ok') return;
+  const t = r.form.q.trim(), m = /\b(\d{1,2})\s*(y(ea)?rs?( old)?|jaar|yo|j)\b/i.exec(t);
+  const w = Wn.schoonDrank({ naam: t, leeftijd: m ? m[1] : '' });
+  if (!ok) return nieuw(w, {});
+  const v = wacht('Claude zoekt de fles op…', 'Whiskybase, Distiller, Difford\'s Guide en meer. Meestal een halve minuut.');
+  let info = null;
+  try { info = await Wn.ai.zoekOp(w); }
+  catch (e) { if (!v.weg) { v.close('fout'); toast(e.message || String(e), 5000); } return nieuw(w, {}); }
+  if (v.weg) return;
+  v.close();
+  if (!info.gevonden) toast('Claude vond deze fles niet zeker terug. Kijk de gegevens na.', 4500);
+  const gevonden = info.drank || {};
+  const samen = Object.assign({}, w, Object.fromEntries(Object.entries(gevonden).filter(([, x]) => x != null && x !== '' && !(Array.isArray(x) && !x.length))));
+  delete info.drank;
+  nieuw(samen, { info: info.gevonden ? info : null });
+}
+
+// ---------------------------------------------------------------- gegevens (nieuw of bewerken)
+function gegevensHtml(w, isNieuw) {
+  return `
+    <label class="f">Naam<input class="in" name="naam" value="${esc(w.naam || '')}" placeholder="Bv. Lagavulin 16, Hendrick's"></label>
+    <label class="f">Merk of distilleerderij<input class="in" name="merk" value="${esc(w.merk || '')}" placeholder="Bv. Lagavulin, Bols"></label>
+    <div class="grid2"><label class="f">Soort<select class="in" name="soort">${Wn.SOORTEN.map(k => `<option value="${esc(k.id)}"${k.id === (w.soort || 'anders') ? ' selected' : ''}>${k.naam}</option>`).join('')}</select></label>
+      <label class="f">Leeftijd (jaar)<input class="in" name="leeftijd" inputmode="numeric" value="${esc(w.leeftijd || '')}" placeholder="bv. 12"></label></div>
+    <div class="grid2"><label class="f">Land<input class="in" name="land" value="${esc(w.land || '')}" placeholder="Schotland"></label>
+      <label class="f">Streek<input class="in" name="regio" value="${esc(w.regio || '')}" placeholder="Islay"></label></div>
+    <label class="f">Vat of finish<input class="in" name="vat" value="${esc(w.vat || '')}" placeholder="Bv. sherry cask, port finish"></label>
+    <div class="grid2"><label class="f">Alcohol %<input class="in" name="alcohol" inputmode="decimal" value="${w.alcohol != null ? esc(String(w.alcohol).replace('.', ',')) : ''}"></label>
+      <label class="f">Prijs €<input class="in" name="prijs" inputmode="decimal" value="${esc(w.prijs || '')}"></label></div>
+    <label class="f">Gekocht bij<input class="in" name="winkel" value="${esc(w.winkel || '')}" placeholder="Bv. Gall & Gall, taxfree Schiphol"></label>
+    ${isNieuw ? `<div class="sub2">Wat doe je ermee?</div>
+      <div class="seg k" id="doel">${[['kast', '🍾 In de kast'], ['proef', '🥃 Nu proeven'], ['wil', '♡ Verlanglijst']].map(([v, t], i) => `<button type="button" data-d="${v}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}</div><input type="hidden" name="doel" value="kast">
+      <label class="f" id="aant">Aantal flessen<input class="in" name="aantal" inputmode="numeric" value="1"></label>
+      ${Wn.ai.klaar() && !isNieuw.info ? `<label class="check pick on" style="margin-top:6px"><input type="checkbox" name="zoek" checked hidden><span class="box">${icon('check')}</span><span class="t">Opzoeken bij Whiskybase en co (± 5 cent)</span></label>` : ''}` : ''}`;
+}
+function leesGegevens(f) {
+  const w = Wn.schoonDrank({ naam: f.naam, merk: f.merk, soort: f.soort, land: f.land, regio: f.regio, leeftijd: f.leeftijd, vat: f.vat, alcohol: f.alcohol });
+  w.prijs = String(f.prijs || '').trim().replace('.', ',').slice(0, 12);
+  w.winkel = String(f.winkel || '').trim().slice(0, 80);
+  return w;
+}
+function koppelVorm(el) {
+  el.addEventListener('click', e => {
+    const d = e.target.closest('[data-d]');
+    if (d) { $$('#doel button', el).forEach(b => b.classList.toggle('on', b === d)); $('[name=doel]', el).value = d.dataset.d; $('#aant', el).hidden = d.dataset.d !== 'kast'; }
+    const c = e.target.closest('label.check');
+    if (c) { e.preventDefault(); const i = $('input', c); i.checked = !i.checked; c.classList.toggle('on', i.checked); }
+  });
+}
+
+async function nieuw(w, opts) {
+  opts = opts || {};
+  const s = sheet('Nieuwe fles', (opts.foto ? `<img src="${esc(opts.foto)}" alt="" style="width:100%;max-height:200px;object-fit:contain;border-radius:12px;background:#0f1118;margin-bottom:6px">` : '') + gegevensHtml(w, { info: opts.info }),
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() && !f.merk.trim() ? 'Vul een naam of merk in.' : '' }], { focus: !w.naam });
+  koppelVorm(s.el);
+  const r = await s.done;
+  if (r.value !== 'ok') return;
+  const g = leesGegevens(r.form), doel = r.form.doel;
+  const aantal = Math.max(1, parseInt(r.form.aantal, 10) || 1);
+  // Staat hij er al?
+  const al = data.dranken.find(x => Wn.zelfde(x, g));
+  if (al) {
+    const keuze = await sheet('Staat er al in', `<div style="font-size:17px"><b>${titel(al)}</b>${al.merk && al.merk !== al.naam ? ' van ' + esc(al.merk) : ''} staat al in je drankkast.</div>`,
+      [{ label: 'Toch apart', value: 'nieuw', kind: 'q' }, { label: 'Naar die fles', value: 'al' }]).done;
+    if (keuze.value === 'al') {
+      if (doel === 'kast') al.kast = Object.assign({ vulling: 100 }, al.kast, { aantal: ((al.kast || {}).aantal || 0) + aantal });
+      if (doel === 'wil') al.wil = true;
+      if (opts.foto && !al.foto) { al.foto = D.uid(); await fotos.put(al.foto, opts.foto); }
+      if (opts.info && !al.info) al.info = opts.info;
+      al.t = Date.now(); bewaar(true);
+      return toonDrank(al.id, doel === 'proef');
+    }
+    if (keuze.value !== 'nieuw') return;
+  }
+  const nw = Object.assign(g, { id: D.uid(), t: Date.now(), door: door(), kast: { aantal: doel === 'kast' ? aantal : doel === 'proef' ? 1 : 0, vulling: doel === 'proef' ? 90 : 100 }, wil: doel === 'wil' });
+  if (opts.foto) { nw.foto = D.uid(); await fotos.put(nw.foto, opts.foto); }
+  if (opts.info) { nw.info = opts.info; vulAan(nw, opts.info); }
+  data.dranken.push(nw);
+  bewaar(true);
+  toonDrank(nw.id, doel === 'proef');
+  if (r.form.zoek) zoekOp(nw.id);
+}
+/** Lege velden aanvullen met wat online gevonden is (nooit iets overschrijven dat er al staat). */
+function vulAan(w, info) {
+  const g = info.drank || {};
+  ['merk', 'land', 'regio', 'alcohol', 'leeftijd', 'vat'].forEach(k => { if ((w[k] == null || w[k] === '') && g[k] != null && g[k] !== '') w[k] = g[k]; });
+  if ((!w.soort || w.soort === 'anders') && g.soort && g.soort !== 'anders') w.soort = g.soort;
+  delete info.drank;
+}
+async function bewerk(w) {
+  const s = sheet('Gegevens', gegevensHtml(w, false) + `<div class="btns" style="margin-top:8px"><button class="btn q" type="button" data-foto="1">${icon('camera')}${w.foto ? 'Andere foto' : 'Foto erbij'}</button></div>`,
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() && !f.merk.trim() ? 'Vul een naam of merk in.' : '' }]);
+  s.el.addEventListener('click', async e => {
+    if (!e.target.closest('[data-foto]')) return;
+    const f = await pickFoto(false);
+    if (!f) return;
+    const oud = w.foto; w.foto = D.uid(); await fotos.put(w.foto, f.klein); if (oud) fotos.del(oud).catch(() => {});
+    w.t = Date.now(); bewaar(true); toast('Foto vervangen.');
+  });
+  const r = await s.done;
+  if (r.value !== 'ok') return render();
+  const g = leesGegevens(r.form), ander = Wn.N(g.naam + g.merk + g.leeftijd) !== Wn.N(w.naam + w.merk + w.leeftijd);
+  Object.assign(w, g, { t: Date.now() });
+  bewaar();
+  if (ander && w.info && Wn.ai.klaar() && await confirm('De naam of leeftijd is veranderd. Opnieuw opzoeken (± 5 cent)?', 'Opzoeken')) zoekOp(w.id);
+}
+
+// ---------------------------------------------------------------- opzoeken (op de achtergrond, je kunt verder)
+async function zoekOp(id) {
+  const w = drank(id);
+  if (!w || bezig.has(id)) return;
+  if (!Wn.ai.klaar()) { if (await Wn.ai.instellen()) render(); return; }
+  bezig.add(id); render();
+  try {
+    const info = await Wn.ai.zoekOp(w);
+    const nu = drank(id);
+    if (!nu) return;
+    delete info.zoekopdrachten;
+    vulAan(nu, info);
+    nu.info = info; nu.t = Date.now();
+    bezig.delete(id); bewaar();
+    toast(info.gevonden ? (info.ratings.length ? `Gevonden: ${info.ratings.length} ${info.ratings.length === 1 ? 'rating' : 'ratings'}.` : 'Gevonden, maar zonder ratings.') : 'Niet zeker gevonden. Klopt de naam?', 3500);
+  } catch (e) {
+    bezig.delete(id); render();
+    toast(e.message || String(e), 5000);
+  }
+}
+
+// ---------------------------------------------------------------- beoordelen
+function beoordeel(w) {
+  return W2Kelder.beoordeel(w, {
+    Wn, veld: 'drank', data: () => data, ik, mijnNaam, bewaar, wacht, doe: 'drank', ding: 'fles',
+    profiel: (w, p) => profielVelden(w.soort, p),
+    bijLabel: 'Hoe gedronken', bijVoorbeeld: 'Bv. puur, met een druppel water, in een negroni',
+    vertelVoorbeeld: 'Vertel wat je proeft, bv. veel rook en zilt, zoete vanille, lange warme afdronk, een dikke acht'
+  });
+}
+
+// ---------------------------------------------------------------- kast
+async function kastBlad(w) {
+  const k = w.kast || {};
+  const r = await sheet('In de kast', `
+    <label class="f">Aantal flessen<input class="in" name="aantal" inputmode="numeric" value="${k.aantal || 0}"></label>
+    <label class="f">Plek<input class="in" name="plek" list="plekken" value="${esc(k.plek || '')}" placeholder="Drankkast, bar, vriezer…"></label><datalist id="plekken">${Wn.PLEKKEN.map(p => `<option value="${p}">`).join('')}</datalist>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+  if (r.value !== 'ok') return;
+  w.kast = Object.assign({ vulling: 100 }, k, { aantal: Math.max(0, Math.min(999, parseInt(r.form.aantal, 10) || 0)), plek: r.form.plek.trim().slice(0, 40) });
+  w.t = Date.now(); bewaar();
+}
+function tel(w, d) {
+  w.kast = Object.assign({ aantal: 0, vulling: 100 }, w.kast);
+  const voor = w.kast.aantal || 0;
+  w.kast.aantal = Math.max(0, voor + d);
+  // fles op (−1): de volgende is nog dicht; erbij (+1) verandert de open fles niet
+  if (d < 0 && voor > 0) w.kast.vulling = 100;
+  w.t = Date.now(); bewaar();
+}
+function vulling(w, v) {
+  w.kast = Object.assign({ aantal: 1 }, w.kast, { vulling: v });
+  w.t = Date.now(); bewaar();
+  if (v <= 10 && w.kast.aantal <= 1) toast('Bijna op. Tik op 🛒 Op de lijst om hem op de boodschappenlijst te zetten.', 3500);
+}
+async function opDeLijst(w) {
+  const B = window.Boodschappen, lists = B ? B.lists() : [];
+  if (!lists.length) return toast('Er is nog geen boodschappenlijst in Samen. Maak er een in Samen.', 4000);
+  try { await Samen.start(); } catch (e) {}
+  const naam = [w.merk && !Wn.N(w.naam).includes(Wn.N(w.merk)) ? w.merk : '', w.naam || ''].filter(Boolean).join(' ') + (w.leeftijd && !new RegExp('\\b' + w.leeftijd + '\\b').test(w.naam || '') ? ' ' + w.leeftijd + ' jaar' : '');
+  const out = B.addLines(lists[0].id, [naam], 'Drankkast');
+  toast(out.added ? `${naam} staat op ${lists[0].naam}.` : 'Stond al op de lijst.');
+}
+
+// ---------------------------------------------------------------- navigatie en tikken
+function toonDrank(id, beoordelen) {
+  open = id; render(); scrollTo(0, 0);
+  if (beoordelen) setTimeout(() => { const w = drank(id); if (w) beoordeel(w); }, 150);
+}
+window.UIback = () => { if (open) { open = null; render(); return true; } return false; };
+$('#back').addEventListener('click', e => { if (open) { e.preventDefault(); open = null; render(); } });
+$('#fab').onclick = () => viaFoto();
+$('#inst').onclick = async () => {
+  const r = await sheet('Drankkast', `<div class="muted small">Alles wat geen wijn of bier is: whisky, rum, gin, wodka, cognac, tequila, jenever, likeur, bitter en aperitief, sake. Wijn staat in de Wijnkelder, bier in Bierkeuze en de Voorraadkast.</div>
+    <div class="muted small">Je beoordeling is van jou; met Samen zie je ook die van de anderen. Foto's en opgezochte informatie worden gedeeld.</div>
+    <div class="muted small">Claude: etiket lezen ± 1 cent, opzoeken op internet ± 5 cent (telt als één of twee vragen van je daglimiet).</div>`,
+  [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Claude instellen', value: 'ai' }]).done;
+  if (r.value === 'ai') { await Wn.ai.instellen('Claude leest het etiket, zoekt de fles op bij Whiskybase en co, en begrijpt wat je inspreekt bij het proeven.'); render(); }
+};
+app.addEventListener('click', async e => {
+  const row = e.target.closest('[data-w]');
+  if (row) return toonDrank(row.dataset.w);
+  const l = e.target.closest('[data-l]');
+  if (l) { lijst = l.dataset.l; D.set('drank-lijst', lijst); return render(); }
+  const kk = e.target.closest('[data-k]');
+  if (kk) { soort = soort === kk.dataset.k ? '' : kk.dataset.k; return render(); }
+  const w = open && drank(open);
+  const vv = e.target.closest('#vulling [data-v]');
+  if (vv && w) return vulling(w, +vv.dataset.v);
+  const u = e.target.closest('[data-url]');
+  if (u && w) { const r = w.info.ratings[+u.dataset.url]; if (r && !W2.openLink(r.url)) toast('Openen lukte niet.'); return; }
+  const br = e.target.closest('[data-bron]');
+  if (br && w) { const b = w.info.bronnen[+br.dataset.bron]; if (b && !W2.openLink(b.url)) toast('Openen lukte niet.'); return; }
+  const a = e.target.closest('[data-a]');
+  if (!a) return;
+  switch (a.dataset.a) {
+    case 'foto': return viaFoto();
+    case 'naam': return viaNaam();
+    case 'claude': if (await Wn.ai.instellen('Claude leest het etiket, zoekt de fles op bij Whiskybase en co, en begrijpt wat je inspreekt bij het proeven.')) render(); return;
+    case 'beoordeel': return beoordeel(w);
+    case 'zoek': return zoekOp(w.id);
+    case 'min': return tel(w, -1);
+    case 'plus': return tel(w, 1);
+    case 'schenk': return beoordeel(w);
+    case 'kast': return kastBlad(w);
+    case 'lijst': return opDeLijst(w);
+    case 'wil': w.wil = !w.wil; w.t = Date.now(); return bewaar();
+    case 'bewerk': return bewerk(w);
+    case 'weg':
+      if (!(await confirm(`<b>${titel(w)}</b> verwijderen, met alle beoordelingen?${S() ? ' Ook bij de anderen in Samen.' : ''}`, 'Verwijderen', true))) return;
+      data.dranken = data.dranken.filter(x => x !== w);
+      data.beoord = data.beoord.filter(b => b.drank !== w.id);
+      if (w.foto) fotos.del(w.foto).catch(() => {});
+      open = null; return bewaar();
+  }
+});
+app.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  q = e.target.value;
+  $('#lijst').innerHTML = lijstHtml(Wn.filter(data.dranken, { lijst: lijst === 'alle' ? '' : lijst, soort, q, sort }, data.beoord, ik()));
+  hydrate();
+});
+app.addEventListener('change', e => { if (e.target.id === 'sort') { sort = e.target.value; D.set('drank-sort', sort); render(); } });
+
+// ---------------------------------------------------------------- start
+if (verhuisIk()) D.set(KEY, data);
+const start = location.hash.slice(1);
+if (start === 'foto') setTimeout(viaFoto, 200);
+render();
+koppelDeel();
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@
      /kas/oppas/<id>                oppasafspraak: { v, vn, n, nn, d, p (punten per dag), van, tot, t, a: { s, t } }
      /kas/asiel/<speler>/<id>       dier opgehaald uit het asiel (kost 50): { d, t }
      /kas/doe/<speler>/<id>         punten voor iets buiten de spellen (speler/doe.js): { a (soort), t }
+     /kas/pc/<speler>/<id>          potje tegen de computer (speler/potje.js): { s (spel), d, u (w/v/g/o), m (moeilijk), n, t }
      /kas/cc/<speler>               je Chess.com-naam (schaaktafel in je kamer): { u, t }
      /kas/media/<speler>/<tv|kast|bank>  wat bezoekers op je tv / in je boekenkast / op je halterbank zien: { l (lijst als tekst), t } (alleen met dat meubel in je kamer)
      /kas/judo/<speler>             je judo (judomat in je kamer): { b (band), c (club), f (favoriete techniek), x (uit de judoplanner), t }
@@ -45,12 +46,14 @@
       const o = { method: methode || 'GET', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
       if (body !== undefined) o.body = JSON.stringify(body);
       if (opts && opts.keepalive) o.keepalive = true;
+      let adres = url() + pad + '.json';
+      if (o.method !== 'GET' && root.W2Eigen && !env.url) adres = await root.W2Eigen.url(adres);   // alleen de eigenaar mag schrijven (V7)
       // nooit eeuwig wachten: na 12 s geven we het op (anders blijft een scherm hangen op één trage verbinding)
       const AC = root.AbortController, stopper = AC && !o.keepalive ? new AC() : null;
       if (stopper) o.signal = stopper.signal;
       const klok = stopper ? setTimeout(() => stopper.abort(), env.timeout || 12000) : null;
       let r;
-      try { r = await F(url() + pad + '.json', o); }
+      try { r = await F(adres, o); }
       catch (x) { const e = new Error(stopper && stopper.signal.aborted ? 'Database reageert niet' : 'Geen verbinding'); e.status = 0; throw e; }
       finally { clearTimeout(klok); }
       if (r.status === 401 || r.status === 403) { regelsFout = true; const e = new Error('regels'); e.regels = true; e.status = r.status; throw e; }
@@ -165,14 +168,14 @@
       tafel: (id, v) => (v ? schrijf('/kas/tafel/' + id, Object.assign({}, v, { t: SV })) : wis('/kas/tafel/' + id)),
       /** Alles wat nodig is voor punten, bezit en ranglijsten. */
       async alles(spellen) {
-        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, rad, ...h] = await Promise.all([
+        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, rad, pc, ...h] = await Promise.all([
           lees('/kas/koop'), lees('/kas/ruil'), lees('/kas/schat'), lees('/kas/potje'), lees('/kas/bez'), lees('/kas/zeld'), lees('/kas/kamer'),
-          lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'), lees('/kas/doe').catch(() => null), lees('/kas/rad').catch(() => null),
+          lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'), lees('/kas/doe').catch(() => null), lees('/kas/rad').catch(() => null), lees('/kas/pc').catch(() => null),
           ...spellen.map(s => lees('/h/' + s).catch(() => null))
         ]);
         const hh = {}; spellen.forEach((s, i) => { hh[s] = h[i] || {}; });
         const W = root.W2Kasteel;
-        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, rad: rad || {}, h: hh, challenges: W.challengePunten(hh) };
+        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, rad: rad || {}, pc: pc || {}, h: hh, challenges: W.challengePunten(hh) };
       }
     };
     return net;

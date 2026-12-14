@@ -20,7 +20,29 @@
 
   const P = 'w2d-';
   const get = (k, d) => { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-  const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  // Opslaan mislukt (meestal: opslag vol). Geen van de aanroepen kijkt naar de uitkomst, dus hier één keer per
+  // pagina een duidelijke melding, en in het logboek (Instellingen › Ontwikkeling) een notitie.
+  let volGemeld = false;
+  function nietBewaard(k, e) {
+    try { if (window.W2 && W2.net && W2.net.note) W2.net.note('opslaan mislukt: ' + k + ' (' + ((e && e.name) || 'fout') + ')'); } catch (x) {}
+    try { localStorage.setItem('w2-opslag-vol', String(Date.now())); } catch (x) {}
+    if (volGemeld) return;
+    volGemeld = true;
+    const tekst = 'Opslag vol: niet bewaard. Ruim iets op (bv. oude foto\'s of reizen) of maak een back-up.';
+    const toon = () => {
+      if (window.UI && UI.toast) { UI.toast(tekst, 8000); return; }
+      if (!document.body) return;
+      const el = document.createElement('div');
+      el.setAttribute('role', 'alert');
+      el.textContent = tekst;
+      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+      el.onclick = () => el.remove();
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 9000);
+    };
+    try { (document.readyState === 'loading' ? addEventListener('DOMContentLoaded', toon) : setTimeout(toon, 0)); } catch (x) {}
+  }
+  const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { nietBewaard(k, e); return false; } };
 
   // Antwoorden van Android komen als events binnen (zie Kluis.java); per verzoek een nummer.
   const waiting = new Map();

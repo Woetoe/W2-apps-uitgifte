@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mijnenveger</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Mijnenveger: een grasveld in de kasteeltuin. Groen gras dat je wegschept, zand eronder, rode vlaggetjes. */
+:root{
+  --room:#14210f; --room-2:#1c2c16; --panel:#22351b; --line:#35502b;
+  --gras:#5fae3c; --gras-2:#4f9832; --zand:#e9d6a8; --zand-2:#dcc48f;
+  --accent:#ffcf3f; --accent-ink:#2a2000; --text:#f1f7ea; --muted:#b5c9a6; --good:#6fd16a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.balk{display:flex;gap:8px;align-items:center;justify-content:space-between;font-weight:800}
+.balk .st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.veld{display:grid;gap:2px;background:#0d150a;border-radius:12px;padding:4px;touch-action:manipulation;margin:0 auto}
+.c{aspect-ratio:1;border:0;border-radius:4px;padding:0;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;line-height:1;background:linear-gradient(var(--gras),var(--gras-2));box-shadow:inset 0 -2px 0 #0003;color:#fff}
+.c.o{background:var(--zand);box-shadow:none;color:#333}
+.c.o:nth-child(odd){background:var(--zand-2)}
+.c.n1{color:#1d5fd1}.c.n2{color:#2a8a2a}.c.n3{color:#c62828}.c.n4{color:#3b2a8a}.c.n5{color:#8a3b10}.c.n6{color:#0f7a7a}.c.n7{color:#222}.c.n8{color:#666}
+.c.boem{background:#e2553f}
+.c.fout{background:#5a2a20}
+.gereed{display:flex;gap:8px}
+.gereed button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:14px;min-height:52px;font-weight:800;font-size:15px}
+.gereed button.aan{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.gereed button:disabled{opacity:.4}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px}
+.uitslag h2{font-size:26px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.w2p-regel{margin-top:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const M = window.Mijnen, app = document.getElementById('app');
+const KEY = 'w2-mijnenveger';
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+opslag.best = opslag.best || {};
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+let view = 'menu', S = null, modus = 'graaf', peilen = false, t0 = 0, klok = null, gid = '', gemeld = false, toastT = null;
+const tijd = () => (S && S.status === 'bezig' ? Math.floor((Date.now() - t0) / 1000) : S && S.tijd || 0);
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2400); }
+const tril = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+function nieuw(niveau) {
+  if (S && S.status === 'bezig' && S.zetten > 1 && !gemeld && window.W2Potje) W2Potje.klaar('mijnenveger', 'o', { id: gid, moeilijk: S.niveau === 'moeilijk' });
+  S = M.maak(niveau, (Math.random() * 2 ** 32) >>> 0);
+  gid = 'm' + Date.now().toString(36); gemeld = false; modus = 'graaf'; peilen = false;
+  opslag.niveau = niveau; bewaar();
+  view = 'spel'; render();
+}
+function einde() {
+  clearInterval(klok); klok = null;
+  S.tijd = Math.floor((Date.now() - t0) / 1000);
+  if (gemeld) return;
+  gemeld = true;
+  if (S.status === 'gewonnen') {
+    const b = opslag.best[S.niveau];
+    if (!b || S.tijd < b) { opslag.best[S.niveau] = S.tijd; bewaar(); S.record = true; }
+    opslag.gewonnen = (opslag.gewonnen || 0) + 1; bewaar();
+    tril([30, 40, 30]);
+  } else tril(250);
+  if (window.W2Potje) W2Potje.klaar('mijnenveger', S.status === 'gewonnen' ? 'w' : 'v', { id: gid, moeilijk: S.niveau === 'moeilijk' });
+}
+function tik(i, lang) {
+  if (!S) return;
+  const voor = S.status;
+  if (peilen) {
+    peilen = false;
+    const r = M.peil(S, i);
+    if (r === 'mijn') { toast('🔍 Daar ligt een mijn! Er staat nu een vlag op.'); tril(60); }
+    else if (r === 'veilig') toast('🔍 Veilig!');
+  } else if (lang || (modus === 'vlag' && !S.open[i])) { if (M.vlag(S, i)) tril(15); }
+  else M.open(S, i);
+  if (voor === 'klaar' && S.status === 'bezig') { t0 = Date.now(); klok = setInterval(() => { const el = document.getElementById('tijd'); if (el) el.textContent = mmss(tijd()); }, 1000); }
+  if (S.status === 'gewonnen' || S.status === 'boem') einde();
+  render();
+}
+
+function vMenu() {
+  const best = n => (opslag.best[n] ? ' · record ' + mmss(opslag.best[n]) : '');
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">💣 Mijnenveger</h1>
+    <p class="muted">Ruim de kasteeltuin op zonder op een mijn te stappen. Elk veld is met nadenken op te lossen: <b>je hoeft nooit te gokken</b>.</p>
+    ${window.W2Potje ? W2Potje.regel('mijnenveger') : ''}
+    <div class="niv">${Object.entries(M.NIVEAUS).map(([k, n]) => `<button data-a="niv" data-n="${k}"><span><b>${n.naam}</b><br><span>${n.b} × ${n.h} vakjes, ${n.n} mijnen${best(k)}</span></span><span style="font-size:22px">›</span></button>`).join('')}</div>
+    <div class="kaart uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Tik om een vakje open te scheppen. Je eerste tik is altijd veilig.</li>
+      <li>Een getal zegt hoeveel mijnen er in de 8 vakjes eromheen liggen.</li>
+      <li>Lang drukken (of 🚩 aanzetten) zet een vlag. Tik op een getal met genoeg vlaggen eromheen om de rest eromheen te openen.</li>
+      <li>🔍 Peilstok: één keer per potje een vakje veilig onderzoeken.</li>
+      <li>👑 Onder drie vakjes ligt een kroon. Vind ze allemaal voor een gouden potje.</li>
+      <li>Kasteelpunten: elk potje telt mee, winnen levert meer op (Moeilijk dubbel).</li></ul></div>
+  </div>`;
+}
+function vSpel() {
+  const s = S, W = Math.min(window.innerWidth, 560) - 28, cel = Math.max(22, Math.min(40, Math.floor((W - (s.b - 1) * 2) / s.b)));
+  const fs = Math.round(cel * .58);
+  let cellen = '';
+  for (let i = 0; i < s.b * s.h; i++) {
+    let cls = 'c', t = '';
+    if (s.open[i]) {
+      cls += ' o';
+      if (s.mijn && s.mijn[i]) { t = '💥'; cls += ' boem'; }
+      else { if (s.getal[i] > 0) { t = s.getal[i]; cls += ' n' + s.getal[i]; } if (s.kroon[i] === 2) t = s.getal[i] > 0 ? `<span style="position:relative">${t}<small style="position:absolute;top:-.7em;right:-.9em;font-size:.6em">👑</small></span>` : '👑'; }
+    } else if (s.status === 'boem' && s.mijn[i] && !s.vlag[i]) t = '💣';
+    else if (s.vlag[i]) { t = '🚩'; if (s.status === 'boem' && !s.mijn[i]) cls += ' fout'; }
+    cellen += `<button class="${cls}" data-i="${i}" aria-label="vakje ${i % s.b + 1},${(i / s.b | 0) + 1}">${t}</button>`;
+  }
+  const over = s.status === 'gewonnen' || s.status === 'boem';
+  const goud = s.status === 'gewonnen' && s.kronen === 3;
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Mijnenveger</button><span class="muted">${M.NIVEAUS[s.niveau].naam}</span></div>
+    <div class="balk"><span class="st">💣 ${s.n - M.vlaggen(s)}</span><span class="st">👑 ${s.kronen}/3</span><span class="st" id="tijd">${mmss(tijd())}</span></div>
+    <div class="veld" style="grid-template-columns:repeat(${s.b},${cel}px);font-size:${fs}px">${cellen}</div>
+    ${over ? `<div class="kaart uitslag">
+        <h2>${s.status === 'gewonnen' ? (goud ? '👑 Gouden potje!' : '🎉 Opgeruimd!') : '💥 Boem!'}</h2>
+        <p class="muted">${s.status === 'gewonnen' ? 'In ' + mmss(s.tijd) + (s.record ? ' · nieuw record!' : '') + (goud ? ' en alle drie de kronen gevonden.' : ', ' + s.kronen + ' van de 3 kronen.') : 'Je stapte op een mijn. Volgende keer beter!'}</p>
+        <div class="btnrow"><button class="btn quiet" data-a="menu">Ander niveau</button><button class="btn" data-a="opnieuw">Nog een keer</button></div></div>`
+    : `<div class="gereed">
+        <button data-a="modus" class="${modus === 'vlag' ? 'aan' : ''}">${modus === 'vlag' ? '🚩 Vlaggen' : '⛏️ Scheppen'}</button>
+        <button data-a="peil" class="${peilen ? 'aan' : ''}" ${s.peil && s.status === 'bezig' ? '' : 'disabled'}>🔍 Peilstok ${s.peil ? '(1×)' : '(op)'}</button></div>
+      <p class="uitleg" style="text-align:center;margin:0">${peilen ? 'Tik op het vakje dat je wilt onderzoeken.' : s.status === 'klaar' ? 'Tik ergens om te beginnen.' : 'Lang drukken zet ook een vlag.'}</p>`}
+  </div>`;
+}
+function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
+
+// tikken en lang drukken
+let druk = null;
+app.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.c'); if (!c) return;
+  const i = +c.dataset.i;
+  druk = { i, lang: false, t: setTimeout(() => { druk.lang = true; tik(i, true); }, 420) };
+});
+const los = () => { if (druk) clearTimeout(druk.t); };
+app.addEventListener('pointerup', los); app.addEventListener('pointercancel', () => { los(); druk = null; });
+app.addEventListener('contextmenu', e => { if (e.target.closest('.c')) e.preventDefault(); });
+app.addEventListener('click', e => {
+  const c = e.target.closest('.c');
+  if (c) { const d = druk; druk = null; if (d && d.lang) return; tik(+c.dataset.i, false); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  switch (b.dataset.a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'niv': nieuw(b.dataset.n); return;
+    case 'opnieuw': nieuw(S.niveau); return;
+    case 'menu': view = 'menu'; render(); return;
+    case 'modus': modus = modus === 'vlag' ? 'graaf' : 'vlag'; render(); return;
+    case 'peil': peilen = !peilen; render(); return;
+  }
+});
+window.addEventListener('resize', () => { if (view === 'spel') render(); });
+window.__w2back = function () { if (view !== 'menu') { view = 'menu'; render(); return true; } return false; };
+render();
+</script>
+</body>
+</html>

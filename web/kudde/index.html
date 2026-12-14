@@ -70,6 +70,24 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 .ander .wie small{color:var(--muted);font-size:12px}
 .ander .rij{display:grid;grid-template-columns:repeat(4,38px);gap:5px}
 .ander.weg{opacity:.45}
+/* 3 of meer spelers: de anderen naast elkaar en kleiner, zodat je eigen kaarten en de knoppen in beeld blijven (iPhone) */
+.list.klein{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.list.klein .ander{flex-direction:column;align-items:stretch;gap:4px;padding:6px 8px;min-width:0}
+.list.klein .ander .wie b{font-size:14px}
+.list.klein .ander .wie small{font-size:11px}
+.list.klein .ander .rij{grid-template-columns:repeat(4,minmax(0,34px));gap:4px;justify-content:start}
+.list.klein .ander .roept{font-size:11px}
+.list.klein .ander .wie{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.list.klein .ander .wie b{min-width:0;max-width:100%}
+.list.klein.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.list.klein.drie .ander{padding:5px 6px}
+.list.klein.drie .ander .rij{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.veel .tafel{padding:8px;gap:6px}
+.veel .stapelvak .kaart{width:58px}.veel .leeg{width:58px}
+.veel .handvak .kaart,.veel .handvak .leeg{width:64px!important}
+.veel .mijn .kaart{max-width:66px}
+.veel .mijnkop{font-size:13px}
+.veel .acties{gap:6px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .roept{font-size:12px;font-weight:800;color:var(--gold)}
 /* tafel */
@@ -130,6 +148,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../w2groep.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -387,6 +406,7 @@ function vHome() {
     <div class="hero"><div><h1>Eenhoorn&shy;kudde</h1><p class="muted" style="margin-top:8px">Vier dichte kaarten, je kent er maar twee. Wie heeft de mooiste kudde?</p></div>
       <div class="fan" aria-hidden="true"><span style="position:absolute;left:0;top:18px;transform:rotate(-14deg)">${kaartSVG(0)}</span><span style="position:absolute;left:30px;top:6px;transform:rotate(-2deg)">${kaartSVG(K.STAF)}</span><span style="position:absolute;left:60px;top:16px;transform:rotate(12deg)">${kaartSVG(9)}</span></div></div>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('kudde') : ''}
       <button class="choice" data-a="${going(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.cpus === 1 ? 'Eén computer' : S.cpus + ' computers'} · ${LEVELS[S.level].toLowerCase()} · ${eindTekst()}</span></span></button>
       ${res(cpu, 'cpu')}
       <button class="choice" data-a="${going(loc) ? 'resume' : 'local'}" data-m="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>2 tot 6 spelers, telefoon doorgeven</span></span></button>
@@ -503,10 +523,10 @@ function vGame() {
   // kaart die je met de kristallen bol bekijkt
   const toon = mijn && R.toon && R.toon.p === me ? `<div class="scrim"><div class="sheet toon"><h2>Je ${['1e', '2e', '3e', '4e'][R.toon.i]} kaart</h2><div class="kaart">${kaartSVG(R.rij[me][R.toon.i])}</div><p class="muted">${K.isGetal(R.rij[me][R.toon.i]) ? K.KAARTEN[R.rij[me][R.toon.i]].naam + ': ' + R.rij[me][R.toon.i] + ' strafpunt' + (R.rij[me][R.toon.i] === 1 ? '' : 'en') : 'Een toverkaart: aan het eind wordt hij vervangen door een kaart van de stapel'}</p><button class="btn" data-a="klaar" style="width:100%">Onthouden!</button>${R.klop < 0 ? `<button class="btn roep" data-a="roep" aria-pressed="${!!R.roep}" style="width:100%">${R.roep ? '✓ Je roept Eenhoornkudde! (tik om in te trekken)' : '📣 Eenhoornkudde! roepen'}</button>` : ''}</div></div>` : '';
   if (R.laatste && ui.flashN !== lkey(M)) { const n = lkey(M); setTimeout(() => { ui.flashN = n; }, 0); }
-  return `<div class="wrap">
+  return `<div class="wrap${anderen.length >= 2 ? ' veel' : ''}">
     <div class="bar"><button class="iconbtn" data-a="home" aria-label="Terug">${IC.back}</button><div class="info"><b>${ronde}</b>${M.opt.kind ? 'Kindervariant · ' : ''}${M.spelers.filter((s, p) => K.actief(M, p)).length} spelers</div><button class="iconbtn" data-a="menu" aria-label="Menu">${IC.menu}</button></div>
     ${lost}
-    <div class="list">${andersHTML}</div>
+    <div class="list${anderen.length >= 2 ? ' klein' : ''}${anderen.length >= 4 ? ' drie' : ''}">${andersHTML}</div>
     <div class="tafel"><div class="status">${status}</div>${midden}</div>
     ${mijnHTML}
     <div class="acties">${acties}</div>
@@ -569,7 +589,17 @@ function sheetRonde() {
     <div class="list">${M.over ? (kanVerder ? '<button class="btn" data-a="again">Nog een spel</button>' : '<p class="muted" style="text-align:center">Wie het spel maakte, kan een nieuw spel beginnen.</p>') : kanVerder ? '<button class="btn" data-a="verder">Volgende ronde</button>' : '<p class="muted" style="text-align:center">Wachten tot de volgende ronde begint…</p>'}
     <button class="btn quiet" data-a="close">Tafel bekijken</button></div>`;
 }
+function meldPotje() {
+  if (!window.W2Potje || !M || M.mode === 'net' || !M.over) return;
+  const sp = M.spelers, mens = sp.map((p, i) => (p.type === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || !sp.some(p => p.type === 'cpu')) return;   // alleen jij tegen de computer(s)
+  const ik = mens[0];
+  const w = M.winnaars || [];
+  const u = !w.includes(ik) ? 'v' : w.length > 1 ? 'g' : 'w';
+  W2Potje.klaar('kudde', u, { moeilijk: sp.every(p => p.type !== 'cpu' || (p.level || S.level) === 'strong'), id: M.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'localsetup' ? vLocalSetup() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, ronde: sheetRonde, stand: sheetStand }[ui.sheet];

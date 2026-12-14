@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instellingen · W2 Apps</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="w2ui.css">
+</head>
+<body>
+<!-- Webversie (iPhone, laptop): Instellingen van de app bestaan hier niet (updates, back-up, slot gaan vanzelf of alleen op
+     Android). Wel: wat er nieuw is (dezelfde lijst als in de app, instellingen/nieuw.js) en feedback geven. -->
+<div class="top"><a class="ib" id="back" href="index.html" aria-label="Terug"></a><h1>Instellingen</h1></div>
+<main class="page">
+  <h2 id="nieuw">Wat is er nieuw</h2>
+  <div class="card" id="nieuwkaart"></div>
+  <h2>Feedback</h2>
+  <a class="row" href="feedback/index.html?van=algemeen"><span class="ico">💬</span><span class="grow"><b>Feedback geven</b><span class="sub">Een idee, iets dat niet werkt of beter kan. Wordt elke week doorgenomen.</span></span></a>
+  <h2>Je speler</h2>
+  <a class="row" href="speler/index.html"><span class="ico">🙂</span><span class="grow"><b>Naam en avatar</b><span class="sub">Voor de highscores, de challenges en het kasteel</span></span></a>
+  <p class="muted small">Dit is de webversie van W2 Apps. Updates komen vanzelf binnen als je hem opent; je gegevens staan in deze browser.</p>
+</main>
+<script src="web.js"></script>
+<script src="w2ui.js"></script>
+<script src="nieuw.js"></script>
+<script>
+document.getElementById('back').innerHTML = UI.icon('back');
+W2Nieuw.toon(document.getElementById('nieuwkaart'));
+try { if (W2Nieuw.NIEUW.length) localStorage.setItem('w2-nieuw-gezien', W2Nieuw.NIEUW[0].datum); } catch (e) {}
+</script>
+</body>
+</html>

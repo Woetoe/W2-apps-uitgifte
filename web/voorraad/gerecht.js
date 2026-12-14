@@ -24,8 +24,11 @@
   const isBasis = naam => BASIS.test(K.N(naam));
 
   /** Wat er voor een recept bruikbaar is: alleen wat er is, geen schoonmaakspullen, en niets dat over de TGT-datum is. */
-  function bruikbaar(items, vandaag) {
-    return (items || []).filter(it => it.aantal > 0 && it.plek !== 'overig' && !(it.tht && vandaag && V.dagenTot(it.tht, vandaag) < 0 && V.datumSoort(it) === 'tgt'));
+  /** Wat een ander voor zijn gerecht pakte (Weekmenu) telt ook niet mee. ik = mijn Samen-lid-id (standaard uit Samen). */
+  const mijnId = () => (root.Samen && root.Samen.cfg && root.Samen.cfg.me ? root.Samen.cfg.me.id : '');
+  function bruikbaar(items, vandaag, ik) {
+    if (ik === undefined) ik = mijnId();
+    return (items || []).filter(it => it.aantal > 0 && it.plek !== 'overig' && !(it.tht && vandaag && V.dagenTot(it.tht, vandaag) < 0 && V.datumSoort(it) === 'tgt') && !V.claimAnder(it, vandaag, ik));
   }
 
   /** Ingrediënten naast de voorraad leggen. Geeft {regels: [{regel, naam, status, item, tip, gelijk}], aanwezig, ontbreekt: [naam], vervangers, totaal, label, kleur}.

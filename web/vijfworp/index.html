@@ -110,6 +110,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../w2groep.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -330,6 +331,7 @@ function vHome() {
         <g transform="translate(50 14) rotate(10 18 18) scale(.36)">${dieSVG(5).replace(/<\/?svg[^>]*>/g, '')}</g>
         <g transform="translate(30 52) rotate(4 18 18) scale(.36)">${dieSVG(5).replace(/<\/?svg[^>]*>/g, '')}</g></svg></div>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('vijfworp') : ''}
       <button class="choice" data-a="${going(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.cpus === 1 ? 'Eén computer' : S.cpus + ' computers'} · ${LEVELS[S.level].toLowerCase()}</span></span></button>
       ${res(cpu, 'cpu')}
       <button class="choice" data-a="${going(loc) ? 'resume' : 'local'}" data-m="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>2 tot 6 spelers, om de beurt gooien</span></span></button>
@@ -437,7 +439,17 @@ function sheetResult() {
   return `<div class="result"><h2>${title}</h2><div class="rank">${T.map((x, n) => `<div class="${n === 0 ? 'w' : ''}"><span>${n + 1}. ${esc(M.spelers[x.i].name)}</span><span>${x.t}</span></div>`).join('')}</div></div>
     <div class="list">${M.mode !== 'net' || G.role === 'host' ? '<button class="btn" data-a="again">Nog een potje</button>' : '<p class="muted" style="text-align:center">Wie het spel maakte, kan een nieuw potje beginnen.</p>'}<button class="btn quiet" data-a="close">Kaart bekijken</button></div>`;
 }
+function meldPotje() {
+  if (!window.W2Potje || !M || M.mode === 'net' || !M.over) return;
+  const sp = M.spelers, mens = sp.map((p, i) => (p.type === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || !sp.some(p => p.type === 'cpu')) return;   // alleen jij tegen de computer(s)
+  const ik = mens[0];
+  const tot = M.kaarten.map(k => V.totalen(k).totaal), max = Math.max(...tot);
+  const u = tot[ik] < max ? 'v' : tot.filter(t => t === max).length > 1 ? 'g' : 'w';
+  W2Potje.klaar('vijfworp', u, { moeilijk: sp.every(p => p.type !== 'cpu' || (p.level || S.level) === 'strong'), id: M.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'localsetup' ? vLocalSetup() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, result: sheetResult }[ui.sheet];

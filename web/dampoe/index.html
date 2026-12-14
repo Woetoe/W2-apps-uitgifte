@@ -149,6 +149,8 @@ button.av::after{content:"";position:absolute;right:-3px;bottom:-3px;width:18px;
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../netgame.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script>
@@ -205,11 +207,11 @@ let G = null;               // lopend spel
 let sim = null;             // simulatie (alleen bij de host)
 let pending = [], roundTimer = 0, countTimer = 0;
 
-const multiOK = () => !!(NET && NET.multiAvailable && NET.multiAvailable());
-const netBadge = () => (NET && NET.badge ? NET.badge() : '');
-const nearby = () => !!(NET && NET.can && NET.can().near);
-const send = m => { if (NET && role && multiOK()) { m.game = GAME; NET.send(m); } };
-const sendTo = (id, m) => { if (NET && multiOK()) { m.game = GAME; NET.sendTo(id, m); } };
+// Verbinding met de andere telefoons: gedeeld met de andere groepsspellen (netgame.js); berichten blijven gelijk.
+const NG = W2NetGame.groep({ game: GAME, net, rol: () => role, hi: () => ({ tok: TOK, ch: S.ch }),
+  hostMsg: (id, m) => hostMsg(id, m), clientMsg: m => clientMsg(m), peerGone: id => peerGone(id), hostGone: () => hostGone(),
+  refresh: () => refresh(), render: () => render() });
+const multiOK = NG.ok, netBadge = NG.badge, nearby = NG.nearby, send = NG.send, sendTo = NG.sendTo;
 const remoteCount = () => L ? L.players.filter(p => p.kind === 'human' && p.tok !== TOK).length : 0;
 
 /* ---------------- geluid en trillen ---------------- */
@@ -268,39 +270,6 @@ const sWall = () => tone(95, 0.07, 'square', 0.04);
 const sShield = () => { tone(880, 0.1, 'triangle', 0.08); tone(1175, 0.14, 'triangle', 0.08, 0.08); };
 const sWin = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, i * 0.09));
 
-/* ================================================================ netwerk */
-if (NET) NET.on(ev => {
-  if (!role) return;
-  switch (ev.type) {
-    case 'hosting': if (role === 'host') net.status = 'hosting'; break;
-    case 'searching': if (role === 'join') net.status = 'searching'; break;
-    case 'found': net.found.set(ev.id, ev.name); break;
-    case 'lost': net.found.delete(ev.id); break;
-    case 'connecting': if (role === 'join') { net.status = 'connecting'; net.hostName = ev.name || net.hostName; } break;
-    case 'connected':
-      if (role === 'host') net.peers.set(ev.id, { name: ev.name || 'Speler', tok: null });
-      else { net.status = 'connected'; net.hostName = ev.name || net.hostName; net.found.clear(); net.err = ''; send({ t: 'hi', name: myName() || 'Speler', tok: TOK, ch: S.ch }); }
-      break;
-    case 'disconnected':
-      if (role === 'host') peerGone(ev.id); else hostGone();
-      break;
-    case 'error':
-      net.err = NET.explain(ev);
-      if (role === 'join' && net.status !== 'connected') net.status = 'idle';
-      if (role === 'host' && net.status === 'hosting' && ev.where === 'host') net.status = 'idle';
-      break;
-    case 'stopped': net.status = 'idle'; break;
-    case 'message': {
-      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.game !== GAME) return;
-      if (role === 'host') hostMsg(ev.id, m); else clientMsg(m);
-      return;
-    }
-    default: return;
-  }
-  refresh();
-});
-
 /* ---------- host ---------- */
 function openHost() {
   role = 'host'; view = 'host'; net.err = ''; net.peers.clear();
@@ -313,11 +282,7 @@ function openHost() {
   if (L.players.length < 2) L.players.push({ name: '', kind: 'cpu', level: S.botLevel, ch: 0 });
   fixChars(); renumberBots();
 }
-function advertise() {
-  if (!multiOK()) return;
-  if (!myName().trim()) setName('Speler');
-  net.status = 'hosting'; NET.hostMulti(myName());
-}
+function advertise() { NG.advertise(); }
 // Elk figuurtje maar één keer; wie dubbel zit, krijgt het eerste vrije.
 function fixChars(keep) {
   const used = new Set();
@@ -476,12 +441,8 @@ function setPause(on) {
 }
 
 /* ---------- meedoen ---------- */
-function openJoin() { role = 'join'; view = 'join'; net.err = ''; net.lobby = null; net.busy = false; net.status = 'idle'; net.found.clear(); }
-function search() {
-  if (!multiOK()) return;
-  if (!myName().trim()) { net.err = 'Vul eerst je naam in, dan ziet de host wie je bent.'; render(); return; }
-  net.err = ''; net.status = 'searching'; net.found.clear(); NET.joinMulti(myName());
-}
+function openJoin() { role = 'join'; view = 'join'; NG.openJoin(); }
+function search() { NG.search(); }
 function hostGone() {
   net.status = 'lost'; net.lobby = null; buzz([80, 60, 80]);
   if (view === 'game') { G = null; ui.sheet = null; view = 'join'; W2a(false); }
@@ -515,10 +476,9 @@ function clientFrame(m) {
   pushSnap({ g: m.g, f: m.f, p: m.p, tl: m.tl });
 }
 function leaveNet() {
-  if (role === 'join' && net.status === 'connected') send({ t: 'bye' });
   clearTimeout(roundTimer); clearTimeout(countTimer);
-  if (NET && role && multiOK()) NET.stop();
-  role = null; L = null; G = null; sim = null; net.status = 'idle'; net.lobby = null; net.peers.clear(); net.found.clear();
+  NG.leave();
+  role = null; L = null; G = null; sim = null;
   W2a(false);
 }
 function W2a(on) { try { window.W2 && W2.awake && W2.awake(on); } catch (e) {} }
@@ -543,10 +503,18 @@ function beginRound(m) {
   updateHud();
 }
 function goPlay() { G.phase = 'play'; G.banner = null; sBeep(true); updateHud(); }
+// Potje tegen alleen computers afgelopen: winstreeks en kasteelpunten (speler/potje.js)
+function meldPotje(gw) {
+  if (!window.W2Potje || !G || G.me < 0) return;
+  const anderen = G.players.filter((p, i) => i !== G.me);
+  if (!anderen.length || anderen.some(p => p.kind !== 'cpu')) return;
+  W2Potje.klaar('dampoe', gw === G.me ? 'w' : 'v', { moeilijk: anderen.every(p => p.level === 'strong') });
+}
 function roundEnd(m) {
   G.scores = m.scores; G.phase = 'roundover';
   const w = m.winner;
   if (m.gw >= 0) {
+    try { meldPotje(m.gw); } catch (e) {}
     G.phase = 'over'; G.winner = m.gw; G.banner = null; ui.sheet = 'result';
     const mine = m.gw === G.me || m.gw === G.me2;
     if (mine) { sWin(); buzz([40, 50, 40, 50, 120]); } else tone(300, 0.4, 'triangle', 0.07, 0, 200);
@@ -812,6 +780,7 @@ function vHome() {
     <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button><button class="iconbtn" data-a="settings" aria-label="Instellingen">${IC.gear}</button></div>
     <div class="hero"><h1>Dampoe <em>Wars</em></h1><p>Leg een scheet, ren weg en laat de anderen in de stank staan. Wie als laatste overeind blijft, wint.</p><canvas id="hero" width="720" height="300" aria-hidden="true"></canvas></div>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('dampoe') : ''}
       <button class="choice" data-a="host"><span class="ic">${IC.host}</span><span><b>Spel maken</b><span>Tegen de computer, met z'n tweeën op deze telefoon, of met andere telefoons erbij</span></span></button>
       <button class="choice" data-a="join" ${canJoin ? '' : 'disabled'}><span class="ic">${IC.join}</span><span><b>Meedoen</b><span>${why}</span></span></button>
     </div>
@@ -900,16 +869,12 @@ function vJoin() {
       <button class="btn" data-a="search">Zoeken naar een spel</button>
       <p class="note">Iemand anders moet in Dampoe Wars op Spel maken hebben getikt.</p>`;
   } else if (st === 'searching') {
-    const list = [...net.found.entries()];
-    const inet = NET.via && NET.via() === 'inet';
-    body = `<div class="status"><span class="pulse"></span><div><b>${inet ? 'Verbinden via internet…' : 'Zoeken naar spellen in de buurt…'}</b><span class="note">${inet ? 'Vul de spelcode in van wie het spel maakte.' : 'Houd de telefoons bij elkaar.'}</span></div></div>
-      <div class="list">${list.map(([id, nm]) => `<button class="btn" data-a="connect" data-id="${esc(id)}">Meedoen met ${esc(nm)}</button>`).join('')}</div>
-      <button class="btn quiet" data-a="stopsearch">Stoppen</button>`;
+    body = NG.zoekHTML(esc);
   } else if (st === 'connecting') {
-    body = `<div class="status"><span class="pulse"></span><b>Verbinden met ${esc(net.hostName || 'de host')}…</b></div>`;
+    body = NG.verbindHTML(esc);
   } else if (st === 'connected') {
     const lb = net.lobby;
-    body = `<div class="status"><span class="pulse"></span><div><b>${lb ? `Wachten tot ${esc(lb.host)} start…` : 'Verbonden'}</b><span class="note">${net.busy ? 'Er loopt nog een spel. Je doet mee vanaf het volgende.' : 'Het spel begint vanzelf op jouw telefoon.'}</span></div></div>
+    body = `${NG.wachtKop(esc)}
       ${nameField()}
       ${lb ? `<div class="field"><div class="label">Spelers <small>${lb.players.length} van ${MAXP}</small></div><div class="players">${lb.players.map((p, i) => plRow(p, i, false)).join('')}</div></div>
       ${optionsHTML(lb, false)}` : ''}
@@ -1095,8 +1060,8 @@ app.addEventListener('click', e => {
     case 'tolobby': stopGameToLobby(); return;
     case 'pause': setPause(!G.paused); ui.sheet = null; break;
     case 'search': search(); break;
-    case 'stopsearch': NET.stop(); net.status = 'idle'; break;
-    case 'connect': net.status = 'connecting'; net.hostName = net.found.get(el.dataset.id) || ''; NET.connect(el.dataset.id); break;
+    case 'stopsearch': NG.stopSearch(); break;
+    case 'connect': NG.connect(el.dataset.id); break;
     case 'leave': leaveNet(); openJoin(); ui.sheet = null; break;
   }
   refresh();
@@ -1105,11 +1070,8 @@ app.addEventListener('click', e => {
 function renumberBots() { if (L) L.players.forEach(p => { if (p.kind === 'cpu') p.name = CH[p.ch] ? CH[p.ch].name : 'Computer'; }); }
 app.addEventListener('input', e => {
   if (e.target.dataset.in !== 'name') return;
-  const v = e.target.value; setName(v);
-  if (role === 'host' && L) { const me = L.players.find(p => p.tok === TOK); if (me) me.name = v.trim() || 'Jij'; clearTimeout(nameT); nameT = setTimeout(() => { lobbyChanged(); }, 400); }
-  if (role === 'join' && net.status === 'connected') { clearTimeout(nameT); nameT = setTimeout(() => send({ t: 'name', name: v.trim() || 'Speler' }), 500); }
+  NG.naam(e.target.value, v => { if (!L) return false; const me = L.players.find(p => p.tok === TOK); if (me) me.name = v.trim() || 'Jij'; }, lobbyChanged);
 });
-let nameT = 0;
 window.__w2back = function () {
   if (ui.sheet && ui.sheet !== 'result') { closeSheet(); refresh(); return true; }
   if (view === 'game') { ui.sheet = 'menu'; refresh(); return true; }

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Patience</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Patience: kaarten op het groene laken van de kaarttafel in het kasteel. */
+:root{
+  --room:#0f2a1c; --room-2:#143523; --panel:#1b402b; --line:#2b5a3e;
+  --laken:#17643a; --laken-2:#0f4f2c;
+  --accent:#f2c230; --accent-ink:#2a2000; --text:#eef7f0; --muted:#a9c9b4; --good:#6fd16a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 20%,var(--laken),var(--laken-2) 70%,#0a3a20);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100%}
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(8px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.kaart{background:#0008;border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.rij{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--gap)}
+.plek{position:relative;height:var(--kh);border-radius:8px;border:2px dashed #ffffff30}
+.kol{position:relative}
+.k{position:absolute;left:0;right:0;aspect-ratio:5/7;border-radius:7px;background:#fdfbf5;color:#1b1b1b;box-shadow:0 1px 2px #0007;border:1px solid #0002;font-family:var(--f-display);font-weight:800;overflow:hidden;padding:0}
+.k.r{color:#c4231c}
+.k .h{position:absolute;left:4px;top:1px;font-size:var(--fs);line-height:1.05;text-align:left}
+.k .m{position:absolute;right:3px;bottom:0;font-size:calc(var(--fs)*1.6);line-height:1}
+.k.dicht{background:repeating-linear-gradient(45deg,#7a1f2b 0 5px,#8e2a36 5px 10px);border:2px solid #f4e6c8}
+.k.sel{outline:3px solid var(--accent);outline-offset:-1px}
+.k.leeg{background:none;border:2px dashed #ffffff30;box-shadow:none}
+.plek .kenmerk{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;opacity:.35}
+.balk{display:flex;gap:8px;justify-content:space-between;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.knoppen{display:flex;gap:8px}
+.knoppen button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:46px;font-weight:800}
+.knoppen button:disabled{opacity:.4}
+.schud{animation:schud .3s}
+@keyframes schud{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const P = window.Patience, app = document.getElementById('app');
+const KEY = 'w2-patience';
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const SYM = ['♠', '♥', '♦', '♣'], W = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H'];
+let view = opslag.spel ? 'spel' : 'menu', S = opslag.spel || null, terug = [], sel = null, t0 = Date.now() - ((S && S.duur) || 0), afrond = null;
+
+function nieuw(trekN) {
+  if (S && !S.klaar && S.zetten > 3 && window.W2Potje) W2Potje.klaar('patience', 'o', { id: S.id, moeilijk: S.trek === 3 });
+  S = P.nieuw((Math.random() * 2 ** 32) >>> 0, trekN); S.id = 'p' + Date.now().toString(36); S.duur = 0;
+  terug = []; sel = null; t0 = Date.now(); opslag.trek = trekN; view = 'spel'; slaOp(); render();
+}
+function slaOp() { if (S) S.duur = Date.now() - t0; opslag.spel = S && !S.klaar ? S : null; bewaar(); }
+function zet(z) {
+  const voor = P.kloon(S);
+  if (!(z === 'trek' ? P.trek(S) : P.doe(S, z))) return false;
+  terug.push(voor); if (terug.length > 200) terug.shift();
+  sel = null; na(); return true;
+}
+function na() {
+  if (P.gewonnen(S) && !S.klaar) {
+    S.klaar = true; S.duur = Date.now() - t0;
+    opslag.gewonnen = (opslag.gewonnen || 0) + 1;
+    if (!opslag.best || S.zetten < opslag.best) { opslag.best = S.zetten; S.record = true; }
+    if (window.W2Potje) W2Potje.klaar('patience', 'w', { id: S.id, moeilijk: S.trek === 3 });
+    try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {}
+  }
+  slaOp(); render();
+}
+function afronden() {
+  clearInterval(afrond);
+  afrond = setInterval(() => { if (!P.eenNaarBasis(S)) { clearInterval(afrond); afrond = null; } na(); }, 90);
+}
+function geefOp() {
+  if (S && !S.klaar && window.W2Potje) W2Potje.klaar('patience', S.zetten > 3 ? 'o' : 'v', { id: S.id, moeilijk: S.trek === 3 });
+  S.klaar = true; S.opgegeven = true; slaOp(); render();
+}
+
+function kaart(k, top, extra) {
+  return `<button class="k ${P.rood(k) ? 'r' : ''} ${extra || ''}" style="top:${top}px"><span class="h">${W[P.waarde(k)]}<br>${SYM[P.kleur(k)]}</span><span class="m">${SYM[P.kleur(k)]}</span></button>`;
+}
+function vMenu() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🂡 Patience</h1>
+    <p class="muted">Het bekende kaartspel voor alleen: leg alle kaarten per kleur op volgorde, van aas tot heer.</p>
+    ${window.W2Potje ? W2Potje.regel('patience') : ''}
+    <div class="niv">
+      <button data-a="nieuw" data-n="1"><span><b>Eén kaart trekken</b><br><span>Rustig, vaak te winnen</span></span><span style="font-size:22px">›</span></button>
+      <button data-a="nieuw" data-n="3"><span><b>Drie kaarten trekken</b><br><span>Lastiger; winnen telt dubbel voor kasteelpunten</span></span><span style="font-size:22px">›</span></button>
+      ${S && !S.klaar ? `<button data-a="verder"><span><b>Verder met je potje</b><br><span>${S.zetten} zetten gedaan</span></span><span style="font-size:22px">›</span></button>` : ''}
+    </div>
+    <div class="kaart uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Tik op een kaart: hij gaat vanzelf naar de beste plek (eerst naar de basis rechtsboven).</li>
+      <li>Kan hij nergens heen, dan wordt hij gekozen: tik daarna op de stapel waar hij heen moet.</li>
+      <li>In het tableau leg je om en om rood en zwart, steeds één lager. Een lege plek is voor een heer.</li>
+      <li>Tik op de stapel linksboven om kaarten te trekken. ↶ maakt een zet ongedaan.</li>
+      ${opslag.gewonnen ? `<li>Al ${opslag.gewonnen} keer gewonnen${opslag.best ? ', beste in ' + opslag.best + ' zetten' : ''}.</li>` : ''}</ul></div>
+  </div>`;
+}
+function vSpel() {
+  const s = S, br = Math.min(window.innerWidth, 620) - 16, gap = br < 380 ? 4 : 6, kw = (br - 6 * gap) / 7, kh = kw * 1.4;
+  const fs = Math.max(11, Math.round(kw * .3)), dicht = Math.max(6, kh * .12), open = Math.max(16, kh * .3);
+  const toonOpen = s.open.slice(-(s.trek === 3 ? 3 : 1));
+  let top = `<div class="rij" style="--gap:${gap}px;--fs:${fs}px;--kh:${kh}px;align-items:start">
+    <div class="plek" data-a="trek">${s.stapel.length ? `<button class="k dicht" style="top:0" data-a="trek"></button>` : `<span class="kenmerk">↻</span>`}</div>
+    <div class="plek" style="grid-column:span 2;border:0" data-bron="open">${toonOpen.map((k, i) => `<div style="position:absolute;top:0;left:${i * kw * .32}px;width:${kw}px" ${i === toonOpen.length - 1 ? 'data-bron="open"' : ''}>${kaart(k, 0, i === toonOpen.length - 1 && sel && sel.van === 'open' ? 'sel' : '')}</div>`).join('')}</div>
+    ${s.fund.map((F, f) => `<div class="plek" data-doel="f${f}" data-bron="${F.length ? 'f' + f : ''}">${F.length ? kaart(F[F.length - 1], 0, sel && sel.van === 'f' + f ? 'sel' : '') : `<span class="kenmerk">${SYM[f]}</span>`}</div>`).join('')}
+  </div>`;
+  let kols = '';
+  let maxH = kh;
+  s.tab.forEach((T, t) => {
+    let y = 0, html = '';
+    T.forEach((c, i) => {
+      const n = T.length - i, gekozen = sel && sel.van === 't' + t && n <= sel.n;
+      html += c.op ? `<div data-bron="t${t}" data-n="${n}">${kaart(c.k, y, gekozen ? 'sel' : '')}</div>` : `<button class="k dicht" style="top:${y}px"></button>`;
+      y += c.op ? open : dicht;
+    });
+    const h = (T.length ? y - (T[T.length - 1].op ? open : dicht) : 0) + kh;
+    maxH = Math.max(maxH, h);
+    kols += `<div class="kol" data-doel="t${t}" style="height:${h}px">${T.length ? html : `<div class="plek" data-doel="t${t}"><span class="kenmerk">H</span></div>`}</div>`;
+  });
+  const sec = Math.floor((s.klaar ? s.duur : Date.now() - t0) / 1000);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Patience</button><span class="muted">${s.trek === 3 ? 'Drie kaarten' : 'Eén kaart'}</span></div>
+    <div class="balk"><span>${s.zetten} zetten</span><span>${s.fund.reduce((a, F) => a + F.length, 0)}/52 op de basis</span><span>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</span></div>
+    ${top}
+    <div class="rij" style="--gap:${gap}px;--fs:${fs}px;--kh:${kh}px;align-items:start;min-height:${maxH + 10}px">${kols}</div>
+    ${s.klaar ? `<div class="kaart uitslag"><h2>${s.opgegeven ? 'Opgegeven' : '🎉 Gewonnen!'}</h2>
+        <p class="muted">${s.opgegeven ? 'Deze ging niet meer. Nieuwe kansen!' : 'In ' + s.zetten + ' zetten' + (s.record ? ' · nieuw record!' : '')}</p>
+        <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="nieuw" data-n="${s.trek}">Nieuw potje</button></div></div>`
+      : `<div class="knoppen"><button data-a="terug" ${terug.length ? '' : 'disabled'}>↶ Terug</button>${P.autoKlaar(s) ? '<button data-a="afronden" style="background:var(--accent);color:var(--accent-ink)">✨ Afronden</button>' : ''}<button data-a="opgeven">Opgeven</button></div>`}
+  </div>`;
+}
+function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
+function schud(el) { if (!el) return; el.classList.remove('schud'); void el.offsetWidth; el.classList.add('schud'); }
+
+app.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]');
+  if (a) {
+    switch (a.dataset.a) {
+      case 'exit': slaOp(); location.href = '../index.html#spellen'; return;
+      case 'nieuw': nieuw(+a.dataset.n); return;
+      case 'verder': t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); return;
+      case 'menu': slaOp(); view = 'menu'; render(); return;
+      case 'trek': if (!S.klaar) zet('trek'); return;
+      case 'terug': if (terug.length) { S = terug.pop(); sel = null; slaOp(); render(); } return;
+      case 'afronden': afronden(); return;
+      case 'opgeven': geefOp(); return;
+    }
+  }
+  if (!S || S.klaar || view !== 'spel') return;
+  const b = e.target.closest('[data-bron]'), d = e.target.closest('[data-doel]');
+  // al iets gekozen: probeer daarheen
+  if (sel && d) {
+    const z = { van: sel.van, n: sel.n, naar: d.dataset.doel };
+    if (z.naar !== z.van && zet(z)) return;
+    if (!b || !b.dataset.bron) { sel = null; render(); return; }
+  }
+  if (b && b.dataset.bron) {
+    const van = b.dataset.bron, n = +(b.dataset.n || 1);
+    if (sel && sel.van === van && sel.n === n) { sel = null; render(); return; }
+    const z = P.besteZet(S, van, n);
+    if (z && zet(z)) return;
+    sel = { van, n }; render(); schud(app.querySelector('.k.sel'));
+  }
+});
+window.addEventListener('resize', () => { if (view === 'spel') render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); });
+setInterval(() => { if (view === 'spel' && S && !S.klaar) { const el = app.querySelector('.balk span:last-child'); if (el) { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } } }, 1000);
+window.__w2back = function () { if (view !== 'menu') { slaOp(); view = 'menu'; render(); return true; } return false; };
+render();
+</script>
+</body>
+</html>

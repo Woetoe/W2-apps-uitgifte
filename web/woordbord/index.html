@@ -194,6 +194,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../netgame.js"></script>
 <script src="engine.js"></script>
 <script src="themes.js"></script>
@@ -585,6 +586,7 @@ function vHome() {
     <div class="choices">
       ${inProgress(loc) ? `<div class="choice" style="flex-direction:column;align-items:stretch;gap:10px"><span><b>Lopend spel</b><span>${who(loc)} · ${loc.log.length} beurten · ${loc.bag.length} in de zak</span></span>
         <div class="resume"><button class="btn" data-a="resume" data-m="local">Doorgaan</button><button class="btn quiet" data-a="abandon">Stoppen</button></div></div>` : ''}
+      ${window.W2Potje ? W2Potje.regel('woordbord') : ''}
       <button class="choice" data-a="setup" data-k="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>Makkelijk, normaal of sterk, met 1 tot 3 computers</span></span></button>
       <button class="choice" data-a="setup" data-k="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>2 tot 4 spelers, letters blijven geheim bij het doorgeven</span></span></button>
       <button class="choice" data-a="netview" ${net.available() ? '' : 'disabled'}><span class="ic">${IC.phones}</span><span><b>Twee telefoons</b><span>${net.available() ? W2.net.how() : 'Werkt alleen in de geïnstalleerde app'}</span></span></button>
@@ -861,7 +863,16 @@ function themeForView() {
   if (view === 'net') return S.netCfg.theme;
   return S.theme;
 }
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode === 'net' || !G.over) return;
+  const mens = G.players.map((p, i) => (p.type === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || G.players.length < 2) return;   // alleen jij tegen de computer(s)
+  const ik = mens[0], O = G.over, win = O.winners.includes(ik);
+  const u = O.reason === 'resign' && O.by === ik ? 'o' : win ? (O.winners.length > 1 ? 'g' : 'w') : 'v';
+  W2Potje.klaar('woordbord', u, { moeilijk: G.players.every(p => p.type !== 'cpu' || p.level === 'strong'), id: G.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   T.apply(themeForView());
   let html = view === 'setup' && ui.setup ? vSetup() : view === 'net' ? vNet() : view === 'stats' ? vStats() : view === 'game' && G ? vGame() : vHome();
   if (view === 'game' && G && ui.cover && !ui.sheet) html += coverHTML();

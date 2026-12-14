@@ -1,0 +1,73 @@
+/* W2 Apps — Wat is er nieuw (Instellingen › Wat is er nieuw). Nieuwste uitgave bovenaan.
+   Voor Claude-sessies: zet bij elke uitgave naar main een nieuw blok bovenaan, in gewoon Nederlands, voor iedereen
+   (niets dat alleen voor Wouter is, geen techniek). datum = 'YYYY-MM-DD'; per punt: [emoji, onderdeel, wat er nieuw is]. */
+(function (root) {
+  'use strict';
+  const NIEUW = [
+    {
+      datum: '2026-12-14', titel: 'Zes nieuwe spellen, de Smaakmatrix, een vol kasteel en Fitness update 2',
+      punten: [
+        ['🎮', 'Spellen', 'Zes nieuwe spellen: Mijnenveger, Patience, Sudoku, Moordoku (los een moord in het kasteel op als een sudoku), Mollenoorlog (molratten met wortelraketten) en Legioen (een Romeinse veldtocht als kaartspel).'],
+        ['🔥', 'Spellen', 'Bij spellen tegen de computer zie je je winstreeks, met een ranglijst. Verlies, gelijkspel of opgeven breekt de reeks.'],
+        ['🏰', 'Kasteel', 'Elk potje tegen de computer levert kasteelpunten op, winnen meer.'],
+        ['🧪', 'Smaakmatrix', 'Nieuw in Samen: welke ingrediënten passen bij elkaar, in procenten, als lijst en mindmap, en wat past bij wat je in huis hebt.'],
+        ['🧺', 'Weekmenu', 'Ingrediënten pakken voor je gerecht: de ander ziet in de Voorraadkast dat ze al gebruikt worden.'],
+        ['🔔', 'Samen', 'Meldingen per lijst aan of uit, en nu ook op de iPhone (zet de webversie op je beginscherm).'],
+        ['🏋️', 'Fitness', 'Een oefening in een schema aanpassen, en sets op tijd, bijvoorbeeld voor planken.'],
+        ['🎬', 'Filmscore', 'Rustiger scores, en een knop naar Rotten Tomatoes als die score ontbreekt.'],
+        ['🦄', 'Eenhoornkudde', 'Met drie of meer spelers past alles op het scherm van een iPhone.'],
+        ['🤝', 'Samen', 'Verdwijnt er ineens veel tegelijk uit een gedeelde lijst, dan vraagt de app eerst of je het wilt terugzetten.'],
+        ['🔒', 'Privé', 'Wat je traint, loopt of kijkt is niet meer zichtbaar voor anderen; in het kasteel tellen alleen de punten.'],
+        ['📋', 'Fitness', 'Je oude logboek uit je notities plakken: Fitness › tandwiel › Logboek plakken. Je ziet eerst wat er herkend is voordat je importeert.'],
+        ['🏅', 'Kasteel', 'Een fitnessmedaille is nu 1 kasteelpunt. Bij Je punten staan de Kroonschuiver, de medailles en de potjes tegen de computer elk op een eigen regel.'],
+        ['💾', 'Back-up', 'De automatische back-up raakt je kluis niet meer kwijt als die op slot zit.'],
+        ['🏰', 'Royal Lounge Castle', 'Samen spelen aan een speltafel in je kamer: Vijfworp met maximaal 6 spelers, schaken, dammen, Chinees dammen, Woordbord, Zeeslag en Slagveld met z\'n tweeën.'],
+        ['🎡', 'Royal Lounge Castle', 'Rad van fortuin in de Kasteeltuin: elke dag één keer draaien voor 5 tot 75 punten.'],
+        ['😀', 'Royal Lounge Castle', 'Nieuw bij Doe iets: springen, salto, the worm, boksen, kusje, shotje en een scheetje (vijf verschillende geluiden). Dansen duurt nu tot je gaat lopen.'],
+        ['💬', 'Royal Lounge Castle', 'Chatgeschiedenis: 💬 laat alles van vandaag in de zaal zien, met de tijd erbij, en ook gisteren. Een rood getal zegt hoeveel berichten je miste.'],
+        ['🎮', 'Royal Lounge Castle', 'Lopen met pijltjes: tik op 🎮 naast de chat. Eén tik is één stap, ingedrukt houden is doorlopen.'],
+        ['🐶', 'Royal Lounge Castle', 'Huisdieren groeien zichtbaar mee per niveau, het hondje lijkt nu echt op een hond, en ze zeggen af en toe iets.'],
+        ['📝', 'Royal Lounge Castle', 'Feedback geven vanuit het kasteel: tik op jezelf of op de naam van de zaal bovenin.'],
+        ['🏋️', 'Fitness', 'Dagcheck voor spierpijn en vermoeidheid op een lichaamsfiguur, subcategorieën bij spiergroepen, tips, Hoe sterk ben je?, 105 medailles (ook kasteelpunten) en een feestje bij een record. Een extra schema telt mee in de training van die dag, en je schema houdt zijn naam.'],
+        ['🥃', 'Drankkast', 'Nieuw onder Samen: whisky, rum, gin en alles wat geen wijn of bier is, met foto van het etiket, eigen sterren en hoe vol de fles nog is.'],
+        ['📅', 'Woord van de dag', 'Tik op een vakje om daar te typen of een letter te veranderen. Met ␣ laat je een vakje open.'],
+        ['📱', 'iPhone', 'Een eigen icoon op je beginscherm: ✎ Aanpassen › 📌 op een tegel.'],
+        ['🆕', 'Instellingen', 'Dit lijstje: hier zie je na elke update wat er nieuw is.']
+      ]
+    },
+    {
+      datum: '2026-12-13', titel: 'Kroonschuiver in 3D',
+      punten: [
+        ['👑', 'Kroonschuiver', 'Een echte kast in 3D met fiches van 1, 2 en 5 kasteelpunten. Schud je telefoon om tegen de kast te tikken, maar niet te vaak: TILT!']
+      ]
+    },
+    {
+      datum: '2026-12-11', titel: 'Weer, Kroonschuiver en meubels voor elke app',
+      punten: [
+        ['🌦️', 'Weer', 'Het weer bovenaan het overzicht en als widget, met de regen per kwartier. Weerman Wim vertelt het in het kasteel.'],
+        ['👑', 'Kroonschuiver', 'Een muntenschuiver die je wél kunt winnen: elke kroon over de rand is een kasteelpunt.'],
+        ['🛋️', 'Royal Lounge Castle', 'Bij 📱 Apps in de winkel een meubel voor elk onderdeel van de app, een fitnessruimte en een halterbank met je zwaarste gewichten.'],
+        ['🎤', 'Inspreken', 'Inspreken werkt nu ook op de iPhone.']
+      ]
+    }
+  ];
+  const CSS = `.nw h3{margin:0;font-size:16px}.nw .dt{color:var(--muted);font-size:13px;margin:2px 0 8px}
+.nw ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.nw li{display:flex;gap:10px;line-height:1.4;font-size:15px}.nw li .e{flex:none;width:24px;text-align:center;font-size:18px}
+.nw li b{display:block;font-size:13px;color:var(--muted);font-weight:700}
+.nw details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.nw summary{cursor:pointer;font-weight:700}
+.nw details .uitg{margin-top:12px}`;
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const dag = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (x) { return d; } };
+  const blok = u => `<div class="uitg"><h3>${e(u.titel)}</h3><div class="dt">${e(dag(u.datum))}</div><ul>${u.punten.map(([em, wat, tekst]) => `<li><span class="e">${e(em)}</span><span><b>${e(wat)}</b>${e(tekst)}</span></li>`).join('')}</ul></div>`;
+  /** Zet de lijst in el (Instellingen in de app, instellingen.html in de webversie): nieuwste open, oudere onder "Eerdere updates". */
+  function toon(el) {
+    if (!el || !root.document) return;
+    if (!root.document.getElementById('w2-nieuw-css')) { const st = root.document.createElement('style'); st.id = 'w2-nieuw-css'; st.textContent = CSS; root.document.head.appendChild(st); }
+    el.classList.add('nw');
+    el.innerHTML = NIEUW.length ? blok(NIEUW[0]) + (NIEUW.length > 1 ? `<details><summary>Eerdere updates</summary>${NIEUW.slice(1).map(blok).join('')}</details>` : '') : '';
+  }
+  const api = { NIEUW, toon };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.W2Nieuw = api;
+})(typeof window !== 'undefined' ? window : globalThis);

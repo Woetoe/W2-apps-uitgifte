@@ -23,6 +23,7 @@ section.v{display:flex;flex-direction:column;gap:12px}
 h2{font:800 18px var(--f-display);margin:10px 0 -2px;display:flex;align-items:center;gap:8px}
 h2 small{font:600 13px var(--f-body);color:var(--muted);margin-left:auto}
 .muted b{color:var(--text)}
+.claim{display:block;color:var(--oranje);font-weight:700;margin-top:2px}
 .zoekbalk{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;display:flex;gap:8px;background:var(--bg);padding:2px 0 6px}
 .zoekbalk .in{flex:1;padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a6b9' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/20px no-repeat}
 /* onderbalk */
@@ -324,7 +325,7 @@ const geleerd = naam => { const m = V.inst.soorten || {}, n = V.N(naam || ''); r
 function soortOpties(naam, gekozen) {
   const auto = V.soortVan(naam || '', {}), a = auto && V.SOORT[auto];
   return `<option value=""${!gekozen ? ' selected' : ''}>Vanzelf${a ? ': ' + a.emoji + ' ' + esc(a.naam) : naam ? ' (geen soort herkend)' : ''}</option>` +
-    V.SOORTEN.map(x => `<option value="${x.id}"${x.id === gekozen ? ' selected' : ''}>${x.emoji} ${esc(x.naam)}</option>`).join('') +
+    V.SOORTEN.map(x => `<option value="${esc(x.id)}"${x.id === gekozen ? ' selected' : ''}>${esc(x.emoji)} ${esc(x.naam)}</option>`).join('') +
     `<option value="-"${gekozen === '-' ? ' selected' : ''}>Geen soort</option>`;
 }
 /** De gekozen soort voor deze naam onthouden voor het hele huishouden (en weer vergeten bij Vanzelf). */
@@ -411,7 +412,7 @@ function renderHome() {
   h += `<h2>Mijn voorraad</h2><div class="tegels">` + V.PLEKKEN.map(p => {
     const its = V.items.filter(it => it.plek === p.id && it.aantal > 0);
     const r = its.filter(it => V.toestand(it, today()).kleur === 'rood').length, o = its.filter(it => V.toestand(it, today()).kleur === 'oranje').length;
-    return `<button class="teg" type="button" data-plek="${p.id}" style="--k:${p.kleur}">${r ? `<em>${r}</em>` : o ? `<em class="o">${o}</em>` : ''}<span class="e">${p.emoji}</span><b>${esc(p.naam)}</b><span>${its.length ? its.length + ' ' + (its.length === 1 ? 'product' : 'producten') : 'Leeg'}</span></button>`;
+    return `<button class="teg" type="button" data-plek="${esc(p.id)}" style="--k:${esc(p.kleur)}">${r ? `<em>${r}</em>` : o ? `<em class="o">${o}</em>` : ''}<span class="e">${esc(p.emoji)}</span><b>${esc(p.naam)}</b><span>${its.length ? its.length + ' ' + (its.length === 1 ? 'product' : 'producten') : 'Leeg'}</span></button>`;
   }).join('') + `</div>`;
   h += `<div class="chips" style="margin-top:4px"><button class="chip" type="button" data-inzicht>📊 Inzicht: wat raakt op, wat wordt vergeten</button><button class="chip" type="button" data-cocktail>🍸 Cocktails</button></div>`;
   $('#v-home').innerHTML = h;
@@ -427,6 +428,14 @@ $('#v-home').addEventListener('click', e => {
 });
 
 // ================================================================ VOORRAAD (per hoofdcategorie)
+/** "Marieke · pasta pesto (wo)" als iemand dit voor een gerecht pakte (Weekmenu), anders ''. */
+function claimTekst(it) {
+  const c = V.claimVan(it, today());
+  if (!c) return '';
+  const ik = V.ik().door, wie = (c.door || '') === ik ? 'Jij' : (c.naam || 'Iemand');
+  const dag = c.dag === today() ? 'vandaag' : new Date(c.dag + 'T12:00').toLocaleDateString('nl-NL', { weekday: 'short' });
+  return `${wie}${c.aantal > 1 ? ' (' + c.aantal + ')' : ''} · ${c.gerecht || 'een gerecht'} (${dag})`;
+}
 function kaart(it) {
   const t = V.toestand(it, today()), s = subVan(it);
   const kv = [];
@@ -439,10 +448,11 @@ function kaart(it) {
     kv.push([it.open ? 'Opmaken vóór' : V.datumSoort(it) === 'tgt' ? 'Te gebruiken tot' : 'Best by date', it.tht ? nice(it.tht, V.dagenTot(it.tht, today()) > 300) : '–']);
   }
   if (+it.min > 0) kv.push(['Minimum', it.min]);
-  return `<div class="pk ${t.kleur}${flits === it.id ? ' flits' : ''}" data-id="${esc(it.id)}" style="--sk:${s ? s.kleur : 'var(--line)'}">
+  return `<div class="pk ${esc(t.kleur)}${flits === it.id ? ' flits' : ''}" data-id="${esc(it.id)}" style="--sk:${s ? s.kleur : 'var(--line)'}">
     <div class="r1"><span class="e">${emojiVan(it)}</span><span class="st">${esc(t.tekst)}</span></div>
     <b class="nm">${esc(it.naam)}${it.vast ? ' 📌' : ''}</b>
     ${it.merk ? `<span class="muted small">${esc(it.merk)}</span>` : ''}
+    ${claimTekst(it) ? `<span class="claim small">🔒 ${esc(claimTekst(it))}</span>` : ''}
     ${kv.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><span>${esc(String(v))}</span></div>`).join('')}
     ${it.aantal > 0 ? `<div class="n"><button type="button" data-min="${esc(it.id)}" aria-label="Eén minder">−</button><b>${esc(aantalTekst(it))}</b><button type="button" data-plus="${esc(it.id)}" aria-label="Eén meer">+</button></div>`
       : `<div class="n"><button type="button" data-plus="${esc(it.id)}" aria-label="Weer gekocht" style="width:auto;padding:0 10px;font-size:14px;flex:1">+ Weer in huis</button></div><button class="x" type="button" data-weg="${esc(it.id)}" aria-label="Helemaal weghalen">✕</button>`}
@@ -453,10 +463,10 @@ function renderVoorraad() {
   const alle = V.items.filter(it => it.plek === plek);
   const subs = V.SUBS[plek].filter(s => alle.some(it => it.sub === s.id));
   if (sub && !subs.some(s => s.id === sub)) sub = '';
-  let h = `<div class="cats">` + V.PLEKKEN.map(x => { const n = V.items.filter(it => it.plek === x.id && it.aantal > 0).length; return `<button class="cat2${x.id === plek ? ' on' : ''}" type="button" data-p="${x.id}" style="--k:${x.kleur}">${x.emoji} ${esc(x.naam)}${n ? ` <span class="n">${n}</span>` : ''}</button>`; }).join('') + `</div>`;
+  let h = `<div class="cats">` + V.PLEKKEN.map(x => { const n = V.items.filter(it => it.plek === x.id && it.aantal > 0).length; return `<button class="cat2${x.id === plek ? ' on' : ''}" type="button" data-p="${esc(x.id)}" style="--k:${esc(x.kleur)}">${esc(x.emoji)} ${esc(x.naam)}${n ? ` <span class="n">${n}</span>` : ''}</button>`; }).join('') + `</div>`;
   const extra = plek === 'vriezer' ? `<button class="btn q" type="button" data-zelf style="flex:none">🍲 Zelfgemaakt</button>` : plek === 'drank' ? `<button class="btn q" type="button" data-cocktail style="flex:none">🍸 Cocktail</button>` : '';
-  h += `<div class="kop2" style="--k:${p.kleur}"><span class="e">${p.emoji}</span><div class="grow"><b>${esc(p.naam)}</b><span>${esc(p.uitleg)}${plek === 'vriezer' ? '. Na 2 maanden vraagt de app wat ermee moet.' : plek === 'overig' ? '. Stel een minimum in: onder het minimum komt het vanzelf op de lijst.' : plek === 'kast' ? '. Vers brood 4 dagen; na een half jaar niet gebruikt vraagt de app wat ermee moet.' : plek === 'koelkast' ? '. Markeer wat je opent: de app stelt voor hoe lang het daarna goed blijft.' : ''}</span></div>${extra}</div>`;
-  if (subs.length > 1) h += `<div class="subs"><button class="chip${!sub ? ' on' : ''}" type="button" data-s="">Alles</button>` + subs.map(s => `<button class="chip${sub === s.id ? ' on' : ''}" type="button" data-s="${s.id}">${s.emoji} ${esc(s.naam)} <span class="muted">${alle.filter(it => it.sub === s.id && it.aantal > 0).length || ''}</span></button>`).join('') + `</div>`;
+  h += `<div class="kop2" style="--k:${esc(p.kleur)}"><span class="e">${esc(p.emoji)}</span><div class="grow"><b>${esc(p.naam)}</b><span>${esc(p.uitleg)}${plek === 'vriezer' ? '. Na 2 maanden vraagt de app wat ermee moet.' : plek === 'overig' ? '. Stel een minimum in: onder het minimum komt het vanzelf op de lijst.' : plek === 'kast' ? '. Vers brood 4 dagen; na een half jaar niet gebruikt vraagt de app wat ermee moet.' : plek === 'koelkast' ? '. Markeer wat je opent: de app stelt voor hoe lang het daarna goed blijft.' : ''}</span></div>${extra}</div>`;
+  if (subs.length > 1) h += `<div class="subs"><button class="chip${!sub ? ' on' : ''}" type="button" data-s="">Alles</button>` + subs.map(s => `<button class="chip${sub === s.id ? ' on' : ''}" type="button" data-s="${esc(s.id)}">${esc(s.emoji)} ${esc(s.naam)} <span class="muted">${alle.filter(it => it.sub === s.id && it.aantal > 0).length || ''}</span></button>`).join('') + `</div>`;
   const items = alle.filter(it => !sub || it.sub === sub);
   if (!alle.length) {
     h += `<div class="empty"><b>${esc(p.naam)} is nog leeg</b>${plek === 'vriezer' ? 'Zet erin wat je invriest, met de datum. Bij zelfgemaakt eten de dag van bereiden.' : plek === 'drank' ? 'Bier, wijn en sterke drank. Met wat er staat stelt de app cocktails voor.' : plek === 'overig' ? 'Schoonmaakmiddelen, hygiëne en huishouden. Met een minimum weet je wanneer je moet inslaan.' : 'Maak een foto van je kassabon of tik op de + om iets toe te voegen.'}</div>`;
@@ -465,7 +475,7 @@ function renderVoorraad() {
     const groepen = (sub ? [V.SUB[plek + '/' + sub]] : V.SUBS[plek]).map(s => [s, items.filter(it => it.sub === s.id)]).filter(([, l]) => l.length);
     h += groepen.map(([s, l]) => {
       l.sort((a, b) => { const ta = V.toestand(a, today()), tb = V.toestand(b, today()); return volg[ta.kleur] - volg[tb.kleur] || ta.prio - tb.prio || ((a.tht || '9') < (b.tht || '9') ? -1 : (a.tht || '9') > (b.tht || '9') ? 1 : a.naam.localeCompare(b.naam, 'nl')); });
-      return `<h2 style="color:${s.kleur}">${s.emoji} ${esc(s.naam)}<small>${l.filter(it => it.aantal > 0).length}</small></h2><div class="grid">${l.map(kaart).join('')}</div>`;
+      return `<h2 style="color:${esc(s.kleur)}">${esc(s.emoji)} ${esc(s.naam)}<small>${l.filter(it => it.aantal > 0).length}</small></h2><div class="grid">${l.map(kaart).join('')}</div>`;
     }).join('');
     h += `<div class="legend"><span><i style="background:var(--groen)"></i>op voorraad</span><span><i style="background:var(--oranje)"></i>binnenkort gebruiken</span><span><i style="background:var(--rood)"></i>nu aandacht</span><span><i style="background:var(--grijs)"></i>op</span></div>`;
   }
@@ -513,7 +523,7 @@ async function actieSheet(it) {
   const t = V.toestand(it, today()), s = subVan(it), p = V.PLEK[it.plek];
   const eten = it.plek !== 'overig';
   const info = [
-    ['Plek', `${p.emoji} ${p.naam}${s ? ' · ' + s.naam : ''}`], ['Aantal', aantalTekst(it)],
+    ['Plek', `${esc(p.emoji)} ${p.naam}${s ? ' · ' + s.naam : ''}`], ['Aantal', aantalTekst(it)],
     it.plek === 'vriezer' ? [it.zelf ? 'Bereid op' : 'Ingevroren op', nice(it.in, true)] : ['Invoerdatum', nice(it.in, true)],
     it.plek === 'vriezer' && it.aantal > 0 ? ['Herinnering', nice(V.vriesHerinner(it), true)] : null,
     it.open ? ['Geopend op', nice(it.open)] : null,
@@ -521,7 +531,8 @@ async function actieSheet(it) {
     it.thtDicht && it.thtDicht !== it.tht ? ['Datum dichte verpakking', nice(it.thtDicht, true)] : null,
     V.soortVanItem(it) ? ['Soort', V.SOORT[V.soortVanItem(it)].emoji + ' ' + V.SOORT[V.soortVanItem(it)].naam] : null,
     +it.min > 0 ? ['Minimum', it.min] : null, it.gebruikt && it.plek === 'kast' ? ['Laatst gebruikt', nice(it.gebruikt, true)] : null,
-    it.notitie ? ['Notitie', it.notitie] : null
+    it.notitie ? ['Notitie', it.notitie] : null,
+    claimTekst(it) ? ['Gepakt voor', claimTekst(it)] : null
   ].filter(Boolean);
   const k = [];   // [actie, label, soort, breed]
   if (it.aantal > 0) {
@@ -539,6 +550,7 @@ async function actieSheet(it) {
   } else {
     k.push(['plus', '+ Weer in huis', ''], ['weghalen', '✕ Helemaal weghalen', 'q']);
   }
+  if (V.claimVan(it, today())) k.push(['ontclaim', '🔓 Niet meer gepakt', 'q']);
   k.push(['lijst', '🛒 Op de lijst', 'q'], ['bewerk', '✏️ Bewerken', 'q']);
   const sh = sheet(`${emojiVan(it)} ${it.naam}`, `
     <div class="pill2 ${t.kleur === 'groen' ? 'groen' : t.kleur === 'oranje' ? 'oranje' : t.kleur === 'rood' ? 'rood' : 'grijs'}">${esc(t.tekst)}</div>
@@ -552,6 +564,7 @@ async function actieSheet(it) {
   const a = r.value;
   if (!a) return;
   if (a === 'bewerk') return formulier(it);
+  if (a === 'ontclaim') { V.ontclaim({ id: it.id }); return toast(it.naam + ' is weer vrij voor iedereen.'); }
   if (a === 'lijst') return opDeLijst([it.naam]);
   if (a === 'plus') { V.tel(it.id, 1); return toast(it.naam + ' is weer in huis.'); }
   if (a === 'weghalen') { V.weg(it.id); return toast(it.naam + ' is weggehaald.'); }
@@ -622,7 +635,7 @@ async function openSheet(it) {
 }
 
 // ---------------------------------------------------------------- toevoegen en bewerken (één formulier)
-function subOpties(pl, gekozen) { return V.SUBS[pl].map(s => `<option value="${s.id}"${s.id === gekozen ? ' selected' : ''}>${s.emoji} ${esc(s.naam)}</option>`).join(''); }
+function subOpties(pl, gekozen) { return V.SUBS[pl].map(s => `<option value="${esc(s.id)}"${s.id === gekozen ? ' selected' : ''}>${esc(s.emoji)} ${esc(s.naam)}</option>`).join(''); }
 async function formulier(it, vooraf) {
   const nieuw = !it;
   it = it || Object.assign({ naam: '', aantal: 1, plek: plek, in: today() }, vooraf || {});
@@ -634,7 +647,7 @@ async function formulier(it, vooraf) {
     <label class="f">Soort (voor recepten)<select class="in" name="soort">${soortOpties(it.naam, geleerd(it.naam))}</select></label>
     <div class="grid2"><div class="f">Aantal<div class="n2"><button type="button" data-d="-1" aria-label="Eén minder">−</button><input class="in" name="aantal" type="number" inputmode="numeric" min="0" max="999" value="${it.aantal}" style="text-align:center;min-width:0"><button type="button" data-d="1" aria-label="Eén meer">+</button></div></div>
       <label class="f">Inhoud<input class="in" name="hoeveelheid" value="${esc(it.hoeveelheid || '')}" placeholder="bv. 1 l"></label></div>
-    <div class="grid2"><label class="f">Categorie<select class="in" name="plek">${V.PLEKKEN.map(p => `<option value="${p.id}"${p.id === pl ? ' selected' : ''}>${p.emoji} ${esc(p.naam)}</option>`).join('')}</select></label>
+    <div class="grid2"><label class="f">Categorie<select class="in" name="plek">${V.PLEKKEN.map(p => `<option value="${esc(p.id)}"${p.id === pl ? ' selected' : ''}>${esc(p.emoji)} ${esc(p.naam)}</option>`).join('')}</select></label>
       <label class="f">Subcategorie<select class="in" name="sub">${subOpties(pl, subNu)}</select></label></div>
     <div id="f-vries"><label class="toggle"><input type="checkbox" name="zelf"${it.zelf ? ' checked' : ''}> Zelfgemaakt</label></div>
     <div class="grid2"><label class="f"><span id="l-in">Invoerdatum</span><input class="in" type="date" name="in" value="${esc(it.in || today())}"></label>
@@ -771,7 +784,7 @@ async function snelInvoeren() {
       const prod = nieuwProduct({ naam: p.tekst, cat: waar === 'drank' && c !== 'bier' ? 'drinken' : c, plek: waar, aantal: stuk && num > 0 ? num * (p.aantal ? 1 : n) : n, hoeveelheid: stuk ? '' : p.aantal, tht: dag && waar !== 'vriezer' ? V.plusDagen(today(), +dag) : '' });
       const voor = JSON.parse(JSON.stringify(V.items));
       const r = V.voegToe([prod]);
-      gedaan.push({ label: `${prod.aantal}× ${V.N(prod.naam) ? prod.naam : ''} · ${V.PLEK[waar].emoji} ${V.PLEK[waar].naam}${r.bij ? ' (bijgeteld)' : ''}`, voor });
+      gedaan.push({ label: `${prod.aantal}× ${V.N(prod.naam) ? prod.naam : ''} · ${esc(V.PLEK[waar].emoji)} ${V.PLEK[waar].naam}${r.bij ? ' (bijgeteld)' : ''}`, voor });
     });
     inp.value = ''; n = 1; $('#sn-n', s.el).textContent = '1'; tekenLijst(); inp.focus();
   };
@@ -798,7 +811,7 @@ function gekocht() {
 const mandje = () => D.get('voorraad-mandje', []) || [];
 async function uitLijst(g) {
   const kies = new Set(g.map(i => i.id));
-  const rij = i => { const c = i.cat === 'drinken' && catVan(i.tekst) === 'bier' ? 'bier' : V.CATS.includes(i.cat) ? i.cat : catVan(i.tekst); const pl = V.plekVoor(c, i.tekst); return `<div class="check pick${kies.has(i.id) ? ' on' : ''}" data-i="${esc(i.id)}"><span class="box">${kies.has(i.id) ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><span class="t">${esc((i.aantal ? i.aantal + ' ' : '') + i.tekst)} <span class="muted small">${V.PLEK[pl].emoji} ${esc(V.PLEK[pl].naam)}</span></span></div>`; };
+  const rij = i => { const c = i.cat === 'drinken' && catVan(i.tekst) === 'bier' ? 'bier' : V.CATS.includes(i.cat) ? i.cat : catVan(i.tekst); const pl = V.plekVoor(c, i.tekst); return `<div class="check pick${kies.has(i.id) ? ' on' : ''}" data-i="${esc(i.id)}"><span class="box">${kies.has(i.id) ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><span class="t">${esc((i.aantal ? i.aantal + ' ' : '') + i.tekst)} <span class="muted small">${esc(V.PLEK[pl].emoji)} ${esc(V.PLEK[pl].naam)}</span></span></div>`; };
   const s = sheet('Gekocht: in de voorraad', `<div class="muted small">Wat aan staat gaat de voorraad in, met vandaag als invoerdatum en de plek die erbij staat (aanpassen kan daarna).</div>
     <div class="card">${g.map(rij).join('')}</div>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'In de voorraad', value: 'ok' }]);
@@ -926,7 +939,7 @@ async function inspreken(getypt) {
 async function herken(foto) {
   const hint = D.get('voorraad-hint', '');
   let afgebroken = false;
-  const w = sheet(null, `<div class="wacht"><img src="${foto}" alt=""><div class="spin"></div><div><b>Claude kijkt naar je foto…</b><div class="muted small">Dit duurt meestal 5 tot 20 seconden.</div></div></div>`,
+  const w = sheet(null, `<div class="wacht"><img src="${esc(foto)}" alt=""><div class="spin"></div><div><b>Claude kijkt naar je foto…</b><div class="muted small">Dit duurt meestal 5 tot 20 seconden.</div></div></div>`,
     [{ label: 'Stoppen', value: null, kind: 'q' }]);
   w.done.then(() => { afgebroken = true; });
   let res;
@@ -957,7 +970,7 @@ async function controleer(res) {
   const rij = r => `<div class="hr${r.aan ? '' : ' uit'}" data-r="${r.i}"><span class="box" data-aan>${r.aan ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span>
       <div class="nm"><input value="${esc(r.p.naam)}" data-naam aria-label="Naam"></div>
       <div class="n2"><button type="button" data-d="-1" aria-label="Eén minder">−</button><b>${r.p.aantal}</b><button type="button" data-d="1" aria-label="Eén meer">+</button></div>
-      <div class="meta"><button type="button" class="plek" data-plek>${V.PLEK[r.p.plek].emoji} ${V.PLEK[r.p.plek].naam}</button><span>${emojiVan(r.p)}</span>
+      <div class="meta"><button type="button" class="plek" data-plek>${esc(V.PLEK[r.p.plek].emoji)} ${V.PLEK[r.p.plek].naam}</button><span>${emojiVan(r.p)}</span>
         ${r.p.hoeveelheid ? `<span>${esc(r.p.hoeveelheid)}</span>` : ''}${r.p.tht ? `<span>${esc(thtKort(r.p))}</span>` : ''}
         ${r.al ? `<span class="al">al in huis: ${r.al.aantal}</span>` : ''}${r.p.zeker != null && r.p.zeker < 0.6 ? '<span class="al">twijfel</span>' : ''}
         ${r.p.bonregel ? `<span class="bon">${esc(r.p.bonregel)}</span>` : ''}</div></div>`;
@@ -995,7 +1008,7 @@ function renderZoek() {
   const r = V.zoekAlles(V.items, q);
   const rij = it => {
     const t = V.toestand(it, today()), p = V.PLEK[it.plek], s = subVan(it);
-    const bits = [`${p.emoji} ${p.naam}${s ? ' · ' + s.naam : ''}`, it.aantal > 0 ? aantalTekst(it) : 'op', it.tht ? (it.open ? 'opmaken vóór ' : 'houdbaar tot ') + nice(it.tht) : '', it.open ? 'geopend ' + nice(it.open) : it.aantal > 0 && it.plek !== 'vriezer' && it.plek !== 'overig' && it.plek !== 'drank' ? 'dicht' : ''].filter(Boolean);
+    const bits = [`${esc(p.emoji)} ${p.naam}${s ? ' · ' + s.naam : ''}`, it.aantal > 0 ? aantalTekst(it) : 'op', it.tht ? (it.open ? 'opmaken vóór ' : 'houdbaar tot ') + nice(it.tht) : '', it.open ? 'geopend ' + nice(it.open) : it.aantal > 0 && it.plek !== 'vriezer' && it.plek !== 'overig' && it.plek !== 'drank' ? 'dicht' : ''].filter(Boolean);
     return `<div class="zr" data-zid="${esc(it.id)}"><span class="e">${emojiVan(it)}</span><div class="grow"><b>${esc(it.naam)}</b><span>${esc(bits.join(' · '))}</span>${t.prio <= 6 ? `<span style="color:${KLEUR[t.kleur]}">${esc(t.tekst)}</span>` : ''}</div><span class="badge ${it.aantal > 0 ? 'ja' : 'nee'}">${it.aantal > 0 ? 'Aanwezig' : 'Op'}</span></div>`;
   };
   const er = r.exact.filter(it => it.aantal > 0);
@@ -1049,7 +1062,7 @@ function renderGerechten() {
 }
 function receptKaart(v, i) {
   const r = v.r;
-  return `<div class="rk" data-rk="${i}"><span class="pill2 ${v.c.kleur}">${esc(v.c.label)}</span><b>${esc(r.titel)}</b>
+  return `<div class="rk" data-rk="${i}"><span class="pill2 ${esc(v.c.kleur)}">${esc(v.c.label)}</span><b>${esc(r.titel)}</b>
     <div class="meta">${[r.tijd ? r.tijd + ' minuten' : '', r.soort && r.soort[0] ? ({ vis: '🐟 Vis', kip: '🍗 Kip', rood: '🥩 Vlees', peul: '🫘 Peulvruchten', ei: '🥚 Ei', vega: '🌱 Vega' })[r.soort[0]] || '' : '', r.bronNaam || ''].filter(Boolean).map(esc).join(' · ')}</div>
     ${v.waarom ? `<div class="why">${esc(v.waarom)}</div>` : ''}</div>`;
 }
@@ -1229,7 +1242,7 @@ function renderCocktails() {
   const av = D.get('voorraad-cocktail-av', false);
   const c = G.cocktails(V.items, { alcoholvrij: av });
   cocktailLijst = [];
-  const blok = (kop, l, uitleg) => l.length ? `<h2>${kop}<small>${l.length}</small></h2>${uitleg ? `<div class="muted small">${uitleg}</div>` : ''}` + l.map(x => { cocktailLijst.push(x); const i = cocktailLijst.length - 1; return `<div class="rk" data-ck="${i}"><b>${x.c.emoji} ${esc(x.c.naam)}</b><div class="meta">${esc(x.c.ingr.join(', '))}</div>${x.k.ontbreekt.length ? `<span class="pill2 oranje">Nog nodig: ${esc(x.k.ontbreekt.join(', '))}</span>` : x.k.vervangers ? `<span class="pill2 oranje">Met ${esc(x.k.regels.filter(r => r.status === 'vervanger').map(r => r.item.naam + ' i.p.v. ' + r.naam).join(', '))}</span>` : '<span class="pill2 groen">Alles in huis</span>'}</div>`; }).join('') : '';
+  const blok = (kop, l, uitleg) => l.length ? `<h2>${kop}<small>${l.length}</small></h2>${uitleg ? `<div class="muted small">${uitleg}</div>` : ''}` + l.map(x => { cocktailLijst.push(x); const i = cocktailLijst.length - 1; return `<div class="rk" data-ck="${i}"><b>${esc(x.c.emoji)} ${esc(x.c.naam)}</b><div class="meta">${esc(x.c.ingr.join(', '))}</div>${x.k.ontbreekt.length ? `<span class="pill2 oranje">Nog nodig: ${esc(x.k.ontbreekt.join(', '))}</span>` : x.k.vervangers ? `<span class="pill2 oranje">Met ${esc(x.k.regels.filter(r => r.status === 'vervanger').map(r => r.item.naam + ' i.p.v. ' + r.naam).join(', '))}</span>` : '<span class="pill2 groen">Alles in huis</span>'}</div>`; }).join('') : '';
   let h = `<div class="chips"><button class="chip${av ? ' on' : ''}" type="button" data-av>🧃 Alleen alcoholvrij</button></div>`;
   const drank = V.items.filter(it => it.plek === 'drank' && it.aantal > 0);
   if (!drank.length) h += `<div class="empty"><b>Nog geen drank in de voorraad</b>Zet je flessen in Berging drank (wodka, rum, gin, sap, tonic…), dan stelt de app cocktails voor.</div>`;
@@ -1240,7 +1253,7 @@ function renderCocktails() {
 }
 async function cocktailSheet(x) {
   if (!x) return;
-  const r = await sheet(`${x.c.emoji} ${x.c.naam}`, `<div class="ing">${x.k.regels.map(y => `<div class="ir"><b>${esc(y.naam)}</b><span class="s ${y.status}">${y.status === 'ontbreekt' ? 'Niet in huis' : y.status === 'vervanger' ? 'Vervanger' : 'In huis'}</span>${y.item && V.N(y.item.naam) !== V.N(y.naam) ? `<div class="d">In huis: ${esc(y.item.naam)}${y.tip ? ' · ' + esc(y.tip) : ''}</div>` : ''}</div>`).join('')}</div>
+  const r = await sheet(`${esc(x.c.emoji)} ${x.c.naam}`, `<div class="ing">${x.k.regels.map(y => `<div class="ir"><b>${esc(y.naam)}</b><span class="s ${y.status}">${y.status === 'ontbreekt' ? 'Niet in huis' : y.status === 'vervanger' ? 'Vervanger' : 'In huis'}</span>${y.item && V.N(y.item.naam) !== V.N(y.naam) ? `<div class="d">In huis: ${esc(y.item.naam)}${y.tip ? ' · ' + esc(y.tip) : ''}</div>` : ''}</div>`).join('')}</div>
     <div class="card"><b>Zo maak je hem</b><div class="muted" style="margin-top:4px">${esc(x.c.bereiding)}</div></div>
     ${x.c.alcoholvrij ? '' : '<div class="muted small">Geniet met mate. Geen 18, geen alcohol.</div>'}`,
   [{ label: 'Sluiten', value: null, kind: 'q' }].concat(x.k.ontbreekt.length ? [{ label: 'Ontbrekende op de lijst', value: 'lijst' }] : [])).done;

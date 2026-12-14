@@ -569,8 +569,43 @@
     });
     return uit;
   }
+  // ---------------------------------------------------------------- claimen voor een gerecht (Weekmenu, F3)
+  /* Item.claim = { door (Samen-lid), naam, gerecht, dag ('JJJJ-MM-DD'), aantal }. Wie een gerecht plant, pakt de
+     ingrediënten die hij ervoor gebruikt: de ander ziet een slotje en die producten tellen bij hem niet meer mee voor
+     Gerechten en de voorstellen. Een claim vervalt vanzelf twee dagen na de dag van het gerecht, en bij afboeken. */
+  /** De claim van een item als hij nog geldt, anders null. */
+  function claimVan(it, vandaag) {
+    const c = it && it.claim;
+    if (!c || typeof c !== 'object' || !/^\d{4}-\d\d-\d\d$/.test(c.dag || '')) return null;
+    if (vandaag && dagenTot(c.dag, vandaag) < -1) return null;
+    return c;
+  }
+  /** Door een ander geclaimd (ik = mijn Samen-lid-id; zonder Samen telt een claim van "niemand" als van mij). */
+  const claimAnder = (it, vandaag, ik) => { const c = claimVan(it, vandaag); return !!c && (c.door || '') !== (ik || ''); };
+  /** Claimen: ids → items met een claim (wat al van een ander is blijft van de ander, tenzij overnemen). Geeft { items, gepakt, bezet }. */
+  function claimen(items, ids, wie, opts) {
+    opts = opts || {};
+    const out = kopie(items || []), gepakt = [], bezet = [];
+    for (const id of ids || []) {
+      const it = out.find(x => x.id === id);
+      if (!it || !(it.aantal > 0)) continue;
+      if (claimAnder(it, opts.vandaag, wie.door) && !opts.overnemen) { bezet.push(it); continue; }
+      it.claim = { door: wie.door || '', naam: String(wie.naam || '').slice(0, 30), gerecht: String(opts.gerecht || '').slice(0, 80), dag: opts.dag, aantal: Math.max(1, Math.min(it.aantal, +((opts.aantal || {})[id]) || 1)) };
+      it.t = Date.now();
+      gepakt.push(it);
+    }
+    return { items: out, gepakt, bezet };
+  }
+  /** Claims van één gerecht (of van één item) weghalen. */
+  function ontclaimen(items, filter) {
+    const out = kopie(items || []);
+    let n = 0;
+    for (const it of out) if (it.claim && filter(it.claim, it)) { delete it.claim; it.t = Date.now(); n++; }
+    return { items: out, n };
+  }
+
   /** Voor het weekmenu: wat er in huis is, met de termen die het weekmenu herkent en het aantal dagen tot de datum. */
-  const voorWeekmenu = (items, vandaag, termen) => (items || []).filter(it => it.aantal > 0 && it.cat !== 'bier' && it.cat !== 'huishouden' && it.cat !== 'verzorging' && it.plek !== 'drank' && it.plek !== 'overig')
+  const voorWeekmenu = (items, vandaag, termen, ik) => (items || []).filter(it => it.aantal > 0 && !claimAnder(it, vandaag, ik) && it.cat !== 'bier' && it.cat !== 'huishouden' && it.cat !== 'verzorging' && it.plek !== 'drank' && it.plek !== 'overig')
     .map(it => ({ n: it.naam, termen: termen(it.naam), dagen: it.tht ? dagenTot(it.tht, vandaag) : null })).filter(x => x.termen.length);
 
   // ---------------------------------------------------------------- eenmalig overzetten: gewone Samen-lijsten "Vriezer" / "Voorraadkast"
@@ -793,7 +828,7 @@
 
   const api = {
     K, BIERSTIJLEN, verzoekTekst, PLEKKEN, PLEK, SUBS, SUB, subVan, subVoor, CATS, CAT_EMOJI, CAT_NAAM, MODELLEN, plekVoor, N, woorden, past, zoek, status, leesDatum,
-    dagenTot, plusDagen, plusMaanden, isoVan, erbij, schoon, tel, openen, invriezen, normaal, isNormaal, afboekVoorstel, teAfboeken, bijnaOp, herinneringen, voorWeekmenu,
+    dagenTot, plusDagen, plusMaanden, isoVan, erbij, schoon, tel, openen, invriezen, normaal, isNormaal, afboekVoorstel, teAfboeken, bijnaOp, herinneringen, voorWeekmenu, claimVan, claimAnder, claimen, ontclaimen,
     TOOL, verzoek, antwoord, foutTekst, RESTJE, toestand, aandacht, samenvatting, lijstVoorstellen, voorstelId, versBrood, vriesHerinner, datumSoort, langStil,
     VRIES_MAANDEN, BROOD_DAGEN, LANG_DAGEN, groepVan, zelfdeProduct, zoekSlim, vervangersVoor, vergelijk, afstand, typfout, zoekAlles, inzicht,
     offUrl, eanGoed, offProduct, lijstNaarPlek, uitSamenLijst, naOpenen: K.naOpenen, naOpenenKoel: K.naOpenenKoel,
@@ -947,6 +982,16 @@
       return nieuw;
     },
     zoek: (tekst, opts) => zoek(data.items, tekst, opts),
+    /** Mijn Samen-lid (id en naam), voor claims. */
+    ik() { const me = root.Samen && Samen.cfg && Samen.cfg.me; return { door: me ? me.id : '', naam: me ? me.naam || '' : '' }; },
+    /** Ingrediënten pakken voor een gerecht (zie claimen). */
+    claim(ids, opts) { const r = claimen(data.items, ids, root.Voorraad.ik(), Object.assign({ vandaag: vandaag() }, opts)); if (r.gepakt.length) bewaar(r.items); return r; },
+    /** Claims weghalen: van een gerecht ({ gerecht, dag }) of van één item ({ id }). */
+    ontclaim(w) {
+      const r = ontclaimen(data.items, (c, it) => (w.id ? it.id === w.id : c.gerecht === w.gerecht && c.dag === w.dag && (c.door || '') === root.Voorraad.ik().door));
+      if (r.n) bewaar(r.items);
+      return r.n;
+    },
     /** Opnieuw van de opslag lezen (een andere pagina kan de kast veranderd hebben). */
     herlaad() { data = lees(); return data; }
   });

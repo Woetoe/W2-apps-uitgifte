@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Moordoku</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Moordoku: een plattegrond van het kasteel op perkament, met een rechercheursnotitieboek ernaast. */
+:root{
+  --room:#17121c; --room-2:#211a28; --panel:#2a2233; --line:#3d3249;
+  --papier:#f4ead2; --inkt:#2b1f14; --bloed:#b3261e;
+  --accent:#b3261e; --accent-ink:#fff; --text:#f3ecf7; --muted:#b9abc6; --good:#4caf6a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.zaak{background:var(--papier);color:var(--inkt);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:0 8px 24px #0008}
+.zaak b{color:var(--bloed)}
+.plan{display:grid;background:var(--inkt);border:3px solid var(--inkt);border-radius:8px;aspect-ratio:1;width:100%;box-shadow:0 12px 30px #000a}
+.v{border:0;padding:0;position:relative;box-shadow:inset 0 0 0 1px #0000002a;display:grid;place-items:center;font-size:clamp(20px,7vw,34px);line-height:1;color:var(--inkt)}
+.v .d{position:absolute;left:2px;top:1px;font-size:clamp(11px,3.4vw,16px);opacity:.95}
+.v .k{position:absolute;left:3px;bottom:1px;font-size:9px;font-weight:800;opacity:.6;font-family:var(--f-body);white-space:nowrap;letter-spacing:.02em}
+.v .x{color:#7a6a5a;font-size:.7em;font-weight:800;font-family:var(--f-body)}
+.v.blok{filter:saturate(.6) brightness(.85)}
+.v.fout{outline:3px solid var(--bad);outline-offset:-3px}
+.v.dood::after{content:"";position:absolute;inset:3px;border:2px dashed var(--bloed);border-radius:6px}
+.mensen{display:flex;flex-wrap:wrap;gap:6px}
+.mens{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 10px 5px 6px;font-weight:700;font-size:14px;min-height:40px}
+.mens span{font-size:20px}
+.mens.aan{background:var(--papier);color:var(--inkt);border-color:var(--papier)}
+.mens.gezet{opacity:.55}
+.mens.dood{border-color:var(--bloed)}
+.aanw{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.aanw li{background:var(--papier);color:var(--inkt);border-radius:10px;padding:9px 12px;font-size:15px;line-height:1.35}
+.aanw li.af{opacity:.4;text-decoration:line-through}
+.balk{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--papier);color:var(--inkt);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const MD = window.Moordoku, app = document.getElementById('app');
+const KEY = 'w2-moordoku', MAXFOUT = 3;
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+let S = opslag.spel || null, view = S && !S.klaar ? 'spel' : 'menu', kies = -1, toastT = null;
+function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+const slaOp = () => { opslag.spel = S; bewaar(); };
+
+function nieuw(niveau) {
+  if (S && !S.klaar && S.pos.some(c => c >= 0) && window.W2Potje) W2Potje.klaar('moordoku', 'o', { id: S.id, moeilijk: S.P.niveau === 'moeilijk' });
+  let P = null; for (let i = 0; i < 5 && !P; i++) P = MD.maak(niveau, (Math.random() * 2 ** 32) >>> 0);
+  S = { id: 'z' + Date.now().toString(36), P, pos: new Array(P.n).fill(-1), kruis: [], af: [], fout: 0, t: Date.now() };
+  kies = -1; view = 'spel'; slaOp(); render();
+}
+function klaar(u) {
+  S.klaar = u;
+  if (u === 'w') opslag.opgelost = (opslag.opgelost || 0) + 1;
+  if (window.W2Potje) W2Potje.klaar('moordoku', u, { id: S.id, moeilijk: S.P.niveau === 'moeilijk' });
+  try { navigator.vibrate && navigator.vibrate(u === 'w' ? [30, 40, 30] : 200); } catch (e) {}
+  slaOp();
+}
+function check() {
+  if (S.pos.some(c => c < 0)) return;
+  const f = MD.controleer(S.P, S.pos);
+  if (!f.length) { klaar('w'); return; }
+  S.fout++;
+  if (S.fout >= MAXFOUT) { klaar('v'); return; }
+  toast(`🔎 Klopt nog niet: ${f.length === 1 ? 'iemand staat' : f.length + ' mensen staan'} niet goed. Nog ${MAXFOUT - S.fout} ${MAXFOUT - S.fout === 1 ? 'kans' : 'kansen'}.`);
+}
+function tikVak(c) {
+  if (S.klaar) return;
+  const P = S.P, wie = S.pos.indexOf(c);
+  if (MD.DINGEN[P.ding[c]] && MD.DINGEN[P.ding[c]].blok) { toast('Op een ' + P.ding[c] + ' kan niemand staan.'); return; }
+  if (kies >= 0) {
+    if (wie >= 0 && wie !== kies) S.pos[wie] = -1;
+    S.pos[kies] = S.pos[kies] === c ? -1 : c;
+    S.kruis = S.kruis.filter(x => x !== c);
+    kies = -1;
+    if (S.pos.every(x => x >= 0)) check();
+  } else if (wie >= 0) S.pos[wie] = -1;
+  else S.kruis = S.kruis.includes(c) ? S.kruis.filter(x => x !== c) : S.kruis.concat(c);
+  slaOp(); render();
+}
+
+function vMenu() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🔪 Moordoku</h1>
+    <p class="muted">Een moord in het kasteel. Zet met de aanwijzingen iedereen op de plattegrond, zoals bij een sudoku: in elke rij en elke kolom stond precies één persoon. De dader is de enige die alleen met het slachtoffer in een kamer was.</p>
+    ${window.W2Potje ? W2Potje.regel('moordoku') : ''}
+    <div class="niv">${Object.entries(MD.NIVEAUS).map(([k, n]) => `<button data-a="niv" data-n="${k}"><span><b>${n.naam}</b><br><span>${n.n} × ${n.n}, ${n.n} verdachten, ${n.kamers} kamers</span></span><span style="font-size:22px">›</span></button>`).join('')}
+      ${S && !S.klaar ? `<button data-a="verder"><span><b>Verder met je zaak</b><br><span>${MD.NIVEAUS[S.P.niveau].naam}</span></span><span style="font-size:22px">›</span></button>` : ''}</div>
+    <div class="kaart uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Kies onderaan een persoon en tik op het vakje waar die stond. Tik op een leeg vakje zonder keuze om er een ✕ te zetten.</li>
+      <li>Op een tafel, kast, plant of harnas kan niemand staan. Op een stoel of tapijt wel.</li>
+      <li>"Naast" betekent direct boven, onder, links of rechts ervan.</li>
+      <li>Staat iedereen, dan wordt het gecontroleerd. Na ${MAXFOUT} keer fout is de dader ontsnapt.</li>
+      ${opslag.opgelost ? `<li>Je loste al ${opslag.opgelost} ${opslag.opgelost === 1 ? 'zaak' : 'zaken'} op.</li>` : ''}</ul></div>
+  </div>`;
+}
+function vSpel() {
+  const P = S.P, n = P.n, fout = S.klaar === 'v' ? MD.controleer(P, S.pos) : [];
+  const toon = S.klaar === 'v' ? P.oplossing : S.pos;
+  const eerste = {}; P.kamer.forEach((k, c) => { if (eerste[k] == null) eerste[k] = c; });
+  let cellen = '';
+  for (let c = 0; c < n * n; c++) {
+    const k = P.kamer[c], x = c % n, y = (c / n) | 0, d = MD.DINGEN[P.ding[c]];
+    const rand = [y > 0 && P.kamer[c - n] !== k ? 'border-top:3px solid #2b1f14' : '', x > 0 && P.kamer[c - 1] !== k ? 'border-left:3px solid #2b1f14' : ''].filter(Boolean).join(';');
+    const wie = toon.indexOf(c);
+    let cls = 'v' + (d && d.blok ? ' blok' : '') + (wie >= 0 && fout.includes(wie) ? ' fout' : '') + (wie === P.slachtoffer && S.klaar ? ' dood' : '');
+    const inh = wie >= 0 ? `<span>${P.mensen[wie].e}</span>` : S.kruis.includes(c) ? '<span class="x">✕</span>' : '';
+    cellen += `<button class="${cls}" data-c="${c}" style="background:${MD.KLEUR[k]};${rand}">${d ? `<span class="d">${d.e}</span>` : ''}${eerste[k] === c ? `<span class="k">${P.kamerNamen[k]}</span>` : ''}${inh}</button>`;
+  }
+  const dader = P.mensen[P.dader], dood = P.mensen[P.slachtoffer];
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Moordoku</button><span class="muted">${MD.NIVEAUS[P.niveau].naam} · ❌ ${S.fout}/${MAXFOUT}</span></div>
+    <div class="zaak">💀 Vanochtend werd <b>${dood.naam}</b> dood gevonden. Waar stond iedereen, en wie was alleen met ${dood.naam.split(' ')[1]} in een kamer?</div>
+    <div class="plan" style="grid-template-columns:repeat(${n},1fr)">${cellen}</div>
+    ${S.klaar ? `<div class="kaart uitslag"><h2>${S.klaar === 'w' ? '🕵️ Opgelost!' : '🏃 De dader is ontsnapt'}</h2>
+        <p>${S.klaar === 'w' ? '' : 'Zo stond iedereen echt. '}<b>${dader.e} ${dader.naam}</b> was de enige die alleen met ${dood.naam} in de ${P.kamerNamen[P.kamer[P.oplossing[P.slachtoffer]]]} was. Dat is de dader!</p>
+        <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="niv" data-n="${P.niveau}">Nieuwe zaak</button></div></div>`
+    : `<div class="mensen">${P.mensen.map((m, i) => `<button class="mens ${kies === i ? 'aan' : ''} ${S.pos[i] >= 0 ? 'gezet' : ''} ${i === P.slachtoffer ? 'dood' : ''}" data-m="${i}"><span>${m.e}</span>${m.naam}${i === P.slachtoffer ? ' 💀' : ''}</button>`).join('')}</div>`}
+    <h3 style="font-size:18px">🔎 Aanwijzingen <span class="muted" style="font-size:13px;font-weight:600">(tik om af te strepen)</span></h3>
+    <ul class="aanw">${P.aanw.map((a, i) => `<li data-l="${i}" class="${S.af.includes(i) ? 'af' : ''}">${MD.tekst(P, a)}</li>`).join('')}
+      <li style="background:var(--panel);color:var(--muted)">En zoals altijd: in elke rij en elke kolom stond precies één persoon.</li></ul>
+  </div>`;
+}
+function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
+app.addEventListener('click', e => {
+  const v = e.target.closest('.v'); if (v && S) { tikVak(+v.dataset.c); return; }
+  const m = e.target.closest('[data-m]'); if (m) { kies = kies === +m.dataset.m ? -1 : +m.dataset.m; render(); return; }
+  const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; S.af = S.af.includes(i) ? S.af.filter(x => x !== i) : S.af.concat(i); slaOp(); render(); return; }
+  const a = e.target.closest('[data-a]'); if (!a) return;
+  switch (a.dataset.a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'niv': nieuw(a.dataset.n); return;
+    case 'verder': view = 'spel'; render(); return;
+    case 'menu': view = 'menu'; render(); return;
+  }
+});
+window.__w2back = function () { if (view !== 'menu') { view = 'menu'; render(); return true; } return false; };
+render();
+</script>
+</body>
+</html>

@@ -126,6 +126,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="engine.js"></script>
 <script>
 (function () {
@@ -601,6 +602,7 @@ function vHome() {
     <div class="choices">
       <button class="choice" data-a="${inProgress(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.level === 'easy' ? 'Makkelijk' : 'Normaal'} niveau</span></span></button>
       ${resume(cpu, 'cpu')}
+      ${window.W2Potje ? W2Potje.regel('backgammon') : ''}
       <button class="choice" data-a="lobby" ${inApp ? '' : 'disabled'}><span class="ic">${IC.phones}</span><span><b>Twee telefoons</b><span>${inApp ? NET.how() : 'Werkt alleen in de geïnstalleerde app'}</span></span></button>
       ${inProgress(ng) && inApp ? `<p class="note">Er loopt nog een spel tegen ${esc(ng.names[net.role === 'join' ? 0 : 1])} (${ng.score[0]}–${ng.score[1]}). Verbind opnieuw om verder te spelen.</p>` : ''}
       <button class="choice" data-a="${inProgress(loc) ? 'resume' : 'new'}" data-m="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>Om de beurt, telefoon tussen jullie in</span></span></button>
@@ -771,7 +773,12 @@ function sheetResult() {
 }
 
 /* ================= render ================= */
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode !== 'cpu' || !G.result) return;
+  W2Potje.klaar('backgammon', G.result.winner === 0 ? 'w' : 'v', { moeilijk: S.level !== 'easy', id: G.gid + '-' + G.gameNo });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'home' ? vHome() : view === 'lobby' ? vLobby() : (G ? vGame() : vHome());
   if (ui.sheet) {
     const inner = ui.sheet === 'settings' ? sheetSettings() : ui.sheet === 'menu' ? sheetMenu() : ui.sheet === 'result' && G ? sheetResult() : '';

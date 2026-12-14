@@ -137,6 +137,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../w2groep.js"></script>
 <script src="engine.js"></script>
 <script src="tegels.js"></script>
@@ -332,6 +333,7 @@ function vHome() {
     ${loopt ? `<div class="resume"><button class="btn" data-a="resume">Verder · ronde ${cpu.ronde} (${esc(T.land(cpu.opt.land).stijl)})</button><button class="btn quiet" data-a="cpu">Nieuw</button></div>` : ''}
     <div class="group"><span class="t2" style="font-weight:700">Tegels van ${L.vlag} ${esc(L.naam)} · ${esc(L.stijl)}</span>${landenHTML()}</div>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('tegeltje') : ''}
       <button class="choice" data-a="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${S.cpus} ${S.cpus === 1 ? 'tegenstander' : 'tegenstanders'} · ${LEVELS[S.level].toLowerCase()} · aanpassen bij het tandwiel</span></span></button>
       <button class="choice" data-a="host" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.host}</span><span><b>Spel maken</b><span>${G.available() ? '2 tot 4 telefoons, dichtbij of via internet; lege plekken speelt de computer' : 'Werkt alleen in de app of met internet'}</span></span></button>
       <button class="choice" data-a="join" ${G.available() ? '' : 'disabled'}><span class="ic">${IC.join}</span><span><b>Meedoen</b><span>Bij iemand die een spel maakte</span></span></button>
@@ -472,7 +474,18 @@ function sheetResult() {
     <button class="btn quiet" data-a="album">Tegelalbum</button><button class="btn quiet" data-a="close">Borden bekijken</button></div>`;
 }
 
+function meldPotje() {
+  if (!window.W2Potje || !M || M.mode === 'net' || !M.over) return;
+  const sp = M.spelers, mens = sp.map((p, i) => (p.type === 'human' ? i : -1)).filter(i => i >= 0);
+  if (mens.length !== 1 || !sp.some(p => p.type === 'cpu')) return;   // alleen jij tegen de computer(s)
+  const ik = mens[0];
+  const l = E.uitslag(M), top = l[0];
+  const gelijk = l.filter(x => x.score === top.score && x.rijen === top.rijen).map(x => x.i);
+  const u = !gelijk.includes(ik) ? 'v' : gelijk.length > 1 ? 'g' : 'w';
+  W2Potje.klaar('tegeltje', u, { moeilijk: sp.every(p => p.type !== 'cpu' || (p.level || S.level) === 'strong'), id: M.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'album' ? vAlbum() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, rules: sheetRules, result: sheetResult }[ui.sheet];

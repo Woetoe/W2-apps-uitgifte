@@ -26,7 +26,10 @@
 .poster{width:86px;aspect-ratio:2/3;border-radius:10px;background:var(--panel2);flex:none;object-fit:cover;display:grid;place-items:center;font-size:34px;overflow:hidden}
 .kop h2{margin:0 0 4px;font:800 22px/1.1 var(--f-display)}
 .kop .sub{color:var(--muted);font-size:14px;line-height:1.35}
-.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button.sc{font:inherit;color:inherit;cursor:pointer}
+.sc.rt.zoek b{font-size:16px;color:#ff5a3c;white-space:normal}
+.mc-klein{margin-top:6px;font-size:13px;color:var(--muted);text-align:center}.mc-klein b{color:#66cc33}
 .sc{border-radius:14px;padding:10px 8px;text-align:center;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
 .sc span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .sc b{font:800 26px/1.05 var(--f-display)}
@@ -161,7 +164,10 @@ function filmHTML(d) {
   const oneens = F.oneens(c);
   return `<div class="card film">
     <div class="kop">${posterHTML(d)}<div><h2>${esc(d.titel)}</h2><div class="sub">${sub}</div>${d.genre ? `<div class="sub">${esc(d.genre)}</div>` : ''}</div></div>
-    <div class="scores">${sc('imdb', 'IMDb', c.imdb == null ? null : c.imdb.toFixed(1).replace('.', ','), c.stemmen ? F.kort(c.stemmen) + ' stemmen' : 'publiek')}${sc('rt', 'Rotten T.', rtW, c.rt == null ? 'geen score' : c.rt >= 60 ? 'vers · critici' : 'rot · critici')}${sc('mc', 'Metacritic', c.mc, c.mc == null ? 'geen score' : 'critici')}</div>
+    <div class="scores">${sc('imdb', 'IMDb', c.imdb == null ? null : c.imdb.toFixed(1).replace('.', ','), c.stemmen ? F.kort(c.stemmen) + ' stemmen' : 'publiek')}${c.rt != null ? sc('rt', 'Rotten T.', rtW, c.rt >= 60 ? 'vers · critici' : 'rot · critici')
+      // OMDb heeft bij series en nieuwere films vaak geen Rotten Tomatoes: dan meteen de knop om het daar te bekijken
+      : `<button type="button" class="sc rt zoek" data-a="rt" data-t="${esc(d.titel)}"><span>Rotten T.</span><b>Bekijk op Rotten Tomatoes ↗</b><small>niet bij OMDb</small></button>`}</div>
+    ${c.mc != null ? `<div class="mc-klein">Metacritic <b>${c.mc}</b> · critici</div>` : ''}
     <div class="samen ${o.kleur}"><b>${d.s == null ? '?' : d.s}</b><span><em>${esc(o.tekst)}</em>Samen-score: IMDb en Rotten Tomatoes gemiddeld (op 100)</span></div>
     ${oneens ? `<div class="uitleg">⚖️ ${esc(oneens)}</div>` : ''}
     ${d.plot ? `<div class="plot">${esc(d.plot)} <small>(Engels, van OMDb)</small></div>` : ''}

@@ -142,7 +142,7 @@ function open(id) {
 function render() {
   const g = cur && groep(cur);
   $('#seg').hidden = !g; $('#menu').hidden = !g;
-  $('#title').textContent = g ? `${g.emoji || '💶'} ${g.naam}` : GROEP ? 'Kosten · ' + Samen.naam : 'Kosten delen';
+  $('#title').textContent = g ? `${esc(g.emoji || '💶')} ${g.naam}` : GROEP ? 'Kosten · ' + Samen.naam : 'Kosten delen';
   $('#back').innerHTML = icon('back');
   $('#back').href = g ? '#' : GROEP ? '../samen/index.html?r=' + encodeURIComponent(GROEP) : '../index.html#samen';
   $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -158,7 +158,7 @@ function renderGroepen() {
   app.innerHTML = `<div class="list">${data.groepen.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).map(g => {
     const u = uitVan(g), tot = u.filter(x => x.soort !== 'terug').reduce((s, x) => s + K.inHoofd(x, g), 0);
     const s = K.saldi(g, u), me = ik(g), mijn = me ? s[me] || 0 : null;
-    return `<button class="row gcard" data-g="${g.id}" type="button"><span class="ico">${g.emoji || '💶'}</span><span class="grow"><b>${esc(g.naam)}</b><span class="sub">${u.length} uitgaven · ${K.geld(tot, g.valuta)} samen</span></span>
+    return `<button class="row gcard" data-g="${esc(g.id)}" type="button"><span class="ico">${esc(g.emoji || '💶')}</span><span class="grow"><b>${esc(g.naam)}</b><span class="sub">${u.length} uitgaven · ${K.geld(tot, g.valuta)} samen</span></span>
       <span class="end">${mijn == null ? '' : mijn === 0 ? '<b>quitte</b>' : `<b class="${mijn > 0 ? 'plus' : 'min'}">${K.geld(Math.abs(mijn), g.valuta)}</b>${mijn > 0 ? 'krijg je' : 'betaal je'}`}</span></button>`;
   }).join('')}</div>`;
 }
@@ -177,7 +177,7 @@ function renderUitgaven(g) {
     if (x.datum !== last) { html += `<div class="day">${esc(x.datum ? D.date.nice(x.datum, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Zonder datum')}</div>`; last = x.datum; }
     const voor = Object.keys(x.voor || {}).filter(id => x.voor[id] > 0);
     const wie = x.soort === 'terug' ? `${esc(naam(g, x.betaald))} → ${esc(naam(g, voor[0]))}` : `${K.terugFout(x) ? '⚠️ ' : ''}${esc(naam(g, x.betaald))} betaalde · ${voor.length === g.mensen.length ? 'voor iedereen' : 'voor ' + voor.map(id => esc(naam(g, id))).join(', ')}`;
-    html += `<button class="row u${x.soort === 'terug' ? ' terug' : ''}" data-u="${x.id}" type="button"><span class="ico">${x.soort === 'terug' ? '↩️' : x.cat || '💶'}</span><span class="grow"><b>${esc(x.soort === 'terug' ? 'Terugbetaald' : x.wat)}</b><span class="sub">${wie}</span></span>
+    html += `<button class="row u${x.soort === 'terug' ? ' terug' : ''}" data-u="${esc(x.id)}" type="button"><span class="ico">${x.soort === 'terug' ? '↩️' : x.cat || '💶'}</span><span class="grow"><b>${esc(x.soort === 'terug' ? 'Terugbetaald' : x.wat)}</b><span class="sub">${wie}</span></span>
       <span class="end"><b>${K.geld(x.bedrag, x.valuta || g.valuta)}</b>${x.valuta && x.valuta !== g.valuta ? K.geld(K.inHoofd(x, g), g.valuta) : ''}</span></button>`;
   });
   app.innerHTML = `<div class="list">${html}</div>`;
@@ -234,7 +234,7 @@ async function groepForm(g) {
     ${isNew && reizen.length ? `<div class="who">${reizen.map(r => `<button type="button" data-reis="${esc(r.naam)}" data-em="${esc(r.emoji || '✈️')}">${esc((r.emoji || '✈️') + ' ' + r.naam)}</button>`).join('')}</div>` : ''}
     <div class="grid2" style="grid-template-columns:72px 1fr"><label class="f">Icoon<input class="in" name="emoji" value="${esc(g.emoji)}" maxlength="4" style="text-align:center;font-size:22px"></label><label class="f">Naam<input class="in" name="naam" value="${esc(g.naam)}" placeholder="Bv. Bonaire, Huishouden"></label></div>
     <div class="muted small">Afrekenen gaat in euro. Betaal je ergens in dollars of kronen, dan kies je dat bij de uitgave.</div>
-    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Wie doen er mee?</div><div class="mens" id="mens">${g.mensen.map(m => `<div><input class="in" data-mid="${m.id}" value="${esc(m.naam)}" placeholder="Naam"></div>`).join('')}</div>
+    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Wie doen er mee?</div><div class="mens" id="mens">${g.mensen.map(m => `<div><input class="in" data-mid="${esc(m.id)}" value="${esc(m.naam)}" placeholder="Naam"></div>`).join('')}</div>
       <button class="btn q" data-x="plus" type="button" style="margin-top:6px">${icon('plus')}Nog iemand</button></div>`,
   (isNew ? [{ label: 'Annuleren', value: null, kind: 'q' }] : [{ label: icon('trash'), value: 'del', kind: 'danger' }]).concat([{ label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() ? 'Geef de groep een naam.' : $$('[data-mid]', s.el).filter(i => i.value.trim()).length < 2 ? 'Vul minstens twee namen in.' : '' }]), { focus: isNew && !reizen.length });
   s.el.addEventListener('click', e => {
@@ -269,8 +269,8 @@ async function uitForm(g, u) {
     <div class="amt"><input class="in" name="bedrag" inputmode="decimal" value="${u.bedrag ? (u.bedrag / 100).toFixed(2).replace('.', ',') : ''}" placeholder="0,00"><button class="in munt" type="button" data-munt="1">${esc(K.SYMBOOL[u.valuta || 'EUR'] || u.valuta)} ${esc(u.valuta || 'EUR')}</button><input type="hidden" name="valuta" value="${esc(u.valuta || 'EUR')}"></div>
     <div class="muted small" id="koersregel" ${(u.valuta || 'EUR') === 'EUR' ? 'hidden' : ''}>${(u.valuta || 'EUR') === 'EUR' ? '' : esc(koersTxt(g, u.valuta))}</div>
     <div class="who" id="munten" ${(u.valuta || 'EUR') === 'EUR' ? 'hidden' : ''}>${VALUTA.map(v => `<button type="button" data-m="${v}" class="${v === (u.valuta || 'EUR') ? 'on' : ''}">${esc((K.SYMBOOL[v] || v) + ' ' + NAAM_MUNT[v])}</button>`).join('')}</div>
-    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Betaald door</div><div class="who" id="bet">${g.mensen.map(m => `<button type="button" data-b="${m.id}" class="${m.id === betaald ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
-    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Voor wie (gelijk verdeeld)</div><div class="who" id="voor">${g.mensen.map(m => `<button type="button" data-v="${m.id}" class="${voor.has(m.id) ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
+    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Betaald door</div><div class="who" id="bet">${g.mensen.map(m => `<button type="button" data-b="${esc(m.id)}" class="${m.id === betaald ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
+    <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Voor wie (gelijk verdeeld)</div><div class="who" id="voor">${g.mensen.map(m => `<button type="button" data-v="${esc(m.id)}" class="${voor.has(m.id) ? 'on' : ''}">${esc(m.naam)}</button>`).join('')}</div></div>
     <div class="cats">${CATS.map(c => `<button type="button" data-c="${c}" class="${c === cat ? 'on' : ''}">${c}</button>`).join('')}</div>
     <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum || '')}"></label>
     ${wieWijzigde(g, u)}`,
@@ -314,8 +314,8 @@ async function terugForm(g, u, pre) {
   u = u || { soort: 'terug', bedrag: pre ? pre.bedrag : 0, valuta: g.valuta, betaald: pre ? pre.van : g.mensen[0].id, voor: { [pre ? pre.naar : g.mensen[1].id]: 1 }, datum: D.date.today() };
   const naar = Object.keys(u.voor)[0];
   const r = await sheet('Terugbetaling', `
-    <div class="grid2"><label class="f">Van<select class="in" name="van">${g.mensen.map(m => `<option value="${m.id}" ${m.id === u.betaald ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
-      <label class="f">Aan<select class="in" name="naar">${g.mensen.map(m => `<option value="${m.id}" ${m.id === naar ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f">Van<select class="in" name="van">${g.mensen.map(m => `<option value="${esc(m.id)}" ${m.id === u.betaald ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
+      <label class="f">Aan<select class="in" name="naar">${g.mensen.map(m => `<option value="${esc(m.id)}" ${m.id === naar ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label></div>
     <label class="f">Bedrag (${esc(g.valuta)})<input class="in" name="bedrag" inputmode="decimal" value="${(u.bedrag / 100).toFixed(2).replace('.', ',')}"></label>
     <label class="f">Datum<input class="in" type="date" name="datum" value="${esc(u.datum)}"></label>
     ${wieWijzigde(g, u)}`,

@@ -112,6 +112,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../netgame.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -307,6 +308,7 @@ function vHome() {
     <div class="choices">
       <button class="choice" data-a="${inProgress(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${E.VARIANTEN[S.variant].naam} · ${LEVELS[S.level].toLowerCase()}</span></span></button>
       ${inProgress(cpu) ? `<div class="resume"><button class="btn quiet" data-a="resume" data-m="cpu">Doorgaan</button><button class="btn quiet" data-a="new" data-m="cpu">Nieuw spel</button></div>` : ''}
+      ${window.W2Potje ? W2Potje.regel('slagveld') : ''}
       <button class="choice" data-a="lobby" ${net.available() ? '' : 'disabled'}><span class="ic">${IC.phones}</span><span><b>Twee telefoons</b><span>${net.available() ? 'Ieder ziet alleen zijn eigen stukken' : 'Werkt alleen in de app of met internet'}</span></span></button>
       ${inProgress(ng) && net.available() ? `<p class="note">Er loopt nog een spel tegen ${esc(ng.names[net.me() ? 0 : 1])}. Verbind opnieuw om verder te spelen.</p>` : ''}
       <div class="group"><span class="t" style="font-weight:700">Soort spel</span>${segBtns('variant', [['klassiek', 'Klassiek · 40 stukken'], ['snel', 'Snel · 16 stukken']])}</div>
@@ -407,7 +409,13 @@ function sheetResult() {
   return `<div class="result"><h2>${title}</h2><p class="muted">${why} ${s.zetten} zetten.</p><div class="scoreline">${esc(G.names[0])} ${G.score[0]} – ${G.score[1]} ${esc(G.names[1])}</div></div>
     <div class="list">${G.mode !== 'net' || net.me() === 0 ? '<button class="btn" data-a="restart">Nog een keer</button>' : '<p class="note" style="text-align:center">Wie het spel maakte, kan een nieuw spel beginnen.</p>'}<button class="btn quiet" data-a="close">Slagveld bekijken</button></div>`;
 }
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode !== 'cpu' || G.s.fase !== 'einde') return;
+  const w = G.s.winnaar;
+  W2Potje.klaar('slagveld', w === -1 ? 'g' : w === 0 ? 'w' : G.s.reden === 'opgegeven' ? 'o' : 'v', { moeilijk: G.level === 'strong', id: G.gid + '-' + (G.score[0] + G.score[1]) + '-' + G.s.zetten });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, opstellingen: sheetOps, leger: sheetLeger, rules: sheetRules, result: sheetResult }[ui.sheet];

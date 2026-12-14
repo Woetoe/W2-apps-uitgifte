@@ -326,7 +326,7 @@ function koppelDeel() {
 const komma = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const stijlNaam = id => (BD.STIJL[id] || {}).naam || 'Eigen bier';
 const sub = b => [stijlNaam(b.stijl), b.profiel ? komma(b.profiel.abv) + '%' : ''].filter(Boolean).join(' · ');
-const smaakChips = p => S.SMAKEN.map(s => `<span class="sm${p[s] ? '' : ' leeg'}"><i style="background:${S.SMAAK[s].kleur}"></i>${S.SMAAK[s].naam} ${p[s]}</span>`).join('');
+const smaakChips = p => S.SMAKEN.map(s => `<span class="sm${p[s] ? '' : ' leeg'}"><i style="background:${esc(S.SMAAK[s].kleur)}"></i>${S.SMAAK[s].naam} ${p[s]}</span>`).join('');
 
 function pickFoto(camera) {
   return new Promise(res => {
@@ -395,7 +395,7 @@ function zetGerecht(tekst) {
 function renderGerecht(host) {
   const p = nu.p;
   host.innerHTML = `
-    <div class="gq"><input class="in" id="gq-${host.id}" list="gerechten" placeholder="Wat eet je? Bv. spareribs met BBQ-saus" value="${esc(nu.tekst)}" enterkeyhint="go" autocomplete="off"><button class="btn q" type="button" data-act="foto" aria-label="Foto van je gerecht">${icon('camera')}</button><button class="btn" type="button" data-act="zoek">${icon('search')}</button></div>
+    <div class="gq"><input class="in" id="gq-${esc(host.id)}" list="gerechten" placeholder="Wat eet je? Bv. spareribs met BBQ-saus" value="${esc(nu.tekst)}" enterkeyhint="go" autocomplete="off"><button class="btn q" type="button" data-act="foto" aria-label="Foto van je gerecht">${icon('camera')}</button><button class="btn" type="button" data-act="zoek">${icon('search')}</button></div>
     ${p ? `<div style="margin-top:12px" class="gtitel"><b>${esc(nu.naam || 'Gerecht')}</b><button class="lnk" type="button" data-act="pas">Aanpassen</button></div>
       <div class="muted small">${nu.eigen ? 'Zelf ingesteld en onthouden' : nu.bron === 'zelf' ? `Jouw profiel van eerder (${nu.bronN}× aangepast)` : nu.bron === 'claude' ? 'Van je foto' : nu.zeker ? 'Herkend als ' + esc((nu.gevonden || []).slice(0, 2).join(' + ')) : 'Niet herkend: stel het smaakprofiel zelf in'} · intensiteit ${p.i} van 5</div>
       ${nu.bron === 'tessa' && !nu.eigen ? `<div class="muted small">✔ Smaakprofiel volgens ${TESSA}: ${esc((nu.bronWat || []).join(', '))}</div>` : ''}
@@ -466,10 +466,10 @@ async function aanpassenGerecht() {
     <label class="f">Naam<input class="in" name="naam" value="${esc(nu.naam || nu.tekst)}"></label>
     ${rng('i', 'Intensiteit', p.i, 1, 5)}
     <div class="muted small">1 = salade of witte vis · 3 = kip, pasta · 5 = stoofvlees, wild, oude kaas</div>
-    ${S.SMAKEN.map(x => rng(x, `<i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${S.SMAAK[x].kleur};margin-right:5px"></i>${S.SMAAK[x].naam}`, p[x], 0, 5)).join('')}
+    ${S.SMAKEN.map(x => rng(x, `<i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${esc(S.SMAAK[x].kleur)};margin-right:5px"></i>${S.SMAAK[x].naam}`, p[x], 0, 5)).join('')}
     <div class="muted small">Kenmerken (voor het aroma)</div>
     <div class="chips" id="kens">${S.KENMERKEN.map(([id, n]) => `<button type="button" class="chip${ken.has(id) ? ' on' : ''}" data-k="${id}">${esc(n)}</button>`).join('')}
-      ${S.AROMAS.map(a => `<button type="button" class="chip${ken.has(a.id) ? ' on' : ''}" data-k="${a.id}">${esc(a.naam)}</button>`).join('')}</div>`,
+      ${S.AROMAS.map(a => `<button type="button" class="chip${ken.has(a.id) ? ' on' : ''}" data-k="${esc(a.id)}">${esc(a.naam)}</button>`).join('')}</div>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Opslaan', value: 'ok' }]);
   liveRng(s.el);
   $('#kens', s.el).addEventListener('click', e => { const c = e.target.closest('[data-k]'); if (!c) return; const k = c.dataset.k; if (ken.has(k)) ken.delete(k); else ken.add(k); c.classList.toggle('on', ken.has(k)); });
@@ -735,10 +735,10 @@ async function bewerkBier(b, metAantal, titel) {
   if (!p) p = JSON.parse(JSON.stringify(BD.STIJL.blond.p));
   const ar = Object.assign({}, p.aroma || {});
   const dots = n => '●'.repeat(n) + '○'.repeat(3 - n);
-  const arHtml = () => S.AROMAS.map(a => `<button type="button" class="chip${ar[a.id] ? ' on' : ''}" data-a="${a.id}" title="${esc(a.vb)}"><span class="ar">${esc(a.naam)}${ar[a.id] ? ` <span class="dots">${dots(ar[a.id])}</span>` : ''}</span></button>`).join('');
+  const arHtml = () => S.AROMAS.map(a => `<button type="button" class="chip${ar[a.id] ? ' on' : ''}" data-a="${esc(a.id)}" title="${esc(a.vb)}"><span class="ar">${esc(a.naam)}${ar[a.id] ? ` <span class="dots">${dots(ar[a.id])}</span>` : ''}</span></button>`).join('');
   const s = sheet(titel || b.naam || 'Bier', `
     <label class="f">Naam<input class="in" name="naam" value="${esc(b.naam || '')}"></label>
-    <label class="f">Stijl<select class="in" name="stijl"><option value="">Kies een stijl…</option>${BD.STIJLEN.map(st => `<option value="${st.id}"${st.id === b.stijl ? ' selected' : ''}>${esc(st.naam)} (${esc(st.kort)})</option>`).join('')}</select></label>
+    <label class="f">Stijl<select class="in" name="stijl"><option value="">Kies een stijl…</option>${BD.STIJLEN.map(st => `<option value="${esc(st.id)}"${st.id === b.stijl ? ' selected' : ''}>${esc(st.naam)} (${esc(st.kort)})</option>`).join('')}</select></label>
     ${metAantal ? `<label class="f">Aantal in de kast<input class="in" name="aantal" type="number" min="0" max="99" value="${b.aantal != null ? b.aantal : 1}"></label>` : ''}
     <div id="velden">${velden(p)}</div>
     <div class="muted small">Aroma's (biersmaakwiel). Tik vaker voor sterker: ● licht, ●● duidelijk, ●●● sterk.</div>
@@ -771,7 +771,7 @@ async function bewerkBier(b, metAantal, titel) {
 function velden(p) {
   return `<label class="f">Alcohol (%)<input class="in" name="abv" inputmode="decimal" value="${komma(p.abv)}"></label>
     ${rng('body', 'Body', p.body, 1, 5)}${rng('koolzuur', 'Koolzuur', p.koolzuur, 1, 5)}
-    ${S.SMAKEN.map(x => rng(x, `<i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${S.SMAAK[x].kleur};margin-right:5px"></i>${S.SMAAK[x].naam}`, p[x], 0, 5)).join('')}`;
+    ${S.SMAKEN.map(x => rng(x, `<i style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${esc(S.SMAAK[x].kleur)};margin-right:5px"></i>${S.SMAAK[x].naam}`, p[x], 0, 5)).join('')}`;
 }
 
 // ---------------------------------------------------------------- voorraadkast
@@ -817,8 +817,8 @@ $('#kast-plus').onclick = async () => {
     const bieren = BD.BIEREN.filter(b => !q || S.norm(b.naam).includes(q) || (b.alias || []).some(a => S.norm(a).includes(q))).slice(0, 25);
     const stijlen = BD.STIJLEN.filter(st => !q || S.norm(st.naam).includes(q) || st.w.some(w => S.norm(w).includes(q))).slice(0, 10);
     $('#bierres', s.el).innerHTML = (q ? `<div class="row" data-eigen="1"><div class="ico">✏️</div><div class="grow"><b>"${esc($('#zoekbier', s.el).value.trim())}"</b><span class="sub">Eigen bier, stijl zelf kiezen</span></div></div>` : '') +
-      bieren.map(b => `<div class="row" data-b="${b.id}"><div class="ico">🍺</div><div class="grow"><b>${esc(b.naam)}</b><span class="sub">${esc(stijlNaam(b.stijl))} · ${komma(BD.profielVan(b).abv)}%</span></div></div>`).join('') +
-      stijlen.map(st => `<div class="row" data-st="${st.id}"><div class="ico">🏷️</div><div class="grow"><b>${esc(st.naam)}</b><span class="sub">${esc(st.kort)}</span></div></div>`).join('');
+      bieren.map(b => `<div class="row" data-b="${esc(b.id)}"><div class="ico">🍺</div><div class="grow"><b>${esc(b.naam)}</b><span class="sub">${esc(stijlNaam(b.stijl))} · ${komma(BD.profielVan(b).abv)}%</span></div></div>`).join('') +
+      stijlen.map(st => `<div class="row" data-st="${esc(st.id)}"><div class="ico">🏷️</div><div class="grow"><b>${esc(st.naam)}</b><span class="sub">${esc(st.kort)}</span></div></div>`).join('');
   };
   $('#zoekbier', s.el).addEventListener('input', zoek);
   zoek();
@@ -970,7 +970,7 @@ async function claudeAan(wat) {
 }
 /** Wachtscherm terwijl Claude bezig is; geeft {klaar(), weg} terug. */
 function bezigMet(tekst, foto) {
-  const w = sheet(null, `<div style="display:flex;gap:12px;align-items:center">${foto ? `<img src="${foto}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px">` : '<span style="font-size:34px">🎤</span>'}<div><b>${esc(tekst)}</b><div class="muted small">Dit duurt meestal 5 tot 20 seconden.</div></div></div>`, [{ label: 'Stoppen', value: null, kind: 'q' }]);
+  const w = sheet(null, `<div style="display:flex;gap:12px;align-items:center">${foto ? `<img src="${esc(foto)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px">` : '<span style="font-size:34px">🎤</span>'}<div><b>${esc(tekst)}</b><div class="muted small">Dit duurt meestal 5 tot 20 seconden.</div></div></div>`, [{ label: 'Stoppen', value: null, kind: 'q' }]);
   const st = { weg: false, klaar: () => { if (!st.weg) w.close('ok'); } };
   w.done.then(() => { st.weg = true; });
   return st;
@@ -1179,7 +1179,7 @@ function zeshoekSvg(c) {
     const kl = v > 0 ? '#8bc34a' : v < 0 ? '#e0533b' : '#666';
     lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${kl}" stroke-width="${1.5 + Math.abs(v) * 1.5}" ${v ? '' : 'stroke-dasharray="4 4"'} opacity=".9"/>`;
   }));
-  const dots = S.SMAKEN.map(s => { const [x, y] = pos(s); const zelf = c.zeshoek[s + '|' + s]; return `<circle cx="${x}" cy="${y}" r="34" fill="${S.SMAAK[s].kleur}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="17" fill="#fff">${S.SMAAK[s].naam}</text><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" opacity=".85">${zelf > 0 ? '+' : ''}${String(zelf).replace('.', ',')}</text>`; }).join('');
+  const dots = S.SMAKEN.map(s => { const [x, y] = pos(s); const zelf = c.zeshoek[s + '|' + s]; return `<circle cx="${x}" cy="${y}" r="34" fill="${esc(S.SMAAK[s].kleur)}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="17" fill="#fff">${S.SMAAK[s].naam}</text><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" opacity=".85">${zelf > 0 ? '+' : ''}${String(zelf).replace('.', ',')}</text>`; }).join('');
   return `<svg class="hex" viewBox="0 0 340 320" aria-label="Smaakzeshoek">${lines}${dots}</svg>`;
 }
 
@@ -1195,7 +1195,7 @@ function renderScoring() {
     ${kennisKaart()}
 
     <h2>Gewicht per eigenschap</h2>
-    <div class="card">${S.DELEN.map(d => `<div class="gew"><div><b>${esc(d.naam)}</b><div class="muted small">${esc(d.uitleg)}</div></div><input class="in" type="number" min="0" max="100" data-max="${d.id}" value="${c.max[d.id]}"></div>`).join('')}
+    <div class="card">${S.DELEN.map(d => `<div class="gew"><div><b>${esc(d.naam)}</b><div class="muted small">${esc(d.uitleg)}</div></div><input class="in" type="number" min="0" max="100" data-max="${esc(d.id)}" value="${c.max[d.id]}"></div>`).join('')}
       <div class="muted small" style="margin-top:6px">Samen ${tot}${tot !== 100 ? ' (wordt omgerekend naar 100)' : ''}.</div></div>
 
     <h2>Smaakzeshoek</h2>
@@ -1217,7 +1217,7 @@ function renderScoring() {
         `<div class="toggle"><div class="grow"><b>${n}</b><div class="muted small">${u}</div></div><button type="button" class="sw${c.ko[k] ? ' on' : ''}" data-ko="${k}" aria-label="${n}"></button></div>`).join('')}</div>
 
     <h2>Aroma's: past bij en botst met</h2>
-    <div class="card">${S.AROMAS.map(a => `<div class="ar-row" data-ar="${a.id}"><b>${esc(a.naam)} <span class="muted small" style="display:inline">· ${esc(a.wiel)}</span></b>
+    <div class="card">${S.AROMAS.map(a => `<div class="ar-row" data-ar="${esc(a.id)}"><b>${esc(a.naam)} <span class="muted small" style="display:inline">· ${esc(a.wiel)}</span></b>
       <span>✓ ${esc((c.bruggen[a.id] || []).map(S.kenNaam).join(', ') || '–')}</span>${(c.botsingen[a.id] || []).length ? `<span>✗ ${esc(c.botsingen[a.id].map(S.kenNaam).join(', '))}</span>` : ''}</div>`).join('')}
       <p class="muted small">Zelfde aroma in bier en gerecht: +3 per ●. Past bij: +3 (+1 bij ●●●). Botst met: −2 per ●. Basis 6, maximaal 25.</p></div>
 
@@ -1477,7 +1477,7 @@ async function profielSheet(naam, p) {
   const ken = new Set(p.ken);
   const s = sheet(naam, `${rng('i', 'Intensiteit', p.i, 1, 5)}
     ${S.SMAKEN.map(x => rng(x, S.SMAAK[x].naam, p[x], 0, 5)).join('')}
-    <div class="chips" id="kens">${S.KENMERKEN.map(([id, n]) => `<button type="button" class="chip${ken.has(id) ? ' on' : ''}" data-k="${id}">${esc(n)}</button>`).join('')}${S.AROMAS.map(a => `<button type="button" class="chip${ken.has(a.id) ? ' on' : ''}" data-k="${a.id}">${esc(a.naam)}</button>`).join('')}</div>`,
+    <div class="chips" id="kens">${S.KENMERKEN.map(([id, n]) => `<button type="button" class="chip${ken.has(id) ? ' on' : ''}" data-k="${id}">${esc(n)}</button>`).join('')}${S.AROMAS.map(a => `<button type="button" class="chip${ken.has(a.id) ? ' on' : ''}" data-k="${esc(a.id)}">${esc(a.naam)}</button>`).join('')}</div>`,
   [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Goedkeuren', value: 'ok' }]);
   liveRng(s.el);
   $('#kens', s.el).addEventListener('click', e => { const c = e.target.closest('[data-k]'); if (!c) return; const k = c.dataset.k; if (ken.has(k)) ken.delete(k); else ken.add(k); c.classList.toggle('on', ken.has(k)); });

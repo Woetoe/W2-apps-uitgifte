@@ -399,7 +399,8 @@ function renderHome() {
   const ls = lijsten(), m = leden(), sum = S.summary();
   const byId = Object.fromEntries(sum.lijsten.map(l => [l.id, l]));
   const alleen = m.length < 2;
-  app.innerHTML = `${groepChips(true)}
+  const vd = S.verdwenen && !S.verdwenen.keuze ? S.verdwenen : null;
+  app.innerHTML = `${groepChips(true)}${vd ? `<div class="card acc" id="verdw"><b>Bijna alles is in één keer verdwenen</b><div class="muted small" style="margin:4px 0 10px">Bij iemand in jullie groep zijn ${vd.n} dingen tegelijk weggehaald (lijsten, recepten of andere gedeelde dingen). Op deze telefoon staat alles nog. Was dat de bedoeling?</div><div class="btns"><button class="btn" data-vd="terug" type="button">Alles terugzetten</button><button class="btn q" data-vd="weg" type="button">Ook hier weghalen</button></div></div>` : ''}
     <div class="who">${m.map(x => `${av(x.id)}<span class="nm">${esc(x.naam)}${x.id === me().id ? ' <span class="muted small">(jij)</span>' : ''}</span>`).join('')}</div>
     ${alleen ? `<div class="card acc"><b>Nog niemand gekoppeld</b><div class="muted small" style="margin:4px 0 10px">${GROEP ? 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten en kosten. Op een iPhone kan het ook, via de webversie.' : 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten.'}</div><button class="btn" id="inv" type="button">Uitnodigen</button></div>` : ''}
     <div class="list">${ls.map(l => {
@@ -427,7 +428,8 @@ function lijstSheet(l) {
       <div class="muted small" id="soortuitleg"></div>
     <div class="f" id="woordrij" style="display:${l.soort === 'lijst' ? 'flex' : 'none'};flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Wat er op de lijst staat, heet<div class="seg" id="woord">${Object.entries(WOORDEN).map(([k, v]) => `<button type="button" data-w="${k}" class="${k === (l.woord || '') ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>
     <div class="emojis" id="emo">${EMOJI.map(e => `<button type="button" class="${e === l.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
-    <div class="colors" id="col">${KLEUREN.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === l.kleur ? 'on' : ''}" aria-label="kleur"></button>`).join('')}</div>`,
+    <div class="colors" id="col">${KLEUREN.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === l.kleur ? 'on' : ''}" aria-label="kleur"></button>`).join('')}</div>
+    ${!nieuw && (S.watching || S.webPushAan) ? `<div class="toggle"><div class="grow"><b>🔔 Meldingen voor deze lijst</b><span class="muted small">Alleen op deze telefoon.</span></div><button type="button" class="sw ${S.stil().includes(l.id) ? '' : 'on'}" id="l-meld" aria-label="Meldingen voor deze lijst"></button></div>` : ''}`,
   [...(nieuw ? [] : [{ label: 'Verwijderen', value: 'del', kind: 'danger' }]), { label: 'Annuleren', value: null, kind: 'q' }, { label: nieuw ? 'Maken' : 'Bewaren', value: 'ok', check: f => f.naam.trim() ? '' : 'Geef de lijst een naam.' }], { focus: nieuw });
   const st = { soort: l.soort, emoji: l.emoji, kleur: l.kleur, woord: l.woord || '' };
   const uitleg = { boodschappen: 'Op winkelvolgorde gesorteerd, afvinken gaat naar het mandje.', todo: 'Met wie het doet en wanneer het af moet.', lijst: 'Gewoon een lijstje om af te vinken.' };
@@ -443,6 +445,8 @@ function lijstSheet(l) {
     if (em) { st.emoji = em.textContent; $$('#emo button', sh.el).forEach(b => b.classList.toggle('on', b === em)); }
     const c = e.target.closest('#col [data-c]');
     if (c) { st.kleur = c.dataset.c; $$('#col button', sh.el).forEach(b => b.classList.toggle('on', b === c)); }
+    const lm = e.target.closest('#l-meld');
+    if (lm) { const aan = !lm.classList.contains('on'); lm.classList.toggle('on', aan); S.zetStil(l.id, !aan); toast(aan ? 'Meldingen voor deze lijst staan aan.' : 'Geen meldingen meer voor deze lijst.'); }
   });
   sh.done.then(async r => {
     if (r.value === 'ok') {
@@ -678,7 +682,7 @@ function renderItems(l) {
     CATS.forEach(c => {
       const its = nodig.filter(i => (i.cat || 'overig') === c.id).sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl'));
       if (!its.length) return;
-      html += `<div class="grp"><span>${c.emoji}</span>${esc(c.naam)}</div><div class="items">${its.map(i => itemRow(i, l)).join('')}</div>`;
+      html += `<div class="grp"><span>${esc(c.emoji)}</span>${esc(c.naam)}</div><div class="items">${its.map(i => itemRow(i, l)).join('')}</div>`;
     });
     if (bijna.length) html += `<div class="grp"><span>⏳</span>Bijna op: halen als het in de aanbieding is</div><div class="items">${bijna.sort((a, b) => a.tekst.localeCompare(b.tekst, 'nl')).map(i => itemRow(i, l)).join('')}</div>`;
     if (done.length) html += `<div class="donehd"><b>🧺 In het mandje (${done.length})</b><button class="linkbtn" id="clear" type="button">Mandje leegmaken</button></div><div class="items">${done.map(i => itemRow(i, l)).join('')}</div>`;
@@ -711,6 +715,15 @@ function renderItems(l) {
 let filter = 'alles';
 
 app.addEventListener('click', async e => {
+  const vd = e.target.closest('[data-vd]');
+  if (vd) {
+    const terug = vd.dataset.vd === 'terug';
+    if (!terug && !(await confirm('Ook hier weghalen? Alles wat bij de ander verdween, gaat dan ook van deze telefoon af. Dat kun je niet terugdraaien.', 'Weghalen', true))) return;
+    S.kiesVerdwenen(terug ? 'terug' : 'weg');
+    toast(terug ? 'Alles staat weer in de groep.' : 'Ook hier weggehaald.', 3500);
+    renderHome();
+    return;
+  }
   if (!view || view.kind !== 'lijst') return;
   const l = Object.assign({ id: view.id }, S.data.lijsten[view.id]);
   const ed = e.target.closest('[data-ed]');
@@ -762,7 +775,7 @@ function itemSheet(l, id) {
   const sh = sheet(l.soort === 'todo' ? 'Taak' : 'Item', `
     <label class="f">${l.soort === 'boodschappen' ? 'Wat' : 'Omschrijving'}<input class="in" name="tekst" value="${esc(i.tekst)}" maxlength="120"></label>
     ${l.soort === 'boodschappen' ? `<div class="grid2"><label class="f">Hoeveel<input class="in" name="aantal" value="${esc(i.aantal || '')}" placeholder="bv. 2 of 500 g" maxlength="20"></label>
-      <label class="f">Afdeling<select class="in" name="cat">${CATS.map(c => `<option value="${c.id}" ${c.id === (i.cat || 'overig') ? 'selected' : ''}>${c.emoji} ${esc(c.naam)}</option>`).join('')}</select></label></div>
+      <label class="f">Afdeling<select class="in" name="cat">${CATS.map(c => `<option value="${esc(c.id)}" ${c.id === (i.cat || 'overig') ? 'selected' : ''}>${esc(c.emoji)} ${esc(c.naam)}</option>`).join('')}</select></label></div>
       <label class="f">Status<select class="in" name="status">${[['nodig', 'Nodig'], ['potentieel', 'Potentieel (voorstel)'], ['bijna', 'Bijna op (onderaan)'], ['nietnodig', 'Niet nodig']].map(([k, v]) => `<option value="${k}" ${(i.ok ? '' : i.status || 'nodig') === k ? 'selected' : ''}>${v}</option>`).join('')}${i.ok ? '<option value="" selected>Gekocht (in het mandje)</option>' : ''}</select></label>` : ''}
     ${l.soort === 'todo' ? `${m.length > 1 ? `<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Wie<div class="seg" id="wie"><button type="button" data-v="" class="${!wie ? 'on' : ''}">—</button>${m.map(x => `<button type="button" data-v="${esc(x.id)}" class="${wie === x.id ? 'on' : ''}">${x.id === me().id ? 'Ik' : esc(x.naam)}</button>`).join('')}<button type="button" data-v="samen" class="${wie === 'samen' ? 'on' : ''}">Samen</button></div></div>` : ''}
       <label class="f">Wanneer af<input class="in" type="date" name="datum" value="${esc(i.datum || '')}"></label>
@@ -851,7 +864,9 @@ function settingsSheet() {
     <div class="colors" id="mycol">${KLEUREN.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === me().kleur ? 'on' : ''}" aria-label="kleur"></button>`).join('')}</div>
     ${S.canWatch() ? `<div class="toggle"><div class="grow"><b>Meldingen</b><span class="muted small">Als ${esc(anderen())} iets op een lijst zet. De app kijkt ongeveer elk kwartier; ligt je telefoon lang stil, dan soms later.</span></div><button type="button" class="sw ${S.watching ? 'on' : ''}" id="s-notif" aria-label="Meldingen"></button></div>`
       : GROEP ? `<div class="muted small">Meldingen als de ander iets toevoegt zijn er alleen voor je eerste Samen.</div>`
-        : W2.inApp ? `<div class="muted small">Meldingen als de ander iets toevoegt: werkt vanaf de nieuwe app-versie (Instellingen › Updates).</div>` : ''}
+        : W2.inApp ? `<div class="muted small">Meldingen als de ander iets toevoegt: werkt vanaf de nieuwe app-versie (Instellingen › Updates).</div>`
+        : S.webPushKan() ? `<div class="toggle"><div class="grow"><b>Meldingen</b><span class="muted small">Als ${esc(anderen())} iets op een lijst zet. ${S.isIos() && !S.opBeginscherm() ? 'Op de iPhone werkt dit alleen als je W2 Apps opent vanaf je beginscherm (Delen › Zet op beginscherm).' : 'Per lijst uit te zetten bij Lijst aanpassen.'}</span></div><button type="button" class="sw ${S.webPushAan ? 'on' : ''}" id="s-wpush" aria-label="Meldingen"></button></div>`
+        : `<div class="muted small">Meldingen als de ander iets toevoegt: deze browser kan dat niet. Op de iPhone: zet W2 Apps op je beginscherm (Delen › Zet op beginscherm) en open het van daar.</div>`}
     <div class="muted small">Database: ${esc(S.cfg.url.replace('https://', ''))} · <a href="#" id="s-rules">database-regels kopiëren</a></div>
     <button class="btn danger wide" type="button" id="s-leave">${GROEP ? 'Groep weghalen van deze telefoon' : 'Ontkoppelen op deze telefoon'}</button>`,
   [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]);
@@ -860,6 +875,16 @@ function settingsSheet() {
   if (ru) ru.addEventListener('click', async e => {
     e.preventDefault();
     toast(await W2.copyRules() ? 'Gekopieerd. Plak ze in Firebase › Realtime Database › Regels en kies Publiceren.' : 'Kopiëren lukte niet.', 6000);
+  });
+  const wp = sh.el.querySelector('#s-wpush');
+  if (wp) wp.addEventListener('click', async () => {
+    const want = !wp.classList.contains('on');
+    const r = await S.webPush(want);
+    wp.classList.toggle('on', want && r === 'ok');
+    if (r === 'beginscherm') toast('Zet W2 Apps eerst op je beginscherm (Delen › Zet op beginscherm), open het van daar en zet dit dan aan.', 7000);
+    else if (r === 'geweigerd') toast('Zonder toestemming voor meldingen kan het niet. Zet meldingen aan voor W2 Apps in de instellingen van je telefoon.', 6000);
+    else if (r !== 'ok') toast('Aanzetten lukte niet. Probeer het later nog eens.', 4000);
+    else if (want) toast('Je krijgt een melding als ' + anderen() + ' iets toevoegt.', 4000);
   });
   const nt = sh.el.querySelector('#s-notif');
   if (nt) nt.addEventListener('click', async () => {

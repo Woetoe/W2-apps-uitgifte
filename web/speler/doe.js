@@ -8,6 +8,9 @@
    Elke actie hoort bij één ding (sleutel): dezelfde film twee keer beoordelen telt één keer. In de database staat
    alleen de soort actie en de tijd, nooit wat je precies deed:
      /kas/doe/<speler-id>/<soort>-<code> = { a: soort, t }
+   Privé-acties (taak, hardloopronde, training, film, boek) gaan als neutrale soort met alleen de punten (bv. p10),
+   zodat in de openbare database niet te zien is wanneer iemand traint of wat hij kijkt of leest. Een fitnessmedaille
+   gaat alleen met zijn naam mee (a: 'medaille', m) als je in Fitness "Medailles delen" aan hebt; anders als p1.
    Zonder speler (naam + avatar) of zonder internet blijft de actie op de telefoon staan en gaat hij later mee.
 
    W2Doe.verdien(soort, sleutel) → Promise<{ nieuw, punten }>
@@ -17,7 +20,10 @@
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const QKEY = 'w2-doe', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
-  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, drank: 5, kroon: 1, medaille: 15 };
+  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, drank: 5, kroon: 1, medaille: 1 };
+  const PRIVE = new Set(['taak', 'run', 'training', 'film', 'boek']);
+  /** Wat er in de database komt te staan: bij privé-acties alleen 'p' + de punten. */
+  const neutraal = soort => (PRIVE.has(soort) ? 'p' + PUNTEN[soort] : soort);
 
   /** Korte vaste code voor een sleutel (zelfde sleutel = zelfde code). */
   function code(s) {
@@ -55,11 +61,14 @@
     /** extra (optioneel) = { m } bij een fitnessmedaille: welke medaille het is, zodat het kasteel hem kan laten zien. */
     async function verdien(soort, sleutel, extra) {
       if (!PUNTEN[soort]) return { nieuw: false, punten: 0 };
-      const id = soort + '-' + code(sleutel);
+      const metNaam = soort === 'medaille' && extra && /^[a-z0-9]{2,20}$/.test(extra.m || '');
+      const a = soort === 'medaille' ? (metNaam ? 'medaille' : 'p' + PUNTEN.medaille) : neutraal(soort);
+      const oud = soort + '-' + code(sleutel);   // zo heette hij vóór de neutrale soorten
+      const id = a === soort ? oud : a + '-' + code(soort + '|' + sleutel);
       const q = wachtrij();
-      if (q[id]) return { nieuw: false, punten: 0 };
-      q[id] = { a: soort, op: Date.now(), gemeld: false };
-      if (soort === 'medaille' && extra && /^[a-z0-9]{2,20}$/.test(extra.m || '')) q[id].m = extra.m;
+      if (q[id] || q[oud]) return { nieuw: false, punten: 0 };
+      q[id] = { a, op: Date.now(), gemeld: false };
+      if (metNaam) q[id].m = extra.m;
       // klein houden: oude, al verstuurde dingen vergeten (de database onthoudt ze)
       const ids = Object.keys(q);
       if (ids.length > 600) ids.filter(k => q[k].gemeld).sort((x, y) => q[x].op - q[y].op).slice(0, ids.length - 500).forEach(k => { delete q[k]; });
@@ -88,7 +97,7 @@
         if (x.gemeld) continue;
         const pad = url() + '/kas/doe/' + pid + '/' + id + '.json';
         let r;
-        try { r = await F(pad, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a: x.a, t: { '.sv': 'timestamp' } }, x.m ? { m: x.m } : {})) }); }
+        try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(pad) : pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a: x.a, t: { '.sv': 'timestamp' } }, x.m ? { m: x.m } : {})) }); }
         catch (e) { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
         if (r.ok) { x.gemeld = true; verstuurd++; continue; }
         // stond hij er al (eerder verstuurd, antwoord kwam niet aan)? dan is het goed
@@ -101,7 +110,7 @@
     return { verdien, inhalen, aantalWacht, PUNTEN };
   }
 
-  const api = { maak, code, PUNTEN };
+  const api = { maak, code, PUNTEN, PRIVE, neutraal };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') {
     const m = maak({});

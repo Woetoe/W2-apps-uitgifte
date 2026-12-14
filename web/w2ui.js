@@ -209,5 +209,8 @@
   })();
   const spraak = { kan: () => !!(window.W2 && W2.spraak && W2.spraak.kan()), luister, invoegen: spraakInvoegen };
 
-  window.UI = { esc, $, $$, icon, sheet, confirm, toast, gate, outdated, fmtSize, spraak };
+  // Gedeelde kleur en foto (van een ander groepslid) alleen doorlaten als ze echt een kleur of plaatje zijn.
+  const kleur = (k, anders) => /^#[0-9a-f]{3,8}$/i.test(String(k || '')) ? k : (anders || '#888');
+  const foto = f => /^(data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$|blob:)/.test(String(f || '')) ? f : '';
+  window.UI = { esc, kleur, foto, $, $$, icon, sheet, confirm, toast, gate, outdated, fmtSize, spraak };
 })();

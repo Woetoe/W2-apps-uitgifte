@@ -118,6 +118,7 @@ table.sc .tot td{font:800 20px var(--f-display);border-bottom:0}
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="engine.js"></script>
 <script>
 (function () {
@@ -461,6 +462,7 @@ function vHome() {
       <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-12 50 50)"><rect x="18" y="14" width="44" height="62" rx="5" fill="#fbf8f1" stroke="#d8d0bf" stroke-width="2"/><text x="40" y="58" text-anchor="middle" font-size="32" fill="#1d1f24">♣</text></g>
         <g transform="rotate(10 50 50)"><rect x="40" y="22" width="44" height="62" rx="5" fill="#fbf8f1" stroke="#d8d0bf" stroke-width="2"/><text x="62" y="66" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="30" fill="#d23a35">B</text></g></svg></div>
     <div class="choices">
+      ${window.W2Potje ? W2Potje.regel('klaverjassen') : ''}
       <button class="choice" data-a="${going ? 'resume' : 'newcpu'}"><span class="ic">${IC.cpu}</span><span><b>Met de computer</b><span>Jij en je computermaat tegen twee computers</span></span></button>
       ${going ? `<div class="resume"><button class="btn quiet" data-a="resume">Doorgaan · ronde ${cpu.rounds.length + 1} van ${cpu.nRounds}</button><button class="btn quiet" data-a="newcpu">Nieuw potje</button></div>` : ''}
       <button class="choice" data-a="host" ${multiOK() ? '' : 'disabled'}><span class="ic">${IC.host}</span><span><b>Tafel maken</b><span>${why}</span></span></button>
@@ -547,7 +549,14 @@ function sheetRound() {
       : `<p class="muted">Stand: wij ${M.total[t]} – zij ${M.total[1 - t]} · nog ${M.nRounds - M.rounds.length} rondes</p><button class="btn" data-a="next">${host ? 'Volgende ronde' : 'Oké'}</button>${host ? '' : '<p class="note">De maker van de tafel deelt de volgende ronde.</p>'}`}`;
 }
 function sheetScores() { return `<div class="sheet-head"><h2>Stand</h2>${close('Sluiten')}</div>${scoreTable()}`; }
+function meldPotje() {
+  if (!window.W2Potje || !M || M.mode !== 'cpu' || !M.over) return;
+  const wij = K.team(0), zij = 1 - wij;
+  const u = M.total[wij] > M.total[zij] ? 'w' : M.total[wij] === M.total[zij] ? 'g' : 'v';
+  W2Potje.klaar('klaverjassen', u, { moeilijk: M.players.every(p => p.type !== 'cpu' || (p.level || S.level) === 'strong'), id: M.gid });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'host' && L ? vHost() : view === 'join' ? vJoin() : view === 'game' && M ? vGame() : vHome();
   const holding = ui.hold && Date.now() < ui.hold.until;
   if (ui.sheet && !(ui.sheet === 'round' && holding)) {

@@ -89,6 +89,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../web.js"></script>
 <script src="../inet.js"></script>
 <script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
 <script src="../netgame.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -347,6 +348,7 @@ function vHome() {
     <div class="choices">
       <button class="choice" data-a="${inProgress(cpu) ? 'resume' : 'new'}" data-m="cpu"><span class="ic">${IC.cpu}</span><span><b>Tegen de computer</b><span>${LEVELS[S.level]} niveau</span></span></button>
       ${resume(cpu, 'cpu')}
+      ${window.W2Potje ? W2Potje.regel('dammen') : ''}
       <button class="choice" data-a="lobby" ${net.available() ? '' : 'disabled'}><span class="ic">${IC.phones}</span><span><b>Twee telefoons</b><span>${net.available() ? W2.net.how() : 'Werkt alleen in de geïnstalleerde app'}</span></span></button>
       ${inProgress(ng) && net.available() ? `<p class="note">Er loopt nog een partij tegen ${esc(ng.names[net.me() ? 0 : 1])}. Verbind opnieuw om verder te spelen.</p>` : ''}
       <button class="choice" data-a="${inProgress(loc) ? 'resume' : 'new'}" data-m="local"><span class="ic">${IC.one}</span><span><b>Samen op één telefoon</b><span>Om de beurt, telefoon tussen jullie in</span></span></button>
@@ -408,7 +410,13 @@ function sheetResult() {
       <div class="scoreline">${esc(G.names[me()])} ${fmtScore(G.score[me()])} – ${fmtScore(G.score[1 - me()])} ${esc(G.names[1 - me()])}</div></div>
     <div class="list"><button class="btn" data-a="next" ${canNext ? '' : 'disabled'}>Nieuwe partij</button><button class="btn quiet" data-a="close">Bord bekijken</button></div>`;
 }
+function meldPotje() {
+  if (!window.W2Potje || !G || G.mode !== 'cpu' || !G.result) return;
+  const R = G.result, w = R.winner;
+  W2Potje.klaar('dammen', w == null ? 'g' : w === 0 ? 'w' : R.type === 'opgegeven' ? 'o' : 'v', { moeilijk: (G.level || S.level) === 'strong', id: G.gid + '-' + G.gameNo });
+}
 function render() {
+  try { meldPotje(); } catch (e) {}
   let html = view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
   if (ui.sheet) {
     const inner = { settings: sheetSettings, menu: sheetMenu, result: sheetResult, rules: sheetRules, choose: sheetChoose }[ui.sheet];

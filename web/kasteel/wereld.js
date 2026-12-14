@@ -165,6 +165,12 @@
     veldkanon: { naam: 'Kanon', p: 250, f: [2, 1], app: 'slagveld', zin: 'Klaar voor het Slagveld.', v: [['o', .4, .25, .25, .25, K.hout2], ['o', .4, .75, .25, .25, K.hout2], ['b', .2, .35, .2, 1.6, .3, .3, '#2b2d42'], ['b', 1.6, .32, .2, .25, .36, .36, '#1b1b1b'], ['o', 1.9, .5, .38, .04, K.zwart], ['b', .1, .45, .1, .6, .1, .12, K.hout2]] },
     weetjesboek: { naam: 'Boek vol weetjes', p: 120, app: 'wistjedat', zin: 'Iets om op een verjaardag te vertellen.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .08, K.hout], ['b', .24, .34, .88, .26, .32, .04, '#f4ecd8'], ['b', .5, .34, .88, .26, .32, .04, '#efe4cc'], ['o', .62, .45, 1.05, .06, K.geel], ['g', .62, .45, 1.05, .4, 'rgba(255,220,80,.2)']] },
     krantenrek: { naam: 'Krantenrek', p: 80, app: 'vandaag', zin: 'De Dagelijkse Dosis van vandaag.', v: [['b', .2, .4, 0, .6, .25, .7, K.hout2], ['b', .24, .5, .4, .52, .02, .5, '#f1ede4'], ['b', .28, .53, .75, .44, .01, .1, K.zwart], ['b', .28, .53, .55, .2, .01, .14, '#3c78c8'], ['b', .52, .53, .5, .2, .01, .2, '#888']] },
+    mijnenbord: { naam: 'Mijnenveld-bord', p: 160, app: 'mijnenveger', zin: 'Nooit gokken, altijd nadenken.', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .06, K.hout], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => ['b', .14 + c * .18, .14 + r * .18, .66, .16, .16, .02, (r + c) % 3 ? '#5fae3c' : '#e9d6a8'])), ['b', .5, .5, .68, .02, .02, .25, K.zwart], ['b', .52, .5, .82, .14, .01, .09, K.rood]] },
+    patiencetafel: { naam: 'Patiencetafeltje', p: 140, app: 'patience', zin: 'Een rustig potje kaarten voor jezelf.', v: [...poten(.2, .2, .75, .75, .55, K.hout2), ['b', .12, .12, .55, .76, .76, .06, K.hout], ['b', .15, .15, .61, .7, .7, .01, '#17643a'], ...[0, 1, 2, 3].map(i => ['b', .2 + i * .16, .22, .62, .12, .17, .01 + i * .004, i % 2 ? '#fdfbf5' : '#7a1f2b']), ...[0, 1, 2, 3, 4].map(i => ['b', .2 + i * .12, .55, .62, .12, .17, .01, K.wit])] },
+    sudokuboek: { naam: 'Puzzelboek met potlood', p: 80, app: 'sudoku', zin: 'Nog één vakje en hij is af.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .06, K.hout], ['b', .24, .34, .86, .52, .32, .02, '#fbf7ee'], ...[1, 2].map(i => ['b', .24 + i * .173, .34, .88, .01, .32, .005, '#22324f']), ...[1, 2].map(i => ['b', .24, .34 + i * .107, .88, .52, .01, .005, '#22324f']), ['b', .7, .3, .88, .05, .35, .03, '#f2c230']] },
+    moordbord: { naam: 'Rechercheursbord', p: 180, app: 'moordoku', zin: 'Wie was er alleen met het slachtoffer?', v: [['b', .2, .45, 0, .08, .08, 1.0, K.hout2], ['b', .72, .45, 0, .08, .08, 1.0, K.hout2], ['b', .1, .43, .8, .8, .1, .75, '#c9a26b'], ['b', .18, .54, 1.2, .22, .01, .26, '#f4ead2'], ['b', .5, .54, 1.25, .2, .01, .22, '#f4ead2'], ['b', .3, .54, .9, .24, .01, .22, '#f4ead2'], ['b', .2, .55, 1.1, .5, .005, .02, K.rood], ['b', .35, .55, 1.05, .02, .005, .3, K.rood]] },
+    wortelkanon: { naam: 'Wortelkanon', p: 220, app: 'molrat', zin: 'Mikken, wind meerekenen en… vuur!', v: [['o', .3, .5, .12, .12, K.hout2], ['o', .7, .5, .12, .12, K.hout2], ['b', .2, .4, .12, .6, .2, .16, '#5a4a3a'], ['b', .45, .44, .28, .45, .12, .12, '#ff8a2a'], ['b', .88, .44, .3, .08, .12, .08, '#3fa34d'], ['b', .3, .6, .05, .2, .2, .1, '#f2b8a8']] },
+    legioensadelaar: { naam: 'Legioensadelaar', p: 260, app: 'legioen', zin: 'Op naar Rome!', v: [['b', .35, .35, 0, .3, .3, .12, K.steen2], ['b', .47, .47, .12, .06, .06, 1.2, K.hout2], ['b', .3, .46, 1.0, .4, .08, .25, '#a8231e'], ['b', .32, .45, 1.02, .36, .01, .2, K.goud], ['o', .5, .5, 1.42, .1, K.goud], ['b', .3, .48, 1.4, .4, .04, .08, K.goud]] },
     // --- samen en persoonlijk
     boodschappenbord: { naam: 'Magneetbord met lijstjes', p: 90, app: 'samen', zin: 'Boodschappen, klusjes en to-do’s van jullie samen.', v: [['b', .3, .45, 0, .08, .08, 1.0, K.zilver], ['b', .62, .45, 0, .08, .08, 1.0, K.zilver], ['b', .1, .43, .85, .8, .1, .7, K.wit], ['b', .18, .54, 1.3, .3, .01, .15, '#ffe27a'], ['b', .52, .54, 1.2, .3, .01, .2, '#9fe0ff'], ['b', .25, .54, .95, .35, .01, .2, '#ffb3c7'], ['o', .33, .55, 1.44, .03, K.rood]] },
     reiskoffers: { naam: 'Reiskoffers', p: 150, app: 'reizen', zin: 'Ingepakt voor de volgende reis.', v: [['b', .1, .3, 0, .45, .3, .7, '#2ec4b6'], ['b', .25, .4, .7, .15, .1, .12, K.zwart], ['b', .55, .35, 0, .38, .28, .5, '#ff8a3d'], ['b', .66, .43, .5, .15, .08, .1, K.zwart], ['b', .12, .6, .3, .1, .01, .1, '#f1ede4']] },
@@ -177,6 +183,7 @@
     drankkast: { naam: 'Drankkast', p: 280, app: 'drank', zin: 'Whisky, rum, gin en likeur, netjes op een rij.', v: [['b', .1, .3, 0, .8, .4, 1.5, K.hout2], ['b', .12, .32, .55, .76, .36, .04, K.hout], ['b', .12, .32, 1.05, .76, .36, .04, K.hout], ...[0, 1, 2].flatMap(r => [0, 1, 2].map(c => ['b', .2 + c * .24, .55, [.02, .59, 1.09][r], .1, .1, .32, ['#c98a2b', '#9fd6e0', '#c2407a', '#8b4a1c', '#e6d8a8', '#d2452c', '#a8541f', '#efe6cf', '#d9c27a'][r * 3 + c]]))] },
     wijnrek: { naam: 'Wijnrek', p: 260, app: 'wijn', zin: 'Een goed gevulde wijnkelder.', v: [['b', .1, .3, 0, .8, .4, 1.4, K.hout2], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => ['o', .25 + c * .25, .7, .2 + r * .32, .08, ['#5a0f1f', '#2a5a2a', '#e8d27a'][(r + c) % 3]]))] },
     koelkast: { naam: 'Koelkast', p: 280, app: 'voorraad', zin: 'Wat is er nog en wat moet op?', v: [['b', .15, .2, 0, .7, .6, 1.8, '#e9edf2'], ['b', .15, .8, .9, .7, .01, .02, '#b8c0ca'], ['b', .72, .81, 1.1, .04, .02, .4, K.zilver], ['b', .72, .81, .5, .04, .02, .3, K.zilver], ['b', .25, .81, 1.4, .15, .01, .15, '#ffe27a']] },
+    kruidenrek: { naam: 'Kruidenrek', p: 140, app: 'smaak', zin: 'Wat past er bij elkaar?', v: [['b', .1, .42, .6, .8, .16, .05, K.hout], ['b', .1, .42, 1.0, .8, .16, .05, K.hout], ['b', .1, .42, .6, .05, .16, .45, K.hout2], ['b', .85, .42, .6, .05, .16, .45, K.hout2], ...[0, 1, 2, 3, 4].flatMap(i => [['b', .17 + i * .14, .46, .65, .08, .08, .14, ['#c0392b', '#e0a020', '#3f9a4a', '#8a5a2a', '#f4f0e6'][i]], ['b', .17 + i * .14, .46, 1.05, .08, .08, .14, ['#3f9a4a', '#e0a020', '#c0392b', '#f4f0e6', '#8a5a2a'][i]]])] },
     platenspeler: { naam: 'Platenspeler', p: 220, app: 'verzameling', zin: 'Een plaat uit de verzameling.', v: [...poten(.15, .2, .78, .7, .55, K.hout2), ['b', .1, .15, .55, .8, .65, .12, K.hout], ['o', .45, .5, .69, .26, '#151515'], ['o', .45, .5, .7, .08, '#e03c31'], ['b', .75, .25, .69, .04, .4, .04, K.zilver]] },
     kaartvitrine: { naam: 'Vitrine met kaarten', p: 260, app: 'verzameling', zin: 'De mooiste kaarten achter glas.', v: [['b', .1, .3, 0, .8, .4, .8, K.hout2], ['b', .1, .3, .8, .8, .4, .5, 'rgba(180,230,255,.3)'], ['b', .2, .5, .85, .14, .02, .2, '#ffd84a'], ['b', .4, .5, .85, .14, .02, .2, '#5b9bff'], ['b', .6, .5, .85, .14, .02, .2, '#ff6b5b'], ['b', .3, .5, 1.08, .14, .02, .2, '#5ee07a'], ['b', .5, .5, 1.08, .14, .02, .2, '#c58cff']] },
     gereedschap: { naam: 'Werkbank met gereedschap', p: 200, f: [2, 1], app: 'huis', zin: 'Klussen in en om het huis.', v: [...poten(.1, .3, 1.8, .65, .7, K.hout2), ['b', .05, .25, .7, 1.9, .5, .08, K.hout], ['b', .1, .2, .78, 1.8, .06, .8, '#7a8a5a'], ['b', .3, .26, 1.1, .06, .01, .3, K.rood], ['b', .7, .26, 1.2, .3, .01, .06, K.zilver], ['b', 1.2, .26, 1.0, .06, .01, .35, '#ffd84a'], ['b', 1.4, .35, .78, .3, .2, .15, '#c9302c']] },
@@ -201,9 +208,9 @@
     raadwoord: ['Raad het woord', '📖'], vijfworp: ['Vijfworp', '🎲'], kudde: ['Eenhoornkudde', '🦄'], werelden: ['Verloren Werelden', '🗺️'], slangen: ['Snakemunch', '🐍'],
     tegeltje: ['Tegeltjetegeltje', '🟦'], film: ['Filmscore', '🎬'], weerwolven: ['Weerwolven', '🐺'], slagveld: ['Slagveld', '⚔️'], wistjedat: ['Wist je dat?', '💡'],
     vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
-    weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'],
+    weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'], smaak: ['Smaakmatrix', '🧪'],
     verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
-    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨']
+    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣']
   };
 
   const A = {
@@ -520,6 +527,36 @@
   const WELKOM = 250;
   const PLEK = { 1: 50, 2: 25, 3: 10 };
   const POTJE = 10, POTJES_PER_DAG = 5;
+  /** Potjes tegen de computer (speler/potje.js, /kas/pc): per dag +1 voor de eerste 5 gespeelde potjes en +3 voor de
+      eerste 10 gewonnen (moeilijkste niveau ×2). Zelfde getallen als W2Potje.PC (een test bewaakt dat). */
+  const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
+  /** Langste winstreeks tegen de computer van een speler, over alle spellen: { best, spel }. Verlies, gelijk of opgeven breekt hem. */
+  function pcReeks(pid, alles) {
+    const per = {};
+    for (const v of Object.values(((alles && alles.pc) || {})[pid] || {})) if (v && /^[a-z]{3,16}$/.test(v.s || '') && /^[wvgo]$/.test(v.u)) (per[v.s] = per[v.s] || []).push(v);
+    let best = 0, spel = '';
+    for (const [s, l] of Object.entries(per)) {
+      let nu = 0;
+      for (const x of l.sort((a, b) => (+a.t || 0) - (+b.t || 0))) { if (x.u === 'w') { nu++; if (nu > best) { best = nu; spel = s; } } else nu = 0; }
+    }
+    return { best, spel };
+  }
+  function pcPunten(pid, alles) {
+    const perDag = {};
+    for (const v of Object.values(((alles && alles.pc) || {})[pid] || {})) {
+      if (v && typeof v.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(v.d) && /^[wvgo]$/.test(v.u)) (perDag[v.d] = perDag[v.d] || []).push(v);
+    }
+    let p = 0;
+    for (const l of Object.values(perDag)) {
+      l.sort((a, b) => (+a.t || 0) - (+b.t || 0));
+      let w = 0;
+      l.forEach((x, i) => {
+        if (i < PC.gespeeldPerDag) p += PC.gespeeld;
+        if (x.u === 'w' && w < PC.winstPerDag) { w++; p += PC.winst * (x.m === 1 ? PC.moeilijk : 1); }
+      });
+    }
+    return p;
+  }
   /** Punten uit de dagelijkse challenges: per uitslag score/10, plus 50/25/10 voor plek 1/2/3 (vanaf 2 deelnemers).
       h = { spel: { datum: { pid: { s, t } } } } (zoals /h in de database). Geeft { pid: { punten, dagen, winst } }. */
   function challengePunten(h) {
@@ -557,6 +594,8 @@
     for (const [d, wie] of Object.entries((alles.zorg || {})[pid] || {})) if (/^20\d\d-\d\d-\d\d$/.test(d) && wie && wie[pid]) p += ZORG_BONUS;
     // de rest van de app gebruiken (film beoordelen, rekening vereffenen …): vaste punten per actie, geen maximum
     p += doePunten(pid, alles);
+    // potjes tegen de computer (max per dag)
+    p += pcPunten(pid, alles);
     return p;
   }
   /** Punten per actie buiten de spellen (/kas/doe/<speler>/<id> = { a, t }). Elke actie telt één keer (de id hoort
@@ -567,7 +606,7 @@
     weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
     bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
     taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }, drank: { p: 5, naam: 'Drank beoordeeld' },
-    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 15, naam: 'Fitnessmedaille behaald' }
+    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 1, naam: 'Fitnessmedaille behaald' }
   };
   /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
       de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
@@ -628,9 +667,16 @@
     return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille')
       .map(v => ({ m: typeof v.m === 'string' && /^[a-z0-9]{2,20}$/.test(v.m) ? v.m : '', t: +v.t || 0 })).sort((a, b) => b.t - a.t);
   }
+  /** Punten van één actie: een bekende soort, of een neutrale privé-actie p<punten> (alleen de waarden die bestaan). */
+  const PRIVE_P = new Set([1, 2, 3, 5, 10, 15]);
+  function doeWaarde(a) {
+    if (Object.prototype.hasOwnProperty.call(DOE, a)) return DOE[a].p;
+    const m = /^p(\d{1,2})$/.exec(String(a || ''));
+    return m && PRIVE_P.has(+m[1]) ? +m[1] : 0;
+  }
   function doePunten(pid, alles) {
     let p = 0;
-    for (const v of Object.values(((alles && alles.doe) || {})[pid] || {})) if (v && DOE[v.a]) p += DOE[v.a].p;
+    for (const v of Object.values(((alles && alles.doe) || {})[pid] || {})) if (v) p += doeWaarde(v.a);
     return p;
   }
 
@@ -820,7 +866,8 @@
       rijk: rij(pid => (b[pid] || { punten: verdiend(pid, alles) }).punten),
       verzamel: rij(waarde),
       populair: rij(pid => Object.keys((alles.bez || {})[pid] || {}).filter(x => x !== pid).length),
-      ruil: rij(pid => (b[pid] || {}).ruilen || 0)
+      ruil: rij(pid => (b[pid] || {}).ruilen || 0),
+      reeks: rij(pid => pcReeks(pid, alles).best)
     };
   }
 
@@ -1004,7 +1051,7 @@
 
   const api = {
     K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
-    BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
+    BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, fitMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,

@@ -67,6 +67,7 @@
     // ------------------------------------------------------------------ spelers
     function speler(id, v) {
       let s = T.spelers.get(id);
+      const nieuw = !s;
       if (!s) {
         s = { id, fx: v.x, fy: v.y, pad: [], richting: 1, bubbels: [], stap: 0, dier: null };
         T.spelers.set(id, s);
@@ -74,7 +75,7 @@
       s.naam = v.naam; s.ik = !!v.ik; s.z = v.z || '';
       // emote (zwaaien, dansen …): onthoud wanneer hij begon; titel en judoband
       const e = W().emoteId(v.e || '');
-      if (e !== (s.e || '')) { s.e = e; s.eAt = performance.now(); }
+      if (e !== (s.e || '')) { s.e = e; s.eAt = performance.now(); if (e && !nieuw && T.bijEmote) try { T.bijEmote(s, e); } catch (x) {} }
       s.ti = v.ti || '';
       s.band = Number.isInteger(v.j) ? v.j : null;
       if (v.av && s.avCode !== JSON.stringify(v.av)) { s.avCode = JSON.stringify(v.av); s.av = v.av; s.img = plaatje(v.av); }
@@ -301,9 +302,10 @@
       const W_ = W(), em = emote(s), grond = em && (em.id === 'zit' || em.id === 'slaap');
       const zit = zitHoogte(s) || (grond ? .001 : 0);
       const dans = em && em.id === 'dans' ? Math.sin(em.t * 9) * 4 : 0;
+      const spring = em && em.id === 'spring' ? Math.abs(Math.sin(em.t * 5)) * 16 : 0;
       const x = s.fx + .5, y = s.fy + .5;   // midden van de tegel
       let [sx, sy] = P(x, y, zit);
-      sx += dans; if (grond) sy += 8;
+      sx += dans; sy -= spring; if (grond) sy += 8;
       const spul = new Set(String(s.z).split(','));
       const gi = opMat(s) && s.band != null ? W_.bandVan(s.band) : null;
       const kk = gi ? '#f6f4ee' : (s.av && s.av.kk && s.av.kk !== 'regenboog' && s.av.kleding !== 'geen') ? s.av.kk : '#3c78c8';
@@ -317,6 +319,9 @@
       if (spul.has('skateboard') && !zit) { ctx.fillStyle = '#ff4fa3'; ctx.fillRect(sx - 16, hy - 4, 32, 5); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(sx - 10, hy + 2, 2.5, 0, 7); ctx.arc(sx + 10, hy + 2, 2.5, 0, 7); ctx.fill(); }
       const voet = spul.has('skateboard') && !zit ? sy - 5 : spul.has('jetpack') && s.pad.length ? sy - 10 : sy;
       const r = s.richting;
+      // salto en the worm: het hele poppetje draait mee (de schaduw blijft op de grond)
+      if (em && em.id === 'salto') { const f = (em.t % 1.5) / 1.5, hoog = Math.sin(f * Math.PI) * 34, mid = voet - 26; ctx.translate(sx, mid - hoog); ctx.rotate(-r * f * Math.PI * 2); ctx.translate(-sx, -mid); }
+      else if (em && em.id === 'worm') { const golf = Math.sin(em.t * 7); ctx.translate(sx + r * Math.sin(em.t * 1.2) * 10, voet - 7 - Math.max(0, golf) * 6); ctx.rotate(r * (Math.PI / 2 - .14 * golf)); ctx.translate(-sx, -voet); }
       // achterkant: cape, vleugels, jetpack
       if (spul.has('vleugels')) { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,.35)'; for (const k of [-1, 1]) { const fl = Math.sin(performance.now() / 180) * 3; ctx.beginPath(); ctx.moveTo(sx + k * 4, voet - 36); ctx.quadraticCurveTo(sx + k * (26 + fl), voet - 58, sx + k * 24, voet - 26); ctx.quadraticCurveTo(sx + k * 14, voet - 30, sx + k * 4, voet - 24); ctx.fill(); ctx.stroke(); } }
       if (spul.has('cape') || spul.has('kosmoscape')) { const kos = spul.has('kosmoscape'); const g = kos ? ctx.createLinearGradient(sx, voet - 40, sx, voet) : null; if (g) { g.addColorStop(0, '#2a1a6a'); g.addColorStop(1, '#c04aff'); } ctx.fillStyle = g || '#c4373a'; ctx.beginPath(); ctx.moveTo(sx - 9, voet - 38); ctx.lineTo(sx + 9, voet - 38); ctx.lineTo(sx + 13 + loop, voet - 2); ctx.lineTo(sx - 13 + loop, voet - 2); ctx.fill(); if (kos) { ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) ctx.fillRect(sx - 8 + (i * 7) % 16, voet - 30 + i * 5, 1.5, 1.5); } }
@@ -338,7 +343,20 @@
       // armen: bij zwaaien, dansen en klappen omhoog
       const armOp = em && (em.id === 'zwaai' || em.id === 'dans' || em.id === 'klap');
       ctx.fillStyle = tint(kk, -.15);
-      if (armOp) {
+      if (em && (em.id === 'boks' || (em.id === 'shot' && em.t < 2.4))) {
+        // achterste arm hangt, de voorste stoot vooruit (boksen) of brengt het glaasje naar je mond (shotje)
+        const ax = sx - r * 11;
+        ctx.fillRect(ax - 2.5, voet - 34, 5, 15); ctx.fillStyle = huid; ctx.fillRect(ax - 2.5, voet - 20, 5, 4);
+        ctx.save(); ctx.translate(sx + r * 11, voet - 33);
+        if (em.id === 'boks') {
+          const slag = Math.max(0, Math.sin(em.t * 9)), len = 9 + slag * 13;
+          ctx.rotate(-r * Math.PI / 2); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, len); ctx.fillStyle = '#d42a2a'; ctx.fillRect(-4.5, len - 1, 9, 8); ctx.restore();
+          if (slag > .85) { ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💥', sx + r * (24 + len), voet - 33); }
+        } else {
+          ctx.rotate(r * 2.6); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, 15); ctx.restore();
+          ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥃', sx + r * 5, voet - 46 - Math.min(1, em.t) * 2);
+        }
+      } else if (armOp) {
         const zw = Math.sin(em.t * (em.id === 'klap' ? 16 : 10)) * 5;
         if (em.id === 'zwaai') { ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.save(); ctx.translate(sx + 11, voet - 34); ctx.rotate(-2.6 + zw / 20); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); }
         else for (const k of [-1, 1]) { ctx.save(); ctx.translate(sx + k * 11, voet - 34); ctx.rotate(k * (em.id === 'klap' ? 2.4 + zw / 30 : 2.7 + zw / 15)); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); }
@@ -367,7 +385,9 @@
         ctx.font = '20px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const op = Math.sin(em.t * 4) * 3;
         if (em.id === 'slaap') { ctx.font = '800 13px Figtree, system-ui'; ctx.fillStyle = '#cfe0ff'; for (let i = 0; i < 3; i++) { const f = (em.t * .8 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.fillText('z', sx + 14 + f * 14, top - 2 - f * 26); } ctx.globalAlpha = 1; }
-        else if (em.id === 'hart') { for (let i = 0; i < 3; i++) { const f = (em.t * .7 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.font = '14px system-ui'; ctx.fillText('❤️', sx - 12 + i * 12, top - 6 - f * 30); } ctx.globalAlpha = 1; }
+        else if (em.id === 'hart' || em.id === 'kus' || em.id === 'klap') { const t = { hart: '❤️', kus: '💋', klap: '👏' }[em.id]; for (let i = 0; i < 3; i++) { const f = (em.t * .7 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.font = '14px system-ui'; ctx.fillText(t, sx - 12 + i * 12, top - 6 - f * 30); } ctx.globalAlpha = 1; }
+        else if (em.id === 'scheet') { for (let i = 0; i < 4; i++) { const f = (em.t * .9 + i / 4) % 1; ctx.globalAlpha = (1 - f) * .9; ctx.font = (12 + f * 14) + 'px system-ui'; ctx.fillText('💨', sx - r * (14 + f * 28), voet - 14 - f * 12); } ctx.globalAlpha = 1; }
+        else if (em.id === 'shot' && em.t >= 2.4) ctx.fillText('🥴', sx + 20, top + 2 + op);
         else ctx.fillText(em.d.e, sx + 20, top + 2 + op);
       }
       ctx.restore();
@@ -383,6 +403,64 @@
       const m = T.zaal.meubels.find(m => W().tegelsVan(m).some(([a, b]) => a === x && b === y));
       return m ? (W().CAT[m.i].zit || 0) : 0;
     }
+    /** Niveau van een huisdier (1–10) via app.js; bepaalt hoe uitgebreid hij getekend wordt (evolutie). */
+    function niveauVan(D) { try { return Math.max(1, Math.min(10, (opts.dierNiveau && opts.dierNiveau(D.eig, D.i)) | 0 || 1)); } catch (e) { return 1; } }
+    // ---- evolutie: onderdelen die er per niveau bij komen
+    function staart(i, k, sx, y, r, t) {
+      const kw = Math.sin(t / (i === 'hond' ? 120 : 450)) * (i === 'hond' ? 4 : 2);   // kwispelen
+      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.45)';
+      const bx = sx - r * 9, by = y - 9;
+      if (i === 'kat') {
+        ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(bx, by); ctx.bezierCurveTo(bx - r * 9, by, bx - r * 6, by - 14 + kw, bx - r * 11, by - 18 + kw); ctx.stroke();
+        ctx.strokeStyle = k; ctx.lineWidth = 2.8; ctx.stroke();
+      } else if (i === 'eenhoorn') {
+        for (const [kl, o] of [['#ff7eb6', 0], ['#ffd84a', 2], ['#7fd1ff', 4]]) { ctx.strokeStyle = kl; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(bx, by - 2 + o / 2); ctx.quadraticCurveTo(bx - r * 10, by - 6 + o + kw, bx - r * 13, by + 4 + o); ctx.stroke(); }
+      } else if (i === 'draakje' || i === 'ijsdraak') {
+        ctx.fillStyle = k; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(bx, by - 3); ctx.quadraticCurveTo(bx - r * 12, by + kw, bx - r * 17, by - 6 + kw); ctx.lineTo(bx - r * 12, by + 3); ctx.quadraticCurveTo(bx - r * 6, by + 3, bx, by + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = i === 'ijsdraak' ? '#e8fbff' : '#ffd84a';
+        ctx.beginPath(); ctx.moveTo(bx - r * 17, by - 6 + kw); ctx.lineTo(bx - r * 21, by - 10 + kw); ctx.lineTo(bx - r * 19, by - 3 + kw); ctx.closePath(); ctx.fill();
+      } else if (i === 'uil') {
+        ctx.fillStyle = tint(k, -.25); for (const d of [-2, 0, 2]) { ctx.beginPath(); ctx.moveTo(bx + r * 2, by + 2); ctx.lineTo(bx - r * 6, by + 6 + d); ctx.lineTo(bx - r * 1, by + 4 + d); ctx.closePath(); ctx.fill(); }
+      } else if (i === 'feniks') {
+        for (const [kl, l] of [['rgba(255,90,20,.85)', 26], ['rgba(255,200,40,.9)', 20]]) { ctx.fillStyle = kl; ctx.beginPath(); ctx.moveTo(bx, by + 1); ctx.quadraticCurveTo(bx - r * l * .6, by - 8 + kw, bx - r * l, by - 2 + kw); ctx.quadraticCurveTo(bx - r * l * .6, by + 6, bx, by + 4); ctx.fill(); }
+      } else if (i === 'kikker') {
+        // kikkers hebben geen staart: wel stevige achterpoten om mee te springen, en een tong die af en toe uitschiet
+        ctx.fillStyle = tint(k, -.15); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(sx - r * 7, y - 4, 5.5, 3.2, r * .5, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(sx - r * 10, y - 1, 4, 1.6, 0, 0, 7); ctx.fill(); ctx.stroke();
+        if ((t / 1000) % 4 < .25) { ctx.strokeStyle = '#ff5a7a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sx + r * 11, y - 13); ctx.lineTo(sx + r * 20, y - 15); ctx.stroke(); }
+      } else {
+        ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - r * 7, by - 6 + kw, bx - r * 9, by - 12 + kw); ctx.stroke();
+        ctx.strokeStyle = tint(k, -.1); ctx.lineWidth = 2.6; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function pootjes(k, sx, y, r, t, loopt) {
+      const st = loopt ? Math.sin(t / 90) * 1.6 : 0;
+      ctx.save(); ctx.fillStyle = tint(k, -.2); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = .8;
+      for (const [dx, f] of [[-6, 1], [-2, -1], [3, 1], [7, -1]]) { ctx.beginPath(); ctx.ellipse(sx + r * dx + st * f, y - 1.5, 1.9, 2.6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    }
+    function glinster(sx, y, t, goud) {
+      ctx.save();
+      for (let n = 0; n < 3; n++) {
+        const f = (t / 1400 + n / 3) % 1, a = n * 2.1 + t / 2000, x = sx + Math.cos(a) * 16, yy = y - 14 + Math.sin(a) * 12 - f * 6;
+        ctx.globalAlpha = Math.sin(f * Math.PI); ctx.fillStyle = goud ? '#ffd84a' : '#fff';
+        ctx.beginPath(); for (let p = 0; p < 4; p++) { const h = p * Math.PI / 2; ctx.lineTo(x + Math.cos(h) * 3, yy + Math.sin(h) * 3); ctx.lineTo(x + Math.cos(h + Math.PI / 4) * .9, yy + Math.sin(h + Math.PI / 4) * .9); } ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function kroontje(x, y) {
+      ctx.save(); ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#a07a10'; ctx.lineWidth = .8;
+      ctx.beginPath(); ctx.moveTo(x - 4.5, y); ctx.lineTo(x - 4.5, y - 4); ctx.lineTo(x - 2.2, y - 2); ctx.lineTo(x, y - 5.5); ctx.lineTo(x + 2.2, y - 2); ctx.lineTo(x + 4.5, y - 4); ctx.lineTo(x + 4.5, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0483e'; ctx.beginPath(); ctx.arc(x, y - 1.6, .9, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    function halsband(x, y) {
+      ctx.save(); ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y - 6, 5.2, Math.PI * .25, Math.PI * .75); ctx.stroke();
+      ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(x, y - .4, 1.5, 0, 7); ctx.fill(); ctx.restore();
+    }
     function dier(s) {
       const D = s.dier, c = W().CAT[D.i]; if (!c) return;
       if (D.richting) s = { richting: D.richting };
@@ -392,13 +470,17 @@
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 10, 5, 0, 0, 7); ctx.fill();
       const vliegt = ['uil', 'draakje', 'feniks', 'ijsdraak'].includes(D.i);
       const y = vliegt ? sy - 22 - Math.sin(performance.now() / 300) * 3 : sy;
+      const lv = niveauVan(D), nu = performance.now();
+      if (lv >= 10) { const g = ctx.createRadialGradient(sx, y - 10, 2, sx, y - 10, 22); g.addColorStop(0, 'rgba(255,216,74,.45)'); g.addColorStop(1, 'rgba(255,216,74,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, y - 10, 22, 0, 7); ctx.fill(); }
+      if (lv >= 8) { ctx.translate(sx, sy0); ctx.scale(1.14, 1.14); ctx.translate(-sx, -sy0); }
       if (vliegt) { ctx.fillStyle = tint(k, -.2); const fl = Math.sin(performance.now() / 90) * 5; ctx.beginPath(); ctx.moveTo(sx - 4, y - 8); ctx.lineTo(sx - 16, y - 16 + fl); ctx.lineTo(sx - 6, y - 2); ctx.moveTo(sx + 4, y - 8); ctx.lineTo(sx + 16, y - 16 + fl); ctx.lineTo(sx + 6, y - 2); ctx.fill(); }
       if (D.i === 'sterschildpad') {
         // Indische sterschildpad: hoog bol schild, donker met gele sterren (stralen vanuit elk schildplaatje)
         const r = s.richting, kop = Math.sin(performance.now() / 700) * 1.5;
         ctx.translate(sx, y); ctx.scale(1.25, 1.25); ctx.translate(-sx, -y);
         ctx.fillStyle = '#b8a060'; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1;
-        for (const [px, py] of [[-7, -1], [7, -1], [-4, 1], [4, 1]]) { ctx.beginPath(); ctx.ellipse(sx + px, y + py - 1, 2.6, 2.2, 0, 0, 7); ctx.fill(); }
+        if (lv >= 2) { ctx.beginPath(); ctx.moveTo(sx - r * 10, y - 4); ctx.lineTo(sx - r * 15, y - 2.5); ctx.lineTo(sx - r * 10, y - 1.5); ctx.closePath(); ctx.fill(); }
+        for (const [px, py] of [[-7, -1], [7, -1], [-4, 1], [4, 1]]) { ctx.beginPath(); ctx.ellipse(sx + px, y + py - 1, lv >= 3 ? 3 : 2.6, lv >= 3 ? 2.6 : 2.2, 0, 0, 7); ctx.fill(); if (lv >= 3) ctx.stroke(); }
         ctx.beginPath(); ctx.ellipse(sx + r * (13 + kop), y - 5, 3.6, 3, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + r * (14.5 + kop), y - 6, .9, 0, 7); ctx.fill();
         ctx.fillStyle = k; ctx.beginPath(); ctx.ellipse(sx, y - 5, 11.5, 9, 0, Math.PI, 0); ctx.lineTo(sx + 11.5, y - 2); ctx.lineTo(sx - 11.5, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -408,9 +490,14 @@
           ctx.fillStyle = '#f2cf4a'; ctx.beginPath(); ctx.arc(sx + cx, y + cy, 1.2, 0, 7); ctx.fill();
         }
         ctx.strokeStyle = 'rgba(242,207,74,.7)'; ctx.beginPath(); ctx.moveTo(sx - 11, y - 3); ctx.lineTo(sx + 11, y - 3); ctx.stroke();
+        if (lv >= 6) for (const [cx, cy] of [[-9, -3.5], [9, -3.5], [0, -4.5]]) { ctx.fillStyle = '#f2cf4a'; ctx.beginPath(); ctx.arc(sx + cx, y + cy, .9, 0, 7); ctx.fill(); }
+        if (lv >= 5) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + r * (14.2 + kop), y - 6.4, .35, 0, 7); ctx.fill(); }
+        if (lv >= 7) halsband(sx + r * 11, y - 1);
+        if (lv >= 10) kroontje(sx + r * (13 + kop), y - 8);
       }
       else if (D.i === 'konijn') {
         const r = s.richting, oor = Math.sin(performance.now() / 500) * .12;
+        if (lv >= 3) pootjes(k, sx, y, r, nu, D.loopt);
         ctx.fillStyle = k; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(sx - r * 1, y - 8, 10, 7.5, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx - r * 10, y - 10, 3.2, 0, 7); ctx.fill();
@@ -423,19 +510,72 @@
         }
         ctx.fillStyle = '#e88aa0'; ctx.beginPath(); ctx.arc(sx + r * 12.5, y - 14, 1.2, 0, 7); ctx.fill();
         ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + r * 9, y - 16.5, 1.3, 0, 7); ctx.fill();
+        if (lv >= 2) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx - r * 11, y - 11, 4, 0, 7); ctx.fill(); }   // dikkere pluimstaart
+        if (lv >= 4) { ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = .6; for (const d of [-1.2, 0, 1.2]) { ctx.beginPath(); ctx.moveTo(sx + r * 12, y - 13.5 + d); ctx.lineTo(sx + r * 17, y - 14 + d * 2); ctx.stroke(); } }
+        if (lv >= 5) { ctx.fillStyle = tint(k, .35); ctx.beginPath(); ctx.ellipse(sx, y - 5, 6, 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + r * 9.4, y - 17, .5, 0, 7); ctx.fill(); }
+        if (lv >= 6) { ctx.fillStyle = tint(k, -.25); ctx.beginPath(); ctx.ellipse(sx - r * 3, y - 11, 3, 2, .4, 0, 7); ctx.fill(); }
+        if (lv >= 7) halsband(sx + r * 6, y - 4);
+        if (lv >= 10) kroontje(sx + r * 7, y - 21);
       }
-      else if (D.i === 'slijmpje') { ctx.fillStyle = 'rgba(127,224,122,.85)'; ctx.beginPath(); ctx.ellipse(sx, y - 7, 11 + hup, 8 - hup / 2, 0, Math.PI, 0); ctx.lineTo(sx + 11, y); ctx.lineTo(sx - 11, y); ctx.fill(); }
-      else if (D.i === 'robotje') { ctx.fillStyle = k; ctx.fillRect(sx - 8, y - 16, 16, 14); ctx.fillStyle = '#5ce1e6'; ctx.fillRect(sx - 5, y - 12, 10, 4); ctx.strokeStyle = '#666'; ctx.beginPath(); ctx.moveTo(sx, y - 16); ctx.lineTo(sx, y - 22); ctx.stroke(); ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(sx, y - 23, 2, 0, 7); ctx.fill(); }
+      else if (D.i === 'hond') hond(sx, y, sy0, s.richting, k, D, lv);
+      else if (D.i === 'slijmpje') {
+        const r = s.richting;
+        if (lv >= 2) { ctx.fillStyle = 'rgba(127,224,122,.7)'; ctx.beginPath(); ctx.moveTo(sx - r * 9, y - 2); ctx.quadraticCurveTo(sx - r * 16, y - 1 + Math.sin(nu / 300) * 2, sx - r * 18, y - 5); ctx.quadraticCurveTo(sx - r * 14, y, sx - r * 8, y); ctx.fill(); }   // slijmstaartje
+        ctx.fillStyle = 'rgba(127,224,122,.85)'; ctx.beginPath(); ctx.ellipse(sx, y - 7, 11 + hup, 8 - hup / 2, 0, Math.PI, 0); ctx.lineTo(sx + 11, y); ctx.lineTo(sx - 11, y); ctx.fill();
+        if (lv >= 4) { ctx.fillStyle = '#fff'; for (const d of [2, 6]) { ctx.beginPath(); ctx.arc(sx + r * d, y - 9, 2, 0, 7); ctx.fill(); } ctx.fillStyle = '#111'; for (const d of [2.5, 6.5]) { ctx.beginPath(); ctx.arc(sx + r * d, y - 9, 1, 0, 7); ctx.fill(); } }
+        if (lv >= 5) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(sx - r * 4, y - 11, 3, 1.6, -.4, 0, 7); ctx.fill(); }
+        if (lv >= 6) { ctx.fillStyle = 'rgba(40,140,60,.6)'; for (const [dx, dy] of [[-5, -4], [0, -3], [5, -5]]) { ctx.beginPath(); ctx.arc(sx + dx, y + dy, 1.3, 0, 7); ctx.fill(); } }
+        if (lv >= 10) kroontje(sx, y - 15);
+      }
+      else if (D.i === 'robotje') {
+        const r = s.richting;
+        if (lv >= 2) { ctx.strokeStyle = '#666'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sx - r * 8, y - 6); ctx.quadraticCurveTo(sx - r * 15, y - 3, sx - r * 14, y - 10); ctx.stroke(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(sx - r * 14, y - 10, 1.5, 0, 7); ctx.fill(); }   // kabelstaart met stekker
+        if (lv >= 3) { ctx.fillStyle = '#555'; ctx.fillRect(sx - 7, y - 2, 4, 2); ctx.fillRect(sx + 3, y - 2, 4, 2); }
+        ctx.fillStyle = k; ctx.fillRect(sx - 8, y - 16, 16, 14); ctx.fillStyle = '#5ce1e6'; ctx.fillRect(sx - 5, y - 12, 10, 4);
+        if (lv >= 4) { ctx.fillStyle = '#111'; ctx.fillRect(sx - 4 + r, y - 11.5, 2, 3); ctx.fillRect(sx + 2 + r, y - 11.5, 2, 3); }
+        if (lv >= 5) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(sx - 7, y - 15, 3, 12); }
+        if (lv >= 6) { ctx.fillStyle = '#ff5a5a'; ctx.fillRect(sx - 3, y - 6, 2, 2); ctx.fillStyle = '#7fe07a'; ctx.fillRect(sx + 1, y - 6, 2, 2); }
+        ctx.strokeStyle = '#666'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, y - 16); ctx.lineTo(sx, y - 22); ctx.stroke();
+        ctx.fillStyle = Math.sin(nu / 300) > 0 || lv < 4 ? '#ff5a5a' : '#ffd84a'; ctx.beginPath(); ctx.arc(sx, y - 23, 2, 0, 7); ctx.fill();
+        if (lv >= 10) kroontje(sx, y - 25);
+      }
       else {
-        ctx.fillStyle = k; ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
+        const r = s.richting;
+        if (lv >= 2) staart(D.i, k, sx, y, r, nu);
+        if (lv >= 3 && !vliegt) pootjes(k, sx, y, r, nu, D.loopt);
+        if (lv >= 3 && vliegt) { ctx.strokeStyle = '#d9a43a'; ctx.lineWidth = 1.2; for (const d of [-3, 3]) { ctx.beginPath(); ctx.moveTo(sx + d, y - 2); ctx.lineTo(sx + d, y + 2); ctx.lineTo(sx + d + r * 2, y + 3); ctx.stroke(); } }   // klauwtjes
+        ctx.fillStyle = k; ctx.strokeStyle = lv >= 8 ? 'rgba(0,0,0,.6)' : 'rgba(0,0,0,.4)'; ctx.lineWidth = lv >= 8 ? 1.3 : 1;
         ctx.beginPath(); ctx.ellipse(sx, y - 8, 10, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(sx + s.richting * 7, y - 15, 6.5, 0, 7); ctx.fill(); ctx.stroke();
-        if (D.i === 'hond' || D.i === 'kat') { ctx.fillStyle = tint(k, -.25); ctx.beginPath(); ctx.moveTo(sx + s.richting * 3, y - 19); ctx.lineTo(sx + s.richting * 5, y - (D.i === 'kat' ? 26 : 22)); ctx.lineTo(sx + s.richting * 8, y - 20); ctx.fill(); }
-        if (D.i === 'eenhoorn') { ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(sx + s.richting * 7, y - 21); ctx.lineTo(sx + s.richting * 10, y - 31); ctx.lineTo(sx + s.richting * 10, y - 20); ctx.fill(); ctx.fillStyle = '#ff7eb6'; ctx.fillRect(sx - s.richting * 9 - 2, y - 13, 4, 7); }
-        if (D.i === 'feniks') { ctx.fillStyle = 'rgba(255,200,40,.8)'; ctx.beginPath(); ctx.moveTo(sx - s.richting * 8, y - 8); ctx.lineTo(sx - s.richting * 20, y - 2); ctx.lineTo(sx - s.richting * 9, y - 4); ctx.fill(); }
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + s.richting * 9, y - 16, 2.2, 0, 7); ctx.fill();
-        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + s.richting * 9.5, y - 16, 1.1, 0, 7); ctx.fill();
+        if (lv >= 5) { ctx.fillStyle = tint(k, .35); ctx.beginPath(); ctx.ellipse(sx + r * 1, y - 5, 6.5, 3, 0, 0, 7); ctx.fill(); }   // lichte buik
+        if (lv >= 6) {   // eigen tekening
+          ctx.save(); ctx.beginPath(); ctx.ellipse(sx, y - 8, 10, 7, 0, 0, 7); ctx.clip();
+          ctx.fillStyle = ctx.strokeStyle = tint(k, -.3); ctx.lineWidth = 1.6;
+          if (D.i === 'kat') for (const d of [-5, -1, 3]) { ctx.beginPath(); ctx.moveTo(sx + d, y - 15); ctx.lineTo(sx + d - 1, y - 9); ctx.stroke(); }
+          else if (D.i === 'draakje' || D.i === 'ijsdraak' || D.i === 'kikker') for (const [dx, dy] of [[-5, -11], [-1, -12], [3, -11], [-3, -8], [1, -9]]) { ctx.beginPath(); ctx.arc(sx + dx, y + dy, 1.4, 0, 7); ctx.fill(); }
+          else if (D.i === 'uil' || D.i === 'feniks') for (const [dx, dy] of [[-4, -9], [0, -10], [4, -9]]) { ctx.beginPath(); ctx.moveTo(sx + dx - 1.5, y + dy); ctx.lineTo(sx + dx, y + dy + 2); ctx.lineTo(sx + dx + 1.5, y + dy); ctx.stroke(); }
+          else if (D.i === 'eenhoorn') { ctx.fillStyle = 'rgba(255,126,182,.35)'; ctx.beginPath(); ctx.arc(sx - r * 4, y - 10, 2.4, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(127,209,255,.35)'; ctx.beginPath(); ctx.arc(sx, y - 12, 1.8, 0, 7); ctx.fill(); }
+          else { ctx.beginPath(); ctx.ellipse(sx - r * 3, y - 10, 3.2, 2.4, .3, 0, 7); ctx.fill(); }
+          ctx.restore();
+        }
+        ctx.fillStyle = k; ctx.strokeStyle = lv >= 8 ? 'rgba(0,0,0,.6)' : 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.arc(sx + r * 7, y - 15, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+        if (D.i === 'hond' || D.i === 'kat') {
+          ctx.fillStyle = tint(k, -.25); ctx.beginPath(); ctx.moveTo(sx + r * 3, y - 19); ctx.lineTo(sx + r * 5, y - (D.i === 'kat' ? 26 : 22)); ctx.lineTo(sx + r * 8, y - 20); ctx.fill();
+          if (lv >= 4) { ctx.fillStyle = '#f4b6c6'; ctx.beginPath(); ctx.moveTo(sx + r * 4.2, y - 19.5); ctx.lineTo(sx + r * 5.2, y - (D.i === 'kat' ? 24 : 21)); ctx.lineTo(sx + r * 6.6, y - 20); ctx.fill(); }
+        }
+        if (D.i === 'eenhoorn') { ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(sx + r * 7, y - 21); ctx.lineTo(sx + r * 10, y - 31); ctx.lineTo(sx + r * 10, y - 20); ctx.fill(); ctx.fillStyle = '#ff7eb6'; ctx.fillRect(sx - r * 9 - 2, y - 13, 4, 7); }
+        if (D.i === 'feniks') { ctx.fillStyle = 'rgba(255,200,40,.8)'; ctx.beginPath(); ctx.moveTo(sx - r * 8, y - 8); ctx.lineTo(sx - r * 20, y - 2); ctx.lineTo(sx - r * 9, y - 4); ctx.fill(); }
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + r * 9, y - 16, 2.2, 0, 7); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sx + r * 9.5, y - 16, 1.1, 0, 7); ctx.fill();
+        if (lv >= 5) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx + r * 9.9, y - 16.5, .45, 0, 7); ctx.fill(); }   // glans in het oog
+        if (lv >= 4) {   // neusje of snaveltje
+          if (vliegt && D.i !== 'draakje' && D.i !== 'ijsdraak') { ctx.fillStyle = '#e8a33a'; ctx.beginPath(); ctx.moveTo(sx + r * 12.5, y - 15); ctx.lineTo(sx + r * 15.5, y - 13.5); ctx.lineTo(sx + r * 12.5, y - 12.5); ctx.fill(); }
+          else { ctx.fillStyle = D.i === 'kikker' ? tint(k, -.4) : '#3a2a22'; ctx.beginPath(); ctx.arc(sx + r * 13.2, y - 14, 1.2, 0, 7); ctx.fill(); }
+        }
+        if (lv >= 7) halsband(sx + r * 6, y - 4);
+        if (lv >= 10) kroontje(sx + r * 7, y - 21.5);
       }
+      if (lv >= 9) glinster(sx, y, nu, lv >= 10);
       // wolkje met wat hij nodig heeft (eten, spelen, wassen) of hoe hij zich voelt
       if (D.wolk) {
         const wy = y - 40 + Math.sin(performance.now() / 400) * 2;
@@ -447,6 +587,52 @@
       }
       D.raak = [sx - 16, y - 34, 32, sy0 - y + 40];
       D.kop = [sx, y - 30];
+      ctx.restore();
+    }
+    /** De hond groeit mee met zijn niveau: puppy (1–3), hond (4–7, met halsband) en grote hond (8–10, met gouden
+        penning; op niveau 10 ook een kroontje en de gouden gloed van dier()). De andere dieren evolueren via staart(), pootjes() enz. Van opzij: lijf, vier pootjes, kwispelstaart, kop met snuit en flaporen. */
+    function hond(sx, y, grond, r, k, D, niv) {
+      const pup = niv <= 3, groot = niv >= 8;
+      // vanaf niveau 8 maakt dier() hem al groter (1,14×); een puppy is kleiner
+      const sch = pup ? .82 : 1, t = performance.now();
+      ctx.save();
+      ctx.translate(sx, grond); ctx.scale(sch, sch); ctx.translate(-sx, -grond);
+      const donker = tint(k, -.3), licht = tint(k, .35);
+      ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1;
+      // pootjes (stappen als hij loopt)
+      const stap = D.loopt ? Math.sin(t / 90) * 2.2 : 0;
+      ctx.fillStyle = donker;
+      for (const [dx, f] of [[-7, 1], [-3, -1], [4, 1], [8, -1]]) ctx.fillRect(sx + r * dx - 1.4 + f * stap * r, y - 8, 2.8, 8);
+      // kwispelstaart
+      const kw = Math.sin(t / (D.loopt ? 70 : 140)) * .5;
+      ctx.save(); ctx.translate(sx - r * 9, y - 13); ctx.rotate(r * (-.9 + kw));
+      ctx.fillStyle = k; ctx.beginPath(); ctx.ellipse(0, -4, 1.8, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+      // lijf
+      ctx.fillStyle = k; ctx.beginPath(); ctx.ellipse(sx, y - 12.5, pup ? 8.5 : 10.5, pup ? 5.5 : 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = licht; ctx.beginPath(); ctx.ellipse(sx + r * 1, y - 10, pup ? 5 : 6.5, 2.4, 0, 0, 7); ctx.fill();
+      // kop (een puppy heeft een groter hoofd)
+      const kx = sx + r * (pup ? 8 : 9.5), ky = y - (pup ? 19 : 20), kr = pup ? 6 : 5.6;
+      ctx.fillStyle = k; ctx.beginPath(); ctx.arc(kx, ky, kr, 0, 7); ctx.fill(); ctx.stroke();
+      // snuit met neus
+      ctx.fillStyle = licht; ctx.beginPath(); ctx.ellipse(kx + r * 5, ky + 2, 4, 2.8, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.ellipse(kx + r * 8.4, ky + 1.2, 1.6, 1.3, 0, 0, 7); ctx.fill();
+      if (D.loopt || !D.wolk) { ctx.fillStyle = '#f07a8a'; ctx.beginPath(); ctx.ellipse(kx + r * 5.5, ky + 5, 1.3, 1.9, 0, 0, 7); ctx.fill(); }
+      // flapoor
+      ctx.save(); ctx.translate(kx - r * 2, ky - 3); ctx.rotate(r * (.35 + Math.sin(t / 260) * .08));
+      ctx.fillStyle = donker; ctx.beginPath(); ctx.ellipse(0, 4, 2.6, pup ? 5.5 : 5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+      // oog
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(kx + r * 2.2, ky - 1.5, pup ? 1.6 : 1.3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(kx + r * 2.6, ky - 2, .5, 0, 7); ctx.fill();
+      // halsband (vanaf niveau 4) met gouden penning (vanaf 8) en een kroontje op niveau 10
+      if (niv >= 4) {
+        ctx.strokeStyle = groot ? '#c9302c' : '#3c78c8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(kx - r * 4.5, ky + 3.5); ctx.lineTo(kx - r * .5, ky + 5.5); ctx.stroke();
+        if (groot) { ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(kx - r * 2, ky + 7, 1.9, 0, 7); ctx.fill(); }
+      }
+      if (niv >= 10) {
+        ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.moveTo(kx - 4, ky - kr + 1); ctx.lineTo(kx - 4, ky - kr - 4); ctx.lineTo(kx - 2, ky - kr - 1.5); ctx.lineTo(kx, ky - kr - 5);
+        ctx.lineTo(kx + 2, ky - kr - 1.5); ctx.lineTo(kx + 4, ky - kr - 4); ctx.lineTo(kx + 4, ky - kr + 1); ctx.closePath(); ctx.fill();
+      }
       ctx.restore();
     }
     /** Huisdieren die in een kamer rondscharrelen: [{ i, eig, wolk }]. Ze houden hun plek als de lijst hetzelfde blijft. */
@@ -513,6 +699,26 @@
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 13, w, 15, 7) : ctx.rect(x - w / 2, y - 13, w, 15); ctx.fill();
       ctx.fillStyle = s.ik ? '#211a02' : '#fff'; ctx.fillText(t, x, y - 2);
       if (s.ti) { ctx.font = 'italic 700 9px Figtree, system-ui, sans-serif'; ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 2.5; ctx.strokeText(s.ti, x, y + 9); ctx.fillText(s.ti, x, y + 9); }
+      ctx.restore();
+    }
+    // Huisdieren zeggen af en toe iets (idee van Julian): om de 30 s een wolkje van 2,5 s, niet allemaal tegelijk.
+    const PRAAT = { hond: 'Woef!', kat: 'Miauw!', kikker: 'Kwaak!', uil: 'Oehoe!', draakje: 'Grrraah!', eenhoorn: 'Hihihi!', robotje: 'Bliep bliep!', slijmpje: 'Blub blub',
+      sterschildpad: 'Mmm… sla?', konijn: 'Snuf snuf', ijsdraak: 'Brrrr!', feniks: 'Kriiie!' };
+    function dierPraat() {
+      const nu = performance.now(), lijst = T.dieren.concat([...T.spelers.values()].filter(s => s.dier).map(s => s.dier));
+      ctx.save(); ctx.font = '700 12px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const d of lijst) {
+        if (!d.kop || d.wolk) continue;   // wil hij iets (eten, spelen …), dan staat dat al in zijn wolkje
+        const tekst = PRAAT[d.i]; if (!tekst) continue;
+        let h = 0; for (const c of String(d.eig) + d.i) h = (h * 31 + c.charCodeAt(0)) % 30000;
+        const fase = (nu + h) % 30000; if (fase > 2500) continue;
+        const w = ctx.measureText(tekst).width + 14, x = d.kop[0], y = d.kop[1] - 16;
+        ctx.globalAlpha = Math.max(0, Math.min(1, fase / 200, (2500 - fase) / 300));
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 10, w, 20, 9) : ctx.rect(x - w / 2, y - 10, w, 20); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 4, y + 9); ctx.lineTo(x, y + 15); ctx.lineTo(x + 4, y + 9); ctx.fill();
+        ctx.fillStyle = '#1b1d28'; ctx.fillText(tekst, x, y);
+      }
       ctx.restore();
     }
     function ballonnen(s) {
@@ -634,6 +840,7 @@
         for (const s of T.spelers.values()) naamkaartje(s);
         for (const s of T.spelers.values()) ballonnen(s);
         effectenTeken();
+        dierPraat();
         weerTeken();
       }
       root.requestAnimationFrame(teken);
@@ -692,6 +899,8 @@
     root.requestAnimationFrame(teken);
     return {
       zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
+      /** f(speler, emote) zodra iemand in de zaal een emote begint (voor het geluid van een scheetje). */
+      bijEmote(f) { T.bijEmote = f; },
       /** Tegel onder een punt op het scherm (ook als er iets op staat). */
       tegelOnder(px, py) { return W().vanScherm(...naarWereld(px, py)); },
       label(slot, tekst) { if (tekst) T.labels.set(slot, tekst); else T.labels.delete(slot); },

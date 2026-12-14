@@ -36,7 +36,13 @@
     online: {}, ruilen: {}, tafels: {}, chatStop: null, kamerStop: null, binnen: 0, gezien: new Set(), log: [], gezegd: [],
     oppas: {}, dieren: {}, inricht: null, laatsteChat: 0, regelsBlad: false, ruilGezien: new Set(instel.ruilGezien || [])
   };
-  const T = window.W2KasteelTeken.maak($('wereld'), { avatar: AV });
+  // niveau van een huisdier voor het tekenen (evolutie); onthouden tot er iets aan de dieren verandert
+  const NIV = new Map();
+  const T = window.W2KasteelTeken.maak($('wereld'), { avatar: AV, dierNiveau: (eig, i) => {
+    const k = eig + '/' + i;
+    if (!NIV.has(k)) { let n = 1; try { n = stand(eig, i).niveau || 1; } catch (e) {} NIV.set(k, n); }
+    return NIV.get(k);
+  } });
   T.camera.volg(true);
 
   // ------------------------------------------------------------------ punten en bezit
@@ -61,7 +67,7 @@
       // wat je draagt moet je ook hebben (na een ruil kan iets weg zijn)
       const z = String(instel.z || '').split(',').filter(i => S.mijn.spullen[i]);
       if (z.join(',') !== String(instel.z || '')) { instel.z = z.join(','); bewaarInstel(); zegWaar(); }
-      S.dieren = S.alles.dier || {}; S.oppas = S.alles.oppas || {};
+      S.dieren = S.alles.dier || {}; NIV.clear(); S.oppas = S.alles.oppas || {};
       oppasNieuws(); dierenBijwerken();
       mediaBijwerken();
       // in de Gastenvleugel: deuren bijwerken als er kamers bij kwamen
@@ -260,7 +266,7 @@
     $('k-kamer').classList.toggle('aan', id === 'k-' + ik.id);
     $('k-kamer').innerHTML = id === 'k-' + ik.id ? '🛠️<small>Inrichten</small>' : '🏠<small>Kamer</small>';
     history.replaceState(null, '', '#' + id);
-    S.binnen = Date.now(); S.gezien = new Set(); S.log = []; tekenLog();
+    S.binnen = Date.now(); S.gezien = new Set(); S.log = []; S.ongelezen = 0; S.eerder = false; tekenLog();
     logSys('Je bent in ' + zaalTitel(id, S.kamer).replace(/^\S+ /, '') + '.');
     zegWaar();
     toonOnline();
@@ -327,19 +333,35 @@
       if (!f) continue;
       const m = (f.gefluisterd ? '🤫 ' : '') + W.chatSchoon(b.m);
       const eigen = b.p === ik.id && S.gezegd.includes(m);
-      S.log.push({ n: W.schoon(b.n, 20) + (f.gefluisterd ? ' fluistert' : ''), m, ik: b.p === ik.id });
-      if (!eigen && +b.t > S.binnen - 5000 && b.p !== ik.id) T.zeg(b.p, m);
+      S.log.push({ n: W.schoon(b.n, 20) + (f.gefluisterd ? ' fluistert' : ''), m, ik: b.p === ik.id, t: +b.t || 0 });
+      if (!eigen && +b.t > S.binnen - 5000 && b.p !== ik.id) { T.zeg(b.p, m); if ($('log').hidden) S.ongelezen = (S.ongelezen || 0) + 1; }
     }
-    S.log = S.log.slice(-60);
+    S.log = S.log.slice(-200);
     tekenLog();
   }
   function logSys(t) { S.log.push({ sys: t }); tekenLog(); }
+  // Chatgeschiedenis (idee van Julian): alles van vandaag in deze zaal, met tijd, en op verzoek ook gisteren.
+  const klok = t => { if (!t) return ''; const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   function tekenLog() {
     const el = $('log');
-    el.innerHTML = S.log.map(r => r.sys ? `<p class="sys">${esc(r.sys)}</p>` : `<p><b>${esc(r.n)}:</b> ${esc(r.m)}</p>`).join('');
+    el.innerHTML = (S.eerder ? '' : '<button type="button" class="eerder" data-eerder="1">Gisteren in deze zaal</button>')
+      + S.log.map(r => r.sys ? `<p class="sys">${esc(r.sys)}</p>` : `<p>${r.t ? `<span class="tijd">${klok(r.t)}</span>` : ''}<b>${esc(r.n)}:</b> ${esc(r.m)}</p>`).join('');
     el.scrollTop = el.scrollHeight;
+    const n = $('lognieuw'); if (n) { n.hidden = !S.ongelezen; n.textContent = S.ongelezen > 9 ? '9+' : String(S.ongelezen || ''); }
   }
-  $('logknop').onclick = () => { $('log').hidden = !$('log').hidden; tekenLog(); };
+  async function gisterenLaden() {
+    S.eerder = true; tekenLog();
+    const gister = W.dagPlus(W.datum(), -1);
+    let boom = null;
+    try { boom = await N.lees('/kas/chat/' + S.zaalId + '/' + gister); } catch (e) { toast('Gisteren laden lukte niet'); S.eerder = false; tekenLog(); return; }
+    const oud = Object.entries(boom || {}).filter(([, b]) => b && typeof b.m === 'string' && /^[a-z0-9]{16}$/.test(b.p || '')).sort((a, b) => a[0] < b[0] ? -1 : 1)
+      .map(([, b]) => { const f = M ? M.chatFilter(b) : (b.v ? null : {}); return f ? { n: W.schoon(b.n, 20) + (f.gefluisterd ? ' fluistert' : ''), m: (f.gefluisterd ? '🤫 ' : '') + W.chatSchoon(b.m), t: +b.t || 0 } : null; })
+      .filter(Boolean).slice(-150);
+    S.log = [{ sys: oud.length ? '— gisteren —' : 'Gisteren is hier niets gezegd.' }].concat(oud, oud.length ? [{ sys: '— vandaag —' }] : [], S.log);
+    const el = $('log'); tekenLog(); el.scrollTop = 0;
+  }
+  $('log').addEventListener('click', e => { if (e.target.closest('[data-eerder]')) gisterenLaden(); });
+  $('logknop').onclick = () => { $('log').hidden = !$('log').hidden; if (!$('log').hidden) S.ongelezen = 0; tekenLog(); };
   $('chatform').onsubmit = e => {
     e.preventDefault();
     const tekst = W.chatSchoon($('chatin').value);
@@ -414,6 +436,7 @@
       if (M && M.meubel(m)) return;
       if (x.spel) { loopNaast(m, () => tafelBlad(x.tafel, x.spel)); return; }
       if (x.actie === 'schat') { loopNaast(m, schatkist); return; }
+      if (x.actie === 'rad') { loopNaast(m, radDraai); return; }
       if (x.actie === 'kamers') { loopNaast(m, kamersBlad); return; }
       if (m.i === 'schaaktafel' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => schaakBlad(pid)); return; }
       if (m.i === 'halterbank' && S.zaalId && S.zaalId.startsWith('k-')) { const pid = S.zaalId.slice(2); loopNaast(m, () => bankBlad(pid)); return; }
@@ -469,6 +492,9 @@
     return 'Nu in ' + zaalTitel(o.r, o.r === 'k-' + pid ? (S.alles && S.alles.kamers[pid]) : null).replace(/^\S+ /, '');
   };
 
+  /** Feedback over het kasteel: het formulier opent met Royal Lounge Castle al gekozen. */
+  function naarFeedback() { verlaat(); location.href = '../feedback/index.html?van=kasteel'; }
+
   // ---------------- speler
   function spelerBlad(pid) {
     const zelf = pid === ik.id, o = S.online[pid] || {};
@@ -482,7 +508,7 @@
     const spul = String(o.z || (zelf ? draagt() : '')).split(',').filter(i => W.CAT[i]).map(i => W.CAT[i].e || '').join(' ');
     const ti = zelf ? (M ? M.ikExtra().ti : '') : (W.titelOk(o.ti) ? o.ti : '');
     const vriend = M && M.isVriend(pid), hier = !zelf && isOnline(o) && o.r === S.zaalId;
-    const extra = M ? `<div class="tabs" style="margin-top:2px">${zelf ? '<button type="button" data-x="badges">🏅 Badges en titel</button><button type="button" data-x="emote">😀 Doe iets</button>'
+    const extra = M ? `<div class="tabs" style="margin-top:2px">${zelf ? '<button type="button" data-x="badges">🏅 Badges en titel</button><button type="button" data-x="emote">😀 Doe iets</button><button type="button" data-x="feedback">💬 Feedback</button>'
       : `<button type="button" data-x="vriend" aria-pressed="${vriend}">${vriend ? '⭐ Vriend' : '☆ Maak vriend'}</button>${hier ? '<button type="button" data-x="fluister">🤫 Fluister</button>' : ''}<button type="button" data-x="badges">🏅 Badges</button>`}</div>` : '';
     const sh = U.sheet(null, `<div class="groot">${avSvg(av, 84)}<div><b>${esc(naam)}${vriend ? ' ⭐' : ''}</b>${ti ? `<small style="color:var(--goud);font-style:italic">${esc(ti)}</small>` : ''}<small>${zelf ? 'Dat ben jij!' : esc(waar(pid))}</small>${spul ? `<div style="font-size:20px;margin-top:4px">${spul}</div>` : ''}${bez ? `<small>🪙 ${bez.punten} · ${Object.values(bez.spullen).reduce((a, b) => a + b, 0)} spullen · ${bez.ruilen} keer geruild</small>` : ''}</div></div>${extra}`, knoppen);
     sh.el.addEventListener('click', e => {
@@ -492,6 +518,7 @@
       if (k.dataset.x === 'fluister') setTimeout(() => M.fluisterBlad(pid), 230);
       if (k.dataset.x === 'badges') setTimeout(() => M.badgeBlad(pid), 230);
       if (k.dataset.x === 'emote') setTimeout(() => M.emoteBlad(), 230);
+      if (k.dataset.x === 'feedback') naarFeedback();
     });
     sh.done.then(r => {
       if (r.value === 'kamer') gaNaar('k-' + pid, S.zaalId);
@@ -534,18 +561,20 @@
     const a = S.alles || {}, ch = (a.challenges || {})[ik.id] || { punten: 0, dagen: 0, winst: 0 };
     const schat = Object.keys((a.schat || {})[ik.id] || {}).reduce((s, d) => s + W.schatBuit(ik.id, d), 0);
     const doe = W.doePunten(ik.id, a);
-    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - doe;
+    const rad = Object.keys((a.rad || {})[ik.id] || {}).reduce((s, d) => s + W.radBuit(ik.id, d), 0);
+    const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - rad - doe;
     const ruil = S.mijn.punten - (W.verdiend(ik.id, a) - S.mijn.uitgegeven);
     const html = `<div class="opsom">
       <span>Welkomstcadeau</span><span>${W.WELKOM}</span>
       <span>Dagelijkse challenges (${ch.dagen}× gespeeld, ${ch.winst}× gewonnen)</span><span>${ch.punten}</span>
       <span>Schatkist in de kerker</span><span>${schat}</span>
+      <span>Rad van fortuin in de tuin</span><span>${rad}</span>
       <span>Gewonnen potjes aan tafel${potjes ? ' en huisdier verzorgen' : ''}</span><span>${potjes}</span>
       <span>De rest van de app (film, boek, wbw, weekmenu …)</span><span>${doe}</span>
       ${ruil ? `<span>Geruild</span><span>${ruil > 0 ? '+' : ''}${ruil}</span>` : ''}
       <span>Uitgegeven in de winkel</span><span>−${S.mijn.uitgegeven}</span>
       <span class="tot">Je hebt nu</span><span class="tot">🪙 ${S.mijn.punten}</span></div>
-      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag).</p>
+      <p class="muted small" style="margin:0"><b>Zo verdien je punten:</b> elke dagelijkse challenge geeft je score ÷ 10, en wie wint krijgt er 50 bij (2e: 25, 3e: 10). Elke dag één keer de schatkist in de kerker en het rad van fortuin in de tuin, en ${W.POTJE} per gewonnen potje tegen een ander aan tafel (max ${W.POTJES_PER_DAG} per dag).</p>
       <p class="muted small" style="margin:0"><b>Ook buiten de spellen:</b> ${Object.values(W.DOE).map(x => x.naam.toLowerCase() + ' +' + x.p).join(', ')}. Elk ding telt één keer.</p>`;
     U.sheet('🪙 Je punten', html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar de challenges', value: 'dosis' }]).done.then(r => {
       if (r.value === 'dosis') { verlaat(); location.href = '../vandaag/index.html'; }
@@ -775,7 +804,7 @@
     return st.weg ? null : st.verdrietig ? '😢' : W.nodig(st, i);
   }
   const ZORGFX = { e: '🍖', s: '❤️', w: '🫧' };
-  N.volg('/kas/dier', boom => { S.dieren = boom || {}; kamerDierenZetten(); knopDieren(); });
+  N.volg('/kas/dier', boom => { S.dieren = boom || {}; NIV.clear(); kamerDierenZetten(); knopDieren(); });
   // oppasafspraken komen mee met laadAlles (elke 90 s en na elke actie): minder open verbindingen
   let oppasGezien = null;
   function oppasNieuws() {
@@ -865,7 +894,7 @@
       else if (st.verdrietig) uitleg = '😢 Hij is verdrietig en loopt niet meer mee. Geef hem snel aandacht!';
       if (!st.weg && (mijn || oppas) && zonderHuis.length) uitleg += (uitleg ? '<br>' : '') + `🏠 Voor ${zonderHuis.map(k => Z[k].emoji + ' ' + esc(Z[k].doe.toLowerCase())).join(' en ')} moet er een <b>${esc(huisNaam)}</b> in ${mijn ? 'je kamer' : 'de kamer van ' + esc(baas)} staan${mijn ? ' (winkel › Meubels)' : ''}. Meelopen doet hij gewoon.`;
       const autoTip = (() => { const per = Object.keys(Z).map(k => { const ids = Object.keys(W.CAT).filter(m => W.CAT[m].soort === 'm' && W.automaatWerkt(m, k, i)); return ids.length ? Z[k].emoji + ' ' + ids.map(m => W.CAT[m].naam).join(' of ') : ''; }).filter(Boolean); return per.join(', '); })();
-      el.innerHTML = `<div class="groot"><div style="font-size:64px;line-height:1">${c.e}</div><div><b>${esc(st.naam)} ${st.stemming}</b><small>${esc(c.naam)} · niveau ${st.niveau}${st.niveau < 10 ? ` · nog ${st.naarVolgend} dag${st.naarVolgend === 1 ? '' : 'en'} verzorgen tot niveau ${st.niveau + 1}` : ' (hoogste!)'}</small>${mijn ? '' : `<small>Van ${esc(baas)}${oppas ? ' · jij past op' + (oppas.p ? ` (🪙 ${oppas.p} per dag)` : '') : ''}</small>`}</div></div>
+      el.innerHTML = `<div class="groot"><div style="font-size:64px;line-height:1">${c.e}</div><div><b>${esc(st.naam)} ${st.stemming}</b><small>${esc(c.naam)} · niveau ${st.niveau}${st.niveau < 10 ? ` · nog ${st.naarVolgend} dag${st.naarVolgend === 1 ? '' : 'en'} verzorgen tot niveau ${st.niveau + 1}` : ' (hoogste!)'}</small><small>✨ ${st.niveau < 10 ? 'Volgende evolutie: ' + esc(W.EVOLUTIE[st.niveau + 1].wat.toLowerCase()) : 'Helemaal geëvolueerd: kroontje en gouden gloed'}</small>${mijn ? '' : `<small>Van ${esc(baas)}${oppas ? ' · jij past op' + (oppas.p ? ` (🪙 ${oppas.p} per dag)` : '') : ''}</small>`}</div></div>
         ${st.weg ? '' : `<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(Z).map(k => balk(k, st[k], st.auto[k], i)).join('')}</div>`}
         ${uitleg ? `<p class="muted small" style="margin:0">${uitleg}</p>` : ''}
         ${st.weg && mijn ? `<button class="btn wide" type="button" data-a="asiel">🏚️ Ophalen uit het asiel (🪙 ${W.ASIEL})</button>` : ''}
@@ -1099,6 +1128,58 @@
     } catch (e) { if (e.regels) regelsMelding(); else toast('De kist klemt… geen internet?'); }
   }
 
+  // ---------------- rad van fortuin (Kasteeltuin, 1× per dag)
+  async function radDraai() {
+    const d = W.datum();
+    if (!S.alles) await laadAlles();
+    const al = ((S.alles && S.alles.rad && S.alles.rad[ik.id]) || {})[d];
+    const vak = W.radVak(ik.id, d), n = W.radBuit(ik.id, d), stap = 360 / W.RAD.length;
+    const kleur = ['#c4373a', '#3c78c8', '#5bb04a', '#e0a020', '#9a4ac8', '#2aa0a0', '#d9a520', '#e06a2a'];
+    const rand = W.RAD.map((p, i) => `${kleur[i % kleur.length]} ${i * stap}deg ${(i + 1) * stap}deg`).join(',');
+    const vakken = W.RAD.map((p, i) => { const a = (i + .5) * stap; return `<span style="transform:translate(-50%,-50%) rotate(${a}deg) translateY(-78px)">${p}</span>`; }).join('');
+    const html = `<div class="radpijl">🔻</div><div class="rad" id="radschijf" style="background:conic-gradient(${rand})">${vakken}</div>
+      <p class="muted" id="radtekst" style="text-align:center;margin:10px 0 0">${al ? 'Je hebt vandaag al gedraaid (+' + n + '). Morgen weer!' : 'Elke dag één keer draaien.'}</p>`;
+    const b = U.sheet('🎡 Rad van fortuin', html, al ? [{ label: 'Sluiten', value: null, kind: 'q' }] : [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Draai!', value: 'draai' }]);
+    const schijf = b.el.querySelector('#radschijf');
+    if (al) { schijf.style.transition = 'none'; schijf.style.transform = `rotate(${-(vak + .5) * stap}deg)`; }
+    const r = await b.done;
+    if (!r || r.value !== 'draai') return;
+    try { await N.rad(ik.id, d); } catch (e) { if (e.regels) regelsMelding(); else toast('Het rad zit vast… geen internet?'); return; }
+    await new Promise(r => setTimeout(r, 230));
+    const c = U.sheet('🎡 Rad van fortuin', html.replace('Elke dag één keer draaien.', 'Draaien…'), [{ label: 'Top', value: null }]);
+    const s2 = c.el.querySelector('#radschijf');
+    requestAnimationFrame(() => requestAnimationFrame(() => { s2.style.transform = `rotate(${5 * 360 - (vak + .5) * stap}deg)`; }));
+    setTimeout(() => { const t = c.el.querySelector('#radtekst'); if (t) t.innerHTML = `<b style="font:800 22px var(--f-display);color:var(--goud)">+${n} punten!</b>`; }, 3300);
+    laadAlles();
+    N.chat(S.zaalId, d, ik, '🎡 Ik draaide ' + n + ' punten aan het rad van fortuin!').catch(() => {});
+  }
+
+  // ---------------- lopen met pijltjes (idee van Julian): ↖ ↗ ↙ ↘ is één tegel, ingedrukt houden = blijven lopen
+  function stapPijl(dx, dy) {
+    const me = T.ik(); if (!me || !S.zaal || S.inricht) return;
+    const [x0, y0] = me.pad.length ? me.pad[me.pad.length - 1] : [Math.round(me.fx), Math.round(me.fy)];
+    if (me.pad.length > 1) return;   // eerst de vorige stap afmaken
+    const x = x0 + dx, y = y0 + dy, g = W.raster(S.zaal), c = S.zaal.cel(x, y);
+    if (c !== '.' && c !== ' ' && W.DEUR[c]) { loopNaar(x, y, () => deur(c, x, y)); return; }
+    if (g[y] && (g[y][x] === 0 || g[y][x] === 2)) loopNaar(x, y);
+  }
+  (function pijltjes() {
+    const pad = $('dpad'), knop = $('pijlknop'); if (!pad || !knop) return;
+    const zet = aan => { pad.hidden = !aan; knop.setAttribute('aria-pressed', aan ? 'true' : 'false'); };
+    zet(!!instel.pijltjes);
+    knop.onclick = () => { instel.pijltjes = !instel.pijltjes; bewaarInstel(); zet(instel.pijltjes); };
+    let herhaal = null;
+    const stop = () => { clearInterval(herhaal); herhaal = null; };
+    pad.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button[data-d]'); if (!b) return;
+      e.preventDefault(); stop();
+      const [dx, dy] = b.dataset.d.split(',').map(Number);
+      stapPijl(dx, dy); herhaal = setInterval(() => stapPijl(dx, dy), 230);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pad.addEventListener(ev, stop);
+    window.addEventListener('blur', stop);
+  })();
+
   // ---------------- spelletjes aan tafel
   function tafelBlad(id, spel) {
     const SPEL = W.SPEL[spel];
@@ -1204,11 +1285,11 @@
   // de uitbreiding (meer.js)
   M = window.W2KasteelMeer ? window.W2KasteelMeer({
     S, T, N, W, U, ik, esc, toast, instel, bewaarInstel, gaNaar, loopNaar, loopNaast, zegWaar, zaalTitel, naamVan, isOnline,
-    regelsMelding, laadVlot, laadAlles, mediaBijwerken, kamersBlad, rangBlad, verlaat, ikBijwerken, tekenLog,
+    regelsMelding, laadVlot, laadAlles, naarFeedback, mediaBijwerken, kamersBlad, rangBlad, verlaat, ikBijwerken, tekenLog,
     vernieuwZaal() { if (S.zaal && S.zaalId && !S.inricht) { S.zaal = Z(S.zaalId, S.kamer); T.vernieuw(S.zaal); M.binnen(S.zaalId); } }
   }) : null;
   // voor de browsertest
-  window.__kasteelTest = { tafel: tafelBlad, schat: schatkist, dier: dierBlad, gaNaar, tik, T, M: () => M, S };
+  window.__kasteelTest = { tafel: tafelBlad, schat: schatkist, rad: radDraai, dier: dierBlad, gaNaar, tik, T, M: () => M, S };
   laadAlles().then(() => { intro(); nieuwBlad(); if (M) M.judoBijwerken(); });
   setInterval(() => { if (!document.hidden) laadAlles(); }, 90000);
   gaNaar(W.zaalId(decodeURIComponent(location.hash.slice(1))) || 'hal', null);

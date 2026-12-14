@@ -46,6 +46,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .tl{border:2px solid var(--tile-line);border-radius:8px;background:var(--tile);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:clamp(22px,7.5vw,34px);text-transform:uppercase;color:var(--ink)}
 .tl.f{border-color:#8a7660;animation:pop .1s}
+.tl[data-a=vak]{cursor:pointer}.tl.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 @keyframes pop{50%{transform:scale(1.08)}}
 .tl.g,.tl.y,.tl.x{border-color:transparent;color:#fff}
 .tl.g{background:var(--g)}.tl.y{background:var(--y);color:#241a02}.tl.x{background:var(--x)}
@@ -58,6 +59,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 .kr{display:flex;gap:5px;justify-content:center}
 .k{flex:1;max-width:44px;height:54px;border:0;border-radius:8px;background:#5d5145;color:#fff;font-weight:800;font-size:17px;text-transform:uppercase;padding:0}
 .k.wide{max-width:66px;flex:1.5;font-size:13px}
+.k.sp{font-size:20px;background:#4a4037}
 .k.g{background:var(--g)}.k.y{background:var(--y);color:#241a02}.k.x{background:#2c2925;color:#7d746a}
 .card{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .solved{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -146,7 +148,7 @@ function toast(t, ms) {
 // ------------------------------------------------------------------ wat er gespeeld wordt
 // spel = { soort: 'dag', datum } of { soort: 'oefen' }
 let spel = { soort: 'dag', datum: E.vandaag() };
-let invoer = '', sheet = null, onthul = -1, schud = false, winRij = -1;
+let invoer = E.invoer(), sheet = null, onthul = -1, schud = false, winRij = -1;
 
 function rec() {
   if (spel.soort === 'oefen') {
@@ -161,17 +163,19 @@ const doel = () => spel.soort === 'oefen' ? rec().doel : E.woordVan(spel.datum);
 
 function typ(l) {
   const r = rec(); if (r.klaar || onthul >= 0) return;
-  if (invoer.length >= E.LEN) return;
-  invoer += l; sTik(); teken();
+  E.invoerTyp(invoer, l); sTik(); teken();
 }
-function terug() { if (onthul >= 0) return; invoer = invoer.slice(0, -1); teken(); }
+// ␣: vakje open laten en door naar het volgende
+function openVak() { const r = rec(); if (r.klaar || onthul >= 0) return; E.invoerOpen(invoer); sTik(); teken(); }
+function terug() { if (onthul >= 0) return; E.invoerWis(invoer); teken(); }
+function naar(i) { const r = rec(); if (r.klaar || onthul >= 0) return; E.invoerNaar(invoer, i); teken(); }
 function raad() {
   const r = rec(); if (r.klaar || onthul >= 0) return;
-  if (invoer.length < E.LEN) return fout('Te kort: 5 letters');
-  const w = E.schoon(invoer);
+  if (!E.invoerVol(invoer)) return fout(E.invoerLeeg(invoer) ? 'Typ een woord van 5 letters' : 'Vul alle 5 vakjes');
+  const w = E.schoon(E.invoerWoord(invoer));
   if (!E.geldig(w)) return fout('Dat woord kennen we niet');
   if (r.moeilijk || (spel.soort === 'oefen' && S.moeilijk)) { const m = E.moeilijkFout(w, r.gokken, doel()); if (m) return fout(m); }
-  r.gokken.push(w); invoer = '';
+  r.gokken.push(w); invoer = E.invoer();
   onthul = r.gokken.length - 1;
   const goed = w === doel();
   if (goed || r.gokken.length >= E.BEURTEN) {
@@ -260,14 +264,16 @@ function bord() {
     const huidig = !g && i === r.gokken.length && !r.klaar;
     h += `<div class="rowg${huidig && schud ? ' shake' : ''}">`;
     for (let j = 0; j < E.LEN; j++) {
-      const l = g ? g[j] : huidig ? (invoer[j] || '') : '';
-      let cls = 'tl', st = '';
+      const l = g ? g[j] : huidig ? (invoer.l[j] || '') : '';
+      let cls = 'tl', st = '', vak = '';
       if (g) {
         cls += ' ' + k[j];
         if (i === onthul) { cls += ' flip'; st = `animation-delay:${j * 280}ms`; }
         else if (i === winRij) { cls += ' win'; st = `animation-delay:${j * 90}ms`; }
       } else if (l) cls += ' f';
-      h += `<div class="${cls}" style="${st}">${esc(l)}</div>`;
+      // in de rij die je typt: tik op een vakje om daar te typen (de cursor is het omlijnde vakje)
+      if (huidig && onthul < 0) { vak = ` data-a="vak" data-j="${j}"`; if (j === invoer.pos) cls += ' cur'; }
+      h += `<div class="${cls}" style="${st}"${vak}>${esc(l)}</div>`;
     }
     h += '</div>';
   }
@@ -276,7 +282,7 @@ function bord() {
 function toetsenbord() {
   const r = rec(), k = E.toetsen(onthul >= 0 ? r.gokken.slice(0, onthul) : r.gokken, doel());
   const rij = s => s.split('').map(l => `<button class="k ${k[l] || ''}" data-k="${l}">${l}</button>`).join('');
-  return `<div class="kb"><div class="kr">${rij('qwertyuiop')}</div><div class="kr">${rij('asdfghjkl')}</div>
+  return `<div class="kb"><div class="kr">${rij('qwertyuiop')}</div><div class="kr">${rij('asdfghjkl')}<button class="k sp" data-k="open" aria-label="Vakje open laten">␣</button></div>
     <div class="kr"><button class="k wide" data-k="enter">Raad</button>${rij('zxcvbnm')}<button class="k wide" data-k="wis" aria-label="Wissen">${IC.wis}</button></div></div>`;
 }
 function wachtTot() {
@@ -343,6 +349,7 @@ function sheetUitleg() {
     ${ex('tafel', ['g'])}<p class="small">De T staat op de goede plek.</p>
     ${ex('bloem', ['', '', 'y'])}<p class="small">De O zit in het woord, maar op een andere plek.</p>
     ${ex('kaars', ['', '', '', 'x'])}<p class="small">De R zit er niet in.</p>
+    <p class="small">Tik op een vakje om daar te typen of een letter te veranderen. Met ␣ laat je een vakje open, zodat je een letter alvast op zijn plek zet.</p>
     <p class="small">IJ telt als twee letters: I en J. Een letter die twee keer in je gok staat maar maar één keer in het woord, wordt maar één keer gekleurd. Zit je in een Samen-groep, dan zie je na afloop wie het snelst was.</p>`;
 }
 function render() {
@@ -360,7 +367,7 @@ function teken() { if (!tekenRaf) tekenRaf = requestAnimationFrame(() => { teken
 // ------------------------------------------------------------------ bediening
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b) return;
-  if (b.dataset.k) { const k = b.dataset.k; if (k === 'enter') raad(); else if (k === 'wis') terug(); else typ(k); return; }
+  if (b.dataset.k) { const k = b.dataset.k; if (k === 'enter') raad(); else if (k === 'wis') terug(); else if (k === 'open') openVak(); else typ(k); return; }
   const a = b.dataset.a;
   if (a === 'scrim') { if (e.target.closest('[data-stop]')) return; sheet = null; return teken(); }
   switch (a) {
@@ -370,9 +377,10 @@ app.addEventListener('click', async e => {
     case 'uitleg': sheet = 'uitleg'; break;
     case 'close': sheet = null; break;
     case 'tog': S[b.dataset.o] = !S[b.dataset.o]; save(); break;
-    case 'oefen': if (S.oefen && S.oefen.klaar) S.oefen.nieuw = true; spel = { soort: 'oefen' }; invoer = ''; sheet = null; rec(); save(); break;
-    case 'dag': spel = { soort: 'dag', datum: E.vandaag() }; invoer = ''; sheet = null; laadStand(); break;
-    case 'inhaal': spel = { soort: 'dag', datum: b.dataset.d }; invoer = ''; sheet = null; break;
+    case 'oefen': if (S.oefen && S.oefen.klaar) S.oefen.nieuw = true; spel = { soort: 'oefen' }; invoer = E.invoer(); sheet = null; rec(); save(); break;
+    case 'dag': spel = { soort: 'dag', datum: E.vandaag() }; invoer = E.invoer(); sheet = null; laadStand(); break;
+    case 'inhaal': spel = { soort: 'dag', datum: b.dataset.d }; invoer = E.invoer(); sheet = null; break;
+    case 'vak': naar(+b.dataset.j); return;
     case 'tab': standTab = b.dataset.t; tekenStand(); return;
     case 'delen': S.delen = !S.delen; save(); if (S.delen) laadStand(); tekenStand(); return;
     case 'deel': {
@@ -389,9 +397,12 @@ document.addEventListener('keydown', e => {
   if (sheet || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Enter') { e.preventDefault(); raad(); }
   else if (e.key === 'Backspace') { e.preventDefault(); terug(); }
+  else if (e.key === ' ') { e.preventDefault(); openVak(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); naar(invoer.pos - 1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); naar(invoer.pos + 1); }
   else if (/^[a-zA-Z]$/.test(e.key)) typ(e.key.toLowerCase());
 });
-window.__w2back = function () { if (sheet) { sheet = null; teken(); return true; } if (spel.soort !== 'dag' || spel.datum !== E.vandaag()) { spel = { soort: 'dag', datum: E.vandaag() }; invoer = ''; teken(); return true; } return false; };
+window.__w2back = function () { if (sheet) { sheet = null; teken(); return true; } if (spel.soort !== 'dag' || spel.datum !== E.vandaag()) { spel = { soort: 'dag', datum: E.vandaag() }; invoer = E.invoer(); teken(); return true; } return false; };
 window.addEventListener('online', () => laadStand());
 // nieuwe dag terwijl de pagina openstaat
 setInterval(() => { if (spel.soort === 'dag' && rec().klaar && document.getElementById('groepstand')) { const el = app.querySelector('.solved .small'); if (el && spel.datum === E.vandaag()) el.textContent = 'Nieuw woord over ' + wachtTot(); } }, 30000);

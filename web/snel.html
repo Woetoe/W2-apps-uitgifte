@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* W2 Apps (webversie) — eigen icoon op je beginscherm voor één onderdeel (bv. "Samen met Marieke").
+
+   Waarom een aparte pagina: elke gewone pagina van de webversie heeft het webmanifest met start_url = de startpagina.
+   Een iPhone zet dan altijd de startpagina op je beginscherm, wat je ook open had. Deze pagina heeft géén manifest,
+   dus de iPhone bewaart precies dit adres, met de naam en het plaatje die hieronder in de <head> komen.
+
+   Een icoon op het beginscherm van een iPhone krijgt bovendien zijn eigen, lege opslag (los van Safari en van de
+   webversie op je beginscherm). Daarom draagt het adres na het # ook de paar instellingen mee die nodig zijn
+   (bv. de koppeling van Samen en je speler); die worden bij de eerste keer openen overgenomen als ze er nog niet zijn.
+
+   Adres: snel.html#s=<base64url van JSON { v:1, n: naam, p: pad, i: plaatje (data:image/png), d: { sleutel: waarde } }>[&go=1]
+   Zonder go: uitleg "Deel › Zet op beginscherm", en het adres krijgt go=1 (dat bewaart de iPhone).
+   Met go (of geopend vanaf het beginscherm): instellingen overnemen en door naar het onderdeel. */
+(function () {
+  var PAD = /^[a-z]+\/index\.html(\?r=[A-Za-z0-9_-]{1,40})?(#[A-Za-z0-9_=-]*)?$/;
+  var IMG = /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/;
+  var h = location.hash.replace(/^#/, ''), q = {};
+  h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1); });
+  var d = null;
+  try {
+    var b = (q.s || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var bin = atob(b), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    d = JSON.parse(new TextDecoder().decode(u));
+  } catch (e) { d = null; }
+  if (!d || d.v !== 1 || typeof d.p !== 'string' || !PAD.test(d.p)) d = null;
+  var naam = d && typeof d.n === 'string' && d.n.trim() ? d.n.trim().slice(0, 25) : 'W2 Apps';
+  var icoon = d && typeof d.i === 'string' && IMG.test(d.i) ? d.i : 'icon-180.png';
+  window.__snel = { d: d, go: q.go === '1', s: q.s || '', naam: naam, icoon: icoon };
+  // in de <head> zetten terwijl die nog gelezen wordt: dan staat het er al als de iPhone de pagina bekijkt
+  var kop = document.head || document.getElementsByTagName('head')[0];
+  var maak = function (tag, attr) { var e = document.createElement(tag); for (var k in attr) e.setAttribute(k, attr[k]); kop.appendChild(e); return e; };
+  maak('title', {}).textContent = naam;
+  maak('meta', { name: 'apple-mobile-web-app-title', content: naam });
+  maak('link', { rel: 'apple-touch-icon', href: icoon });
+  maak('link', { rel: 'icon', href: icoon });
+})();
+</script>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:#14161f;color:#f2efe8;font:16px/1.45 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box}
+.kaart{max-width:420px;width:100%;display:flex;flex-direction:column;gap:16px;text-align:center;align-items:center}
+.kaart img{width:112px;height:112px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+h1{font:800 26px/1.15 system-ui,sans-serif;margin:0}
+ol{text-align:left;margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;background:#1b1e2a;border:1px solid #2c3042;border-radius:16px;padding:14px 14px 14px 36px}
+a.knop{display:block;width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid #3a3f55;color:#4fd1a5;font-weight:800;text-decoration:none}
+small{color:#a3a6b9}
+.fout{color:#ff8a6b}
+</style>
+</head>
+<body>
+<div class="kaart" id="kaart"></div>
+<script>
+(function () {
+  var S = window.__snel, d = S.d, el = document.getElementById('kaart');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  // opbouwen met elementen (geen HTML-tekst met adressen erin)
+  function maak(tag, attr, tekst, ouder) {
+    var e = document.createElement(tag);
+    if (attr) for (var k in attr) e.setAttribute(k, attr[k]);
+    if (tekst != null) e.textContent = tekst;
+    (ouder || el).appendChild(e);
+    return e;
+  }
+  function vet(ouder, voor, b, na) { ouder.appendChild(document.createTextNode(voor)); maak('b', null, b, ouder); if (na) ouder.appendChild(document.createTextNode(na)); }
+  if (!d) {
+    maak('h1', null, 'W2 Apps');
+    maak('p', { class: 'fout' }, 'Dit icoon is niet (meer) goed. Maak hem opnieuw in W2 Apps: ✎ Aanpassen › 📌 op een tegel.');
+    maak('a', { class: 'knop', href: 'index.html' }, 'Naar W2 Apps');
+    return;
+  }
+  var standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  function overnemen() {
+    // alleen wat er hier nog niet is; en maar één keer per icoon (daarna is het van dit icoon zelf)
+    var merk = 'w2-snel-in-' + S.s.slice(-24);
+    try {
+      if (localStorage.getItem(merk)) return;
+      var mee = d.d && typeof d.d === 'object' ? d.d : {};
+      Object.keys(mee).forEach(function (k) {
+        if (typeof mee[k] === 'string' && localStorage.getItem(k) == null) localStorage.setItem(k, mee[k]);
+      });
+      localStorage.setItem(merk, String(Date.now()));
+    } catch (e) {}
+  }
+  if (S.go || standalone) { overnemen(); location.replace(d.p); return; }
+  // eerste keer (in Safari): uitleg, en het adres dat de iPhone straks bewaart krijgt go=1
+  try { history.replaceState(null, '', location.pathname + location.search + '#s=' + S.s + '&go=1'); } catch (e) {}
+  var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  maak('img', { alt: '', src: S.icoon });
+  maak('h1', null, S.naam);
+  var ol = maak('ol');
+  if (iphone) {
+    vet(maak('li', null, null, ol), 'Tik onderin op ', 'Deel', ' (het vierkantje met de pijl omhoog, in Safari).');
+    vet(maak('li', null, null, ol), 'Scroll omlaag en kies ', 'Zet op beginscherm', '.');
+    vet(maak('li', null, null, ol), 'Tik op ', 'Voeg toe', '. Klaar: één tik en je bent er.');
+  } else {
+    vet(maak('li', null, null, ol), 'Open het menu van je browser (', '⋮', ').');
+    vet(maak('li', null, null, ol), 'Kies ', 'Toevoegen aan startscherm', '.');
+    vet(maak('li', null, null, ol), 'Tik op ', 'Toevoegen', '.');
+  }
+  maak('small', null, 'Het icoon opent meteen ' + S.naam + '. Je instellingen (zoals de koppeling van Samen) gaan mee.');
+  maak('a', { class: 'knop', href: d.p }, 'Nu gewoon openen');
+})();
+</script>
+</body>
+</html>

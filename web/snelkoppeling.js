@@ -3,7 +3,10 @@
    Elk onderdeel kan een los icoon worden met een naam en plaatje dat je zelf kiest (eigen foto of de tegel), bv.
    "Samen met Marieke", De Dagelijkse Dosis of het kasteel. Eén tik en je bent er. Het blijft één app.
    - App (native 17): Android vraagt of je het icoon wilt toevoegen (ShortcutManager).
-   - Webversie / iPhone: de pagina krijgt die naam en dat plaatje; daarna Deel › Zet op beginscherm.
+   - Webversie / iPhone: naar snel.html (zonder webmanifest, anders zet de iPhone altijd de startpagina neer) met naam,
+     plaatje, onderdeel en de nodige instellingen in het adres; daar Deel › Zet op beginscherm. Een icoon op het
+     beginscherm van een iPhone heeft zijn eigen lege opslag, dus de instellingen (Samen-koppeling, speler) gaan mee.
+     Widgets kan een webpagina op een iPhone niet maken; die zijn er alleen in de Android-app.
    Openen: ✎ Aanpassen (of een tegel lang indrukken) › 📌 op de tegel, of een Samen-lijst/-groep lang indrukken.
 
    W2Snel.open({ naam, pad, art (svg), emoji, kleur }) — pad = "map/index.html" (+ ?r=groep of #…). */
@@ -92,7 +95,7 @@
       <div class="sn-knop"><button type="button" class="sn-tegel on">De tegel</button><button type="button" class="sn-foto">📷 Eigen foto…</button></div>
       <input type="file" accept="image/*" hidden>
       ${app && !kan ? '<p class="sn-uitleg">Deze telefoon laat apps geen iconen op het startscherm zetten. Het werkt wel op de meeste Android-telefoons met Android 8 of nieuwer.</p>' : ''}
-      ${!app ? '<p class="sn-uitleg">Na Klaar opent het onderdeel met deze naam en dit plaatje. Kies dan in je browser <b>Deel › Zet op beginscherm</b> (iPhone) of <b>⋮ › Toevoegen aan startscherm</b> (Android).</p>' : ''}
+      ${!app ? (alleenSafari() ? '<p class="sn-uitleg"><b>Let op:</b> je hebt W2 Apps nu als app op je beginscherm open. Een icoon toevoegen kan alleen in <b>Safari</b>. Tik op Klaar: dan opent Safari (lukt dat niet, dan kopieer je de link en plak je hem in Safari).</p>' : '<p class="sn-uitleg">Na Klaar zie je het icoon met deze naam. Kies dan in je browser <b>Deel › Zet op beginscherm</b> (iPhone) of <b>⋮ › Toevoegen aan startscherm</b> (Android).</p>') + '<p class="sn-uitleg">Widgets op het beginscherm zijn er alleen in de Android-app; een iPhone laat een webpagina dat niet doen.</p>' : ''}
       <div class="sk-onder"><button type="button" class="sn-nee">Annuleren</button><button type="button" class="ja sn-ja" ${app && !kan ? 'disabled' : ''}>${app ? 'Op startscherm' : 'Klaar'}</button></div></div>`;
     const $ = s => scrim.querySelector(s);
     const teken = () => { const x = $('canvas').getContext('2d'); x.clearRect(0, 0, MAAT, MAAT); x.drawImage(beeld, 0, 0); };
@@ -122,12 +125,71 @@
         else melding('Dat lukte niet (' + r + '). Probeer een andere foto of naam.');
         return;
       }
-      try { sessionStorage.setItem('w2-snel', JSON.stringify({ pad: pad.split(/[?#]/)[0], naam, png, op: Date.now() })); } catch (x) {}
+      const url = maakUrl({ naam, pad, png: klein(beeld) });
+      if (alleenSafari()) { safariBlad(url, naam); sluit(); return; }
       sluit();
-      location.href = pad;
+      location.href = url;
     };
     doc.body.appendChild(scrim);
   }
+  // ---------------------------------------------------------------- webversie: snel.html
+  /** Draait de webversie nu als app vanaf het beginscherm (iPhone)? Dan is er geen Deel › Zet op beginscherm. */
+  function alleenSafari() {
+    if (inApp()) return false;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return ios && (navigator.standalone === true || !!(root.matchMedia && root.matchMedia('(display-mode: standalone)').matches));
+  }
+  /** Icoon op 180×180 (het formaat van een iPhone), als png. */
+  function klein(c) {
+    const k = doc.createElement('canvas'); k.width = k.height = 180;
+    k.getContext('2d').drawImage(c, 0, 0, 180, 180);
+    return k.toDataURL('image/png');
+  }
+  // Wat een nieuw icoon nodig heeft (een iPhone geeft het een eigen, lege opslag): eerst de koppelingen en je speler,
+  // dan andere kleine instellingen. Geen grote of tijdelijke dingen (lijstinhoud komt vanzelf weer binnen via Samen).
+  const NODIG = /^(w2-name|w2-speler.*|w2d-samen-(cfg|naam|groepen|slot)(@.*)?|w2d-dash-samen|w2d-persoonlijk.*|w2d-speler.*|w2d-ai-.*|w2d-[a-z]+-ai|w2d-claude.*)$/;
+  const NIET = /^(w2-lobby|w2-snel.*|w2-upd-.*|w2-inet.*|w2-net-role|bg-net-role|w2-tab|w2d-samen-(data|queue|hist|seen|last|niet)(@.*)?)$/;
+  const MAX_MEE = 30000;
+  function meeNemen() {
+    const alles = [];
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !NIET.test(k)) alles.push([k, localStorage.getItem(k) || '']); } } catch (e) {}
+    alles.sort((a, b) => (NODIG.test(b[0]) - NODIG.test(a[0])) || (a[1].length - b[1].length));
+    const uit = {}; let n = 0;
+    for (const [k, v] of alles) {
+      if (!NODIG.test(k) && v.length > 2000) continue;
+      if (n + k.length + v.length > MAX_MEE && !NODIG.test(k)) continue;
+      uit[k] = v; n += k.length + v.length;
+    }
+    return uit;
+  }
+  function b64url(tekst) {
+    const u = new TextEncoder().encode(tekst);
+    let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  /** Adres van snel.html voor dit icoon (relatief aan de startpagina van de webversie). */
+  function maakUrl(o) {
+    return 'snel.html#s=' + b64url(JSON.stringify({ v: 1, n: o.naam, p: o.pad, i: o.png, d: o.mee || meeNemen() }));
+  }
+  function safariBlad(url, naam) {
+    const vol = new URL(url, location.href).href;
+    const scrim = doc.createElement('div');
+    scrim.className = 'sk-scrim';
+    scrim.innerHTML = `<div class="sk-blad sn-blad" role="dialog" aria-label="Verder in Safari"><h3>📌 Verder in Safari</h3>
+      <p>Open <b>${esc(naam)}</b> in Safari en kies daar <b>Deel › Zet op beginscherm</b>.</p>
+      <div class="sn-knop"><a class="sn-open" href="${esc(vol)}" target="_blank" rel="noopener" style="flex:1;min-height:44px;border-radius:12px;border:1px solid #4fd1a5;color:#4fd1a5;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;text-decoration:none">Open in Safari</a><button type="button" class="sn-kopie">Kopieer link</button></div>
+      <p class="sn-uitleg">Gaat het open binnen W2 Apps in plaats van in Safari? Tik dan op Kopieer link, open Safari en plak de link in de adresbalk.</p>
+      <div class="sk-onder"><button type="button" class="ja sn-nee">Klaar</button></div></div>`;
+    const sluit = () => scrim.remove();
+    scrim.querySelector('.sn-nee').onclick = sluit;
+    scrim.addEventListener('click', e => { if (e.target === scrim) sluit(); });
+    scrim.querySelector('.sn-kopie').onclick = async () => {
+      try { await navigator.clipboard.writeText(vol); melding('Link gekopieerd. Open Safari en plak hem in de adresbalk.'); }
+      catch (e) { melding('Kopiëren lukte niet.'); }
+    };
+    doc.body.appendChild(scrim);
+  }
+
   function melding(t) {
     doc.querySelectorAll('.sk-toast').forEach(x => x.remove());
     const d = doc.createElement('div'); d.className = 'sk-toast'; d.textContent = t;
@@ -172,5 +234,5 @@
     host.addEventListener('contextmenu', e => { if (e.target.closest('a.dcard, a.alle, a.samenhero')) e.preventDefault(); });
   }
 
-  root.W2Snel = { open, uitElement, koppelSamen, kan: () => !inApp() || kanApp(), PAD };
+  root.W2Snel = { open, uitElement, koppelSamen, kan: () => !inApp() || kanApp(), PAD, maakUrl, meeNemen };
 })(window);

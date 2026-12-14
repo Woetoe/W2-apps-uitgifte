@@ -256,7 +256,16 @@ function schedule() {
 // ------------------------------------------------------------------ meer telefoons
 const G = window.W2Groep(GAME, {
   naam: 'Vijfworp', max: 6,
-  onChange: () => render(),
+  onChange: () => {
+    // uit het kasteel: zodra iedereen van de tafel er is, begint het spel vanzelf
+    if (view === 'host' && G.ticketVol()) { G.ticket = null; hostStart(); return; }
+    render();
+  },
+  onTicket(t) {
+    if (t.rol === 'host') { view = 'host'; G.ticketHost({ name: G.myName() || 'Jij' }); }
+    else { view = 'join'; G.ticketJoin(); }
+    render();
+  },
   onAct(p, a) {
     if (!M || !a || a.gid !== M.gid) { if (M) G.publish(M); return; }
     if (!apply(p, a)) G.publish(M);
@@ -458,7 +467,7 @@ app.addEventListener('click', e => {
   const a = el.dataset.a;
   if (a === 'scrim') { if (e.target.closest('[data-stop]')) return; ui.sheet = null; render(); return; }
   switch (a) {
-    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'exit': location.href = /[?&]van=kasteel\b/.test(location.search) ? '../kasteel/index.html' : '../index.html#spellen'; return;
     case 'home': goHome(); break;
     case 'settings': ui.sheet = 'settings'; break;
     case 'rules': ui.sheet = 'rules'; break;

@@ -1,7 +1,7 @@
 /* W2 Apps — kasteelpunten voor de rest van de app (december 2026).
 
    Niet alleen spellen leveren punten op voor Royal Lounge Castle: ook een film of boek beoordelen, een rekening
-   vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven of een training loggen,
+   vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven, een training loggen of een fitnessmedaille halen,
    en elke kroon die je in de Kroonschuiver wint (1 punt per kroon).
    Vaste punten per actie, geen maximum (de tabel staat in kasteel/wereld.js: W2Kasteel.DOE).
 
@@ -17,7 +17,7 @@
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const QKEY = 'w2-doe', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
-  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, kroon: 1 };
+  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, drank: 5, kroon: 1, medaille: 15 };
 
   /** Korte vaste code voor een sleutel (zelfde sleutel = zelfde code). */
   function code(s) {
@@ -52,12 +52,14 @@
     const wachtrij = () => { const q = O.get(QKEY, null); return q && typeof q === 'object' && !Array.isArray(q) ? q : {}; };
 
     /** Iets gedaan dat punten oplevert. Geeft { nieuw (eerste keer voor dit ding), punten }. */
-    async function verdien(soort, sleutel) {
+    /** extra (optioneel) = { m } bij een fitnessmedaille: welke medaille het is, zodat het kasteel hem kan laten zien. */
+    async function verdien(soort, sleutel, extra) {
       if (!PUNTEN[soort]) return { nieuw: false, punten: 0 };
       const id = soort + '-' + code(sleutel);
       const q = wachtrij();
       if (q[id]) return { nieuw: false, punten: 0 };
       q[id] = { a: soort, op: Date.now(), gemeld: false };
+      if (soort === 'medaille' && extra && /^[a-z0-9]{2,20}$/.test(extra.m || '')) q[id].m = extra.m;
       // klein houden: oude, al verstuurde dingen vergeten (de database onthoudt ze)
       const ids = Object.keys(q);
       if (ids.length > 600) ids.filter(k => q[k].gemeld).sort((x, y) => q[x].op - q[y].op).slice(0, ids.length - 500).forEach(k => { delete q[k]; });
@@ -86,7 +88,7 @@
         if (x.gemeld) continue;
         const pad = url() + '/kas/doe/' + pid + '/' + id + '.json';
         let r;
-        try { r = await F(pad, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: x.a, t: { '.sv': 'timestamp' } }) }); }
+        try { r = await F(pad, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a: x.a, t: { '.sv': 'timestamp' } }, x.m ? { m: x.m } : {})) }); }
         catch (e) { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
         if (r.ok) { x.gemeld = true; verstuurd++; continue; }
         // stond hij er al (eerder verstuurd, antwoord kwam niet aan)? dan is het goed

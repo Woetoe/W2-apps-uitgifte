@@ -112,7 +112,25 @@
     return { vandaag: vandaagL, week };
   }
 
-  const api = { LEN, BEURTEN, START, datumVan, vandaag, dagGetal, plusDagen, nummer, mooi, woordVan, oefenWoord, schoon, geldig, kleuren, toetsen, moeilijkFout, punten, statistiek, deelTekst, stand, aantal: n };
+  // ------------------------------------------------------------------ invoer (idee van Wouter, 8 dec)
+  // De rij die je typt: vijf vakjes en een cursor. Tik op een vakje om daar verder te typen of een letter te veranderen,
+  // en ␣ (spatie) laat een vakje open, zodat je een letter alvast op zijn plek kunt zetten.
+  const invoer = () => ({ l: Array(LEN).fill(''), pos: 0 });
+  const verder = r => { r.pos = Math.min(LEN - 1, r.pos + 1); return r; };
+  const invoerTyp = (r, letter) => { r.l[r.pos] = String(letter || '').slice(0, 1); return verder(r); };
+  const invoerOpen = r => { r.l[r.pos] = ''; return verder(r); };
+  /** Wissen: staat er iets in het vakje van de cursor, dan dat; anders een vakje terug. */
+  const invoerWis = r => {
+    if (r.l[r.pos]) { r.l[r.pos] = ''; return r; }
+    if (r.pos > 0) { r.pos--; r.l[r.pos] = ''; }
+    return r;
+  };
+  const invoerNaar = (r, i) => { i = Math.round(+i); if (i >= 0 && i < LEN) r.pos = i; return r; };
+  const invoerVol = r => r.l.every(x => !!x);
+  const invoerLeeg = r => r.l.every(x => !x);
+  const invoerWoord = r => r.l.join('');
+
+  const api = { LEN, BEURTEN, START, invoer, invoerTyp, invoerOpen, invoerWis, invoerNaar, invoerVol, invoerLeeg, invoerWoord, datumVan, vandaag, dagGetal, plusDagen, nummer, mooi, woordVan, oefenWoord, schoon, geldig, kleuren, toetsen, moeilijkFout, punten, statistiek, deelTekst, stand, aantal: n };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DAGW = api;
 })(typeof window !== 'undefined' ? window : globalThis);

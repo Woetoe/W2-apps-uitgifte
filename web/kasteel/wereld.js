@@ -90,6 +90,10 @@
     kroonschuiver: { naam: 'Kroonschuiver', vast: 1, v: [['b', .08, .18, 0, .84, .64, .55, '#3b2866'], ['b', .1, .8, .12, .8, .02, .3, K.goud], ['b', .08, .18, .55, .84, .64, .5, 'rgba(160,220,255,.35)'],
       ['b', .14, .24, .58, .72, .52, .02, '#2b5a3c'], ['o', .35, .5, .62, .07, K.goud], ['o', .55, .42, .62, .07, K.goud], ['o', .62, .62, .62, .07, K.goud], ['b', .08, .18, 1.05, .84, .64, .22, '#5a2e9e'],
       ['b', .3, .78, 1.1, .4, .02, .12, K.goud], ['o', .5, .5, 1.42, .12, K.goud], ['g', .5, .7, .8, 1.0, 'rgba(242,194,48,.18)']] },
+    // Rad van fortuin (Kasteeltuin): elke dag één keer draaien (idee van Julian, 14 dec). Niet te koop.
+    rad: { naam: 'Rad van fortuin', vast: 1, v: [['b', .25, .3, 0, .5, .4, .12, K.hout2], ['b', .45, .47, .12, .1, .08, .6, K.hout], ['b', .05, .42, .62, .9, .06, .9, K.goud],
+      ['b', .1, .41, .67, .4, .06, .4, K.rood], ['b', .5, .41, .67, .4, .06, .4, K.blauw], ['b', .1, .41, 1.07, .4, .06, .4, K.groen], ['b', .5, .41, 1.07, .4, .06, .4, K.geel],
+      ['o', .5, .38, 1.07, .07, K.wit], ['b', .46, .4, 1.5, .08, .05, .14, K.wit]] },
     // Weerman Wim (Grote Hal): gele regenjas en zuidwester, met zijn weerkaart. Tik = hij vertelt het weer (weer/weer.js).
     weerman: { naam: 'Weerman Wim', vast: 1, f: [2, 1], v: [['b', 0.34, 0.42, 0.00, 0.12, 0.14, 0.11, '#2a2a30'], ['b', 0.54, 0.42, 0.00, 0.12, 0.14, 0.11, '#2a2a30'], ['b', 0.35, 0.43, 0.11, 0.11, 0.12, 0.53, '#3c5a8a'], ['b', 0.55, 0.43, 0.11, 0.11, 0.12, 0.53, '#3c5a8a'], ['b', 0.28, 0.36, 0.62, 0.44, 0.30, 0.67, K.geel], ['b', 0.20, 0.42, 0.70, 0.09, 0.18, 0.50, K.geel], ['b', 0.72, 0.42, 1.04, 0.26, 0.13, 0.11, K.geel], ['b', 0.44, 0.66, 0.73, 0.12, 0.02, 0.42, '#e8b82e'],
       ['o', 0.50, 0.50, 1.51, 0.17, '#f2c9a0'], ['o', 0.44, 0.66, 1.54, 0.03, K.zwart], ['o', 0.57, 0.66, 1.54, 0.03, K.zwart], ['b', 0.47, 0.67, 1.40, 0.07, 0.01, 0.03, '#c0504a'], ['b', 0.26, 0.30, 1.62, 0.48, 0.44, 0.06, K.geel], ['b', 0.38, 0.42, 1.67, 0.24, 0.20, 0.14, K.geel], ['b', 0.96, 0.46, 1.12, 0.20, 0.03, 0.04, K.wit],
@@ -170,6 +174,7 @@
     weekmenubord: { naam: 'Krijtbord met weekmenu', p: 90, app: 'weekmenu', zin: 'Wat eten we deze week?', v: [['b', .25, .45, 0, .06, .06, 1.0, K.hout2], ['b', .69, .45, 0, .06, .06, 1.0, K.hout2], ['b', .15, .42, .75, .7, .12, .8, K.hout2], ['b', .2, .55, .8, .6, .01, .7, '#2b3a2b'], ...[0, 1, 2, 3, 4].map(i => ['b', .26, .56, .9 + i * .12, .35 + (i % 2) * .1, .01, .03, '#e8e8e0'])] },
     spaarvarken: { naam: 'Spaarvarken', p: 120, app: 'kosten', zin: 'Wie betaalt wat? Hier staat het netjes.', v: [['b', .3, .35, .15, .4, .3, .3, '#ff9cc0'], ...poten(.32, .37, .62, .57, .15, '#ff8ab5'), ['o', .73, .5, .32, .08, '#ff8ab5'], ['b', .45, .45, .45, .1, .1, .01, '#7a3050'], ['o', .52, .5, .5, .03, K.goud]] },
     biertap: { naam: 'Biertap', p: 300, app: 'bier', zin: 'Welk biertje past bij het eten?', v: [['b', .1, .2, 0, .8, .6, .9, K.hout2], ['b', .1, .2, .9, .8, .6, .06, K.hout], ['b', .45, .35, .96, .1, .1, .45, K.zilver], ['b', .5, .35, 1.3, .03, .25, .04, K.zilver], ['b', .43, .55, 1.3, .14, .04, .2, '#f4b400'], ['b', .2, .5, .96, .14, .14, .28, 'rgba(244,180,0,.75)'], ['b', .2, .5, 1.2, .14, .14, .05, '#fffbe8']] },
+    drankkast: { naam: 'Drankkast', p: 280, app: 'drank', zin: 'Whisky, rum, gin en likeur, netjes op een rij.', v: [['b', .1, .3, 0, .8, .4, 1.5, K.hout2], ['b', .12, .32, .55, .76, .36, .04, K.hout], ['b', .12, .32, 1.05, .76, .36, .04, K.hout], ...[0, 1, 2].flatMap(r => [0, 1, 2].map(c => ['b', .2 + c * .24, .55, [.02, .59, 1.09][r], .1, .1, .32, ['#c98a2b', '#9fd6e0', '#c2407a', '#8b4a1c', '#e6d8a8', '#d2452c', '#a8541f', '#efe6cf', '#d9c27a'][r * 3 + c]]))] },
     wijnrek: { naam: 'Wijnrek', p: 260, app: 'wijn', zin: 'Een goed gevulde wijnkelder.', v: [['b', .1, .3, 0, .8, .4, 1.4, K.hout2], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => ['o', .25 + c * .25, .7, .2 + r * .32, .08, ['#5a0f1f', '#2a5a2a', '#e8d27a'][(r + c) % 3]]))] },
     koelkast: { naam: 'Koelkast', p: 280, app: 'voorraad', zin: 'Wat is er nog en wat moet op?', v: [['b', .15, .2, 0, .7, .6, 1.8, '#e9edf2'], ['b', .15, .8, .9, .7, .01, .02, '#b8c0ca'], ['b', .72, .81, 1.1, .04, .02, .4, K.zilver], ['b', .72, .81, .5, .04, .02, .3, K.zilver], ['b', .25, .81, 1.4, .15, .01, .15, '#ffe27a']] },
     platenspeler: { naam: 'Platenspeler', p: 220, app: 'verzameling', zin: 'Een plaat uit de verzameling.', v: [...poten(.15, .2, .78, .7, .55, K.hout2), ['b', .1, .15, .55, .8, .65, .12, K.hout], ['o', .45, .5, .69, .26, '#151515'], ['o', .45, .5, .7, .08, '#e03c31'], ['b', .75, .25, .69, .04, .4, .04, K.zilver]] },
@@ -196,7 +201,7 @@
     raadwoord: ['Raad het woord', '📖'], vijfworp: ['Vijfworp', '🎲'], kudde: ['Eenhoornkudde', '🦄'], werelden: ['Verloren Werelden', '🗺️'], slangen: ['Snakemunch', '🐍'],
     tegeltje: ['Tegeltjetegeltje', '🟦'], film: ['Filmscore', '🎬'], weerwolven: ['Weerwolven', '🐺'], slagveld: ['Slagveld', '⚔️'], wistjedat: ['Wist je dat?', '💡'],
     vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
-    weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], voorraad: ['Voorraadkast', '🥫'],
+    weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'],
     verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
     artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨']
   };
@@ -220,6 +225,20 @@
       z: { e: { doe: 'Hooi en groente', emoji: '🥕', u: 24, auto: ['hooiautomaat'] }, s: { doe: 'Knuffelen', emoji: '💕', u: 36 }, w: { naam: 'Schoon hok', doe: 'Hok verschonen', emoji: '🧹', u: 48, huis: 1 } } },
     ijsdraak: { naam: 'IJsdraak', p: 1400, e: '🐲', k: '#8fdcff', zeld: 1 }, feniks: { naam: 'Feniks', p: 1400, e: '🔥', k: '#ff7a1a', zeld: 1 }
   };
+  /** Evolutie: wat een huisdier er bij elk niveau bij krijgt (getekend in teken.js; zichtbaar in de kamer en als hij meeloopt). */
+  const EVOLUTIE = [
+    null,
+    { n: 1, wat: 'Eenvoudig getekend' },
+    { n: 2, wat: 'Een staart' },
+    { n: 3, wat: 'Pootjes' },
+    { n: 4, wat: 'Neusje en oortjes van binnen' },
+    { n: 5, wat: 'Lichte buik en glans in de ogen' },
+    { n: 6, wat: 'Eigen tekening (vlekken, strepen of schubben)' },
+    { n: 7, wat: 'Een gouden halsbandje' },
+    { n: 8, wat: 'Groter en scherper getekend' },
+    { n: 9, wat: 'Glinsteringen om hem heen' },
+    { n: 10, wat: 'Kroontje en gouden gloed' }
+  ];
   const CAT = {};
   for (const [id, x] of Object.entries(M)) CAT[id] = Object.assign({ id, soort: 'm', f: [1, 1] }, x);
   for (const [id, x] of Object.entries(A)) CAT[id] = Object.assign({ id, soort: 'a' }, x);
@@ -249,7 +268,7 @@
     },
     tuin: {
       naam: 'Kasteeltuin', vloer: 'gras', muur: '#4b6b3a', kaart: ['............', '............', '............', '............', '............', 'H...........', '............', '............', '............', '............'],
-      vast: [['fontein', 5, 4], ['boom', 0, 0], ['boom', 11, 0], ['boom', 11, 9], ['boom', 0, 9], ['bloembak', 4, 0], ['bloembak', 7, 0], ['plant', 3, 3], ['plant', 8, 7], ['schaaktafel', 9, 4, { spel: 'bke', tafel: 'tuin-bke' }], ['kruk', 9, 3], ['kruk', 9, 5]],
+      vast: [['fontein', 5, 4], ['boom', 0, 0], ['boom', 11, 0], ['boom', 11, 9], ['boom', 0, 9], ['bloembak', 4, 0], ['bloembak', 7, 0], ['plant', 3, 3], ['plant', 8, 7], ['schaaktafel', 9, 4, { spel: 'bke', tafel: 'tuin-bke' }], ['kruk', 9, 3], ['kruk', 9, 5], ['rad', 2, 0, { actie: 'rad' }]],
       start: [1, 5]
     },
     taverne: {
@@ -483,6 +502,10 @@
   }
   /** Buit uit de schatkist in de kerker: elke dag één keer, 10–40 punten, vast per speler per dag. */
   const schatBuit = (pid, d) => 10 + hash(pid + '/' + d) % 31;
+  /** Rad van fortuin in de Kasteeltuin: elke dag één keer, vast per speler per dag (gemiddeld ±25, zoals de schatkist). */
+  const RAD = [5, 10, 40, 15, 20, 10, 75, 25];
+  const radVak = (pid, d) => hash('rad/' + pid + '/' + d) % RAD.length;
+  const radBuit = (pid, d) => RAD[radVak(pid, d)];
   const nieuwId = (lengte) => { const c = (root.crypto || globalThis.crypto), a = new Uint8Array(lengte || 12); if (c && c.getRandomValues) c.getRandomValues(a); else a.forEach((_, i) => { a[i] = Math.random() * 256; }); return Array.from(a, b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); };
   /** Berichtsleutel die op tijd sorteert. */
   const berichtId = (t) => Math.floor(t || Date.now()).toString(36).padStart(9, '0') + nieuwId(5);
@@ -525,6 +548,7 @@
     const ch = (alles.challenges || {})[pid];
     let p = WELKOM + (ch ? ch.punten : 0);
     for (const [d, v] of Object.entries((alles.schat || {})[pid] || {})) if (v && /^20\d\d-\d\d-\d\d$/.test(d)) p += schatBuit(pid, d);
+    for (const [d, v] of Object.entries((alles.rad || {})[pid] || {})) if (v && /^20\d\d-\d\d-\d\d$/.test(d)) p += radBuit(pid, d);
     // gewonnen potjes: de eerste 5 per dag tellen; op de feestavond dubbel
     const perDag = {};
     for (const v of Object.values((alles.potje || {})[pid] || {})) if (v && typeof v.d === 'string') (perDag[v.d] = perDag[v.d] || []).push(+v.t || 0);
@@ -542,8 +566,8 @@
     vereffen: { p: 10, naam: 'Rekening vereffend' }, kosten: { p: 2, naam: 'Uitgave in Kosten delen' },
     weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
     bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
-    taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' },
-    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }
+    taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }, drank: { p: 5, naam: 'Drank beoordeeld' },
+    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 15, naam: 'Fitnessmedaille behaald' }
   };
   /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
       de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
@@ -598,6 +622,11 @@
       if (Number.isFinite(r)) uit.push({ soort: naam, rating: r });
     }
     return uit;
+  }
+  /** Fitnessmedailles van een speler, nieuwste eerst: [{ m, t }] (m = id van de medaille; ouder zonder m: m = ''). */
+  function fitMedailles(pid, alles) {
+    return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille')
+      .map(v => ({ m: typeof v.m === 'string' && /^[a-z0-9]{2,20}$/.test(v.m) ? v.m : '', t: +v.t || 0 })).sort((a, b) => b.t - a.t);
   }
   function doePunten(pid, alles) {
     let p = 0;
@@ -865,10 +894,15 @@
 
   // ------------------------------------------------------------------ emotes
   // Staan in je aanwezigheid (/kas/on/<jij>/e); duur in seconden, 0 = tot je weer loopt.
+  // Een id is hooguit 8 kleine letters (database-regel). Oudere versies kennen de nieuwe niet en laten ze gewoon weg.
+  // Dansen duurt sinds 14 dec tot je loopt (zoals in Habbo, idee van Julian); springen t/m scheetje zijn ideeën van Robin.
   const EMOTE = {
-    zwaai: { e: '👋', naam: 'Zwaaien', duur: 5 }, dans: { e: '💃', naam: 'Dansen', duur: 12 }, lach: { e: '😂', naam: 'Lachen', duur: 5 },
-    klap: { e: '👏', naam: 'Klappen', duur: 5 }, hart: { e: '❤️', naam: 'Hartjes', duur: 5 }, denk: { e: '🤔', naam: 'Nadenken', duur: 8 },
-    zit: { e: '🧘', naam: 'Op de grond zitten', duur: 0 }, slaap: { e: '😴', naam: 'Slapen', duur: 0 }
+    zwaai: { e: '👋', naam: 'Zwaaien', duur: 5 }, dans: { e: '💃', naam: 'Dansen', duur: 0 }, lach: { e: '😂', naam: 'Lachen', duur: 5 },
+    klap: { e: '👏', naam: 'Applaus', duur: 5 }, hart: { e: '❤️', naam: 'Hartjes', duur: 5 }, denk: { e: '🤔', naam: 'Nadenken', duur: 8 },
+    zit: { e: '🧘', naam: 'Op de grond zitten', duur: 0 }, slaap: { e: '😴', naam: 'Slapen', duur: 0 },
+    spring: { e: '🦘', naam: 'Springen', duur: 4 }, salto: { e: '🤸', naam: 'Salto', duur: 3 }, worm: { e: '🐛', naam: 'The worm', duur: 6 },
+    boks: { e: '🥊', naam: 'Boksen', duur: 4 }, kus: { e: '😘', naam: 'Kusje', duur: 5 }, shot: { e: '🥃', naam: 'Shotje', duur: 5 },
+    scheet: { e: '💨', naam: 'Scheetje', duur: 3, geluid: 'scheet' }
   };
   const emoteId = s => (EMOTE[s] ? s : '');
 
@@ -902,6 +936,20 @@
     woordbord: { naam: 'Woordbord', e: '🔤' }, zeeslag: { naam: 'Zeeslag', e: '🚢' }, slagveld: { naam: 'Slagveld', e: '⚔️' }
   };
   const LOBBY_OUD = 10 * 60000, LOBBY_START = 3000;
+  /** Spellen die je in een kamer samen aan een meubel kunt spelen (meubel met app: …). max = zoveel stoelen;
+      groep = groepsspel (w2groep.js, wie als eerste zat begint zodra er minstens twee zijn), anders twee telefoons (netgame.js, begint vanzelf). */
+  const KAMERSPEL = {
+    vijfworp: { max: 6, groep: 1 },
+    schaken: { max: 2 }, dammen: { max: 2 }, halma: { max: 2 }, woordbord: { max: 2 }, zeeslag: { max: 2 }, slagveld: { max: 2 }
+  };
+  /** Wie zit er aan een kamertafel { s, a, an, m, c, n, g, t }: [{ p, n }], de eerste maakt het spel. */
+  const kamerZitters = l => (l && l.a ? [{ p: l.a, n: l.an || '' }].concat(Object.entries(l.m || {}).filter(([p]) => p !== l.a).map(([p, n]) => ({ p, n }))) : []);
+  /** Toestand van een kamertafel: 'leeg' | 'wacht' | 'vol' (alle stoelen bezet) | 'gestart'. */
+  function kamerStand(l, nu, max) {
+    if (!l || !l.s || !l.a || !(nu - (+l.t || 0) < LOBBY_OUD)) return 'leeg';
+    if (l.g) return nu - l.g < 2 * 60000 ? 'gestart' : 'leeg';
+    return kamerZitters(l).length >= (max || 2) ? 'vol' : 'wacht';
+  }
   /** Toestand van een lobbytafel { s, a, an, b, bn, c, g, t }: 'leeg' | 'wacht' (één speler) | 'vol' (start zo) | 'gestart'. */
   function lobbyStand(l, nu) {
     if (!l || !l.s || !l.a || !(nu - (+l.t || 0) < LOBBY_OUD)) return 'leeg';
@@ -929,7 +977,12 @@
     { id: 'chal25', e: '🔥', naam: 'Volhouder', uitleg: 'Speel 25 dagelijkse challenges', titel: 'Volhouder', doel: 25, tel: x => x.ch.dagen },
     { id: 'inricht', e: '🛋️', naam: 'Binnenhuisarchitect', uitleg: 'Zet 20 dingen in je kamer', titel: 'Binnenhuisarchitect', doel: 20, tel: x => x.meubels },
     { id: 'feest', e: '🪩', naam: 'Feestbeest', uitleg: 'Wees erbij op de feestavond', titel: 'Feestbeest', doel: 1, tel: x => x.feest ? 1 : 0 },
-    { id: 'judo', e: '🥋', naam: 'Judoka', uitleg: 'Leg een judomat in je kamer', titel: 'Judoka', doel: 1, tel: x => x.judo ? 1 : 0 }
+    { id: 'judo', e: '🥋', naam: 'Judoka', uitleg: 'Leg een judomat in je kamer', titel: 'Judoka', doel: 1, tel: x => x.judo ? 1 : 0 },
+    // medailles uit Fitness (elke medaille staat als actie in /kas/doe, zonder wat het precies was)
+    { id: 'fit1', e: '🏅', naam: 'Sporter', uitleg: 'Haal een medaille in Fitness', titel: 'Sporter', doel: 1, tel: x => x.fit },
+    { id: 'fit10', e: '🏋️', naam: 'Atleet', uitleg: 'Haal 10 medailles in Fitness', titel: 'Atleet', doel: 10, tel: x => x.fit },
+    { id: 'fit25', e: '🦾', naam: 'Krachtpatser', uitleg: 'Haal 25 medailles in Fitness', titel: 'Krachtpatser', doel: 25, tel: x => x.fit },
+    { id: 'fit50', e: '🏛️', naam: 'Olympiër', uitleg: 'Haal 50 medailles in Fitness', titel: 'Olympiër', doel: 50, tel: x => x.fit }
   ];
   function badges(pid, alles, extra) {
     alles = alles || {}; extra = extra || {};
@@ -942,7 +995,8 @@
       bezoekers: Object.keys((alles.bez || {})[pid] || {}).filter(q => q !== pid).length,
       bezocht: Object.entries(alles.bez || {}).filter(([k, l]) => k !== pid && l && l[pid]).length,
       meubels: leesMeubels(((alles.kamers || {})[pid] || {}).m).length,
-      feest: !!extra.feest, judo: leesMeubels(((alles.kamers || {})[pid] || {}).m).some(m => m.i === 'judomat')
+      feest: !!extra.feest, judo: leesMeubels(((alles.kamers || {})[pid] || {}).m).some(m => m.i === 'judomat'),
+      fit: Object.values(((alles.doe || {})[pid]) || {}).filter(v => v && v.a === 'medaille').length
     };
     return BADGES.map(d => { const nu = Math.max(0, +d.tel(x) || 0); return { id: d.id, e: d.e, naam: d.naam, uitleg: d.uitleg, titel: d.titel, doel: d.doel, nu: Math.min(nu, d.doel), heb: nu >= d.doel }; });
   }
@@ -950,10 +1004,10 @@
 
   const api = {
     K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
-    BANDEN, bandVan, judoTekst, LOBBY, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
+    BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
-    datum, week, zeldzaam, schatBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
-    challengePunten, verdiend, DOE, doePunten, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
+    datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
+    challengePunten, verdiend, DOE, doePunten, fitMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
     bord, uitslag, zet, computerZet,
     ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, zorgVan, automaatWerkt, heeftHuis, kanZorg, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };

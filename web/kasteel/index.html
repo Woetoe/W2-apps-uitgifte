@@ -45,6 +45,17 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .log p{margin:0;line-height:1.35}
 .log b{color:var(--goud)}
 .log .sys{color:var(--muted);font-style:italic}
+.log .tijd{color:var(--muted);font-size:11px;margin-right:5px}
+.log .eerder{align-self:center;border:1px solid var(--line);background:none;color:var(--text);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;margin-bottom:4px}
+#logknop{position:relative}
+#logknop .nieuw{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e0453a;color:#fff;font:800 11px/18px system-ui;font-style:normal;padding:0 4px}
+.dpad{align-self:flex-end;display:grid;grid-template-columns:repeat(2,56px);gap:6px}
+.dpad button{height:52px;border-radius:14px;border:1px solid var(--line);background:rgba(29,32,44,.9);color:var(--text);font-size:24px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+.dpad button:active{background:rgba(80,70,140,.95)}
+#pijlknop[aria-pressed=true]{background:rgba(80,70,140,.95)}
+.rad{width:230px;height:230px;margin:6px auto 0;border-radius:50%;border:6px solid var(--goud);position:relative;transition:transform 3.2s cubic-bezier(.17,.67,.2,1)}
+.rad span{position:absolute;left:50%;top:50%;font:800 17px system-ui;color:#fff;text-shadow:0 1px 2px #000}
+.radpijl{text-align:center;font-size:26px;line-height:1;margin-bottom:-8px;position:relative;z-index:1}
 .inricht{background:rgba(20,22,31,.96);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .inricht .rij{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .inricht .ding{flex:none;width:78px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
@@ -126,11 +137,13 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
   <button class="chip" id="geluid" type="button" aria-label="Geluid" style="padding:0 10px">🔊</button>
 </div>
 <div class="onder" id="onder">
+  <div class="dpad" id="dpad" hidden><button type="button" data-d="-1,0" aria-label="Naar linksboven">↖</button><button type="button" data-d="0,-1" aria-label="Naar rechtsboven">↗</button><button type="button" data-d="0,1" aria-label="Naar linksonder">↙</button><button type="button" data-d="1,0" aria-label="Naar rechtsonder">↘</button></div>
   <div class="log" id="log" hidden></div>
   <div class="inricht" id="inricht" hidden></div>
   <form class="chatrij" id="chatform" autocomplete="off">
-    <button class="ib" type="button" id="logknop" aria-label="Chat tonen">💬</button>
+    <button class="ib" type="button" id="logknop" aria-label="Chat tonen">💬<em class="nieuw" id="lognieuw" hidden></em></button>
     <button class="ib" type="button" id="emoteknop" aria-label="Doe iets (zwaaien, dansen …)">😀</button>
+    <button class="ib" type="button" id="pijlknop" aria-label="Lopen met pijltjes">🎮</button>
     <input class="in" id="chatin" maxlength="120" placeholder="Zeg iets…" enterkeyhint="send">
     <button class="btn" type="submit">Zeg</button>
   </form>
@@ -160,6 +173,7 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 <script src="muziek.js"></script>
 <script src="meer.js"></script>
 <script src="../fitness/logica.js"></script>
+<script src="../fitness/meer.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

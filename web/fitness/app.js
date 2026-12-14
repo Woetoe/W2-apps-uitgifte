@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, $, $$, icon, sheet, confirm, toast } = UI;
-  const F = window.Fit, DB = window.FitDB, D = window.W2D;
+  const F = window.Fit, DB = window.FitDB, D = window.W2D, FM = window.FitMeer, FG = window.FitGroep;
   const main = $('#main');
   const SP = F.SPIER;
   const KLEUR = ['var(--acc)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--up)'];
@@ -19,7 +19,11 @@
   const trs = () => F.trainingenOp(DB.lijst('trainingen'));
   const mets = () => DB.lijst('metingen');
   const schemas = () => DB.lijst('schemas').sort((a, b) => (a.naam || '').localeCompare(b.naam || ''));
-  const instel = () => Object.assign({ rir: false }, DB.get('instel', 'cfg') || {});
+  const instel = () => Object.assign({ rir: false, tipsSchema: true, tipsProg: true, geslacht: '', koppel: {}, subs: {}, delenMed: true, delenKracht: false }, DB.get('instel', 'cfg') || {});
+  const zetInstel = x => DB.put('instel', 'cfg', Object.assign({}, instel(), x));
+  const dagen = () => DB.lijst('dagen');
+  const eigenSubs = () => instel().subs || {};
+  const vandaag = () => F.dagKey(nu());
   const rirAan = () => !!instel().rir;
   const uid = () => D.uid();
   const nu = () => Date.now();
@@ -35,7 +39,7 @@
   // ---------------------------------------------------------------- navigatie
   const TABS = ['overzicht', 'trainingen', 'progressie', 'lichaam', 'inzichten'];
   let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overzicht';
-  let scherm = null;    // {soort:'training'|'detail'|'oef'|'schema', id}
+  let scherm = null;    // {soort:'training'|'detail'|'oef'|'schema'|'dag'|'medailles'|'vergelijk'|'tips', id}
   let periode = D.get('fit-periode', '3m');
   let progModus = 'oef';
   const naarTab = t => { tab = t; scherm = null; history.replaceState(null, '', '#' + t); scrollTo(0, 0); render(); };
@@ -43,7 +47,7 @@
   window.UIback = () => { if (scherm) { history.back(); return true; } if (tab !== 'overzicht') { naarTab('overzicht'); return true; } return false; };
   addEventListener('popstate', () => { leesHash(); render(); });
   function leesHash() {
-    const h = location.hash.slice(1), m = /^(training|detail|oef|schema)=(.+)$/.exec(h);
+    const h = location.hash.slice(1), m = /^(training|detail|oef|schema|dag|medailles|vergelijk|tips)=(.+)$/.exec(h);
     if (m) scherm = { soort: m[1], id: decodeURIComponent(m[2]), van: scherm ? scherm.van : tab };
     else { scherm = null; if (TABS.includes(h)) tab = h; }
   }
@@ -58,7 +62,7 @@
     el.title = s.status === 'live' ? (s.wacht ? s.wacht + ' wijziging(en) onderweg' : 'Opgeslagen in Firebase') : s.status === 'offline' ? 'Geen internet: ' + s.wacht + ' wijziging(en) gaan mee zodra er verbinding is' : s.msg || 'Verbinden…';
   }
   let renderT = null, typen = false;
-  DB.on(w => { syncDot(); if (w === 'data' && !typen) { clearTimeout(renderT); renderT = setTimeout(render, 120); } });
+  DB.on(w => { syncDot(); if (w === 'data' && !typen) { clearTimeout(renderT); renderT = setTimeout(render, 120); } if (w === 'data' || w === 'sync') medailleLater(); });
 
   // ---------------------------------------------------------------- grafieken (SVG, zonder iets van buiten)
   let chartN = 0;
@@ -142,6 +146,10 @@
       if (scherm.soort === 'detail') return detailScherm(scherm.id);
       if (scherm.soort === 'oef') return oefScherm(scherm.id);
       if (scherm.soort === 'schema') return schemaScherm(scherm.id);
+      if (scherm.soort === 'dag') return dagScherm(scherm.id);
+      if (scherm.soort === 'medailles') return medailleScherm();
+      if (scherm.soort === 'vergelijk') return vergelijkScherm();
+      if (scherm.soort === 'tips') return tipsScherm();
     }
     $('#terug').setAttribute('href', '../index.html'); $('#terug').onclick = null;
     $('#titel').textContent = titels[tab];
@@ -150,7 +158,7 @@
 
   // ================================================================= OVERZICHT (dashboard)
   function overzicht() {
-    const d = F.dashboard(trs(), mets(), nu()), a = actief();
+    const d = F.dashboard(trs(), mets(), nu(), dagen()), a = actief();
     const pr = d.prs.slice(0, 4);
     let h = a ? `<button class="go" type="button" data-open-t="${a.id}"><span class="e">⏱️</span><span>Verder met ${esc(a.naam)}<small>Gestart ${tijd(a.start)} · ${(a.oefeningen || []).length} oefening(en)</small></span></button>`
       : `<button class="go" type="button" id="start"><span class="e">🏋️</span><span>Training starten<small>Push, Pull, Legs of je eigen schema</small></span></button>`;
@@ -162,16 +170,13 @@
       <div class="stat"><span>Gewicht</span><b>${d.gewicht ? F.fmt(d.gewicht, 1) : '–'}</b><small>${d.gewicht ? 'kg · ' + datum(d.gewichtDatum, { day: 'numeric', month: 'short' }) : 'nog niet gemeten'}</small></div>
       <div class="stat"><span>Gem. 7 dagen</span><b>${d.gewichtGem ? F.fmt(d.gewichtGem, 1) : '–'}</b><small>${d.gewichtN ? d.gewichtN + ' meting' + (d.gewichtN === 1 ? '' : 'en') : 'kg'}</small></div>
     </div>`;
+    h += dagKaart(d.dag);
+    h += tipsKaart();
     h += `<h2>Krachtprogressie <small>laatste 4 weken</small></h2><div class="card">${d.progressie.length ? d.progressie.map(p => progRij(p)).join('') : '<div class="leeg">Zodra je een oefening twee keer deed, zie je hier hoeveel sterker je werd.</div>'}</div>`;
     h += `<h2>Persoonlijke records</h2><div class="card pr-lijst">${pr.length ? pr.map(e => `<div>🏆 ${esc(F.prTekst(e))}<small>${esc(e.label)} · ${datum(e.t)}</small></div>`).join('') : '<div class="leeg" style="border:0">Je eerste training is je beginstand; daarna zie je hier elk nieuw record.</div>'}</div>`;
+    h += medailleKaart();
     h += `<h2>Meest getraind <small>deze week, sets</small></h2><div class="card">${d.spieren.length ? hbars(d.spieren.map(s => ({ label: s.naam, v: s.sets }))) : '<div class="leeg">Nog niets deze week.</div>'}</div>`;
-    if (d.moe) {
-      const moe = Object.entries(d.moe.per).filter(([, v]) => v === 'moe').map(([g]) => SP[g]);
-      h += `<h2>Vermoeidheid en spierpijn <small>${datum(d.moe.t)}</small></h2><div class="card">
-        <div>${d.moe.alg ? 'Algemeen: <b>' + esc(d.moe.alg) + '</b>' : '<span class="muted">Algemeen niet ingevuld</span>'}${moe.length ? ' · moe: ' + esc(moe.join(', ')) : ''}</div>
-        ${d.pijn.length ? `<div class="chips" style="margin-top:10px">${d.pijn.map(p => `<span class="chip">${esc(p.naam)} <small>${p.v}/10</small></span>`).join('')}</div>` : '<div class="muted small" style="margin-top:6px">Geen spierpijn ingevuld.</div>'}
-      </div>`;
-    }
+    h += `<button class="row" type="button" data-scherm="vergelijk" style="margin-top:12px"><span class="ico">🌍</span><span class="grow"><b>Hoe sterk ben je?</b><span class="sub">Vergelijk je met een normale mens, een gemiddelde sporter en je Samen-groepen</span></span></button>`;
     h += `<h2>Recente trainingen</h2><div class="list">${d.recent.length ? d.recent.map(trainingRij).join('') : '<div class="empty"><b>Nog geen trainingen</b>Tik op Training starten. Alles wordt bewaard in je eigen database, ook zonder internet.</div>'}</div>`;
     main.innerHTML = h;
     const st = $('#start'); if (st) st.onclick = startSheet;
@@ -191,6 +196,7 @@
     const t = e.target.closest('[data-open-t]'); if (t) return open('training', t.dataset.openT);
     const d = e.target.closest('[data-detail]'); if (d) return open('detail', d.dataset.detail);
     const o = e.target.closest('[data-oef]'); if (o) return open('oef', o.dataset.oef);
+    const sc = e.target.closest('[data-scherm]'); if (sc) return open(sc.dataset.scherm, sc.dataset.id || '1');
   });
 
   // ================================================================= training starten
@@ -201,27 +207,40 @@
     const namen = [...new Set(F.TYPES.concat(alle.map(t => t.naam).filter(Boolean)))];
     let naam = alle.length ? alle[alle.length - 1].naam : 'Push';
     const sch = schemas();
-    const s = sheet('Training starten', '<div id="st"></div>', [{ label: 'Annuleren', value: null, kind: 'q' }]);
+    const dag = F.trainingVanDag(alle, nu());
+    const s = sheet(dag ? 'Verder trainen' : 'Training starten', '<div id="st"></div>', [{ label: 'Annuleren', value: null, kind: 'q' }]);
     const teken = () => {
       const vorige = alle.slice().reverse().find(t => t.naam === naam && t.klaar);
-      $('#st', s.el).innerHTML = `<label class="f">Naam of type<input class="in" id="stn" value="${esc(naam)}" maxlength="40"></label>
+      $('#st', s.el).innerHTML = dag ? `<div class="notice" style="margin-bottom:10px">Je hebt vandaag al getraind (<b>${esc(dag.naam)}</b>). Wat je kiest komt bij die training: één training per dag, met dezelfde naam.</div>
+        <div class="list"><button class="row" type="button" data-bron="leeg"><span class="ico">▶️</span><span class="grow"><b>Verder met ${esc(dag.naam)}</b><span class="sub">Zelf oefeningen toevoegen</span></span></button>
+        ${sch.map(x => `<button class="row" type="button" data-bron="s:${x.id}"><span class="ico">📋</span><span class="grow"><b>Oefeningen uit ${esc(x.naam)}</b><span class="sub">${(x.oefeningen || []).map(o => o.naam).join(', ')}</span></span></button>`).join('')}</div>` : `<label class="f">Naam of type<input class="in" id="stn" value="${esc(naam)}" maxlength="40"></label>
         <div class="chips">${namen.map(n => `<button class="chip ${n === naam ? 'on' : ''}" type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
         <div class="list" style="margin-top:6px">
           ${vorige ? `<button class="row" type="button" data-bron="vorige"><span class="ico">🔁</span><span class="grow"><b>Zelfde als vorige ${esc(naam)}</b><span class="sub">${datum(vorige.start)} · ${(vorige.oefeningen || []).map(o => o.naam).join(', ')}</span></span></button>` : ''}
           ${sch.map(x => `<button class="row" type="button" data-bron="s:${x.id}"><span class="ico">📋</span><span class="grow"><b>Schema: ${esc(x.naam)}</b><span class="sub">${(x.oefeningen || []).map(o => o.naam).join(', ')}</span></span></button>`).join('')}
           <button class="row" type="button" data-bron="leeg"><span class="ico">＋</span><span class="grow"><b>Lege training</b><span class="sub">Zelf oefeningen toevoegen</span></span></button>
         </div>`;
-      $('#stn', s.el).oninput = e => { naam = e.target.value; };
+      const sn = $('#stn', s.el); if (sn) sn.oninput = e => { naam = e.target.value; };
     };
     teken();
     s.el.addEventListener('click', e => {
       const c = e.target.closest('[data-n]'); if (c) { naam = c.dataset.n; teken(); return; }
       const b = e.target.closest('[data-bron]'); if (!b) return;
+      if (dag) {
+        // samenvoegen met de training van vandaag: naam blijft, oefeningen erbij
+        const t = Object.assign({}, dag); delete t.id;
+        if (b.dataset.bron.startsWith('s:')) F.voegSchemaToe(t, DB.get('schemas', b.dataset.bron.slice(2)), uid, alle);
+        t.klaar = false;
+        DB.put('trainingen', dag.id, t);
+        s.close(null); bezigId = null;
+        return open('training', dag.id);
+      }
       naam = ($('#stn', s.el).value || '').trim() || 'Training';
       let bron = null;
       if (b.dataset.bron === 'vorige') bron = alle.slice().reverse().find(t => t.naam === naam && t.klaar);
-      else if (b.dataset.bron.startsWith('s:')) bron = DB.get('schemas', b.dataset.bron.slice(2));
+      else if (b.dataset.bron.startsWith('s:')) { bron = DB.get('schemas', b.dataset.bron.slice(2)); if (bron) naam = bron.naam || naam; }   // de naam van je schema blijft staan
       const t = F.nieuweTraining(naam, bron, uid, nu());
+      if (bron && b.dataset.bron.startsWith('s:')) t.schema = b.dataset.bron.slice(2);
       const id = uid();
       DB.put('trainingen', id, t);
       window.W2Doe && W2Doe.verdien('training', id);
@@ -253,27 +272,21 @@
     const rir = rirAan();
     const bw = F.gewichtOp(mets(), b.start);
     const mt = DB.get('metingen', 'mt-' + id);
-    const moeN = Object.values(b.moe || {}).filter(v => v === 'moe').length, pijnN = Object.values(b.pijn || {}).filter(v => v !== '' && v != null && +v > 0).length;
+    const dk = F.dagKey(b.start), dc = DB.get('dagen', dk);
+    const dcTxt = dc ? [dc.alg != null ? 'algemeen ' + F.STAND[dc.alg] + ' vermoeid' : '', Object.keys(dc.pijn || {}).length ? 'spierpijn: ' + plekkenTekst(dc.pijn) : '', Object.keys(dc.moe || {}).length ? 'moe: ' + plekkenTekst(dc.moe) : ''].filter(Boolean).join(' · ') || 'ingevuld: niets aan de hand' : '';
     let h = `<div class="card acc" style="display:flex;align-items:center;gap:10px">
-      <div style="flex:1"><b>${esc(b.naam)}</b><div class="klok" id="klok"></div></div>
+      <div style="flex:1"><b>${esc(b.naam)}</b><div class="klok" id="klok"></div>${(b.extra || []).length ? `<div class="muted small">met oefeningen uit ${esc(b.extra.join(', '))}</div>` : ''}</div>
       <button class="btn q" type="button" id="tijden" style="min-height:40px">${icon('timer')}</button>
       ${b.klaar ? `<button class="btn" type="button" id="klaar">Klaar</button>` : `<button class="btn" type="button" id="afronden">Afronden</button>`}
     </div>
-    <details class="card" ${!b.oefeningen.length && !b.klaar ? 'open' : ''}><summary>Vóór de training <small>${mt ? F.fmt(mt.kg, 1) + ' kg' : 'gewicht'}${b.alg ? ' · ' + esc(b.alg) : ''}${moeN ? ' · ' + moeN + ' moe' : ''}${pijnN ? ' · spierpijn ' + pijnN : ''}</small></summary>
-      <div class="grid2" style="margin-top:10px">
-        <label class="f">Lichaamsgewicht (kg)<input class="in" id="bw" inputmode="decimal" placeholder="${bw ? inv(bw) : 'bv. 82,4'}" value="${mt ? inv(mt.kg) : ''}"></label>
-        <label class="f">Algemeen<div class="seg" id="alg"><button type="button" data-a="uitgerust" class="${b.alg === 'uitgerust' ? 'on' : ''}">Uitgerust</button><button type="button" data-a="moe" class="${b.alg === 'moe' ? 'on' : ''}">Moe</button></div></label>
-      </div>
-      <div class="mh" style="margin-top:14px">Spiergroepen: tik voor uitgerust of moe</div>
-      <div class="chips" id="moe" style="margin-top:10px">${F.SPIEREN.map(([g, n]) => { const v = (b.moe || {})[g]; return `<button type="button" class="chip ${v === 'moe' ? 'moe' : v === 'uitgerust' ? 'uit' : ''}" data-g="${g}">${esc(n)}${v ? ' <small>' + (v === 'moe' ? 'moe' : 'uitgerust') + '</small>' : ''}</button>`; }).join('')}</div>
-      <div class="mh" style="margin-top:14px">Spierpijn vóór (0 = geen, 10 = zeer ernstig)</div>
-      ${pijnGrid('pijn', b.pijn || {})}
-    </details>
+    <div class="card" style="display:flex;gap:10px;align-items:flex-end">
+      <label class="f" style="flex:1;margin:0">Lichaamsgewicht (kg)<input class="in" id="bw" inputmode="decimal" placeholder="${bw ? inv(bw) : 'bv. 82,4'}" value="${mt ? inv(mt.kg) : ''}"></label>
+      <button class="btn q" type="button" data-scherm="dag" data-id="${dk}" style="min-height:48px">🩺 Dagcheck${dc ? ' ✓' : ''}</button>
+    </div>
+    ${dc ? `<div class="muted small" style="margin:-4px 4px 0">Dagcheck ${dk === vandaag() ? 'vandaag' : datum(b.start)}: ${esc(dcTxt)}</div>` : `<div class="muted small" style="margin:-4px 4px 0">Spierpijn en vermoeidheid vul je één keer per dag in bij de dagcheck.</div>`}
     <div class="list" id="oefs">${b.oefeningen.map((o, oi) => oefKaart(o, oi, rir, bw)).join('')}</div>
-    <button class="btn q wide" type="button" id="addoef">${icon('plus')}Oefening toevoegen</button>
-    <details class="card"><summary>Na de training <small>spierpijn, notitie</small></summary>
-      <div class="mh" style="margin-top:10px">Spierpijn na (optioneel)</div>
-      ${pijnGrid('pijnNa', b.pijnNa || {})}
+    <div class="btns" style="margin-top:0"><button class="btn q" type="button" id="addoef">${icon('plus')}Oefening</button><button class="btn q" type="button" id="addschema">📋 Uit ander schema</button></div>
+    <details class="card"><summary>Notitie <small>hoe ging het?</small></summary>
       <label class="f" style="margin-top:12px">Notitie<textarea class="in" id="notitie" placeholder="Hoe ging het?">${esc(b.notitie || '')}</textarea></label>
     </details>
     <button class="btn danger wide" type="button" id="weg">${icon('trash')}Training verwijderen</button>`;
@@ -282,15 +295,12 @@
     klok(); if (!b.eind) render.klok = setInterval(klok, 20000);
     trainingEvents(id, rir, bw);
   }
-  function pijnGrid(veld, waarden) {
-    return `<div class="spgrid" data-pijn="${veld}">${F.SPIEREN.map(([g, n]) => { const v = waarden[g]; const leeg = v === '' || v == null; const p = leeg ? 0 : +v; return `<div class="sp p${leeg ? 0 : p === 0 ? 1 : p <= 4 ? 2 : p <= 6 ? 3 : 4}" data-g="${g}"><span>${esc(n)}</span><button type="button" data-d="-1" aria-label="minder">−</button><b>${leeg ? '·' : p}</b><button type="button" data-d="1" aria-label="meer">+</button></div>`; }).join('')}</div>`;
-  }
   function oefKaart(o, oi, rir, bw) {
     const vorig = F.vorigeKeer(trs().filter(t => t.id !== bezigId), o.naam, bezig.start);
     const romTxt = { vol: 'Volledige ROM', deel: 'Gedeeltelijke ROM', aangepast: 'Aangepaste ROM' }[o.rom || 'vol'];
     return `<div class="oef" data-oi="${oi}">
       <div class="kop"><b>${esc(o.naam)}</b><button class="ib2" type="button" data-oefmenu="${oi}" aria-label="Opties">${icon('more')}</button></div>
-      <div class="meta">${o.spier ? `<span class="pill acc">${esc(SP[o.spier])}</span>` : '<span class="pill warn">spiergroep?</span>'}${(o.spier2 || []).map(g => `<span class="pill">${esc(SP[g])} ½</span>`).join('')}
+      <div class="meta">${o.spier ? `<span class="pill acc">${esc(SP[o.spier])}${o.sub ? ' · ' + esc(F.subNaam(o.sub, eigenSubs())) : ''}</span>` : '<span class="pill warn">spiergroep?</span>'}${(o.spier2 || []).map(g => `<span class="pill">${esc(SP[g])} ½</span>`).join('')}${o.uit ? `<span class="pill">uit ${esc(o.uit)}</span>` : ''}
         <span class="pill ${o.rom && o.rom !== 'vol' ? 'warn' : ''}">${romTxt}${o.romNote ? ': ' + esc(o.romNote) : ''}</span>${o.lg ? '<span class="pill">+ lichaamsgewicht</span>' : ''}${o.rust ? `<span class="pill">rust ${esc(o.rust)}</span>` : ''}</div>
       ${vorig ? `<div class="vb">Vorige keer (${datum(vorig.t, { day: 'numeric', month: 'short' })}): ${vorig.oef.sets.filter(F.geldigeSet).map(s => F.fmt(F.num(s.kg)) + '×' + F.num(s.reps)).join(' · ')}</div>` : ''}
       <div class="sets ${rir ? 'rir' : ''}" style="margin-top:8px">
@@ -311,13 +321,22 @@
     if (s.notitie) p.push('📝 ' + s.notitie);
     return p;
   }
-  function isPR(o, s, bw) {
-    if (!F.telt(o) || !recVoor || !(F.setReps(s) > 0)) return false;
-    const r = recVoor.oef[F.sleutel(o.naam)]; if (!r) return false;
-    const k = F.last(o, s.kg, bw), e = F.e1rm(k, F.setReps(s), rirAan() ? s.rir : 0);
+  /** Is deze set een nieuw record (ten opzichte van alles vóór deze training)? Geeft { soort, tekst } of null. */
+  function prVan(o, s, bw) {
+    if (!F.telt(o) || !recVoor || !(F.setReps(s) > 0)) return null;
+    const r = recVoor.oef[F.sleutel(o.naam)]; if (!r) return null;
+    const n = F.setReps(s), k = F.last(o, s.kg, bw), e = F.e1rm(k, n, rirAan() ? s.rir : 0);
     const kk = String(Math.round(k * 10) / 10);
-    return k > r.kg || (e != null && e > r.e1 + 1e-9) || (r.reps[kk] != null && F.setReps(s) > r.reps[kk]);
+    if (n === 1 && k > (r.max1 || 0) && r.max1) return { soort: 'max1', tekst: `${o.naam}: echte max ${kg(k)} (was ${kg(r.max1)})` };
+    if (k > r.kg) return { soort: 'kg', tekst: `${o.naam}: zwaarste gewicht ooit, ${kg(k)} × ${n} (was ${kg(r.kg)})` };
+    if (e != null && e > r.e1 + 1e-9) return { soort: 'e1', tekst: `${o.naam}: geschatte 1RM ${F.fmt(e, 1)} kg (was ${F.fmt(r.e1, 1)})` };
+    if (r.reps[kk] != null && n > r.reps[kk]) return { soort: 'reps', tekst: `${o.naam}: ${n}× ${kg(k)} (was ${r.reps[kk]}×)` };
+    if (r.repsSet && n > r.repsSet) return { soort: 'repsSet', tekst: `${o.naam}: ${n} herhalingen in één set (was ${r.repsSet})` };
+    return null;
   }
+  const isPR = (o, s, bw) => !!prVan(o, s, bw);
+  const gevierd = {};
+  let feestT = null;
   function setRij(o, s, oi, si, rir, bw) {
     const vb = s.vb || {}, p = techPills(s);
     return `<div class="set" data-si="${si}"><span class="nr ${isPR(o, s, bw) ? 'pr' : ''}">${si + 1}</span>
@@ -336,7 +355,14 @@
         const oi = +inp.closest('[data-oi]').dataset.oi, si = +inp.closest('[data-si]').dataset.si;
         const s = b.oefeningen[oi].sets[si];
         s[inp.dataset.f] = inp.value.trim();
-        const nr = $('.nr', inp.closest('.set')); nr.classList.toggle('pr', isPR(b.oefeningen[oi], s, bw));
+        const pr = prVan(b.oefeningen[oi], s, bw);
+        const nr = $('.nr', inp.closest('.set')); nr.classList.toggle('pr', !!pr);
+        const sk = id + ':' + (b.oefeningen[oi].id || oi) + ':' + si;
+        clearTimeout(feestT);
+        if (pr && !gevierd[sk]) feestT = setTimeout(() => {
+          const nu2 = prVan(b.oefeningen[oi], s, bw); if (!nu2 || gevierd[sk]) return;
+          gevierd[sk] = 1; feest('🏆', 'Nieuw record!', [nu2.tekst], { kort: true });
+        }, 1300);
         bewaar();
       } else if (inp.id === 'notitie') { b.notitie = inp.value; bewaar(); }
       else if (inp.id === 'bw') {
@@ -352,22 +378,6 @@
     };
     main.onclick = async e => {
       const t = e.target;
-      const a = t.closest('#alg [data-a]'); if (a) { b.alg = b.alg === a.dataset.a ? '' : a.dataset.a; bewaar(true); return render(); }
-      const g = t.closest('#moe [data-g]');
-      if (g) { b.moe = b.moe || {}; const v = b.moe[g.dataset.g]; b.moe[g.dataset.g] = !v ? 'uitgerust' : v === 'uitgerust' ? 'moe' : ''; if (!b.moe[g.dataset.g]) delete b.moe[g.dataset.g]; bewaar(true); return render(); }
-      const pd = t.closest('[data-pijn] [data-d]');
-      if (pd) {
-        const veld = pd.closest('[data-pijn]').dataset.pijn, gg = pd.closest('[data-g]').dataset.g;
-        b[veld] = b[veld] || {};
-        const cur = b[veld][gg], leeg = cur === '' || cur == null;
-        let v = leeg ? (+pd.dataset.d > 0 ? 0 : null) : +cur + +pd.dataset.d;
-        if (v == null || v < 0) delete b[veld][gg]; else b[veld][gg] = Math.min(10, v);
-        const box = pd.closest('.sp'), nv = b[veld][gg];
-        $('b', box).textContent = nv == null ? '·' : nv;
-        box.className = 'sp p' + (nv == null ? 0 : nv === 0 ? 1 : nv <= 4 ? 2 : nv <= 6 ? 3 : 4);
-        bewaar();
-        return;
-      }
       const as = t.closest('[data-addset]');
       if (as) {
         const o = b.oefeningen[+as.dataset.addset], l = o.sets[o.sets.length - 1];
@@ -379,6 +389,7 @@
       const sm = t.closest('[data-setmenu]'); if (sm) return setMenu(+sm.closest('[data-oi]').dataset.oi, +sm.dataset.setmenu);
       const om = t.closest('[data-oefmenu]'); if (om) return oefMenu(+om.dataset.oefmenu);
       if (t.closest('#addoef')) return oefToevoegen();
+      if (t.closest('#addschema')) return uitSchema();
       if (t.closest('#tijden')) return tijdenSheet();
       if (t.closest('#afronden')) return afronden(id);
       if (t.closest('#klaar')) { bewaar(true); bezig = null; bezigId = null; history.replaceState(null, '', '#detail=' + encodeURIComponent(id)); scherm = { soort: 'detail', id, van: scherm ? scherm.van : tab }; return render(); }
@@ -419,21 +430,39 @@
 
   function spierVelden(o) {
     return `<label class="f">Spiergroep (direct)<select class="in" name="spier"><option value="">Kies…</option>${F.SPIEREN.map(([g, n]) => `<option value="${g}" ${o.spier === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="f">Subcategorie <small class="muted">(optioneel)</small><select class="in" name="sub">${subOpties(o.spier, o.sub)}</select></label>
       <div class="f"><span class="muted small" style="font-weight:600">Indirect (telt als halve set)</span><div class="chips" data-ind>${F.SPIEREN.map(([g, n]) => `<button type="button" class="chip ${(o.spier2 || []).includes(g) ? 'on' : ''}" data-g="${g}">${n}</button>`).join('')}</div></div>
       <label class="f">ROM (bewegingsuitslag)<select class="in" name="rom">${[['vol', 'Volledig: telt voor records en progressie'], ['deel', 'Gedeeltelijk: telt niet mee'], ['aangepast', 'Aangepast: telt niet mee']].map(([v, n]) => `<option value="${v}" ${(o.rom || 'vol') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="f">Uitleg ROM / techniek<input class="in" name="romNote" value="${esc(o.romNote || '')}" placeholder="bv. tot 90 graden, pin op stand 4"></label>
       <div class="toggle"><span class="grow">Lichaamsgewicht telt mee<br><small class="muted">bij dips, optrekken: gewicht = je lichaamsgewicht + extra kg</small></span><button type="button" class="sw ${o.lg ? 'on' : ''}" data-lg aria-label="Lichaamsgewicht telt mee"></button></div>`;
   }
+  function subOpties(g, sub) {
+    return `<option value="">${g ? 'Hele spiergroep' : 'Kies eerst een spiergroep'}</option>` + (g ? F.subsVan(g, eigenSubs()).map(([k, n]) => `<option value="${esc(k)}" ${k === sub ? 'selected' : ''}>${esc(n)}</option>`).join('') : '');
+  }
   function koppelSpierVelden(el, o) {
+    el.addEventListener('change', e => { if (e.target.name === 'spier') { const ss = $('[name=sub]', el); if (ss) ss.innerHTML = subOpties(e.target.value, ''); } });
     el.addEventListener('click', e => {
       const c = e.target.closest('[data-ind] [data-g]'); if (c) { c.classList.toggle('on'); return; }
       const sw = e.target.closest('[data-lg]'); if (sw) sw.classList.toggle('on');
     });
     return () => ({ spier2: $$('[data-ind] .chip.on', el).map(c => c.dataset.g), lg: $('[data-lg]', el).classList.contains('on') });
   }
+  const subOk = (g, sub) => sub && F.groepVan(sub) === g ? sub : '';
+  /** Oefeningen uit een ander schema bij deze training (telt als één training op deze dag). */
+  function uitSchema() {
+    const sch = schemas();
+    if (!sch.length) return toast('Nog geen schema’s: bewaar eerst een training als schema of maak er een bij Trainingen');
+    const sh = sheet('Uit ander schema', `<p class="muted small" style="margin:0 0 8px">De oefeningen komen bij deze training. Het blijft één training met de naam ${esc(bezig.naam)}.</p><div class="list">${sch.map(x => `<button class="row" type="button" data-s="${x.id}"><span class="ico">📋</span><span class="grow"><b>${esc(x.naam)}</b><span class="sub">${(x.oefeningen || []).map(o => o.naam + ' ' + o.sets + '×').join(' · ') || 'leeg'}</span></span></button>`).join('')}</div>`, [{ label: 'Annuleren', value: null, kind: 'q' }]);
+    sh.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-s]'); if (!b) return;
+      F.voegSchemaToe(bezig, DB.get('schemas', b.dataset.s), uid, trs().filter(t => t.id !== bezigId));
+      sh.close(null); bewaar(true); render();
+      toast('Oefeningen toegevoegd');
+    });
+  }
   function oefToevoegen() {
     const bekend = F.oefeningen(trs());
-    const o = { naam: '', spier: '', spier2: [], rom: 'vol', lg: false };
+    const o = { naam: '', spier: '', sub: '', spier2: [], rom: 'vol', lg: false };
     const sh = sheet('Oefening toevoegen', `
       <label class="f">Naam<input class="in" name="naam" list="oefl" autocomplete="off" placeholder="bv. Bench press" maxlength="60"></label>
       <datalist id="oefl">${bekend.map(x => `<option value="${esc(x.naam)}">`).join('')}</datalist>
@@ -456,7 +485,7 @@
       const n = Math.min(12, Math.max(1, Math.round(F.num(f.sets)) || 3));
       const vorig = F.vorigeKeer(trs(), f.naam);
       const vb = vorig ? vorig.oef.sets.filter(F.geldigeSet) : [];
-      bezig.oefeningen.push({ id: uid(), naam: f.naam.trim(), spier: f.spier, spier2: x.spier2.filter(g => g !== f.spier), rom: f.rom, romNote: f.romNote.trim(), lg: x.lg, notitie: '',
+      bezig.oefeningen.push({ id: uid(), naam: f.naam.trim(), spier: f.spier, sub: subOk(f.spier, f.sub), spier2: x.spier2.filter(g => g !== f.spier), rom: f.rom, romNote: f.romNote.trim(), lg: x.lg, notitie: '',
         sets: Array.from({ length: n }, (_, i) => { const v = vb[i] || vb[vb.length - 1]; return v ? { kg: '', reps: '', vb: { kg: v.kg, reps: v.reps } } : { kg: '', reps: '' }; }) });
       bewaar(true); render();
       scrollTo(0, document.body.scrollHeight);
@@ -479,8 +508,9 @@
       if (r.value === 'weg') { if (await confirm(`${esc(o.naam)} met alle sets verwijderen?`, 'Verwijderen', true)) { bezig.oefeningen.splice(oi, 1); bewaar(true); render(); } return; }
       if (r.value !== 'ok') return;
       const f = r.form, x = extra();
-      Object.assign(o, { naam: f.naam.trim() || o.naam, spier: f.spier, spier2: x.spier2.filter(g => g !== f.spier), rom: f.rom, romNote: f.romNote.trim(), lg: x.lg, rust: f.rust.trim(), notitie: f.notitie.trim() });
+      Object.assign(o, { naam: f.naam.trim() || o.naam, spier: f.spier, sub: subOk(f.spier, f.sub), spier2: x.spier2.filter(g => g !== f.spier), rom: f.rom, romNote: f.romNote.trim(), lg: x.lg, rust: f.rust.trim(), notitie: f.notitie.trim() });
       if (!o.rust) delete o.rust;
+      if (!o.sub) delete o.sub;
       bewaar(true); render();
     });
   }
@@ -513,10 +543,13 @@
     const s = F.sessie(b, F.gewichtOp(mets(), b.start));
     bezig = null; bezigId = null;
     history.replaceState(null, '', '#detail=' + encodeURIComponent(id)); scherm = { soort: 'detail', id, van: 'overzicht' }; render();
-    sheet(ev.length ? '🏆 Nieuwe records!' : 'Training opgeslagen', `<div class="stats s2"><div class="stat"><span>Duur</span><b>${minuten(b.eind - b.start)}</b></div><div class="stat"><span>Volume</span><b>${F.fmt(s.ton, 0)} kg</b><small>${s.sets} sets · ${s.reps} herh.</small></div></div>
-      ${ev.length ? `<div class="pr-lijst">${ev.map(e => `<div>🏆 ${esc(F.prTekst(e))}<small>${esc(e.label)}</small></div>`).join('')}</div>` : '<p class="muted">Geen nieuw record deze keer. Alles staat in je historie.</p>'}`,
-    [{ label: 'Mooi', value: 1 }]);
-    try { navigator.vibrate && navigator.vibrate(ev.length ? [60, 40, 60, 40, 120] : 40); } catch (e) {}
+    const stats = `<div class="stats s2"><div class="stat"><span>Duur</span><b>${minuten(b.eind - b.start)}</b></div><div class="stat"><span>Volume</span><b>${F.fmt(s.ton, 0)} kg</b><small>${s.sets} sets · ${s.reps} herh.</small></div></div>`;
+    if (ev.length) feest('🏆', ev.length === 1 ? 'Nieuw record!' : ev.length + ' nieuwe records!', ev.map(e => F.prTekst(e)), { html: stats, labels: ev.map(e => e.label) });
+    else {
+      sheet('Training opgeslagen', stats + '<p class="muted">Geen nieuw record deze keer. Alles staat in je historie.</p>', [{ label: 'Mooi', value: 1 }]);
+      try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    }
+    setTimeout(medailleCheck, 600);
   }
 
   // ================================================================= training bekijken (afgerond)
@@ -539,11 +572,12 @@
       <div class="stat"><span>Sets · herh.</span><b>${s.sets}</b><small>${s.reps} herhalingen</small></div>
     </div>
     ${ev.length ? `<div class="card pr-lijst">${ev.map(e => `<div>🏆 ${esc(F.prTekst(e))}<small>${esc(e.label)}</small></div>`).join('')}</div>` : ''}
+    ${(() => { const dc = DB.get('dagen', F.dagKey(t.start)); return dc ? `<button class="row" type="button" data-scherm="dag" data-id="${F.dagKey(t.start)}"><span class="ico">🩺</span><span class="grow"><b>Dagcheck</b><span class="sub">${esc([dc.alg != null ? 'algemeen ' + F.STAND[dc.alg] + ' vermoeid' : '', Object.keys(dc.pijn || {}).length ? 'spierpijn: ' + plekkenTekst(dc.pijn) : '', Object.keys(dc.moe || {}).length ? 'moe: ' + plekkenTekst(dc.moe) : ''].filter(Boolean).join(' · ') || 'niets aan de hand')}</span></span></button>` : ''; })()}
     ${t.alg || moe || pijn || bw ? `<div class="card"><div>${bw ? 'Lichaamsgewicht: <b>' + F.fmt(bw, 1) + ' kg</b>' : ''}${t.alg ? (bw ? ' · ' : '') + 'algemeen: <b>' + esc(t.alg) + '</b>' : ''}</div>${moe ? `<div class="mh">Vóór de training</div><div class="chips" style="margin-top:8px">${moe}</div>` : ''}${pijn ? `<div class="mh">Spierpijn vóór</div><div class="chips" style="margin-top:8px">${pijn}</div>` : ''}${pijnNa ? `<div class="mh">Spierpijn na</div><div class="chips" style="margin-top:8px">${pijnNa}</div>` : ''}</div>` : ''}
     <div class="list">${(t.oefeningen || []).map(o => {
       const po = s.perOef[F.sleutel(o.naam)] || {};
       return `<div class="oef"><div class="kop"><b>${esc(o.naam)}</b>${prSet.has(F.sleutel(o.naam)) ? '🏆' : ''}<button class="ib2" type="button" data-oef="${esc(o.naam)}" aria-label="Historie">${icon('open')}</button></div>
-        <div class="meta">${o.spier ? `<span class="pill acc">${esc(SP[o.spier])}</span>` : ''}${(o.spier2 || []).map(g => `<span class="pill">${esc(SP[g])} ½</span>`).join('')}${F.telt(o) ? '' : `<span class="ok-badge">${o.rom === 'deel' ? 'Gedeeltelijke' : 'Aangepaste'} ROM: telt niet voor progressie</span>`}${o.romNote ? `<span class="pill">${esc(o.romNote)}</span>` : ''}${o.rust ? `<span class="pill">rust ${esc(o.rust)}</span>` : ''}</div>
+        <div class="meta">${o.spier ? `<span class="pill acc">${esc(SP[o.spier])}${o.sub ? ' · ' + esc(F.subNaam(o.sub, eigenSubs())) : ''}</span>` : ''}${(o.spier2 || []).map(g => `<span class="pill">${esc(SP[g])} ½</span>`).join('')}${o.uit ? `<span class="pill">uit ${esc(o.uit)}</span>` : ''}${F.telt(o) ? '' : `<span class="ok-badge">${o.rom === 'deel' ? 'Gedeeltelijke' : 'Aangepaste'} ROM: telt niet voor progressie</span>`}${o.romNote ? `<span class="pill">${esc(o.romNote)}</span>` : ''}${o.rust ? `<span class="pill">rust ${esc(o.rust)}</span>` : ''}</div>
         <div class="sets-ro">${o.sets.map(x => `<span>${F.fmt(F.num(x.kg))}${o.lg ? '+lg' : ''} × ${F.num(x.reps)}${rir && x.rir !== '' && x.rir != null ? ` <small>RIR ${x.rir}</small>` : ''}${techPills(x).length ? ` <small>${esc(techPills(x).join(' · '))}</small>` : ''}</span>`).join('')}</div>
         <div class="vb" style="margin-top:6px">${po.e1 ? 'Beste e1RM ' + F.fmt(po.e1, 1) + ' kg · ' : ''}volume ${F.fmt(po.ton || 0, 0)} kg${o.notitie ? ' · 📝 ' + esc(o.notitie) : ''}</div></div>`;
     }).join('')}</div>
@@ -616,7 +650,7 @@
     if (!s) { scherm = null; return render(); }
     $('#titel').textContent = 'Schema';
     main.innerHTML = `<label class="f">Naam<input class="in" id="sn" value="${esc(s.naam)}" maxlength="40"></label>
-      <div class="list">${(s.oefeningen || []).map((o, i) => `<div class="row" style="cursor:default"><span class="grow"><b>${esc(o.naam)}</b><span class="sub">${esc(SP[o.spier] || 'geen spiergroep')}${(o.spier2 || []).length ? ' · ½ ' + o.spier2.map(g => SP[g]).join(', ') : ''}${o.rom && o.rom !== 'vol' ? ' · ' + o.rom + ' ROM' : ''}</span></span>
+      <div class="list">${(s.oefeningen || []).map((o, i) => `<div class="row" style="cursor:default"><span class="grow"><b>${esc(o.naam)}</b><span class="sub">${esc(SP[o.spier] || 'geen spiergroep')}${o.sub ? ' · ' + esc(F.subNaam(o.sub, eigenSubs())) : ''}${(o.spier2 || []).length ? ' · ½ ' + o.spier2.map(g => SP[g]).join(', ') : ''}${o.rom && o.rom !== 'vol' ? ' · ' + o.rom + ' ROM' : ''}</span></span>
         <button class="ib2" type="button" data-s="${i}" data-d="-1">−</button><b style="min-width:34px;text-align:center">${o.sets}×</b><button class="ib2" type="button" data-s="${i}" data-d="1">+</button>
         <button class="ib2" type="button" data-up="${i}" ${i ? '' : 'disabled'}>↑</button><button class="ib2" type="button" data-x="${i}">${icon('x')}</button></div>`).join('')}</div>
       <button class="btn q wide" type="button" id="so">${icon('plus')}Oefening</button>
@@ -639,12 +673,20 @@
         ni.addEventListener('change', () => { const k = bekend.find(b => F.sleutel(b.naam) === F.sleutel(ni.value)) || Object.assign({ rom: 'vol' }, F.gokSpier(ni.value)); $('#sv', sh.el).innerHTML = spierVelden(k); });
         const r = await sh.done; if (r.value !== 'ok') return;
         const xx = extra();
-        os.push({ naam: r.form.naam.trim(), spier: r.form.spier, spier2: xx.spier2.filter(g => g !== r.form.spier), rom: r.form.rom, romNote: r.form.romNote.trim(), lg: xx.lg, sets: Math.min(12, Math.max(1, Math.round(F.num(r.form.sets)) || 3)) });
+        os.push({ naam: r.form.naam.trim(), spier: r.form.spier, sub: subOk(r.form.spier, r.form.sub), spier2: xx.spier2.filter(g => g !== r.form.spier), rom: r.form.rom, romNote: r.form.romNote.trim(), lg: xx.lg, sets: Math.min(12, Math.max(1, Math.round(F.num(r.form.sets)) || 3)) });
         bewaarS(); return render();
       }
       if (t.closest('#sstart')) {
-        if (actief()) { toast('Rond eerst je lopende training af'); return; }
-        const nid = uid(); DB.put('trainingen', nid, F.nieuweTraining(s.naam, s, uid, nu()));
+        const dag = F.trainingVanDag(trs(), nu());
+        if (dag) {
+          // vandaag al getraind: oefeningen erbij, één training per dag
+          const x = Object.assign({}, dag); delete x.id;
+          F.voegSchemaToe(x, s, uid, trs()); x.klaar = false;
+          DB.put('trainingen', dag.id, x); bezigId = null;
+          toast('Toegevoegd aan je training van vandaag');
+          history.replaceState(null, '', '#trainingen'); tab = 'trainingen'; return open('training', dag.id);
+        }
+        const nid = uid(); DB.put('trainingen', nid, Object.assign(F.nieuweTraining(s.naam, s, uid, nu()), { schema: id }));
         history.replaceState(null, '', '#trainingen'); tab = 'trainingen'; return open('training', nid);
       }
       if (t.closest('#sweg') && await confirm(`Schema ${esc(s.naam)} verwijderen? Je trainingen blijven staan.`, 'Verwijderen', true)) { DB.del('schemas', id); history.back(); }
@@ -690,6 +732,10 @@
     h += `<div class="card"><table class="tabel"><tr><th>Spiergroep</th><th class="r">Herh./wk</th><th class="r">kg/wk</th><th class="r">×/wk</th><th class="r">Sets nu / vorige wk</th></tr>${rij.map(r => `<tr><td>${esc(r.naam)}</td><td class="r">${F.fmt(r.reps, 0)}</td><td class="r">${F.fmt(r.ton, 0)}</td><td class="r">${F.fmt(r.f, 1)}</td><td class="r">${F.fmt(vgl(deze, r.k), 1)} / ${F.fmt(vgl(vorige, r.k), 1)}</td></tr>`).join('')}</table></div>`;
     h += `<h2>Per spiergroep door de tijd</h2><select class="in" id="spsel">${F.SPIEREN.map(([k, naam]) => `<option value="${k}" ${k === g ? 'selected' : ''}>${naam}</option>`).join('')}</select>`;
     h += `<div class="card">${staaf(weken.map(w => ({ label: 'wk ' + F.weekNr(new Date(w.k).getTime()), waarde: w.perSpier[g] ? w.perSpier[g].sets : 0, deel: w.perSpier[g] ? w.perSpier[g].ind / 2 : 0, t: 'Week van ' + datum(new Date(w.k).getTime(), { day: 'numeric', month: 'short' }) + ': ' + F.fmt(w.perSpier[g] ? w.perSpier[g].sets : 0) + ' sets direct, ' + F.fmt(w.perSpier[g] ? w.perSpier[g].ind / 2 : 0, 1) + ' indirect' })), { titel: 'Sets per week' })}</div>`;
+    const subs = F.subsVan(g, eigenSubs()).map(([k, naam]) => ({ k, naam, sets: weken.reduce((a, w) => a + (w.perSub[k] ? w.perSub[k].sets : 0), 0) / n }));
+    const zonder = rij.find(r => r.k === g);
+    const subTot = subs.reduce((a, x) => a + x.sets, 0);
+    h += `<div class="card"><b>Subcategorieën ${esc(SP[g])}</b> <small class="muted">sets per week</small>${subs.some(x => x.sets) ? hbars(subs.map(x => ({ label: x.naam, v: x.sets }))) + (zonder && zonder.sets - subTot > 0.05 ? `<div class="muted small" style="margin-top:6px">${F.fmt(zonder.sets - subTot, 1)} sets per week zonder subcategorie.</div>` : '') : '<div class="leeg">Nog geen oefeningen met een subcategorie. Kies er een bij de oefening (⋯), dan zie je hier welke delen je traint.</div>'}</div>`;
     const oefs = F.oefeningen(trs()).filter(o => o.spier === g);
     const prog = oefs.map(o => F.progressie(trs(), mets(), o.naam, v)).filter(p => p && p.n > 1 && p.e1.pct != null);
     h += `<div class="card"><b>Beste prestaties ${esc(SP[g])}</b>${prog.length ? prog.map(progRij).join('') : '<div class="leeg">Nog geen oefening met groei in deze periode.</div>'}</div>`;
@@ -712,8 +758,8 @@
   function recordsLijst() {
     const r = F.records(trs(), mets());
     const oef = Object.values(r.huidig.oef).sort((a, b) => a.naam.localeCompare(b.naam));
-    let h = `<h2>Huidige records <small>volledige ROM</small></h2><div class="card"><table class="tabel"><tr><th>Oefening</th><th class="r">Zwaarst</th><th class="r">e1RM</th><th class="r">Volume</th></tr>${oef.map(o => `<tr data-oef="${esc(o.naam)}" style="cursor:pointer"><td>${esc(o.naam)}</td><td class="r">${kg(o.kg)}</td><td class="r">${F.fmt(o.e1, 1)}</td><td class="r">${F.fmt(o.volOef, 0)}</td></tr>`).join('')}</table>
-      <div class="muted small" style="margin-top:8px">Hoogste volume in één training: <b>${F.fmt(r.huidig.sessie || 0, 0)} kg</b></div></div>`;
+    let h = `<h2>Huidige records <small>volledige ROM</small></h2><div class="card"><table class="tabel"><tr><th>Oefening</th><th class="r">Zwaarst</th><th class="r">Echte max</th><th class="r">e1RM</th><th class="r">Volume</th></tr>${oef.map(o => `<tr data-oef="${esc(o.naam)}" style="cursor:pointer"><td>${esc(o.naam)}</td><td class="r">${kg(o.kg)}</td><td class="r">${o.max1 ? kg(o.max1) : '–'}</td><td class="r">${F.fmt(o.e1, 1)}</td><td class="r">${F.fmt(o.volOef, 0)}</td></tr>`).join('')}</table>
+      <div class="muted small" style="margin-top:8px">Hoogste volume in één training: <b>${F.fmt(r.huidig.sessie || 0, 0)} kg</b> · in één week: <b>${F.fmt(r.huidig.week || 0, 0)} kg</b></div></div>`;
     const sp = Object.entries(r.huidig.spier).sort((a, b) => b[1] - a[1]);
     if (sp.length) h += `<h2>Beste per spiergroep <small>volume in één training</small></h2><div class="card">${hbars(sp.map(([g, v]) => ({ label: SP[g], v: v / 1000, suffix: ' t' })))}</div>`;
     h += `<h2>Alle verbeteringen <small>${r.events.length}</small></h2><div class="card pr-lijst">${r.events.slice().reverse().map(e => `<div>🏆 ${esc(F.prTekst(e))}<small>${esc(e.label)} · ${datum(e.t, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>`).join('') || '<div class="leeg" style="border:0">Nog geen records verbeterd.</div>'}</div>`;
@@ -749,7 +795,8 @@
       if (tel.some(x => x.rel)) h += `<h2>Relatieve kracht <small>e1RM ÷ lichaamsgewicht</small></h2><div class="card">${lijn([{ naam: 'Relatief', kleur: 'var(--c3)', punten: tel.filter(x => x.rel).map(x => ({ x: x.t, y: x.rel, t: datum(x.t) + ': ' + F.fmt(x.rel, 2) + '× (' + F.fmt(x.bw, 1) + ' kg)' })) }], { suffix: '×' })}</div>`;
       if (rir) { const rr = tel.map(x => { const vals = x.oef.flatMap(o => o.sets).map(s => s.rir).filter(z => z !== '' && z != null).map(Number); return vals.length ? { x: x.t, y: F.gem(vals) } : null; }).filter(Boolean); if (rr.length) h += `<h2>RIR door de tijd <small>gemiddeld per training</small></h2><div class="card">${lijn([{ naam: 'RIR', kleur: 'var(--c4)', punten: rr.map(q => ({ x: q.x, y: q.y, t: datum(q.x) + ': gem. RIR ' + F.fmt(q.y, 1) })) }], { y0: 0 })}</div>`; }
     }
-    if (r) h += `<h2>Records</h2><div class="stats"><div class="stat"><span>Zwaarst</span><b>${F.fmt(r.kg)}</b><small>kg</small></div><div class="stat"><span>e1RM</span><b>${F.fmt(r.e1, 1)}</b><small>kg</small></div><div class="stat"><span>Volume</span><b>${F.fmt(r.volOef, 0)}</b><small>kg in één training</small></div></div>
+    if (r) h += `<h2>Records</h2><div class="stats"><div class="stat"><span>Zwaarst</span><b>${F.fmt(r.kg)}</b><small>kg</small></div><div class="stat"><span>Echte max</span><b>${r.max1 ? F.fmt(r.max1) : '–'}</b><small>${r.max1 ? 'kg × 1' : 'nog geen set van 1'}</small></div><div class="stat"><span>e1RM</span><b>${F.fmt(r.e1, 1)}</b><small>kg</small></div>
+      <div class="stat"><span>Volume</span><b>${F.fmt(r.volOef, 0)}</b><small>kg in één training</small></div><div class="stat"><span>Meeste herh.</span><b>${r.repsSet || '–'}</b><small>in één set · ${r.repsOef || 0} per training</small></div><div class="stat"><span>Per kilo</span><b>${r.rel ? F.fmt(r.rel, 2) + '×' : '–'}</b><small>e1RM ÷ lichaamsgewicht</small></div></div>
       <div class="card"><b>Meeste herhalingen per gewicht</b><div class="sets-ro">${Object.entries(r.reps).sort((a, b) => +b[0] - +a[0]).map(([k, n]) => `<span>${F.fmt(+k)} kg × ${n}</span>`).join('')}</div></div>
       ${ev.length ? `<div class="card pr-lijst">${ev.slice().reverse().map(e => `<div>🏆 ${esc(F.prTekst(e))}<small>${esc(e.label)} · ${datum(e.t)}</small></div>`).join('')}</div>` : ''}`;
     h += `<h2>Volledige historie <small>${h0.length}×</small></h2><div class="list">${h0.slice().reverse().map(x => `<div class="oef" data-detail="${x.id}" style="cursor:pointer"><div class="kop"><b style="font-size:15px">${datum(x.t, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} · ${esc(x.training)}</b>${x.telt ? '' : `<span class="ok-badge">${x.rom} ROM</span>`}</div>
@@ -816,22 +863,26 @@
 
   // ================================================================= INZICHTEN (verbanden, herstel, spierpijn)
   function inzichten() {
-    const v = vanaf(), alle = trs();
-    let h = periodeChips();
-    const vb = F.verbanden(alle, mets(), v);
+    const v = vanaf(), alle = trs(), dg = dagen();
+    let h = tipsKaart(true) + periodeChips();
+    const vb = F.verbanden(alle, mets(), v, dg);
     if (!vb.length) h += '<div class="empty"><b>Nog geen inzichten</b>Na je eerste training verschijnen hier verbanden tussen kracht, volume, gewicht, vermoeidheid en spierpijn.</div>';
     h += vb.map(x => `<div class="card inz"><b>${esc(x.titel)}</b>${esc(x.tekst)}<small>Samenhang in jouw gegevens, geen oorzaak-gevolg. ${x.n ? 'Op basis van ' + x.n + ' gegeven' + (x.n === 1 ? '' : 's') + '.' : ''}</small></div>`).join('');
-    const hs = F.herstel(alle);
-    h += `<h2>Herstel per spiergroep</h2><div class="card"><table class="tabel"><tr><th>Spiergroep</th><th class="r">Laatst getraind</th><th class="r">Uitgerust na</th><th class="r">Moe na</th></tr>${hs.filter(x => x.laatst).map(x => `<tr><td>${esc(x.naam)}</td><td class="r">${Math.floor((nu() - x.laatst) / F.DAG)} d geleden</td><td class="r">${x.uitgerust != null ? F.fmt(x.uitgerust, 1) + ' d' : '–'}</td><td class="r">${x.moe != null ? F.fmt(x.moe, 1) + ' d' : '–'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nog geen spiergroep getraind.</td></tr>'}</table>
-      <div class="muted small" style="margin-top:8px">Gemiddeld aantal dagen sinds de vorige training van die spiergroep, op het moment dat je hem uitgerust of moe noemde.</div></div>`;
+    const hs = F.herstel(alle, dg);
+    const d1 = x => x != null ? F.fmt(x, 1) + ' d' : '–';
+    h += `<h2>Herstel per spiergroep</h2><div class="card"><table class="tabel"><tr><th>Spiergroep</th><th class="r">Laatst</th><th class="r">Niet moe</th><th class="r">Gemiddeld</th><th class="r">Erg moe</th></tr>${hs.filter(x => x.laatst).map(x => `<tr><td>${esc(x.naam)}</td><td class="r">${Math.floor((nu() - x.laatst) / F.DAG)} d</td><td class="r">${d1(x.uitgerust)}</td><td class="r">${d1(x.gemiddeld)}</td><td class="r">${d1(x.moe)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Nog geen spiergroep getraind.</td></tr>'}</table>
+      <div class="muted small" style="margin-top:8px">Gemiddeld aantal dagen sinds de vorige training van die spiergroep, op de dagen dat je bij de dagcheck geen, gemiddelde of veel vermoeidheid invulde.</div></div>`;
     const g = D.get('fit-pijn', 'borst');
-    const pr = F.pijnReeks(alle, g, v);
-    h += `<h2>Spierpijn door de tijd</h2><select class="in" id="pg">${F.SPIEREN.map(([k, n]) => `<option value="${k}" ${k === g ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <div class="card">${lijn([{ naam: 'Vóór training', punten: pr.filter(p => p.voor != null).map(p => ({ x: p.t, y: p.voor, t: datum(p.t) + ': ' + p.voor + '/10 vóór (' + F.PIJN[p.voor] + ')' })) }, { naam: 'Na training', kleur: 'var(--c2)', streep: true, punten: pr.filter(p => p.na != null).map(p => ({ x: p.t, y: p.na, t: datum(p.t) + ': ' + p.na + '/10 na (' + F.PIJN[p.na] + ')' })) }], { y0: 0, legenda: true, leeg: 'Nog geen spierpijn ingevuld voor ' + SP[g].toLowerCase() + '.' })}</div>`;
+    const pr = F.pijnReeks(alle, g, v, dg);
+    const tip = (p, w, soort) => datum(p.t) + ': ' + F.STAND[w] + ' ' + soort;
+    h += `<h2>Spierpijn en vermoeidheid door de tijd</h2><select class="in" id="pg">${F.SPIEREN.map(([k, n]) => `<option value="${k}" ${k === g ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <div class="card">${lijn([{ naam: 'Spierpijn', punten: pr.filter(p => p.pijn != null).map(p => ({ x: p.t, y: p.pijn, t: tip(p, p.pijn, 'spierpijn') })) }, { naam: 'Vermoeidheid', kleur: 'var(--c2)', streep: true, punten: pr.filter(p => p.moe != null).map(p => ({ x: p.t, y: p.moe, t: tip(p, p.moe, 'vermoeid') })) }], { y0: 0, legenda: true, leeg: 'Nog niets ingevuld voor ' + SP[g].toLowerCase() + '. Vul dagelijks de dagcheck in.' })}
+      <div class="muted small">0 = geen, 1 = gemiddeld, 2 = veel</div></div>`;
     const hx = hs.find(x => x.spier === g);
-    if (hx && hx.pijn.length) h += `<div class="card">${lijn([{ naam: 'Spierpijn tegen dagen rust', kleur: 'var(--c3)', lijn: false, punten: hx.pijn.map(p => ({ x: p.t, y: p.pijn, t: F.fmt(p.dagen, 1) + ' dagen na de vorige training: ' + p.pijn + '/10' })) }], { y0: 0 })}</div>`;
-    const recent = alle.slice(-12).reverse().filter(t => t.alg || Object.keys(t.moe || {}).length);
-    h += `<h2>Vermoeidheid vóór je trainingen</h2><div class="card">${recent.length ? `<table class="tabel">${recent.map(t => `<tr><td>${datum(t.start)}<br><span class="muted small">${esc(t.naam)}</span></td><td>${t.alg ? `<span class="pill ${t.alg === 'moe' ? 'warn' : 'acc'}">${esc(t.alg)}</span> ` : ''}${Object.entries(t.moe || {}).filter(([, s]) => s === 'moe').map(([k]) => `<span class="pill warn">${esc(SP[k])} moe</span>`).join(' ')}</td></tr>`).join('')}</table>` : '<div class="leeg">Geef bij een training aan of je uitgerust of moe bent (per spiergroep), dan zie je het hier.</div>'}</div>`;
+    if (hx && hx.pijn.length) h += `<div class="card"><b>Spierpijn tegen dagen rust</b>${lijn([{ naam: 'Spierpijn', kleur: 'var(--c3)', lijn: false, punten: hx.pijn.map(p => ({ x: p.t, y: p.pijn, t: p.dagen + ' dagen na de vorige training: ' + F.STAND[p.pijn] })) }], { y0: 0 })}</div>`;
+    const st = F.dagStaten(alle, dg), ks = Object.keys(st).sort().reverse().slice(0, 14);
+    h += `<h2>Dagchecks <small>laatste 14</small></h2><button class="btn q wide" type="button" data-scherm="dag" data-id="${vandaag()}">🩺 Dagcheck van vandaag${DB.get('dagen', vandaag()) ? ' (ingevuld)' : ''}</button>
+      <div class="card">${ks.length ? `<table class="tabel">${ks.map(k => { const x = st[k]; return `<tr data-scherm="dag" data-id="${k}" style="cursor:pointer"><td>${datum(F.dagMs(k))}${x.oud ? '<br><span class="muted small">uit training</span>' : ''}</td><td>${x.alg != null ? `<span class="pill ${x.alg === 2 ? 'warn' : x.alg === 1 ? '' : 'acc'}">${F.STAND[x.alg]} vermoeid</span> ` : ''}${F.SPIEREN.map(([gg, n]) => { const p = F.groepStand(x.pijn, gg), m2 = F.groepStand(x.moe, gg); return p || m2 ? `<span class="pill ${Math.max(p || 0, m2 || 0) === 2 ? 'warn' : ''}">${esc(n)}${p ? ' pijn ' + F.STAND[p] : ''}${m2 ? ' moe ' + F.STAND[m2] : ''}</span>` : ''; }).join(' ')}</td></tr>`; }).join('')}</table>` : '<div class="leeg">Nog geen dagchecks. Vul elke dag in waar je spierpijn hebt en hoe vermoeid je bent, ook op rustdagen.</div>'}</div>`;
     main.innerHTML = h;
     main.oninput = null; main.onclick = null;
     $('#pg').onchange = e => { D.set('fit-pijn', e.target.value); render(); };
@@ -842,6 +893,12 @@
     const s = DB.status;
     const sh = sheet('Fitness-instellingen', `
       <div class="toggle"><span class="grow"><b>RIR invullen</b><br><small class="muted">Herhalingen over per set. Uit = elke set tot technisch falen (RIR 0).</small></span><button type="button" class="sw ${rirAan() ? 'on' : ''}" id="srir" aria-label="RIR"></button></div>
+      <div class="toggle"><span class="grow"><b>Tips over je schema</b><br><small class="muted">Frequentie, sets per spiergroep, rust en balans.</small></span><button type="button" class="sw ${instel().tipsSchema ? 'on' : ''}" data-zet="tipsSchema" aria-label="Tips over je schema"></button></div>
+      <div class="toggle"><span class="grow"><b>Tips over progressie</b><br><small class="muted">Stilstand, daling en wanneer je het gewicht kunt verhogen.</small></span><button type="button" class="sw ${instel().tipsProg ? 'on' : ''}" data-zet="tipsProg" aria-label="Tips over progressie"></button></div>
+      <div class="toggle"><span class="grow"><b>Medailles delen met je Samen-groepen</b><br><small class="muted">Wie in je groepen zit, ziet welke medaille je haalde.</small></span><button type="button" class="sw ${instel().delenMed ? 'on' : ''}" data-zet="delenMed" aria-label="Medailles delen"></button></div>
+      <div class="toggle"><span class="grow"><b>Krachtcijfers delen met je Samen-groepen</b><br><small class="muted">Voor de ranglijst bij Hoe sterk ben je? (bankdrukken, squat, deadlift …).</small></span><button type="button" class="sw ${instel().delenKracht ? 'on' : ''}" data-zet="delenKracht" aria-label="Krachtcijfers delen"></button></div>
+      <label class="f">Geslacht <small class="muted">(voor de vergelijking met krachtstandaarden)</small><div class="seg" id="sgs">${[['man', 'Man'], ['vrouw', 'Vrouw']].map(([k, n]) => `<button type="button" data-gs="${k}" class="${instel().geslacht === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
+      <button class="btn q wide" type="button" id="ssubs">Eigen subcategorieën</button>
       <label class="f">Weergave<div class="seg" id="sth">${[['auto', 'Automatisch'], ['donker', 'Donker'], ['licht', 'Licht']].map(([k, n]) => `<button type="button" data-t="${k}" class="${thema() === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
       <button class="btn q wide" type="button" id="sxls">${icon('download')}Exporteren naar Excel</button>
       <div class="card"><b>Jouw fitnesscode</b><p class="muted small" style="margin:4px 0 10px">Dit is je account. Alles staat versleuteld in je eigen database (Firebase); met deze code zie je hetzelfde in de webversie op je iPhone of laptop, of op een nieuwe telefoon. Deel hem met niemand.</p>
@@ -853,10 +910,16 @@
         <p><b>ROM:</b> alleen volledige ROM telt voor records, 1RM en progressie. Gedeeltelijke en aangepaste ROM zie je in de historie en tellen mee in je volume.</p>
         <p><b>Volume</b> = gewicht × herhalingen (drop-set-stappen tellen mee). Cheat en half reps tellen niet. Een indirect getrainde spiergroep krijgt een halve set.</p>
         <p><b>Progressie:</b> begin = beste van je eerste training in de periode (vanaf 6 trainingen: de eerste twee), nu = beste van je laatste. Records: je eerste keer is de beginstand.</p>
-        <p><b>Verbanden</b> zijn samenhang in jouw gegevens, geen oorzaak. Ze verschijnen vanaf het eerste datapunt, met het aantal erbij.</p></div></details>`,
+        <p><b>Verbanden</b> zijn samenhang in jouw gegevens, geen oorzaak. Ze verschijnen vanaf het eerste datapunt, met het aantal erbij.</p>
+        <p><b>Dagcheck:</b> één keer per dag, ook op rustdagen: spierpijn en vermoeidheid per spiergroep of subcategorie (geen, gemiddeld, veel). Meerdere sessies op één dag tellen als één training.</p>
+        <p><b>Tips</b> volgen het gangbare onderzoek: per spiergroep ongeveer 2× per week en ±10–20 harde sets per week. Het blijven tips: jij beslist.</p>
+        <p><b>Vergelijken:</b> krachtstandaarden van Strength Level (miljoenen gelogde lifts), per geslacht en lichaamsgewicht. 'Normale mens' = hun niveau Beginner (ongeveer iemand die niet traint maar de oefening goed kan doen), 'sporter' = de middelste van de mensen die trainen.</p></div></details>`,
     [{ label: 'Sluiten', value: null, kind: 'q' }]);
     sh.el.addEventListener('click', async e => {
       if (e.target.closest('#srir')) { const on = !rirAan(); DB.put('instel', 'cfg', Object.assign({}, instel(), { rir: on })); e.target.closest('#srir').classList.toggle('on', on); bezigId = null; render(); return; }
+      const z = e.target.closest('[data-zet]'); if (z) { const k = z.dataset.zet, on = !instel()[k]; zetInstel({ [k]: on }); z.classList.toggle('on', on); if (k === 'delenKracht') { D.set('fit-kracht-gedeeld', ''); krachtDelen(true); } render(); return; }
+      const gs = e.target.closest('[data-gs]'); if (gs) { zetInstel({ geslacht: gs.dataset.gs }); $$('#sgs [data-gs]', sh.el).forEach(b => b.classList.toggle('on', b === gs)); render(); return; }
+      if (e.target.closest('#ssubs')) { sh.close(null); return eigenSubsSheet(); }
       const t = e.target.closest('[data-t]'); if (t) { zetThema(t.dataset.t); $$('#sth [data-t]', sh.el).forEach(b => b.classList.toggle('on', b === t)); return; }
       if (e.target.closest('#scopy')) { try { await navigator.clipboard.writeText(DB.prettyCode(DB.code)); toast('Code gekopieerd'); } catch (x) { toast('Houd de code ingedrukt om te kopiëren'); } return; }
       if (e.target.closest('#sxls')) { sh.close(null); return exporteer(); }
@@ -876,7 +939,11 @@
   async function exporteer() {
     if (!trs().length && !mets().length) return toast('Nog niets om te exporteren');
     try {
-      const u8 = XLSXW.maak(F.exportRijen(trs(), mets(), rirAan()));
+      const bladen = F.exportRijen(trs(), mets(), rirAan(), dagen());
+      const bew = medBewaard(), med = [['Medaille', 'Soort', 'Wat', 'Behaald op']];
+      FM.medailles(trs(), mets(), dagen(), { koppel: instel().koppel }).filter(m => m.heb).forEach(m => med.push([m.e + ' ' + m.naam, FM.SOORTEN[m.soort], m.uitleg, bew[m.id] ? new Date(bew[m.id]) : '']));
+      bladen.push({ naam: 'Medailles', rijen: med });
+      const u8 = XLSXW.maak(bladen);
       let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
       const st = await D.saveAs('Fitness ' + F.dagKey(nu()) + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', btoa(s));
       if (st === 'ok') toast('Excel-bestand bewaard');
@@ -884,8 +951,288 @@
     } catch (e) { toast('Exporteren lukte niet: ' + (e.message || e), 4000); }
   }
 
+  // ================================================================= UPDATE 2: dagcheck, tips, medailles, vergelijken
+  /** 'Borst (veel), Lats (gemiddeld)' uit een plek-kaart {plek:0..2}; plekken met 'geen' worden weggelaten. */
+  function plekkenTekst(map) {
+    const l = Object.entries(map || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => (k.includes('.') ? F.subNaam(k, eigenSubs()) : SP[k] || k) + ' (' + F.STAND[v] + ')');
+    return l.length ? l.join(', ') : 'nergens';
+  }
+  function dagKaart(d) {
+    const vd = vandaag(), echt = DB.get('dagen', vd);
+    let sub = 'Waar heb je spierpijn, hoe vermoeid ben je? Ook op rustdagen.';
+    if (echt) sub = [echt.alg != null ? 'Algemeen ' + F.STAND[echt.alg] + ' vermoeid' : '', Object.keys(echt.pijn || {}).length ? 'spierpijn: ' + plekkenTekst(echt.pijn) : '', Object.keys(echt.moe || {}).length ? 'moe: ' + plekkenTekst(echt.moe) : ''].filter(Boolean).join(' · ') || 'Niets aan de hand';
+    return `<h2>Dagcheck <small>${echt ? 'vandaag ingevuld' : 'nog niet ingevuld'}</small></h2>
+      <button class="row ${echt ? '' : 'accrow'}" type="button" data-scherm="dag" data-id="${vd}"><span class="ico">🩺</span><span class="grow"><b>${echt ? 'Dagcheck van vandaag' : 'Dagcheck invullen'}</b><span class="sub">${esc(sub)}</span></span></button>
+      ${!echt && d && !d.vandaag ? `<div class="muted small" style="margin:4px 4px 0">Laatste: ${datum(F.dagMs(d.datum))}${d.pijn.length ? ' · spierpijn ' + esc(d.pijn.map(x => x.naam).join(', ')) : ''}</div>` : ''}`;
+  }
+  const tipsOpties = () => ({ schema: instel().tipsSchema !== false, prog: instel().tipsProg !== false, nu: nu() });
+  function tipsKaart(groot) {
+    const o = tipsOpties();
+    if (!o.schema && !o.prog) return '';
+    const t = FM.tips(trs(), mets(), dagen(), o);
+    if (!t.length) return groot ? '' : '';
+    const n = groot ? 3 : 2;
+    return `<h2>Tips <small>${t.length}</small></h2><div class="card tips">${t.slice(0, n).map(x => `<div class="tip-r e${x.ernst}"><span>${x.e}</span><div><b>${esc(x.titel)}</b>${esc(x.tekst)}</div></div>`).join('')}
+      ${t.length > n || groot ? `<button class="btn q wide" type="button" data-scherm="tips" data-id="1" style="margin-top:8px">Alle tips${t.length > n ? ' (' + t.length + ')' : ''} en instellingen</button>` : ''}</div>`;
+  }
+  function tipsScherm() {
+    $('#titel').textContent = 'Tips';
+    const o = tipsOpties();
+    const t = FM.tips(trs(), mets(), dagen(), Object.assign({}, o, { schema: true, prog: true }));
+    const blok = (soort, titel, aan, sleutel) => {
+      const l = t.filter(x => x.soort === soort);
+      return `<div class="toggle" style="margin-top:14px"><span class="grow"><b>${titel}</b></span><button type="button" class="sw ${aan ? 'on' : ''}" data-zet="${sleutel}" aria-label="${titel}"></button></div>
+        ${aan ? (l.length ? `<div class="card tips">${l.map(x => `<div class="tip-r e${x.ernst}"><span>${x.e}</span><div><b>${esc(x.titel)}</b>${esc(x.tekst)}</div></div>`).join('')}</div>` : '<div class="leeg">Geen tips: hier ziet het er goed uit.</div>') : '<div class="muted small">Uitgezet.</div>'}`;
+    };
+    main.innerHTML = `<p class="muted" style="margin:0">Tips uit je eigen trainingen, op basis van het gangbare onderzoek naar spiergroei en herstel. Het blijven tips: jij beslist.</p>
+      ${blok('schema', 'Over je schema: frequentie, sets, rust en balans', o.schema, 'tipsSchema')}
+      ${blok('prog', 'Over progressie: stilstand, daling en gewicht verhogen', o.prog, 'tipsProg')}
+      <details class="card" style="margin-top:14px"><summary>Waar komen de tips vandaan?</summary><div class="small" style="line-height:1.55;margin-top:8px">
+        <p>Per spiergroep ongeveer 2× per week trainen geeft meer groei dan 1× bij hetzelfde aantal sets (Schoenfeld e.a., 2016). Rond de 10–20 harde sets per week per spiergroep is een goed bereik; daarboven levert het weinig extra op (Schoenfeld e.a., 2017). Tussen zware trainingen van dezelfde spiergroep is ±48 uur meestal genoeg herstel.</p>
+        <p>Gewicht verhogen: haal je twee keer op rij 12 of meer herhalingen op je zwaarste gewicht, dan stelt de app 2,5–5% meer voor. Stilstand: drie trainingen geen hogere geschatte 1RM bij gelijk volume. Daling: je laatste twee trainingen meer dan 5% onder je beste van kort daarvoor.</p></div></details>`;
+    main.oninput = null;
+    main.onclick = e => { const z = e.target.closest('[data-zet]'); if (z) { zetInstel({ [z.dataset.zet]: !instel()[z.dataset.zet] }); render(); } };
+  }
+
+  // ---------------------------------------------------------------- dagcheck met lichaamsfiguur
+  let dagModus = 'pijn';
+  const VOOR = [
+    ['trapezius', 'M93,46 L74,58 L92,58 Z'], ['trapezius', 'M107,46 L126,58 L108,58 Z'],
+    ['schouders', 'M50,70 a14,12 0 1,0 28,0 a14,12 0 1,0 -28,0'], ['schouders', 'M122,70 a14,12 0 1,0 28,0 a14,12 0 1,0 -28,0'],
+    ['borst', 'M99,60 L80,60 Q70,72 74,88 Q86,98 99,94 Z'], ['borst', 'M101,60 L120,60 Q130,72 126,88 Q114,98 101,94 Z'],
+    ['biceps', 'M49,100 a9,17 0 1,0 18,0 a9,17 0 1,0 -18,0'], ['biceps', 'M133,100 a9,17 0 1,0 18,0 a9,17 0 1,0 -18,0'],
+    ['onderarmen', 'M44,138 a8,19 0 1,0 16,0 a8,19 0 1,0 -16,0'], ['onderarmen', 'M140,138 a8,19 0 1,0 16,0 a8,19 0 1,0 -16,0'],
+    ['buik', 'M84,98 L116,98 L118,150 Q100,160 82,150 Z'],
+    ['quadriceps', 'M84,158 L70,170 L72,228 L90,234 L93,206 L86,166 Z'], ['quadriceps', 'M116,158 L130,170 L128,228 L110,234 L107,206 L114,166 Z'],
+    ['heup', 'M98,160 L87,165 L93,206 L99,206 Z'], ['heup', 'M102,160 L113,165 L107,206 L101,206 Z'],
+    ['kuiten', 'M71,276 a9,26 0 1,0 18,0 a9,26 0 1,0 -18,0'], ['kuiten', 'M111,276 a9,26 0 1,0 18,0 a9,26 0 1,0 -18,0']
+  ];
+  const ACHTER = [
+    ['rug', 'M100,92 L78,72 Q66,104 80,142 L100,152 Z'], ['rug', 'M100,92 L122,72 Q134,104 120,142 L100,152 Z'],
+    ['trapezius', 'M100,42 L72,62 L100,106 L128,62 Z'],
+    ['schouders', 'M50,70 a14,12 0 1,0 28,0 a14,12 0 1,0 -28,0'], ['schouders', 'M122,70 a14,12 0 1,0 28,0 a14,12 0 1,0 -28,0'],
+    ['triceps', 'M49,100 a9,17 0 1,0 18,0 a9,17 0 1,0 -18,0'], ['triceps', 'M133,100 a9,17 0 1,0 18,0 a9,17 0 1,0 -18,0'],
+    ['onderarmen', 'M44,138 a8,19 0 1,0 16,0 a8,19 0 1,0 -16,0'], ['onderarmen', 'M140,138 a8,19 0 1,0 16,0 a8,19 0 1,0 -16,0'],
+    ['billen', 'M76,170 a13,14 0 1,0 26,0 a13,14 0 1,0 -26,0'], ['billen', 'M98,170 a13,14 0 1,0 26,0 a13,14 0 1,0 -26,0'],
+    ['hamstrings', 'M76,186 L98,186 L95,236 L76,234 Z'], ['hamstrings', 'M124,186 L102,186 L105,236 L124,234 Z'],
+    ['kuiten', 'M71,278 a10,27 0 1,0 20,0 a10,27 0 1,0 -20,0'], ['kuiten', 'M109,278 a10,27 0 1,0 20,0 a10,27 0 1,0 -20,0']
+  ];
+  function figuur(regio, map, titel) {
+    const romp = `<circle cx="100" cy="26" r="16" class="huid"/><rect x="93" y="40" width="14" height="10" class="huid"/>
+      <path class="huid" d="M76,240 L94,240 L92,312 L80,312 Z M124,240 L106,240 L108,312 L120,312 Z"/><circle cx="52" cy="166" r="7" class="huid"/><circle cx="148" cy="166" r="7" class="huid"/>`;
+    return `<figure class="lijf"><svg viewBox="40 0 120 320" role="img" aria-label="${esc(titel)}">${romp}${regio.map(([g, d]) => { const v = F.groepStand(map, g); return `<path class="zone z${v == null ? 'x' : v}" data-zone="${g}" d="${d}"><title>${esc(SP[g])}</title></path>`; }).join('')}</svg><figcaption>${esc(titel)}</figcaption></figure>`;
+  }
+  function dagScherm(datumKey) {
+    const dk = /^\d{4}-\d\d-\d\d$/.test(datumKey) ? datumKey : vandaag();
+    const t = F.dagMs(dk);
+    const dc = Object.assign({ datum: dk, pijn: {}, moe: {}, alg: null }, DB.get('dagen', dk) || {});
+    delete dc.id;
+    $('#titel').textContent = 'Dagcheck';
+    const map = dagModus === 'pijn' ? dc.pijn : dc.moe;
+    const eerder = F.dagKey(t - F.DAG), later = F.dagKey(t + F.DAG);
+    const trainDag = trs().filter(x => F.dagKey(x.start) === dk);
+    main.innerHTML = `<div class="datumnav"><button class="ib2" type="button" data-naar="${eerder}" aria-label="Vorige dag">‹</button><b>${dk === vandaag() ? 'Vandaag' : datum(t, { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="ib2" type="button" data-naar="${later}" ${later > vandaag() ? 'disabled' : ''} aria-label="Volgende dag">›</button></div>
+      ${trainDag.length ? `<div class="muted small" style="text-align:center">Getraind: ${esc(trainDag.map(x => x.naam).join(', '))}</div>` : '<div class="muted small" style="text-align:center">Rustdag</div>'}
+      <div class="card"><b>Algemeen: hoe vermoeid ben je?</b><div class="seg" id="dalg" style="margin-top:8px">${F.STAND.map((n, i) => `<button type="button" data-alg="${i}" class="${dc.alg === i ? 'on' : ''}">${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}</div></div>
+      <div class="seg" id="dmod">${[['pijn', '😣 Spierpijn'], ['moe', '🔋 Vermoeidheid']].map(([k, n]) => `<button type="button" data-mod="${k}" class="${dagModus === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="lijven">${figuur(VOOR, map, 'Voorkant')}${figuur(ACHTER, map, 'Achterkant')}</div>
+      <div class="legenda"><span><i class="zx"></i>niet ingevuld</span><span><i class="z0"></i>geen</span><span><i class="z1"></i>gemiddeld</span><span><i class="z2"></i>veel</span></div>
+      <p class="muted small" style="text-align:center;margin:4px 0 10px">Tik op een spier voor ${dagModus === 'pijn' ? 'spierpijn' : 'vermoeidheid'}, en zoom in op de subcategorieën (bv. lats of onderkant borst).</p>
+      <div class="chips">${F.SPIEREN.map(([g, n]) => { const p = F.groepStand(dc.pijn, g), m2 = F.groepStand(dc.moe, g); return `<button type="button" class="chip ${(dagModus === 'pijn' ? p : m2) === 2 ? 'moe' : (dagModus === 'pijn' ? p : m2) === 1 ? 'mid' : (dagModus === 'pijn' ? p : m2) === 0 ? 'uit' : ''}" data-zone="${g}">${esc(n)}</button>`; }).join('')}</div>
+      <div class="btns"><button class="btn q" type="button" id="dgoed">👍 Niets aan de hand</button>${DB.get('dagen', dk) ? `<button class="btn danger" type="button" id="dweg">${icon('trash')}Wissen</button>` : ''}</div>`;
+    const bewaarDag = () => { const x = Object.assign({}, dc, { t: nu() }); if (x.alg == null) delete x.alg; DB.put('dagen', dk, x); };
+    main.oninput = null;
+    main.onclick = async e => {
+      const n2 = e.target.closest('[data-naar]'); if (n2) { scherm.id = n2.dataset.naar; history.replaceState(null, '', '#dag=' + n2.dataset.naar); return render(); }
+      const a = e.target.closest('[data-alg]'); if (a) { const v = +a.dataset.alg; dc.alg = dc.alg === v ? null : v; bewaarDag(); return render(); }
+      const md = e.target.closest('[data-mod]'); if (md) { dagModus = md.dataset.mod; return render(); }
+      const z = e.target.closest('[data-zone]'); if (z) return zoneSheet(dk, z.dataset.zone);
+      if (e.target.closest('#dgoed')) { dc.alg = 0; dc.pijn = {}; dc.moe = {}; bewaarDag(); toast('Dagcheck bewaard'); setTimeout(medailleCheck, 800); return render(); }
+      if (e.target.closest('#dweg') && await confirm('Dagcheck van deze dag wissen?', 'Wissen', true)) { DB.del('dagen', dk); render(); }
+    };
+  }
+  function zoneSheet(dk, g) {
+    const dc = Object.assign({ datum: dk, pijn: {}, moe: {}, alg: null }, DB.get('dagen', dk) || {}); delete dc.id;
+    const rijen = [[g, 'Hele spiergroep']].concat(F.subsVan(g, eigenSubs()));
+    const sectie = (soort, titel) => `<div class="mh" style="margin-top:6px">${titel}</div>${rijen.map(([k, n]) => { const v = (dc[soort] || {})[k]; return `<div class="zrij"><span>${esc(n)}</span><div class="seg mini">${F.STAND.map((s, i) => `<button type="button" data-s="${soort}" data-k="${esc(k)}" data-v="${i}" class="${v === i ? 'on z' + i : ''}">${s}</button>`).join('')}</div></div>`; }).join('')}`;
+    const teken = () => sectie('pijn', '😣 Spierpijn') + sectie('moe', '🔋 Vermoeidheid');
+    const sh = sheet(SP[g], `<div id="zs">${teken()}</div><p class="muted small" style="margin:6px 0 0">Nog een keer tikken haalt het weg. Een subcategorie telt mee voor de hele spiergroep.</p>`, [{ label: 'Klaar', value: 1 }]);
+    sh.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-s][data-k]'); if (!b) return;
+      const soort = b.dataset.s, k = b.dataset.k, v = +b.dataset.v;
+      dc[soort] = Object.assign({}, dc[soort] || {});
+      if (dc[soort][k] === v) delete dc[soort][k]; else dc[soort][k] = v;
+      const x = Object.assign({}, dc, { t: nu() }); if (x.alg == null) delete x.alg;
+      DB.put('dagen', dk, x);
+      $('#zs', sh.el).innerHTML = teken();
+    });
+    sh.done.then(() => { render(); setTimeout(medailleCheck, 800); });
+  }
+  function eigenSubsSheet() {
+    const eigen = JSON.parse(JSON.stringify(eigenSubs()));
+    const teken = () => F.SPIEREN.map(([g, n]) => `<div class="mh">${esc(n)}</div><div class="chips" style="margin:6px 0">${(F.SUBS[g] || []).map(([, x]) => `<span class="chip" style="opacity:.7">${esc(x)}</span>`).join('')}${(eigen[g] || []).map(([k, x]) => `<button type="button" class="chip on" data-weg="${g}|${esc(k)}">${esc(x)} ✕</button>`).join('')}<button type="button" class="chip" data-bij="${g}">＋</button></div>`).join('');
+    const sh = sheet('Eigen subcategorieën', `<p class="muted small" style="margin:0 0 8px">De vaste lijst staat erin; voeg per spiergroep je eigen toe. Ze verschijnen bij oefeningen en in de dagcheck.</p><div id="es">${teken()}</div>`, [{ label: 'Klaar', value: 1 }]);
+    sh.el.addEventListener('click', async e => {
+      const w = e.target.closest('[data-weg]');
+      if (w) { const [g, k] = w.dataset.weg.split('|'); eigen[g] = (eigen[g] || []).filter(x => x[0] !== k); zetInstel({ subs: eigen }); $('#es', sh.el).innerHTML = teken(); return; }
+      const b = e.target.closest('[data-bij]'); if (!b) return;
+      const g = b.dataset.bij;
+      const r = await sheet('Subcategorie bij ' + SP[g], '<input class="in" name="n" maxlength="40" placeholder="bv. Onderkant lats">', [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Toevoegen', value: 'ok', check: f => f.n.trim() ? '' : 'Geef een naam' }], { focus: true }).done;
+      if (r.value !== 'ok') return;
+      eigen[g] = (eigen[g] || []).concat([['e-' + uid().slice(-8).toLowerCase().replace(/[^a-z0-9]/g, 'x'), r.form.n.trim()]]);
+      zetInstel({ subs: eigen }); $('#es', sh.el).innerHTML = teken();
+    });
+  }
+
+  // ---------------------------------------------------------------- feestje (records, medailles)
+  function feest(emoji, titel, regels, o) {
+    o = o || {};
+    const kl = ['#ff6a3d', '#ffc83d', '#4fd18b', '#5b9bff', '#c58cff', '#ff5d8f'];
+    const conf = Array.from({ length: o.kort ? 26 : 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${kl[i % kl.length]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s;animation-duration:${(1.6 + Math.random() * 1.4).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`).join('');
+    const el = document.createElement('div');
+    el.className = 'feest' + (o.kort ? ' kort' : '');
+    el.innerHTML = `<div class="conf">${conf}</div><div class="fkaart" role="dialog" aria-label="${esc(titel)}"><div class="fe">${emoji}</div><b>${esc(titel)}</b>${o.intro ? `<p class="muted small" style="margin:6px 0 0">${esc(o.intro)}</p>` : ''}
+      <div class="fl">${regels.map((r, i) => `<div>${esc(r)}${o.labels && o.labels[i] ? `<small>${esc(o.labels[i])}</small>` : ''}</div>`).join('')}</div>${o.html || ''}
+      <div class="btns" style="margin-top:12px">${o.naar ? `<button class="btn q" type="button" data-f="naar">${esc(o.knop || 'Bekijken')}</button>` : ''}<button class="btn" type="button" data-f="ok">Top!</button></div></div>`;
+    document.body.appendChild(el);
+    const weg = () => { el.classList.add('weg'); setTimeout(() => el.remove(), 250); };
+    el.addEventListener('click', e => { const f = e.target.closest('[data-f]'); if (f) { weg(); if (f.dataset.f === 'naar') open(o.naar, '1'); } else if (e.target === el) weg(); });
+    if (o.kort) setTimeout(() => { if (el.isConnected) weg(); }, 4200);
+    try { navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------- medailles
+  const medBewaard = () => Object.fromEntries(DB.lijst('medailles').map(m => [m.id, m.t || 1]));
+  const medLijst = () => FM.medailles(trs(), mets(), dagen(), { koppel: instel().koppel, nu: nu() });
+  let medT = null;
+  const medailleLater = () => { clearTimeout(medT); medT = setTimeout(medailleCheck, 2500); };
+  /** Nieuw behaalde medailles: bewaren, kasteelpunten, delen met je Samen-groepen en een feestje. */
+  function medailleCheck() {
+    const st = DB.status;
+    if (typen || !st || !(st.synced || (st.status === 'offline' && st.lastSync))) return;
+    const bew = medBewaard(), nieuw = FM.nieuweMedailles(medLijst(), bew);
+    if (nieuw.length) {
+      const eersteKeer = !Object.keys(bew).length && nieuw.length > 3;
+      nieuw.forEach(m => {
+        DB.put('medailles', m.id, { t: nu() });
+        try { window.W2Doe && W2Doe.verdien('medaille', m.id, { m: m.id }).catch(() => {}); } catch (e) {}
+        if (instel().delenMed && FG && FG.aan()) FG.medaille({ id: m.id, e: m.e, naam: m.naam, op: nu() }).catch(() => {});
+      });
+      const regels = nieuw.slice(0, 8).map(m => m.e + ' ' + m.naam + ': ' + m.uitleg);
+      if (nieuw.length > 8) regels.push('… en nog ' + (nieuw.length - 8) + ' meer');
+      feest(nieuw.length === 1 ? nieuw[0].e : '🏅', nieuw.length === 1 ? 'Medaille: ' + nieuw[0].naam : nieuw.length + ' nieuwe medailles!', regels,
+        { naar: 'medailles', knop: 'Alle medailles', intro: eersteKeer ? 'Met je trainingen tot nu toe heb je deze al verdiend. Elke medaille geeft 15 kasteelpunten.' : 'Elke medaille: +15 kasteelpunten 🏰' });
+    }
+    krachtDelen();
+  }
+  function medailleKaart() {
+    const l = medLijst(), bew = medBewaard(), heb = l.filter(m => m.heb);
+    const laatst = heb.filter(m => bew[m.id]).sort((a, b) => bew[b.id] - bew[a.id]).slice(0, 4);
+    const bijna = l.filter(m => !m.heb && !m.verborgen && m.nu > 0).sort((a, b) => b.nu / b.doel - a.nu / a.doel)[0];
+    return `<h2>Medailles <small>${heb.length} van ${l.length}</small></h2><button class="row medrow" type="button" data-scherm="medailles" data-id="1"><span class="grow">
+      <span class="medmini">${(laatst.length ? laatst : heb.slice(-4)).map(m => `<i title="${esc(m.naam)}">${m.e}</i>`).join('') || '<i style="opacity:.4">🏅</i>'}</span>
+      ${bijna ? `<span class="sub">Bijna: ${esc(bijna.naam)} (${F.fmt(bijna.nu, 0)} van ${F.fmt(bijna.doel, 0)})<span class="balk"><i style="width:${Math.round(bijna.nu / bijna.doel * 100)}%"></i></span></span>` : '<span class="sub">Bekijk alle medailles</span>'}</span></button>`;
+  }
+  function medailleScherm() {
+    $('#titel').textContent = 'Medailles';
+    const l = medLijst(), bew = medBewaard(), heb = l.filter(m => m.heb).length;
+    let h = `<div class="stats"><div class="stat"><span>Behaald</span><b>${heb}</b><small>van ${l.length}</small></div><div class="stat"><span>Kasteelpunten</span><b>${heb * 15}</b><small>uit medailles</small></div><div class="stat"><span>Verborgen</span><b>${l.filter(m => m.verborgen && m.heb).length}/${l.filter(m => m.verborgen).length}</b><small>gevonden</small></div></div>`;
+    h += `<div id="medgroep"></div>`;
+    Object.entries(FM.SOORTEN).forEach(([s, naam]) => {
+      const ms = l.filter(m => m.soort === s);
+      h += `<h2>${esc(naam)} <small>${ms.filter(m => m.heb).length} van ${ms.length}</small></h2><div class="medgrid">${ms.map(m => {
+        if (m.verborgen && !m.heb) return `<div class="med nee"><span class="me">❓</span><b>Verborgen</b><small>Ontdek hem zelf</small></div>`;
+        return `<div class="med ${m.heb ? 'ja' : 'nee'}"><span class="me">${m.e}</span><b>${esc(m.naam)}</b><small>${esc(m.uitleg)}</small>${m.heb ? `<em>${bew[m.id] ? datum(bew[m.id], { day: 'numeric', month: 'short', year: 'numeric' }) : 'behaald'}</em>` : m.doel > 1 ? `<span class="balk"><i style="width:${Math.round(m.nu / m.doel * 100)}%"></i></span><em>${F.fmt(m.nu, 0)} / ${F.fmt(m.doel, 0)}</em>` : ''}</div>`;
+      }).join('')}</div>`;
+    });
+    h += `<p class="muted small">Elke medaille geeft 15 kasteelpunten in Royal Lounge Castle (met een speler: naam en avatar) en telt mee voor de badges Sporter, Atleet, Krachtpatser en Olympiër. In het kasteel ziet iedereen welke medailles je haalde (bij je badges).</p>`;
+    main.innerHTML = h;
+    main.oninput = null; main.onclick = null;
+    if (FG && FG.aan()) {
+      const box = $('#medgroep');
+      box.innerHTML = '<div class="muted small">Medailles uit je Samen-groepen ophalen…</div>';
+      FG.medailles().then(lijst => {
+        if (!box.isConnected) return;
+        const anderen = lijst.filter(x => !x.ik).slice(0, 12);
+        box.innerHTML = `<h2>In je Samen-groepen</h2><div class="card pr-lijst">${anderen.length ? anderen.map(x => `<div>${esc(x.e || '🏅')} <b>${esc(x.wie)}</b> haalde ${esc(x.naam)}<small>${datum(x.op || x.t)} · ${esc(x.groep)}</small></div>`).join('') : '<div class="leeg" style="border:0">Nog niemand anders in je groepen heeft een medaille gedeeld.</div>'}</div>`;
+      }).catch(() => { if (box.isConnected) box.innerHTML = ''; });
+    }
+  }
+
+  // ---------------------------------------------------------------- hoe sterk ben je?
+  function krachtLifts() {
+    const v = FM.vergelijk(trs(), mets(), { geslacht: instel().geslacht, koppel: instel().koppel, nu: nu() });
+    const l = {};
+    v.forEach(x => { if (x.e1 && x.rel) l[x.lift] = { e1: Math.round(x.e1 * 10) / 10, max: x.max || 0, rel: Math.round(x.rel * 1000) / 1000 }; });
+    return l;
+  }
+  /** Krachtcijfers delen met je Samen-groepen (alleen als je dat aanzette, en alleen als ze veranderd zijn). */
+  function krachtDelen(meteen) {
+    if (!FG || !FG.aan()) return;
+    const aan = !!instel().delenKracht;
+    const l = aan ? krachtLifts() : {}, tekst = JSON.stringify([l, instel().geslacht]);
+    if (D.get('fit-kracht-gedeeld', '') === tekst && !meteen) return;
+    if (!aan && !D.get('fit-kracht-gedeeld', '')) return;
+    FG.kracht(l, instel().geslacht).then(n => { if (n) D.set('fit-kracht-gedeeld', tekst); }).catch(() => {});
+  }
+  function vergelijkScherm() {
+    $('#titel').textContent = 'Hoe sterk ben je?';
+    const ins = instel();
+    if (!ins.geslacht) {
+      main.innerHTML = `<div class="card"><b>Eerst één vraag</b><p class="muted" style="margin:6px 0 10px">Krachtstandaarden verschillen per geslacht. Met welke wil je je vergelijken?</p><div class="seg">${[['man', 'Man'], ['vrouw', 'Vrouw']].map(([k, n]) => `<button type="button" data-gs="${k}">${n}</button>`).join('')}</div></div>`;
+      main.onclick = e => { const b = e.target.closest('[data-gs]'); if (b) { zetInstel({ geslacht: b.dataset.gs }); render(); } };
+      return;
+    }
+    const v = FM.vergelijk(trs(), mets(), { geslacht: ins.geslacht, koppel: ins.koppel, nu: nu() });
+    const bw = v[0] ? v[0].bw : 0, wie = ins.geslacht === 'vrouw' ? 'vrouw' : 'man';
+    let h = `<p class="muted" style="margin:0">Vergeleken met ${wie === 'vrouw' ? 'vrouwen' : 'mannen'} van ${bw ? F.fmt(bw, 1) + ' kg' : 'jouw gewicht'}. <b>Normale mens</b> = iemand die niet traint maar de oefening goed kan doen; <b>sporter</b> = de middelste van de mensen die trainen.</p>`;
+    if (!bw) h += `<div class="notice">Vul eerst je lichaamsgewicht in (Lichaam), dan kan de app je vergelijken.</div>`;
+    v.forEach(x => {
+      const std = x.std, max = std ? std[4] * 1.12 : 1, pos = kgw => Math.max(0, Math.min(100, kgw / max * 100));
+      h += `<div class="card vgl"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font:800 17px var(--f-display)">${esc(x.liftNaam)}</b><button class="chip" type="button" data-koppel="${x.lift}">${x.oef ? esc(x.oef) : 'Kies oefening'}</button></div>`;
+      if (!x.oef) h += `<div class="muted small" style="margin-top:6px">Nog geen oefening herkend (bv. ‘${esc(FM.LIFT[x.lift].voorbeeld)}’). Tik op Kies oefening om er zelf een te koppelen.</div>`;
+      else if (!x.e1 && !x.max) h += `<div class="muted small" style="margin-top:6px">Nog geen set tot 12 herhalingen met volledige ROM.</div>`;
+      if (std && (x.e1 || x.max)) {
+        h += `<div class="stats s2" style="margin-top:8px"><div class="stat"><span>Geschatte 1RM${x.oud ? ' (ouder dan 3 mnd)' : ''}</span><b>${x.e1 ? kg(x.e1) : '–'}</b><small>${x.plekE1 ? 'sterker dan ±' + x.plekE1.pct + '% van wie traint · ' + esc(x.plekE1.niveau) : ''}</small></div>
+          <div class="stat"><span>Echte max</span><b>${x.max ? kg(x.max) : '–'}</b><small>${x.plekMax ? 'sterker dan ±' + x.plekMax.pct + '% · ' + esc(x.plekMax.niveau) : 'nog geen set van 1 herhaling'}</small></div></div>
+          <div class="niveaubalk">${std.map((s, i) => `<span class="nv" style="left:${pos(s)}%"><i></i><small>${['B', 'N', 'G', 'A', 'E'][i]}</small></span>`).join('')}
+            <span class="mk normaal" style="left:${pos(x.normaal)}%" title="Normale mens">🚶</span><span class="mk sporter" style="left:${pos(x.sporter)}%" title="Sporter">🏃</span>
+            ${x.e1 ? `<span class="mk jij" style="left:${pos(x.e1)}%" title="Jij (geschat)">⭐</span>` : ''}${x.max ? `<span class="mk max" style="left:${pos(x.max)}%" title="Jij (echte max)">🔺</span>` : ''}</div>
+          <div class="small" style="margin-top:8px;line-height:1.5">${x.e1 ? `Je geschatte 1RM is <b>${F.fmt(x.xNormaal, 1)}×</b> die van een normale ${wie} (${kg(x.normaal)}) en <b>${F.fmt(x.xSporter, 2)}×</b> die van een gemiddelde sporter (${kg(x.sporter)}).` : ''} ${x.rel ? `Dat is ${F.fmt(x.rel, 2)}× je lichaamsgewicht.` : ''}</div>`;
+      }
+      h += `</div>`;
+    });
+    h += `<div class="legenda" style="justify-content:flex-start"><span>🚶 normale mens</span><span>🏃 sporter</span><span>⭐ jij, geschat</span><span>🔺 jij, echte max</span><span>B N G A E = beginner … elite</span></div>`;
+    h += `<h2>Met je Samen-groepen</h2><div id="w2rang">${FG && FG.aan() ? '' : '<div class="leeg">Zit je in een Samen-groep, dan zie je hier een ranglijst met de mensen uit je groepen (per kilo lichaamsgewicht).</div>'}</div>`;
+    h += `<p class="muted small">Bron krachtstandaarden: Strength Level (strengthlevel.com), per geslacht en lichaamsgewicht, opgehaald december 2026. De geschatte 1RM is je beste van de laatste 3 maanden (formule van Wathan, volledige ROM); de echte max is je zwaarste set van 1 herhaling.</p>`;
+    main.innerHTML = h;
+    main.oninput = null;
+    main.onclick = async e => {
+      const k = e.target.closest('[data-koppel]');
+      if (k) {
+        const lift = k.dataset.koppel, oefs = F.oefeningen(trs());
+        const sh = sheet('Welke oefening is ' + FM.LIFT[lift].naam + '?', `<div class="list">${oefs.map(o => `<button class="row" type="button" data-o="${esc(o.naam)}"><span class="grow"><b>${esc(o.naam)}</b><span class="sub">${o.n}× gedaan</span></span></button>`).join('') || '<div class="leeg">Nog geen oefeningen.</div>'}<button class="row" type="button" data-o=""><span class="grow"><b>Automatisch herkennen</b></span></button></div>`, [{ label: 'Annuleren', value: null, kind: 'q' }]);
+        sh.el.addEventListener('click', ev => { const b = ev.target.closest('[data-o]'); if (!b) return; const kp = Object.assign({}, instel().koppel); if (b.dataset.o) kp[lift] = b.dataset.o; else delete kp[lift]; zetInstel({ koppel: kp }); sh.close(null); render(); });
+        return;
+      }
+      if (e.target.closest('#rdeel')) { zetInstel({ delenKracht: true }); D.set('fit-kracht-gedeeld', ''); krachtDelen(true); toast('Je krachtcijfers gaan naar je Samen-groepen'); setTimeout(render, 1500); }
+    };
+    if (FG && FG.aan()) {
+      const box = $('#w2rang');
+      box.innerHTML = '<div class="muted small">Ophalen…</div>';
+      FG.krachten().then(deel => {
+        if (!box.isConnected) return;
+        if (!ins.delenKracht) deel = deel.filter(p => !p.ik).concat([{ naam: 'Jij', ik: true, geslacht: ins.geslacht, lifts: krachtLifts() }]);
+        const lifts = FM.LIFTS.filter(l => FM.ranglijst(deel, l.id).length > 1);
+        box.innerHTML = (ins.delenKracht ? '' : `<div class="notice">Je eigen cijfers zie alleen jij hier. <button class="btn q" type="button" id="rdeel" style="margin-top:8px">Mijn cijfers delen met mijn groepen</button></div>`) +
+          (lifts.length ? lifts.map(l => `<div class="card"><b>${esc(l.naam)}</b> <small class="muted">e1RM per kilo lichaamsgewicht</small><table class="tabel" style="margin-top:6px">${FM.ranglijst(deel, l.id).map((p, i) => `<tr${p.ik ? ' style="font-weight:800"' : ''}><td>${i + 1}. ${esc(p.naam)}${p.geslacht === 'vrouw' ? ' ♀' : ''}</td><td class="r">${F.fmt(p.rel, 2)}×</td><td class="r">${F.fmt(p.e1, 1)} kg</td><td class="r">${p.max ? 'max ' + F.fmt(p.max) : ''}</td></tr>`).join('')}</table></div>`).join('')
+            : '<div class="leeg">Nog niemand anders in je groepen deelt krachtcijfers. Zet het aan in Fitness › tandwiel › Krachtcijfers delen.</div>');
+      }).catch(() => { if (box.isConnected) box.innerHTML = '<div class="leeg">Ophalen lukte niet. Geen internet?</div>'; });
+    }
+  }
+
   // ---------------------------------------------------------------- start
   render();
-  DB.start().then(() => { syncDot(); render(); }).catch(e => { console.error(e); toast('Opslag starten lukte niet: ' + e.message, 4000); });
+  DB.start().then(() => { syncDot(); render(); medailleLater(); }).catch(e => { console.error(e); toast('Opslag starten lukte niet: ' + e.message, 4000); });
   addEventListener('pageshow', e => { if (e.persisted) render(); });
 })();

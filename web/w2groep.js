@@ -222,6 +222,23 @@
     };
     G.myIndex = function () { return G.role === 'host' ? G.hostPlek() : G.plek; };
 
+    // ------------------------------------------------------------ uit het kasteel (speltafel in een kamer)
+    // Iedereen aan tafel kreeg dezelfde spelcode. Het spel zet zelf zijn scherm klaar in o.onTicket(ticket) en roept dan
+    // G.ticketHost() of G.ticketJoin(); w2.js verbindt via internet met die code, zonder overtypen.
+    G.ticket = null;
+    {
+      const t = NET && NET.lobbyTicket && NET.lobbyTicket();
+      if (t && t.multi) {
+        G.ticket = t;
+        if (!myName().trim() && t.naam) setName(String(t.naam).slice(0, 16));
+        if (o.onTicket) setTimeout(() => { if (!G.role) o.onTicket(t); }, t.rol === 'host' ? 200 : 1500);
+      }
+    }
+    G.ticketHost = function (zelf) { G.openHost(zelf || { name: myName() || 'Jij' }); };
+    G.ticketJoin = function () { G.openJoin(); G.search(); };
+    /** Host: zitten alle spelers van de kasteeltafel er? (dan kan het spel vanzelf beginnen) */
+    G.ticketVol = () => !!(G.ticket && G.role === 'host' && !G.started && G.seats.filter(s => s.type === 'human').length >= (+G.ticket.n || 2));
+
     // ------------------------------------------------------------ schermen
     function nameField() {
       return `<label style="display:flex;flex-direction:column;gap:6px;font-weight:700">Jouw naam<input class="gp-in" data-gp-in="name" value="${esc(myName())}" maxlength="16" placeholder="bijv. Wouter" autocomplete="off"></label>`;

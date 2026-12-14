@@ -21,6 +21,7 @@
      /kas/judo/<speler>             je judo (judomat in je kamer): { b (band), c (club), f (favoriete techniek), x (uit de judoplanner), t }
      /kas/vriend/<speler>/<vriend>  wie je als vriend hebt toegevoegd (tijd)
      /kas/lob/<spel>                tafel in de speelzaal: { s, a, an, b, bn, c (spelcode), g (gestart), t }
+     /kas/klob/<kamer>/<spel>       speltafel in iemands kamer (bv. Vijfworp): { s, a, an, m: { speler: naam }, c, n (aantal bij de start), g, t }
    In /kas/on staan ook e (emote), ti (titel) en j (judoband); een chatbericht met v is gefluisterd naar die speler.
 
    Meelezen gaat via de REST-stream (EventSource); lukt dat niet, dan steeds opnieuw ophalen.
@@ -137,6 +138,7 @@
       chat: (zaal, d, ik, tekst, voor) => schrijf('/kas/chat/' + zaal + '/' + d + '/' + root.W2Kasteel.berichtId(nu()), voor ? { p: ik.id, n: ik.naam, m: tekst, v: voor, t: SV } : { p: ik.id, n: ik.naam, m: tekst, t: SV }),
       judo: (pid, v) => (v ? schrijf('/kas/judo/' + pid, Object.assign({}, v, { t: SV })) : wis('/kas/judo/' + pid)),
       vriend: (pid, q, aan) => (ok(pid) && ok(q) && pid !== q ? (aan ? vraag('/kas/vriend/' + pid + '/' + q, 'PUT', SV) : wis('/kas/vriend/' + pid + '/' + q)) : Promise.resolve()),
+      klob: (kamer, spel, v) => (ok(kamer) ? (v ? schrijf('/kas/klob/' + kamer + '/' + spel, Object.assign({}, v, { t: SV })) : wis('/kas/klob/' + kamer + '/' + spel)) : Promise.reject(new Error('kamer'))),
       lob: (spel, v) => (v ? schrijf('/kas/lob/' + spel, Object.assign({}, v, { t: SV })) : wis('/kas/lob/' + spel)),
       kamer: (pid, k) => vraag('/kas/kamer/' + pid, 'PUT', k),
       koop: (pid, i, w) => schrijf('/kas/koop/' + pid + '/' + root.W2Kasteel.nieuwId(12), w ? { i, w, t: SV } : { i, t: SV }),
@@ -145,6 +147,7 @@
       ruilAntwoord: (id, s) => schrijf('/kas/ruil/' + id + '/a', { s, t: SV }),
       bezoek: (kamer, pid) => (ok(kamer) && ok(pid) && kamer !== pid ? vraag('/kas/bez/' + kamer + '/' + pid, 'PUT', SV).catch(() => {}) : Promise.resolve()),
       schat: (pid, d) => schrijf('/kas/schat/' + pid + '/' + d, { s: 1, t: SV }),
+      rad: (pid, d) => schrijf('/kas/rad/' + pid + '/' + d, { s: 1, t: SV }),
       potje: (pid, d, s) => schrijf('/kas/potje/' + pid + '/' + root.W2Kasteel.nieuwId(12), { d, s, t: SV }),
       /** Huisdier: k = 'e' (voeren), 's' (spelen) of 'w' (wassen) → nu. */
       dierZorg: (eig, i, k) => vraag('/kas/dier/' + eig + '/' + i + '/' + k, 'PUT', SV),
@@ -162,14 +165,14 @@
       tafel: (id, v) => (v ? schrijf('/kas/tafel/' + id, Object.assign({}, v, { t: SV })) : wis('/kas/tafel/' + id)),
       /** Alles wat nodig is voor punten, bezit en ranglijsten. */
       async alles(spellen) {
-        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, ...h] = await Promise.all([
+        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, rad, ...h] = await Promise.all([
           lees('/kas/koop'), lees('/kas/ruil'), lees('/kas/schat'), lees('/kas/potje'), lees('/kas/bez'), lees('/kas/zeld'), lees('/kas/kamer'),
-          lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'), lees('/kas/doe').catch(() => null),
+          lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'), lees('/kas/doe').catch(() => null), lees('/kas/rad').catch(() => null),
           ...spellen.map(s => lees('/h/' + s).catch(() => null))
         ]);
         const hh = {}; spellen.forEach((s, i) => { hh[s] = h[i] || {}; });
         const W = root.W2Kasteel;
-        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, h: hh, challenges: W.challengePunten(hh) };
+        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, rad: rad || {}, h: hh, challenges: W.challengePunten(hh) };
       }
     };
     return net;

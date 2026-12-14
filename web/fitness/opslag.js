@@ -13,7 +13,7 @@
 (function () {
   const D = window.W2D;
   const DEFAULT_URL = window.W2_SAMEN_URL || 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
-  const KINDS = ['trainingen', 'metingen', 'schemas', 'instel'];
+  const KINDS = ['trainingen', 'metingen', 'schemas', 'instel', 'dagen', 'medailles'];   // dagen = dagcheck, medailles = behaalde medailles (sinds update 2)
   const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const MAX_V = 990000;
 

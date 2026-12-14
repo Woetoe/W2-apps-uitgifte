@@ -87,7 +87,8 @@
       const hier = W.verdiepingVan(S.zaalId);
       const html = W.VERDIEPING.map(v => `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:${v.n === hier ? 'var(--acc)' : 'var(--muted)'}">${v.n === hier ? '▶ ' : ''}${esc(v.naam)}</h4><div class="lijst">${v.zalen.map(rij).join('')}</div>`).join('')
         + `<div class="lijst" style="margin-top:6px">${S.zaalId === 'k-' + ik.id ? '' : `<div class="rij2"><div class="pk" style="font-size:24px;width:34px">🏠</div><div class="t"><b>Mijn kamer</b><small>Richt hem in met je spullen</small></div><button class="btn q" data-z="k-${ik.id}" type="button">Ga</button></div>`}</div>`;
-      const b = U.sheet(viaLift ? '🛗 Lift · kies een verdieping' : '🏰 Royal Lounge Castle', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
+      const b = U.sheet(viaLift ? '🛗 Lift · kies een verdieping' : '🏰 Royal Lounge Castle', html, viaLift ? [{ label: 'Sluiten', value: null, kind: 'q' }] : [{ label: '💬 Feedback', value: 'feedback', kind: 'q' }, { label: 'Sluiten', value: null, kind: 'q' }]);
+      b.done.then(r => { if (r && r.value === 'feedback' && ctx.naarFeedback) ctx.naarFeedback(); });
       b.el.addEventListener('click', e => {
         const k = e.target.closest('button[data-z]'); if (k) { b.close(); ctx.gaNaar(k.dataset.z, viaLift || W.verdiepingVan(k.dataset.z) !== hier ? 'lift' : S.zaalId); if (viaLift) toast('🛗 Ding!'); return; }
         if (e.target.closest('button[data-vl]')) { b.close(); ctx.kamersBlad(); }
@@ -199,6 +200,142 @@
     }, 60000);
     root.addEventListener('pagehide', () => { if (L.mijn) opstaan(true); });
 
+    // ================================================================== speltafel in een kamer (bv. Vijfworp aan de reuzendobbelstenen)
+    // /kas/klob/<kamer>/<spel>: wie als eerste zit maakt het spel; bij een groepsspel begint die zodra er minstens twee zitten,
+    // bij een spel voor twee begint het vanzelf als beide stoelen bezet zijn. Daarna gaat iedereen aan tafel met dezelfde spelcode.
+    // Geen eigen live-verbinding (een browser houdt er per server maar een paar open; de zaal gebruikt ze al):
+    // even kijken in de database, elke 2,5 s zolang je aan tafel zit of het blad open hebt, anders elke 15 s.
+    const KL = { kamer: null, boom: {}, klok: null, mijn: null, gestart: new Set(), blad: null, bezig: false, laatst: 0 };
+    async function kamerTafelLees() {
+      const kamer = KL.kamer; if (!kamer || KL.bezig) return;
+      KL.bezig = true;
+      try { const b = await N.lees('/kas/klob/' + kamer); if (KL.kamer === kamer) { KL.boom = b || {}; KL.laatst = Date.now(); kamerTafelBijwerken(); } }
+      catch (x) {} finally { KL.bezig = false; }
+    }
+    function kamerTafelVolg(kamer) {
+      if (KL.kamer !== kamer) { KL.boom = {}; KL.laatst = 0; }
+      KL.kamer = kamer;
+      if (!kamer) { clearInterval(KL.klok); KL.klok = null; return; }
+      if (!KL.klok) KL.klok = setInterval(() => {
+        if (!KL.kamer || document.hidden) return;
+        const snel = KL.blad || KL.mijn;
+        if (snel || Date.now() - KL.laatst > 15000) kamerTafelLees();
+      }, 2500);
+      kamerTafelLees();
+    }
+    const klob = spel => KL.boom[spel] || null;
+    const zitKamer = (l, pid) => W.kamerZitters(l).some(z => z.p === pid);
+    function kamerTafelMeubel(spel) { return S.zaal && S.zaal.meubels.find(m => W.CAT[m.i] && W.CAT[m.i].app === spel); }
+    function kamerTafelBijwerken() {
+      const nu = N.nu();
+      if (S.zaal && KL.kamer && S.zaalId === 'k-' + KL.kamer) for (const spel of Object.keys(W.KAMERSPEL)) {
+        const m = kamerTafelMeubel(spel); if (!m) continue;
+        const l = klob(spel), K = W.KAMERSPEL[spel], st = W.kamerStand(l, nu, K.max), n = W.kamerZitters(l).length;
+        T.label(m.slot, st === 'wacht' || st === 'vol' ? '🪑 ' + n + (K.groep ? '' : '/' + K.max) : st === 'gestart' ? '🎲 bezig' : '');
+      }
+      if (KL.mijn) { const l = klob(KL.mijn); if (!zitKamer(l, ik.id) || W.kamerStand(l, nu, W.KAMERSPEL[KL.mijn].max) === 'leeg') KL.mijn = null; }
+      // gestart en ik zit erbij: aftellen en dan naar het spel
+      for (const [spel, l] of Object.entries(KL.boom)) {
+        if (!W.KAMERSPEL[spel] || !l || !l.g || !l.c || KL.gestart.has(l.c) || !zitKamer(l, ik.id)) continue;
+        if (W.kamerStand(l, nu, W.KAMERSPEL[spel].max) !== 'gestart') continue;
+        KL.gestart.add(l.c);
+        kamerAftellen(spel, l);
+      }
+      // twee stoelen bezet bij een spel voor twee: wie als eerste zat start het
+      for (const [spel, l] of Object.entries(KL.boom)) {
+        const K = W.KAMERSPEL[spel];
+        if (K && !K.groep && l && l.a === ik.id && W.kamerStand(l, nu, K.max) === 'vol') kamerStart(spel);
+      }
+      if (KL.blad && KL.blad.teken) KL.blad.teken();
+    }
+    async function kamerStart(spel) {
+      const l = klob(spel); if (!l || l.a !== ik.id || l.g) return;
+      const n = W.kamerZitters(l).length; if (n < 2) return;
+      try { await N.klob(KL.kamer, spel, Object.assign({}, l, { n, g: SV })); kamerTafelLees(); }
+      catch (x) { if (x.regels) ctx.regelsMelding(); else toast('Niet gelukt: geen internet?'); }
+    }
+    function kamerAftellen(spel, l) {
+      const naam = (W.APPS[spel] || [spel])[0], e = (W.APPS[spel] || ['', '🎲'])[1];
+      const anderen = W.kamerZitters(l).filter(z => z.p !== ik.id).map(z => W.schoon(z.n, 20));
+      let n = Math.round(W.LOBBY_START / 1000);
+      const tel = () => { toast(e + ' ' + naam + (anderen.length ? ' met ' + anderen.join(', ') : '') + ' begint over ' + n + '…'); n--; };
+      tel();
+      const klok = setInterval(() => { if (n > 0) tel(); }, 1000);
+      try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (x) {}
+      if (KL.blad && KL.blad.sluit) KL.blad.sluit();
+      setTimeout(() => {
+        clearInterval(klok);
+        const groep = !!W.KAMERSPEL[spel].groep;
+        try {
+          localStorage.setItem('w2-lobby', JSON.stringify({ spel, rol: l.a === ik.id ? 'host' : 'join', code: l.c, at: Date.now(), naam: ik.naam, multi: groep, n: +l.n || W.kamerZitters(l).length }));
+          if (!localStorage.getItem('w2-name')) localStorage.setItem('w2-name', ik.naam);
+        } catch (x) {}
+        KL.mijn = null;
+        ctx.verlaat();
+        location.href = '../' + spel + '/index.html?van=kasteel';
+      }, W.LOBBY_START);
+    }
+    async function kamerOpstaan(stil) {
+      const spel = KL.mijn; if (!spel || !KL.kamer) return;
+      KL.mijn = null;
+      const l = klob(spel); if (!zitKamer(l, ik.id) || l.g) return;
+      const rest = W.kamerZitters(l).filter(z => z.p !== ik.id);
+      const nieuw = rest.length ? { s: spel, a: rest[0].p, an: rest[0].n, m: Object.fromEntries(rest.slice(1).map(z => [z.p, z.n])), c: l.c } : null;
+      try { await N.klob(KL.kamer, spel, nieuw); if (!stil) toast('Je bent opgestaan'); } catch (x) {}
+    }
+    function kamerTafelBlad(m, eigenaar) {
+      const spel = W.CAT[m.i].app, K = W.KAMERSPEL[spel], A = W.APPS[spel] || [spel, '🎲'], kamer = eigenaar || ik.id;
+      if (KL.kamer !== kamer) kamerTafelVolg(kamer);
+      const b = U.sheet(A[1] + ' ' + W.CAT[m.i].naam, '<div id="ktafel"></div>', [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Alleen spelen', value: 'ga', kind: 'q' }]);
+      const teken = () => {
+        const el = b.el.querySelector('#ktafel'); if (!el) return;
+        const l = klob(spel), st = W.kamerStand(l, N.nu(), K.max), zit = W.kamerZitters(st === 'leeg' ? null : l), mijn = zit.some(z => z.p === ik.id);
+        const rij = (z, i) => `<div class="rij2 ${z.p === ik.id ? 'ik' : ''}"><div class="pk" style="font-size:22px;width:30px">🪑</div><div class="t"><b>${esc(W.schoon(z.n, 20))}${z.p === ik.id ? ' (jij)' : ''}</b><small>${i === 0 ? 'maakt het spel' : 'doet mee'}</small></div></div>`;
+        el.innerHTML = st === 'gestart'
+          ? `<p class="muted" style="margin:0">Hier wordt net ${esc(A[0])} gespeeld door ${zit.map(z => esc(W.schoon(z.n, 20))).join(', ')}.</p>`
+          : `${zit.length ? `<div class="lijst">${zit.map(rij).join('')}</div>` : `<p class="muted" style="margin:0">Er zit nog niemand aan tafel. Ga zitten en wacht: wie in deze kamer is, kan aanschuiven. ${K.groep ? 'Zitten er minstens twee, dan begint wie als eerste zat het spel (tot ' + K.max + ' spelers).' : 'Zitten jullie met z\'n tweeën, dan begint het vanzelf.'}</p>`}
+            ${!mijn && zit.length < K.max ? `<button class="btn wide" type="button" data-k="zit">${zit.length ? 'Schuif aan' : 'Ga zitten'}</button>` : ''}
+            ${!mijn && zit.length >= K.max ? '<p class="muted" style="margin:0">De tafel zit vol.</p>' : ''}
+            ${mijn && K.groep && zit[0].p === ik.id ? `<button class="btn wide" type="button" data-k="start" ${zit.length >= 2 ? '' : 'disabled'}>${zit.length >= 2 ? 'Begin met ' + zit.length + ' spelers' : 'Wacht op een tweede speler…'}</button>` : ''}
+            ${mijn && K.groep && zit[0].p !== ik.id ? `<p style="margin:0;text-align:center;font-weight:700">Wachten tot ${esc(W.schoon(zit[0].n, 20))} begint…</p>` : ''}
+            ${mijn ? '<button class="btn q wide" type="button" data-k="op">Sta op</button>' : ''}
+            <p class="muted small" style="margin:0">Jullie spelen elk op je eigen telefoon, via internet met een spelcode die jullie al hebben. Terug in het kasteel via Spellen › Royal Lounge Castle.</p>`;
+      };
+      KL.blad = { teken, sluit: () => b.close() };
+      teken();
+      b.el.addEventListener('click', async e => {
+        const k = e.target.closest('button[data-k]'); if (!k) return;
+        const l = klob(spel), st = W.kamerStand(l, N.nu(), K.max), a = k.dataset.k;
+        try {
+          if (a === 'zit') {
+            if (KL.mijn && KL.mijn !== spel) await kamerOpstaan(true);
+            if (L.mijn) await opstaan(true);
+            if (st === 'leeg') await N.klob(kamer, spel, { s: spel, a: ik.id, an: W.schoon(ik.naam, 20), c: W.lobbyCode() });
+            else {
+              const m2 = Object.assign({}, l.m || {}); m2[ik.id] = W.schoon(ik.naam, 20);
+              const nieuw = Object.assign({}, l, { m: m2 }); delete nieuw.g; delete nieuw.n;
+              await N.klob(kamer, spel, nieuw);
+            }
+            KL.mijn = spel; toast('🪑 Je zit aan tafel');
+          }
+          if (a === 'start') await kamerStart(spel);
+          if (a === 'op') await kamerOpstaan();
+          kamerTafelLees();
+        } catch (x) { if (x.regels) ctx.regelsMelding(); else toast('Niet gelukt: geen internet?'); }
+      });
+      b.done.then(r => {
+        if (KL.blad && KL.blad.teken === teken) KL.blad = null;
+        if (r && r.value === 'ga') { kamerOpstaan(true); ctx.verlaat(); location.href = '../' + spel + '/index.html'; }
+      });
+    }
+    // zolang je wacht en het spel maakt: af en toe laten weten dat je er nog bent (anders verloopt de tafel na 10 minuten)
+    setInterval(() => {
+      if (!KL.mijn || !KL.kamer || document.hidden) return;
+      const l = klob(KL.mijn);
+      if (l && l.a === ik.id && !l.g) { const n = Object.assign({}, l); delete n.n; N.klob(KL.kamer, KL.mijn, n).catch(() => {}); }
+    }, 60000);
+    root.addEventListener('pagehide', () => { if (KL.mijn) kamerOpstaan(true); });
+
     // ================================================================== emotes
     function emoteNu() {
       const e = S.emote; if (!e) return '';
@@ -214,11 +351,13 @@
     }
     function emoteBlad() {
       const html = `<div class="waren" style="grid-template-columns:repeat(4,1fr)">${Object.entries(W.EMOTE).map(([id, d]) => `<button class="waar" type="button" data-e="${id}" style="cursor:pointer;color:var(--text)"><div style="font-size:34px">${d.e}</div><small>${esc(d.naam)}</small></button>`).join('')}</div>
-        <p class="muted small" style="margin:0">Iedereen in de zaal ziet het. Zitten en slapen duren tot je weer gaat lopen.</p>`;
+        <p class="muted small" style="margin:0">Iedereen in de zaal ziet het (en hoort een scheetje, als zijn geluid aan staat). Dansen, zitten en slapen duren tot je weer gaat lopen.</p>`;
       const b = U.sheet('😀 Doe iets', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.el.addEventListener('click', e => { const k = e.target.closest('[data-e]'); if (!k) return; b.close(); zetEmote(k.dataset.e); });
     }
     if ($('emoteknop')) $('emoteknop').onclick = emoteBlad;
+    // geluid bij een emote (scheetje: elke keer een van vijf), alleen als je muziek/geluid aan staat
+    if (T.bijEmote) T.bijEmote((s, e) => { const d = W.EMOTE[e]; if (d && d.geluid && MZ && geluidAan()) MZ.geluid(d.geluid); });
 
     // ================================================================== vrienden en fluisteren
     S.vrienden = new Set(instel.vrienden || []);
@@ -269,6 +408,16 @@
       if (titelMemo.alles !== S.alles || titelMemo.t !== t) titelMemo = { alles: S.alles, t, uit: W.badges(ik.id, S.alles, { feest: !!instel.feest }).some(b => b.heb && b.titel === t) ? t : '' };
       return titelMemo.uit;
     }
+    /** Welke fitnessmedailles iemand haalde (uit /kas/doe; namen uit fitness/meer.js). */
+    function fitBlok(pid, zelf) {
+      const l = W.fitMedailles(pid, S.alles);
+      if (!l.length) return '';
+      const cat = {}; ((window.FitMeer && window.FitMeer.MEDAILLES) || []).forEach(m => { cat[m.id] = m; });
+      const dat = t => t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
+      return `<h3 style="margin:16px 0 6px">🏋️ Fitnessmedailles <small class="muted">${l.length}</small></h3>
+        <p class="muted small" style="margin:0 0 8px">${zelf ? 'Jouw medailles uit Fitness, nieuwste eerst.' : 'Medailles die ' + esc(ctx.naamVan(pid)) + ' haalde in Fitness.'} Elke medaille is 15 kasteelpunten.</p>
+        <div class="waren">${l.map(x => { const m = cat[x.m]; return `<div class="waar"><div class="pl" style="font-size:34px;height:48px;width:48px">${m ? m.e : '🏅'}</div><b>${esc(m ? m.naam : 'Medaille')}</b><small>${esc(m ? m.uitleg : 'Behaald in Fitness')}</small><small style="color:var(--goud)">${dat(x.t)}</small></div>`; }).join('')}</div>`;
+    }
     async function badgeBlad(pid) {
       await ctx.laadVlot();
       if (!S.alles) { toast('Kan de badges nu niet ophalen. Geen internet?'); return; }
@@ -276,7 +425,8 @@
       const heb = lijst.filter(b => b.heb), titel = zelf ? titelNu() : '';
       const html = `<p class="muted small" style="margin:0">${zelf ? heb.length + ' van ' + lijst.length + ' badges. Elke badge geeft een titel die je onder je naam kunt zetten.' : esc(ctx.naamVan(pid)) + ' heeft ' + heb.length + ' van ' + lijst.length + ' badges.'}</p>
         <div class="waren">${lijst.map(b => `<div class="waar" style="${b.heb ? '' : 'opacity:.55'}"><div class="pl" style="font-size:38px;height:52px;width:52px">${b.heb ? b.e : '🔒'}</div><b>${esc(b.naam)}</b><small>${esc(b.uitleg)}</small>${b.heb ? `<small style="color:var(--goud)">Titel: ${esc(b.titel)}</small>` : `<small>${b.nu} / ${b.doel}</small>`}${zelf && b.heb ? `<button class="btn ${titel === b.titel ? '' : 'q'}" type="button" data-ti="${esc(b.titel)}">${titel === b.titel ? '✓ Onder je naam' : 'Zet onder je naam'}</button>` : ''}</div>`).join('')}</div>`;
-      const b = U.sheet('🏅 Badges' + (zelf ? '' : ' van ' + ctx.naamVan(pid)), html, zelf && titel ? [{ label: 'Titel weghalen', value: 'weg', kind: 'q' }, { label: 'Sluiten', value: null }] : [{ label: 'Sluiten', value: null, kind: 'q' }]);
+      const fit = fitBlok(pid, zelf);
+      const b = U.sheet('🏅 Badges' + (zelf ? '' : ' van ' + ctx.naamVan(pid)), html + fit, zelf && titel ? [{ label: 'Titel weghalen', value: 'weg', kind: 'q' }, { label: 'Sluiten', value: null }] : [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.done.then(r => { if (r.value === 'weg') { instel.titel = ''; bewaarInstel(); ctx.ikBijwerken(); ctx.zegWaar(); toast('Titel weggehaald'); } });
       b.el.addEventListener('click', e => {
         const k = e.target.closest('button[data-ti]'); if (!k) return;
@@ -483,6 +633,9 @@
       /** Net binnen in een zaal. */
       binnen(id) {
         lobbyVolg(id === 'speelzaal');
+        const kmr = String(id || '').startsWith('k-') ? String(id).slice(2) : null;
+        if (KL.mijn && KL.kamer !== kmr) kamerOpstaan(true);
+        kamerTafelVolg(ok(kmr) ? kmr : null);
         if (id !== 'speelzaal' && L.mijn) opstaan(true);
         T.labelsWeg();
         if (id === 'speelzaal') lobbyBijwerken();
@@ -518,6 +671,7 @@
         if (x.actie === 'schuiver' || m.i === 'kroonschuiver') { ctx.loopNaast(m, () => { ctx.verlaat(); location.href = '../schuiver/index.html?van=kasteel'; }); return true; }
         if (m.i === 'discobal') { toast('🪩 Feest! Potjes tellen vanavond dubbel.'); return true; }
         if (m.i === 'jukebox') { ctx.loopNaast(m, jukeboxBlad); return true; }
+        if (W.CAT[m.i] && W.KAMERSPEL[W.CAT[m.i].app] && eig) { ctx.loopNaast(m, () => kamerTafelBlad(m, eig)); return true; }
         if (W.CAT[m.i] && W.CAT[m.i].app && !W.CAT[m.i].ook) { ctx.loopNaast(m, () => appBlad(m, eig)); return true; }
         if (m.i === 'ezel') { ctx.loopNaast(m, () => appBlad(m, eig)); return true; }
         return false;
@@ -531,7 +685,7 @@
         return false;
       },
       deur(letter) { if (W.DEUR[letter] === 'lift') { liftBlad(true); return true; } return false; },
-      liftBlad, weerBlad, emoteBlad, badgeBlad, fluisterBlad, vriendWissel, boekToevoegen, judoBlad, chatFilter, onlineVeranderd, muziekBij,
+      kamerTafel: kamerTafelBlad, liftBlad, weerBlad, emoteBlad, badgeBlad, fluisterBlad, vriendWissel, boekToevoegen, judoBlad, chatFilter, onlineVeranderd, muziekBij,
       /** Extra velden voor /kas/on. */
       aanwezig: () => ({ e: emoteNu(), ti: titelNu(), j: Number.isInteger(instel.band) && S.judo ? instel.band : undefined }),
       /** Voor je eigen poppetje. */

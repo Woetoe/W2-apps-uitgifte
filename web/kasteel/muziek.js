@@ -58,6 +58,25 @@
       s.buffer = b; f.type = hoog ? 'highpass' : 'lowpass'; f.frequency.value = hoog ? 6000 : 500; g.gain.value = sterkte;
       s.connect(f); f.connect(g); g.connect(uit); s.start(t);
     }
+    // Scheetjes (idee van Robin): vijf soorten, een lage brom die trilt en wegzakt.
+    const SCHEET = [
+      { naam: 'pruttel', f: 95, f2: 70, d: .55, type: 'sawtooth', lfo: 24, diep: 22 },
+      { naam: 'toeter', f: 190, f2: 140, d: .3, type: 'square', lfo: 45, diep: 12 },
+      { naam: 'sluiper', f: 75, f2: 58, d: 1.3, type: 'sawtooth', lfo: 11, diep: 8, zacht: .5 },
+      { naam: 'donder', f: 55, f2: 38, d: .9, type: 'sawtooth', lfo: 32, diep: 26, ruis: 1 },
+      { naam: 'ballon', f: 120, f2: 300, d: .45, type: 'square', lfo: 60, diep: 40 }
+    ];
+    function scheet(n) {
+      const p = SCHEET[((n | 0) % SCHEET.length + SCHEET.length) % SCHEET.length], t = ctx.currentTime + .02, st = .9 * (p.zacht || 1);
+      const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = p.type; o.frequency.setValueAtTime(p.f, t); o.frequency.exponentialRampToValueAtTime(p.f2, t + p.d);
+      l.type = 'sine'; l.frequency.value = p.lfo; lg.gain.value = p.diep; l.connect(lg); lg.connect(o.frequency);
+      f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 6;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(st, t + .03); g.gain.setValueAtTime(st * .8, t + p.d * .7); g.gain.exponentialRampToValueAtTime(.001, t + p.d);
+      o.connect(f); f.connect(g); g.connect(uit); o.start(t); l.start(t); o.stop(t + p.d + .05); l.stop(t + p.d + .05);
+      if (p.ruis) ruis(t, p.d, .4, false);
+      return p.naam;
+    }
     // één halve tel inplannen
     function plan(t) {
       const S = STIJLEN[stijl]; if (!S) return;
@@ -106,7 +125,13 @@
       /** Na een tik op het scherm: nu mag het geluid beginnen. */
       wek() { if (aan && stijl) { zorg(); if (!klok) klok = setInterval(tik, 120); } },
       volume(v) { vol = Math.max(0, Math.min(.5, +v || 0)); if (uit) uit.gain.value = aan ? vol : 0; },
-      stijl: () => stijl
+      stijl: () => stijl,
+      /** Los geluidje (nu alleen 'scheet'; n = welke van de vijf, anders willekeurig). Geeft de naam terug, of '' als het stil blijft. */
+      geluid(soort, n) {
+        if (!aan || soort !== 'scheet' || !zorg()) return '';
+        try { return scheet(n == null ? Math.floor(Math.random() * SCHEET.length) : n); } catch (e) { return ''; }
+      },
+      SCHEET: SCHEET.map(x => x.naam)
     };
   }
 

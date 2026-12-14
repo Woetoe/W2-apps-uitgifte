@@ -125,6 +125,57 @@ body{overflow-x:clip}
 .weekdag{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:110px;margin-top:8px}
 .weekdag div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
 .weekdag i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:2px}
+/* update 2: dagcheck, tips, medailles, vergelijken, feestje */
+.chip.mid{background:color-mix(in srgb,#ffc83d 24%,var(--panel));border-color:#ffc83d}
+.row.accrow{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--panel))}
+.datumnav{display:flex;align-items:center;justify-content:space-between;gap:10px}.datumnav b{font:800 18px var(--f-display);text-align:center;flex:1}
+.lijven{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.lijf{margin:0;text-align:center}.lijf svg{width:100%;max-height:330px;display:block}
+.lijf figcaption{font-size:12px;color:var(--muted);font-weight:700}
+.lijf .huid{fill:var(--panel2);stroke:var(--line);stroke-width:1}
+.zone{stroke:var(--bg);stroke-width:1.5;cursor:pointer;transition:fill .15s}
+.zone.zx,.legenda .zx{fill:color-mix(in srgb,var(--muted) 35%,var(--panel2));background:color-mix(in srgb,var(--muted) 35%,var(--panel2))}
+.zone.z0,.legenda .z0{fill:var(--up);background:var(--up)}
+.zone.z1,.legenda .z1{fill:#ffc83d;background:#ffc83d}
+.zone.z2,.legenda .z2{fill:var(--down);background:var(--down)}
+.zone:active{opacity:.7}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legenda span{display:inline-flex;align-items:center;gap:5px}.legenda i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.zrij{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.zrij span{flex:1;font-size:14px;font-weight:600}
+.seg.mini{padding:2px;gap:2px;flex:none}.seg.mini button{min-height:34px;font-size:12.5px;padding:0 8px;flex:none}
+.seg.mini button.on.z0{background:var(--up);color:#062b17}.seg.mini button.on.z1{background:#ffc83d;color:#2b2100}.seg.mini button.on.z2{background:var(--down);color:#2b0a06}
+.tips .tip-r{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.tips .tip-r:last-of-type{border-bottom:0}.tips .tip-r>span{font-size:20px;flex:none;width:26px;text-align:center}
+.tips .tip-r b{display:block;font-size:15px}.tips .tip-r.e3 b{color:var(--down)}
+.medrow{align-items:center}.medmini{display:flex;gap:4px;font-size:24px;margin-bottom:4px}.medmini i{font-style:normal}
+.balk{display:block;height:6px;border-radius:3px;background:var(--panel2);margin-top:5px;overflow:hidden}.balk i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.medgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.med{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.med .me{font-size:30px;line-height:1.1}.med b{font-size:14px}.med small{font-size:12px;color:var(--muted);line-height:1.35}
+.med em{font-style:normal;font-size:11.5px;color:var(--muted);margin-top:auto;padding-top:4px}
+.med.ja{border-color:color-mix(in srgb,#ffc83d 60%,var(--line));background:color-mix(in srgb,#ffc83d 8%,var(--panel))}
+.med.nee .me{filter:grayscale(1);opacity:.45}
+.niveaubalk{position:relative;height:46px;margin:14px 6px 4px;border-radius:8px;background:linear-gradient(90deg,var(--panel2),color-mix(in srgb,var(--acc) 30%,var(--panel2)))}
+.niveaubalk .nv{position:absolute;top:0;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.niveaubalk .nv i{width:2px;flex:1;background:var(--line)}.niveaubalk .nv small{font-size:10px;color:var(--muted);font-weight:700}
+.niveaubalk .mk{position:absolute;top:-12px;transform:translateX(-50%);font-size:18px;line-height:1}
+.niveaubalk .mk.jij,.niveaubalk .mk.max{top:auto;bottom:12px}
+.feest{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:fin .2s ease-out}
+.feest.kort{background:rgba(0,0,0,.25);align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+.feest.kort{pointer-events:none}.feest.kort .fkaart{pointer-events:auto}
+.feest.weg{opacity:0;transition:opacity .25s}
+.fkaart{position:relative;background:var(--panel);border:2px solid #ffc83d;border-radius:22px;padding:18px 18px 14px;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:fpop .45s cubic-bezier(.2,1.6,.4,1)}
+.fkaart .fe{font-size:56px;line-height:1;animation:fwiebel 1s ease-in-out .3s 2}
+.fkaart>b{display:block;font:800 22px var(--f-display);margin-top:6px}
+.fkaart .fl{text-align:left;margin-top:10px;max-height:46vh;overflow:auto}.fkaart .fl div{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.fkaart .fl small{display:block;color:var(--muted);font-size:12px}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.conf i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fval linear forwards}
+@keyframes fval{to{top:105%;transform:rotate(720deg) translateX(40px)}}
+@keyframes fpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fwiebel{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.15)}75%{transform:rotate(14deg) scale(1.15)}}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.fkaart,.fkaart .fe,.feest{animation:none}}
 </style>
 </head>
 <body>
@@ -147,8 +198,11 @@ body{overflow-x:clip}
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
 <script src="../speler/doe.js"></script>
+<script src="../samen/sync.js"></script>
 <script src="logica.js"></script>
+<script src="meer.js"></script>
 <script src="opslag.js"></script>
+<script src="groep.js"></script>
 <script src="excel.js"></script>
 <script src="app.js"></script>
 </body>

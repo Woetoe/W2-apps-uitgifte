@@ -26,14 +26,43 @@
   const SPIEREN = [
     ['borst', 'Borst'], ['rug', 'Rug'], ['schouders', 'Schouders'], ['biceps', 'Biceps'], ['triceps', 'Triceps'],
     ['onderarmen', 'Onderarmen'], ['buik', 'Buikspieren'], ['quadriceps', 'Quadriceps'], ['hamstrings', 'Hamstrings'],
-    ['billen', 'Bilspieren'], ['kuiten', 'Kuiten'], ['trapezius', 'Trapezius']
+    ['billen', 'Bilspieren'], ['kuiten', 'Kuiten'], ['trapezius', 'Trapezius'], ['heup', 'Heup en lies']
   ];
   const SPIER = Object.fromEntries(SPIEREN);
+  // Subcategorieën per spiergroep (vaste lijst; zelf aanvullen kan in de instellingen: sleutels 'groep.e-…').
+  // Sleutel van een subcategorie = 'groep.sub', bv. 'rug.lats'.
+  const SUBS = {
+    borst: [['boven', 'Bovenkant borst'], ['midden', 'Midden borst'], ['onder', 'Onderkant borst']],
+    rug: [['lats', 'Lats (breedte)'], ['midden', 'Midden rug (rhomboïden)'], ['erectors', 'Onderrug (spinal erectors)'], ['teres', 'Teres major']],
+    schouders: [['voor', 'Voorkant (front delt)'], ['zij', 'Zijkant (side delt)'], ['achter', 'Achterkant (rear delt)']],
+    biceps: [['lang', 'Lange kop'], ['kort', 'Korte kop'], ['brachialis', 'Brachialis']],
+    triceps: [['lang', 'Lange kop'], ['lateraal', 'Laterale kop'], ['mediaal', 'Mediale kop']],
+    onderarmen: [['flexoren', 'Buigers (binnenkant)'], ['extensoren', 'Strekkers (buitenkant)'], ['brachioradialis', 'Brachioradialis']],
+    buik: [['recht', 'Rechte buikspier'], ['onder', 'Onderbuik'], ['schuin', 'Schuine buikspieren'], ['diep', 'Diepe buikspieren']],
+    quadriceps: [['rectus', 'Rectus femoris'], ['lateralis', 'Buitenkant (vastus lateralis)'], ['medialis', 'Binnenkant (vastus medialis)']],
+    hamstrings: [['buiten', 'Buitenkant (biceps femoris)'], ['binnen', 'Binnenkant (semitendinosus)']],
+    billen: [['maximus', 'Gluteus maximus'], ['medius', 'Gluteus medius'], ['minimus', 'Gluteus minimus']],
+    kuiten: [['gastro', 'Gastrocnemius'], ['soleus', 'Soleus'], ['tibialis', 'Scheenbeenspier (tibialis)']],
+    trapezius: [['boven', 'Bovenkant'], ['midden', 'Midden'], ['onder', 'Onderkant']],
+    heup: [['adductoren', 'Adductoren (binnenkant dij)'], ['abductoren', 'Abductoren (buitenkant heup)'], ['buigers', 'Heupbuigers']]
+  };
+  /** Alle subcategorieën van een groep: vaste + eigen ({groep:[[sleutel, naam]]}). Geeft [[volledige sleutel, naam]]. */
+  function subsVan(g, eigen) {
+    return (SUBS[g] || []).concat((eigen && eigen[g]) || []).map(([k, n]) => [k.includes('.') ? k : g + '.' + k, n]);
+  }
+  function subNaam(k, eigen) {
+    if (!k) return '';
+    const g = String(k).split('.')[0], x = subsVan(g, eigen).find(s => s[0] === k);
+    return x ? x[1] : '';
+  }
+  const groepVan = k => String(k || '').split('.')[0];
   const TYPES = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body'];
   const DAG = 864e5;
 
   // Eerste gok voor de spiergroep bij een nieuwe naam (daarna onthoudt de app wat je zelf koos).
   const GOK = [
+    [/adduct|binnenkant dij|copenhagen/i, 'heup', []],
+    [/hip flex|heupbuig|psoas/i, 'heup', ['buik']],
     [/bench|borst|chest|fly|flye|pec|dip|push.?up|opdrukk/i, 'borst', ['triceps', 'schouders']],
     [/squat|leg press|beenpers|lunge|split|hack|leg ext|extension|step.?up|quad/i, 'quadriceps', ['billen']],
     [/rdl|roemeens|romanian|leg curl|hamstring|nordic|good morning/i, 'hamstrings', ['billen']],
@@ -41,16 +70,54 @@
     [/hip thrust|glute|bil|kickback|abduct/i, 'billen', ['hamstrings']],
     [/calf|kuit/i, 'kuiten', []],
     [/shrug/i, 'trapezius', []],
-    [/row|roei|pull.?up|chin|lat|pulldown|pullover|rug/i, 'rug', ['biceps']],
+    [/row|roei|pull.?up|chin|lat(?!er)|pulldown|pullover|rug/i, 'rug', ['biceps']],
     [/curl|bicep/i, 'biceps', ['onderarmen']],
     [/tricep|pushdown|skull|french|kickback|extension/i, 'triceps', []],
     [/press|ohp|schouder|shoulder|lateral|raise|delt|face pull/i, 'schouders', ['triceps']],
     [/crunch|plank|buik|ab |abs|sit.?up|leg raise|core/i, 'buik', []],
     [/wrist|pols|grip|farmer|onderarm/i, 'onderarmen', []]
   ];
+  // Subcategorie raden (alleen als die bij de geraden spiergroep hoort; bij twijfel geen).
+  const GOKSUB = [
+    [/incline|hellend|schuin.*(bank|druk)|low.?to.?high|reverse.?grip bench/i, 'borst.boven'],
+    [/decline|dip|high.?to.?low/i, 'borst.onder'],
+    [/bench|flat|fly|flye|chest press|push.?up|opdruk|pec deck|borst/i, 'borst.midden'],
+    [/pull.?up|chin|pulldown|lat |lat-|lats|pullover|straight.?arm|optrek/i, 'rug.lats'],
+    [/row|roei|seal|t-bar|face pull/i, 'rug.midden'],
+    [/back ext|hyperext|good morning|rugstrek|superman|rack pull/i, 'rug.erectors'],
+    [/lateral|zijwaarts|side raise|upright|y.?raise/i, 'schouders.zij'],
+    [/face pull|rear|reverse fly|reverse pec|achterkant/i, 'schouders.achter'],
+    [/press|ohp|front raise|arnold|military|schouderdruk/i, 'schouders.voor'],
+    [/hammer|reverse curl|zottman/i, 'biceps.brachialis'],
+    [/incline.*curl|drag curl|bayesian/i, 'biceps.lang'],
+    [/preacher|spider|concentrat|scott/i, 'biceps.kort'],
+    [/overhead.*(tricep|ext)|french|skull|boven het hoofd/i, 'triceps.lang'],
+    [/pushdown|kickback|push.?down/i, 'triceps.lateraal'],
+    [/reverse.?grip push|single.?arm push/i, 'triceps.mediaal'],
+    [/reverse wrist|wrist ext|pols.?strek/i, 'onderarmen.extensoren'],
+    [/wrist curl|pols|grip|farmer/i, 'onderarmen.flexoren'],
+    [/leg raise|knee raise|reverse crunch|hanging|onderbuik/i, 'buik.onder'],
+    [/twist|woodchop|oblique|side plank|pallof|schuin/i, 'buik.schuin'],
+    [/plank|vacuum|dead.?bug|hollow/i, 'buik.diep'],
+    [/crunch|sit.?up|ab wheel|rollout/i, 'buik.recht'],
+    [/leg ext|sissy|been.?strek/i, 'quadriceps.rectus'],
+    [/nordic|glute.?ham/i, 'hamstrings.binnen'],
+    [/hip thrust|glute bridge|bil.?brug|kickback/i, 'billen.maximus'],
+    [/abduct|clam|side.?lying|monster walk/i, 'billen.medius'],
+    [/seated calf|zittend.*kuit|soleus/i, 'kuiten.soleus'],
+    [/tibialis|tib raise|scheen/i, 'kuiten.tibialis'],
+    [/calf|kuit/i, 'kuiten.gastro'],
+    [/shrug/i, 'trapezius.boven'],
+    [/adduct|copenhagen|binnenkant dij/i, 'heup.adductoren'],
+    [/hip flex|heupbuig|psoas/i, 'heup.buigers']
+  ];
   function gokSpier(naam) {
-    for (const [re, s, s2] of GOK) if (re.test(' ' + naam + ' ')) return { spier: s, spier2: s2.slice() };
-    return { spier: '', spier2: [] };
+    const t = ' ' + naam + ' ';
+    for (const [re, s, s2] of GOK) if (re.test(t)) {
+      const sub = (GOKSUB.find(([r, k]) => groepVan(k) === s && r.test(t)) || [])[1] || '';
+      return { spier: s, spier2: s2.slice(), sub };
+    }
+    return { spier: '', spier2: [], sub: '' };
   }
 
   // ---------------------------------------------------------------- kleine hulpjes
@@ -128,18 +195,20 @@
   function nieuwSpier() { return { sets: 0, ind: 0, reps: 0, ton: 0 }; }
   /** Samenvatting van één training. bw = lichaamsgewicht (voor oefeningen met lichaamsgewicht). */
   function sessie(tr, bw) {
-    const out = { sets: 0, reps: 0, ton: 0, oef: 0, perSpier: {}, perOef: {} };
+    const out = { sets: 0, reps: 0, ton: 0, oef: 0, perSpier: {}, perOef: {}, perSub: {} };
     (tr.oefeningen || []).forEach(o => {
       const sets = (o.sets || []).filter(geldigeSet);
       if (!sets.length) return;
       out.oef++;
-      const po = { naam: o.naam, sets: sets.length, reps: 0, ton: 0, e1: null, topKg: 0, telt: telt(o), repsBij: {} };
+      const po = { naam: o.naam, sets: sets.length, reps: 0, ton: 0, e1: null, topKg: 0, max1: 0, repsMax: 0, telt: telt(o), repsBij: {} };
       sets.forEach(s => {
         const reps = setReps(s) + dropReps(s);
         po.reps += reps; po.ton += setTon(o, s, bw);
         const kg = last(o, s.kg, bw);
         if (setReps(s) > 0) {
           po.topKg = Math.max(po.topKg, kg);
+          po.repsMax = Math.max(po.repsMax, setReps(s));
+          if (setReps(s) === 1) po.max1 = Math.max(po.max1, kg);
           const kk = r1(kg); po.repsBij[kk] = Math.max(po.repsBij[kk] || 0, setReps(s));
           const e = e1rm(kg, setReps(s), s.rir);
           if (e != null && (po.e1 == null || e > po.e1)) po.e1 = e;
@@ -147,8 +216,9 @@
       });
       out.sets += po.sets; out.reps += po.reps; out.ton += po.ton;
       const k = sleutel(o.naam);
-      if (out.perOef[k]) { const a = out.perOef[k]; a.sets += po.sets; a.reps += po.reps; a.ton += po.ton; a.topKg = Math.max(a.topKg, po.topKg); if (po.e1 != null && (a.e1 == null || po.e1 > a.e1)) a.e1 = po.e1; a.telt = a.telt && po.telt; Object.entries(po.repsBij).forEach(([kg, r]) => { a.repsBij[kg] = Math.max(a.repsBij[kg] || 0, r); }); }
+      if (out.perOef[k]) { const a = out.perOef[k]; a.sets += po.sets; a.reps += po.reps; a.ton += po.ton; a.topKg = Math.max(a.topKg, po.topKg); a.max1 = Math.max(a.max1, po.max1); a.repsMax = Math.max(a.repsMax, po.repsMax); if (po.e1 != null && (a.e1 == null || po.e1 > a.e1)) a.e1 = po.e1; a.telt = a.telt && po.telt; Object.entries(po.repsBij).forEach(([kg, r]) => { a.repsBij[kg] = Math.max(a.repsBij[kg] || 0, r); }); }
       else out.perOef[k] = po;
+      if (o.spier && o.sub && groepVan(o.sub) === o.spier) { const g = out.perSub[o.sub] = out.perSub[o.sub] || nieuwSpier(); g.sets += po.sets; g.reps += po.reps; g.ton += po.ton; }
       if (o.spier) { const g = out.perSpier[o.spier] = out.perSpier[o.spier] || nieuwSpier(); g.sets += po.sets; g.reps += po.reps; g.ton += po.ton; }
       (o.spier2 || []).filter(g2 => g2 && g2 !== o.spier).forEach(g2 => { const g = out.perSpier[g2] = out.perSpier[g2] || nieuwSpier(); g.ind += po.sets; });
     });
@@ -162,7 +232,7 @@
     trainingenOp(trainingen).forEach(t => (t.oefeningen || []).forEach(o => {
       const k = sleutel(o.naam); if (!k) return;
       const x = m[k] = m[k] || { naam: o.naam.trim(), n: 0, laatst: 0 };
-      x.naam = o.naam.trim(); x.spier = o.spier || x.spier || ''; x.spier2 = (o.spier2 || []).slice(); x.rom = o.rom || 'vol'; x.lg = !!o.lg;
+      x.naam = o.naam.trim(); x.spier = o.spier || x.spier || ''; x.sub = o.spier ? (o.sub || '') : (x.sub || ''); x.spier2 = (o.spier2 || []).slice(); x.rom = o.rom || 'vol'; x.lg = !!o.lg;
       x.n++; x.laatst = t.start;
     }));
     return Object.values(m).sort((a, b) => b.laatst - a.laatst);
@@ -182,11 +252,16 @@
   }
 
   // ---------------------------------------------------------------- persoonlijke records
-  const PR_SOORT = { kg: 'Zwaarste gewicht', reps: 'Meeste herhalingen bij dit gewicht', e1: 'Hoogste geschatte 1RM', volOef: 'Hoogste volume (oefening)', volSessie: 'Hoogste volume (training)', spier: 'Hoogste volume per spiergroep' };
+  const PR_SOORT = {
+    kg: 'Zwaarste gewicht', max1: 'Echte max (1 herhaling)', reps: 'Meeste herhalingen bij dit gewicht', repsSet: 'Meeste herhalingen in één set',
+    repsOef: 'Meeste herhalingen in één training', e1: 'Hoogste geschatte 1RM', rel: 'Sterkste per kilo lichaamsgewicht',
+    volOef: 'Hoogste volume (oefening)', volSessie: 'Hoogste volume (training)', spier: 'Hoogste volume per spiergroep', weekVol: 'Hoogste volume in een week'
+  };
   /** Loopt alle trainingen op volgorde door. Geeft de huidige records en alle momenten waarop een record verbeterd werd.
-      De eerste keer is een beginstand, geen record. Alleen volledige ROM telt (behalve volume per training/spiergroep). */
+      De eerste keer is een beginstand, geen record. Alleen volledige ROM telt (behalve volume per training/spiergroep/week). */
   function records(trainingen, metingen) {
-    const huidig = { oef: {}, sessie: null, spier: {} }, events = [];
+    const huidig = { oef: {}, sessie: null, spier: {}, week: null }, events = [];
+    const weekTon = {}, weekGemeld = {};
     trainingenOp(trainingen).forEach(t => {
       if (!t.oefeningen || !t.oefeningen.length) return;
       const bw = gewichtOp(metingen, t.start), s = sessie(t, bw);
@@ -194,10 +269,19 @@
       Object.entries(s.perOef).forEach(([k, o]) => {
         if (!o.telt) return;
         const h = huidig.oef[k], eerste = !h;
-        const r = huidig.oef[k] = h || { naam: o.naam, kg: 0, e1: 0, volOef: 0, reps: {}, sinds: t.start };
+        const r = huidig.oef[k] = h || { naam: o.naam, kg: 0, e1: 0, volOef: 0, max1: 0, repsSet: 0, repsOef: 0, rel: 0, reps: {}, sinds: t.start };
         r.naam = o.naam;
+        const beter = (veld, waarde, soort, eenheid, extra) => {
+          if (!(waarde > (r[veld] || 0) + 1e-9)) return;
+          if (!eerste && r[veld]) ev(soort, Object.assign({ oef: o.naam, waarde, vorige: r[veld], eenheid }, extra || {}));
+          r[veld] = waarde;
+        };
         if (o.topKg > r.kg) { if (!eerste) ev('kg', { oef: o.naam, waarde: o.topKg, vorige: r.kg, eenheid: 'kg' }); r.kg = o.topKg; }
-        if (o.e1 != null && o.e1 > r.e1 + 1e-9) { if (!eerste && r.e1) ev('e1', { oef: o.naam, waarde: o.e1, vorige: r.e1, eenheid: 'kg' }); r.e1 = o.e1; }
+        beter('max1', o.max1, 'max1', 'kg');
+        if (o.e1 != null) beter('e1', o.e1, 'e1', 'kg');
+        if (o.e1 != null && bw > 0) beter('rel', o.e1 / bw, 'rel', '× lichaamsgewicht');
+        beter('repsSet', o.repsMax, 'repsSet', 'herh.');
+        beter('repsOef', o.reps, 'repsOef', 'herh.');
         if (o.ton > r.volOef) { if (!eerste) ev('volOef', { oef: o.naam, waarde: o.ton, vorige: r.volOef, eenheid: 'kg' }); r.volOef = o.ton; }
         Object.entries(o.repsBij).forEach(([kg, n]) => {
           const v = r.reps[kg];
@@ -213,15 +297,29 @@
         if (h == null) huidig.spier[g] = v.ton;
         else if (v.ton > h) { ev('spier', { spier: g, oef: SPIER[g] || g, waarde: v.ton, vorige: h, eenheid: 'kg' }); huidig.spier[g] = v.ton; }
       });
+      // weekvolume: de eerste week is de beginstand; per week hooguit één melding (als hij de beste week voorbijgaat)
+      const wk = weekKey(t.start);
+      weekTon[wk] = (weekTon[wk] || 0) + s.ton;
+      const eerder = Object.entries(weekTon).filter(([k]) => k < wk).map(([, v]) => v);
+      if (eerder.length) {
+        const best = Math.max(...eerder);
+        if (weekTon[wk] > best && !weekGemeld[wk]) { weekGemeld[wk] = 1; ev('weekVol', { waarde: weekTon[wk], vorige: best, eenheid: 'kg' }); }
+      }
+      huidig.week = Math.max(huidig.week || 0, weekTon[wk]);
     });
     return { huidig, events };
   }
   function prTekst(e) {
     if (e.soort === 'reps') return `${e.oef}: ${e.waarde}× ${fmt(e.kg)} kg (was ${e.vorige}×)`;
     if (e.soort === 'volSessie') return `Training ${e.trainingNaam || ''}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`.replace('  ', ' ');
+    if (e.soort === 'weekVol') return `Deze week ${fmt(e.waarde, 0)} kg getild (beste week was ${fmt(e.vorige, 0)})`;
     if (e.soort === 'spier') return `${e.oef}: ${fmt(e.waarde, 0)} kg in één training (was ${fmt(e.vorige, 0)})`;
     if (e.soort === 'volOef') return `${e.oef}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`;
     if (e.soort === 'e1') return `${e.oef}: e1RM ${fmt(e.waarde, 1)} kg (was ${fmt(e.vorige, 1)})`;
+    if (e.soort === 'max1') return `${e.oef}: echte max ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`;
+    if (e.soort === 'rel') return `${e.oef}: ${fmt(e.waarde, 2)}× je lichaamsgewicht (was ${fmt(e.vorige, 2)}×)`;
+    if (e.soort === 'repsSet') return `${e.oef}: ${e.waarde} herhalingen in één set (was ${e.vorige})`;
+    if (e.soort === 'repsOef') return `${e.oef}: ${e.waarde} herhalingen in één training (was ${e.vorige})`;
     return `${e.oef}: ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`;
   }
 
@@ -256,9 +354,9 @@
     const per = {};
     trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0)).forEach(t => {
       const k = soort === 'maand' ? maandKey(t.start) : weekKey(t.start);
-      const p = per[k] = per[k] || { k, trainingen: 0, duur: 0, sets: 0, reps: 0, ton: 0, perSpier: {}, dagen: {}, perType: {}, spierDagen: {} };
+      const p = per[k] = per[k] || { k, trainingen: 0, duur: 0, sets: 0, reps: 0, ton: 0, perSpier: {}, dagen: {}, perType: {}, spierDagen: {}, perSub: {}, tDagen: new Set() };
       const s = sessie(t, gewichtOp(metingen, t.start));
-      p.trainingen++; p.duur += duur(t); p.sets += s.sets; p.reps += s.reps; p.ton += s.ton;
+      p.tDagen.add(dagKey(t.start)); p.trainingen = p.tDagen.size; p.duur += duur(t); p.sets += s.sets; p.reps += s.reps; p.ton += s.ton;
       const dag = (new Date(t.start).getDay() + 6) % 7; p.dagen[dag] = (p.dagen[dag] || 0) + s.sets;
       const ty = t.naam || 'Training'; p.perType[ty] = (p.perType[ty] || 0) + s.ton;
       Object.entries(s.perSpier).forEach(([g, v]) => {
@@ -266,8 +364,9 @@
         x.sets += v.sets; x.ind += v.ind; x.reps += v.reps; x.ton += v.ton;
         if (v.sets > 0) (p.spierDagen[g] = p.spierDagen[g] || new Set()).add(dagKey(t.start));
       });
+      Object.entries(s.perSub).forEach(([k, v]) => { const x = p.perSub[k] = p.perSub[k] || nieuwSpier(); x.sets += v.sets; x.reps += v.reps; x.ton += v.ton; });
     });
-    return Object.keys(per).sort().map(k => { const p = per[k]; p.freq = Object.fromEntries(Object.entries(p.spierDagen).map(([g, s]) => [g, s.size])); delete p.spierDagen; return p; });
+    return Object.keys(per).sort().map(k => { const p = per[k]; p.freq = Object.fromEntries(Object.entries(p.spierDagen).map(([g, s]) => [g, s.size])); delete p.spierDagen; delete p.tDagen; return p; });
   }
   /** Volume per trainingstype (naam van de training): per training het volume, voor de grafiek per type. */
   function perType(trainingen, metingen, vanaf) {
@@ -281,41 +380,88 @@
       .sort((a, b) => b.n - a.n);
   }
 
-  // ---------------------------------------------------------------- herstel en spierpijn
-  /** Per spiergroep: dagen sinds de vorige training van die groep (direct) op het moment dat je aangaf uitgerust/moe te zijn,
-      en spierpijn (vóór de training) uitgezet tegen die dagen. */
-  function herstel(trainingen) {
-    const trs = trainingenOp(trainingen), vorige = {}, uit = {};
-    SPIEREN.forEach(([g]) => { uit[g] = { uitgerust: [], moe: [], pijn: [] }; });
-    trs.forEach(t => {
-      SPIEREN.forEach(([g]) => {
-        const v = vorige[g];
-        if (v != null) {
-          const dagen = (t.start - v) / DAG;
-          const st = t.moe && t.moe[g];
-          if (st === 'uitgerust' || st === 'moe') uit[g][st].push(dagen);
-          if (t.pijn && t.pijn[g] != null && t.pijn[g] !== '') uit[g].pijn.push({ dagen, pijn: num(t.pijn[g]), t: t.start });
-        }
-      });
-      (t.oefeningen || []).forEach(o => { if (o.spier && (o.sets || []).some(geldigeSet)) vorige[o.spier] = Math.max(vorige[o.spier] || 0, t.start); });
+  // ---------------------------------------------------------------- dagcheck: spierpijn en vermoeidheid per dag
+  // Sinds update 2 (dec 2026) vul je één keer per dag in, ook op rustdagen: per plek (spiergroep of subcategorie)
+  // spierpijn en vermoeidheid in drie standen (0 = geen, 1 = gemiddeld, 2 = veel), plus algemeen vermoeid.
+  //   dag = { datum:'YYYY-MM-DD', pijn:{plek:0..2}, moe:{plek:0..2}, alg:0..2 }   (opslag: soort 'dagen', id = datum)
+  // Oudere trainingen hadden het per training (uitgerust/moe, spierpijn 0–10): die tellen mee als dagcheck van die dag,
+  // tenzij er voor die dag al een echte dagcheck is.
+  const STAND = ['geen', 'gemiddeld', 'veel'];
+  const dagMs = k => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+  const stand = v => v === '' || v == null || !isFinite(+v) ? null : Math.max(0, Math.min(2, Math.round(+v)));
+  const oudPijn = v => v === '' || v == null ? null : num(v) <= 0 ? 0 : num(v) <= 4 ? 1 : 2;
+  const oudMoe = v => v === 'moe' ? 2 : v === 'uitgerust' ? 0 : null;
+  /** Alle dagstanden: { datum: { pijn, moe, alg, oud } } (oud = overgenomen uit een oudere training). */
+  function dagStaten(trainingen, dagen) {
+    const uit = {};
+    trainingenOp(trainingen).forEach(t => {
+      const pijn = {}, moe = {};
+      Object.entries(t.pijn || {}).forEach(([g, v]) => { const x = oudPijn(v); if (x != null) pijn[g] = x; });
+      Object.entries(t.moe || {}).forEach(([g, v]) => { const x = oudMoe(v); if (x != null) moe[g] = x; });
+      const alg = oudMoe(t.alg);
+      if (!Object.keys(pijn).length && !Object.keys(moe).length && alg == null) return;
+      const k = dagKey(t.start), x = uit[k] = uit[k] || { pijn: {}, moe: {}, alg: null, oud: true };
+      Object.assign(x.pijn, pijn); Object.assign(x.moe, moe); if (alg != null) x.alg = alg;
     });
+    (dagen || []).forEach(d => {
+      if (!d || !/^\d{4}-\d\d-\d\d$/.test(d.datum || '')) return;
+      const pijn = {}, moe = {};
+      Object.entries(d.pijn || {}).forEach(([g, v]) => { const x = stand(v); if (x != null) pijn[g] = x; });
+      Object.entries(d.moe || {}).forEach(([g, v]) => { const x = stand(v); if (x != null) moe[g] = x; });
+      uit[d.datum] = { pijn, moe, alg: stand(d.alg), oud: false };
+    });
+    return uit;
+  }
+  /** Stand van een spiergroep op een dag: het hoogste van de groep zelf en zijn subcategorieën (null = niet ingevuld). */
+  function groepStand(map, g) {
+    let m = null;
+    Object.entries(map || {}).forEach(([k, v]) => { if ((k === g || groepVan(k) === g) && v != null) m = Math.max(m == null ? 0 : m, v); });
+    return m;
+  }
+  /** Dagen (YYYY-MM-DD) waarop een spiergroep direct getraind werd. */
+  function trainDagen(trainingen) {
+    const uit = {};
+    trainingenOp(trainingen).forEach(t => (t.oefeningen || []).forEach(o => {
+      if (o.spier && (o.sets || []).some(geldigeSet)) (uit[o.spier] = uit[o.spier] || new Set()).add(dagKey(t.start));
+    }));
+    return Object.fromEntries(Object.entries(uit).map(([g, s]) => [g, [...s].sort()]));
+  }
+
+  // ---------------------------------------------------------------- herstel en spierpijn
+  /** Per spiergroep: hoeveel dagen na de vorige training van die groep je hem geen / gemiddeld / veel vermoeid noemde,
+      en de spierpijn per dag tegen die dagen. uitgerust = gemiddeld bij 'geen', moe = bij 'veel'. */
+  function herstel(trainingen, dagen) {
+    const st = dagStaten(trainingen, dagen), td = trainDagen(trainingen), uit = {};
+    SPIEREN.forEach(([g]) => { uit[g] = { moe: [[], [], []], pijn: [] }; });
+    Object.keys(st).sort().forEach(k => {
+      SPIEREN.forEach(([g]) => {
+        const m = groepStand(st[k].moe, g), p = groepStand(st[k].pijn, g);
+        if (m == null && p == null) return;
+        const voor = (td[g] || []).filter(d => d < k);
+        if (!voor.length) return;
+        const n = Math.round((dagMs(k) - dagMs(voor[voor.length - 1])) / DAG);
+        if (m != null) uit[g].moe[m].push(n);
+        if (p != null) uit[g].pijn.push({ dagen: n, pijn: p, t: dagMs(k), datum: k });
+      });
+    });
+    const trs = trainingenOp(trainingen);
     return SPIEREN.map(([g, naam]) => {
       const x = uit[g];
-      return { spier: g, naam, uitgerust: gem(x.uitgerust), moe: gem(x.moe), nU: x.uitgerust.length, nM: x.moe.length, pijn: x.pijn, laatst: vorige[g] || 0 };
+      const laatst = trs.filter(t => (t.oefeningen || []).some(o => o.spier === g && (o.sets || []).some(geldigeSet))).map(t => t.start).pop() || 0;
+      return { spier: g, naam, uitgerust: gem(x.moe[0]), gemiddeld: gem(x.moe[1]), moe: gem(x.moe[2]), nU: x.moe[0].length, nG: x.moe[1].length, nM: x.moe[2].length, pijn: x.pijn, laatst };
     });
   }
-  /** Spierpijn per spiergroep door de tijd (vóór en na de training). */
-  function pijnReeks(trainingen, spier, vanaf) {
-    return trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0)).map(t => ({
-      t: t.start, voor: t.pijn && t.pijn[spier] != null && t.pijn[spier] !== '' ? num(t.pijn[spier]) : null,
-      na: t.pijnNa && t.pijnNa[spier] != null && t.pijnNa[spier] !== '' ? num(t.pijnNa[spier]) : null
-    })).filter(p => p.voor != null || p.na != null);
+  /** Spierpijn van een spiergroep per dag (0–2). */
+  function pijnReeks(trainingen, spier, vanaf, dagen) {
+    const st = dagStaten(trainingen, dagen);
+    return Object.keys(st).sort().map(k => ({ t: dagMs(k), datum: k, pijn: groepStand(st[k].pijn, spier), moe: groepStand(st[k].moe, spier) }))
+      .filter(p => p.t >= (vanaf || 0) && (p.pijn != null || p.moe != null));
   }
   const PIJN = ['Geen spierpijn', 'Zeer licht', 'Zeer licht', 'Licht', 'Licht', 'Matig', 'Matig', 'Ernstig', 'Ernstig', 'Zeer ernstig', 'Zeer ernstig'];
 
   // ---------------------------------------------------------------- verbanden (in gewone taal)
   const n2 = (n, een, meer) => n + ' ' + (n === 1 ? een : meer);
-  function verbanden(trainingen, metingen, vanaf) {
+  function verbanden(trainingen, metingen, vanaf, dagen) {
     const trs = trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0));
     const uit = [];
     if (!trs.length) return uit;
@@ -337,61 +483,61 @@
       uit.push({ id: 'gewicht', titel: 'Lichaamsgewicht en kracht', tekst, n: m.length + prog.length });
     }
 
-    // 2. Volume en spierpijn: sets in een training tegen de spierpijn bij de volgende training van die groep.
+    // 2. Volume en spierpijn: sets in een training tegen de spierpijn van die groep in de 3 dagen erna (dagcheck).
+    const st = dagStaten(trainingen, dagen);
     {
       const paren = [];
-      const all = trainingenOp(trainingen);
-      SPIEREN.forEach(([g]) => {
-        let vol = null;
-        all.forEach(t => {
-          if (vol != null && t.start >= (vanaf || 0) && t.pijn && t.pijn[g] != null && t.pijn[g] !== '') paren.push({ g, sets: vol, pijn: num(t.pijn[g]) });
-          const s = sessie(t, 0).perSpier[g];
-          if (s && s.sets) vol = s.sets + s.ind / 2;
+      trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0)).forEach(t => {
+        const s = sessie(t, 0), k0 = dagKey(t.start);
+        Object.entries(s.perSpier).forEach(([g, v]) => {
+          if (!v.sets) return;
+          let p = null;
+          for (let i = 1; i <= 3; i++) { const d = st[dagKey(dagMs(k0) + i * DAG)]; const x = d ? groepStand(d.pijn, g) : null; if (x != null) p = Math.max(p == null ? 0 : p, x); }
+          if (p != null) paren.push({ g, sets: v.sets + v.ind / 2, pijn: p });
         });
       });
       if (paren.length) {
         const md = mediaan(paren.map(p => p.sets));
         const hoog = paren.filter(p => p.sets > md), laag = paren.filter(p => p.sets <= md);
         let tekst;
-        if (!hoog.length || !laag.length) tekst = `Gemiddelde spierpijn na een training van een spiergroep: ${fmt(gem(paren.map(p => p.pijn)), 1)} op 10 (${n2(paren.length, 'keer', 'keer')} gemeten). Zodra je volume verschilt, vergelijkt de app meer en minder sets.`;
+        if (!hoog.length || !laag.length) tekst = `Spierpijn in de 3 dagen na een training van een spiergroep: gemiddeld ${fmt(gem(paren.map(p => p.pijn)), 1)} op een schaal van 0 (geen) tot 2 (veel), ${n2(paren.length, 'keer', 'keer')} gemeten. Zodra je volume verschilt, vergelijkt de app meer en minder sets.`;
         else {
           const ph = gem(hoog.map(p => p.pijn)), pl = gem(laag.map(p => p.pijn));
-          tekst = `Na meer dan ${fmt(md, 1)} sets voor een spiergroep was je spierpijn de volgende keer gemiddeld ${fmt(ph, 1)} op 10, na minder ${fmt(pl, 1)}` +
+          tekst = `Na meer dan ${fmt(md, 1)} sets voor een spiergroep had je de 3 dagen erna gemiddeld ${fmt(ph, 1)} spierpijn (0 = geen, 2 = veel), na minder ${fmt(pl, 1)}` +
             (pl > 0 ? ` (${pctTekst(pct(pl, ph), 0)}).` : '.') + ` ${hoog.length + laag.length} keer gemeten.`;
         }
         uit.push({ id: 'pijn', titel: 'Trainingsvolume en spierpijn', tekst, n: paren.length });
       }
     }
 
-    // 3. Moe of uitgerust tegen prestatie: e1RM tegenover je beste stand tot dan toe.
+    // 3. Vermoeidheid tegen prestatie: e1RM tegenover je beste stand tot dan toe, per stand van de dagcheck.
     {
-      const best = {}, st = { moe: [], uitgerust: [] };
+      const best = {}, bak = [[], [], []];
       trainingenOp(trainingen).forEach(t => {
-        const bw = gewichtOp(metingen, t.start), s = sessie(t, bw);
+        const bw = gewichtOp(metingen, t.start), s = sessie(t, bw), d = st[dagKey(t.start)];
         (t.oefeningen || []).forEach(o => {
           const k = sleutel(o.naam), x = s.perOef[k];
           if (!x || !x.telt || x.e1 == null) return;
-          const toestand = (t.moe && o.spier && t.moe[o.spier]) || t.alg || '';
-          if (best[k] && t.start >= (vanaf || 0) && st[toestand]) st[toestand].push((x.e1 / best[k] - 1) * 100);
+          let toestand = d ? groepStand(d.moe, o.spier) : null;
+          if (toestand == null && d) toestand = d.alg;
+          if (best[k] && t.start >= (vanaf || 0) && toestand != null) bak[toestand].push((x.e1 / best[k] - 1) * 100);
           best[k] = Math.max(best[k] || 0, x.e1);
         });
       });
-      if (st.moe.length || st.uitgerust.length) {
-        const gm = gem(st.moe), gu = gem(st.uitgerust);
-        let tekst = '';
-        if (gu != null) tekst += `Uitgerust lag je geschatte 1RM gemiddeld ${pctTekst(gu)} ten opzichte van je beste stand tot dan toe (${n2(st.uitgerust.length, 'oefening', 'oefeningen')}). `;
-        if (gm != null) tekst += `Moe was dat ${pctTekst(gm)} (${n2(st.moe.length, 'oefening', 'oefeningen')}). `;
-        if (gu != null && gm != null) tekst += Math.abs(gu - gm) < 0.5 ? 'Weinig verschil.' : `Verschil: ${fmt(Math.abs(gu - gm), 1)} procentpunt ${gm < gu ? 'lager als je moe was' : 'hoger als je moe was'}.`;
-        uit.push({ id: 'moe', titel: 'Vermoeidheid en prestatie', tekst: tekst.trim(), n: st.moe.length + st.uitgerust.length });
+      if (bak.some(b => b.length)) {
+        const g = bak.map(gem), naam = ['Niet vermoeid', 'Gemiddeld vermoeid', 'Erg vermoeid'];
+        let tekst = g.map((x, i) => x == null ? '' : `${naam[i]}: je geschatte 1RM lag gemiddeld ${pctTekst(x)} ten opzichte van je beste stand tot dan toe (${n2(bak[i].length, 'oefening', 'oefeningen')}).`).filter(Boolean).join(' ');
+        if (g[0] != null && g[2] != null) tekst += Math.abs(g[0] - g[2]) < 0.5 ? ' Weinig verschil tussen niet en erg vermoeid.' : ` Verschil tussen niet en erg vermoeid: ${fmt(Math.abs(g[0] - g[2]), 1)} procentpunt.`;
+        uit.push({ id: 'moe', titel: 'Vermoeidheid en prestatie', tekst, n: bak.reduce((a, b) => a + b.length, 0) });
       }
     }
 
     // 4. Hersteltijd per spiergroep
     {
-      const h = herstel(trainingen).filter(x => x.nU || x.nM);
+      const h = herstel(trainingen, dagen).filter(x => x.nU || x.nG || x.nM);
       if (h.length) {
-        const regels = h.map(x => `${x.naam}: ` + [x.uitgerust != null ? `uitgerust na gemiddeld ${fmt(x.uitgerust, 1)} dagen` : '', x.moe != null ? `moe na ${fmt(x.moe, 1)} dagen` : ''].filter(Boolean).join(', '));
-        uit.push({ id: 'herstel', titel: 'Hoe lang herstel duurt', tekst: 'Dagen sinds de vorige training van die spiergroep, op het moment dat je hem uitgerust of moe noemde. ' + regels.join('. ') + '.', regels, n: h.reduce((s, x) => s + x.nU + x.nM, 0) });
+        const regels = h.map(x => `${x.naam}: ` + [x.uitgerust != null ? `niet vermoeid na gemiddeld ${fmt(x.uitgerust, 1)} dagen` : '', x.gemiddeld != null ? `gemiddeld vermoeid na ${fmt(x.gemiddeld, 1)} dagen` : '', x.moe != null ? `erg vermoeid na ${fmt(x.moe, 1)} dagen` : ''].filter(Boolean).join(', '));
+        uit.push({ id: 'herstel', titel: 'Hoe lang herstel duurt', tekst: 'Dagen sinds de vorige training van die spiergroep, op de dag dat je vermoeidheid invulde. ' + regels.join('. ') + '.', regels, n: h.reduce((s, x) => s + x.nU + x.nG + x.nM, 0) });
       }
     }
 
@@ -435,29 +581,37 @@
   }
 
   // ---------------------------------------------------------------- dashboard
-  function dashboard(trainingen, metingen, nu) {
+  /** Laatste dagcheck (vandaag of eerder): per spiergroep spierpijn en vermoeidheid, plus algemeen. */
+  function dagOverzicht(trainingen, dagen, nu) {
+    const st = dagStaten(trainingen, dagen), vd = dagKey(nu || Date.now());
+    const k = Object.keys(st).filter(x => x <= vd).sort().pop();
+    if (!k) return null;
+    const d = st[k];
+    const lijst = soort => SPIEREN.map(([g, naam]) => ({ g, naam, v: groepStand(d[soort], g) })).filter(x => x.v != null && x.v > 0).sort((a, b) => b.v - a.v);
+    return { datum: k, vandaag: k === vd, alg: d.alg, pijn: lijst('pijn'), moe: lijst('moe'), oud: d.oud };
+  }
+
+  function dashboard(trainingen, metingen, nu, dagen) {
     nu = nu || Date.now();
     const trs = trainingenOp(trainingen);
     const wk = weekKey(nu), mk = maandKey(nu);
     const dezeWeek = trs.filter(t => weekKey(t.start) === wk), dezeMaand = trs.filter(t => maandKey(t.start) === mk);
-    const stat = ts => ts.reduce((a, t) => { const s = sessie(t, gewichtOp(metingen, t.start)); a.duur += duur(t); a.ton += s.ton; a.sets += s.sets; a.n++; return a; }, { n: 0, duur: 0, ton: 0, sets: 0 });
+    const stat = ts => { const d = new Set(); const a = ts.reduce((a, t) => { const s = sessie(t, gewichtOp(metingen, t.start)); a.duur += duur(t); a.ton += s.ton; a.sets += s.sets; d.add(dagKey(t.start)); return a; }, { n: 0, duur: 0, ton: 0, sets: 0 }); a.n = d.size; return a; };
     const m = metingenOp(metingen);
     const week7 = m.filter(x => x.datum > nu - 7 * DAG);
     const vier = trs.filter(t => t.start > nu - 28 * DAG);
     const spierWeek = {};
     dezeWeek.forEach(t => Object.entries(sessie(t, 0).perSpier).forEach(([g, v]) => { spierWeek[g] = (spierWeek[g] || 0) + v.sets + v.ind / 2; }));
     const rec = records(trainingen, metingen);
-    const laatsteTr = trs[trs.length - 1];
     return {
       week: stat(dezeWeek), maand: stat(dezeMaand), totaal: stat(trs),
       gewicht: m.length ? num(m[m.length - 1].kg) : null, gewichtDatum: m.length ? m[m.length - 1].datum : 0,
       gewichtGem: week7.length ? gem(week7.map(x => num(x.kg))) : null, gewichtN: week7.length,
-      freq: vier.length / 4,
+      freq: new Set(vier.map(t => dagKey(t.start))).size / 4,
       progressie: alleProgressie(trainingen, metingen, nu - 28 * DAG).filter(p => p.n > 1 && p.e1.pct != null).slice(0, 4),
-      prs: rec.events.slice(-5).reverse(),
+      prs: rec.events.slice(-8).reverse(),
       spieren: Object.entries(spierWeek).sort((a, b) => b[1] - a[1]).map(([g, sets]) => ({ g, naam: SPIER[g] || g, sets })),
-      moe: laatsteTr ? { alg: laatsteTr.alg || '', per: laatsteTr.moe || {}, t: laatsteTr.start } : null,
-      pijn: laatsteTr && laatsteTr.pijn ? Object.entries(laatsteTr.pijn).filter(([, v]) => v !== '' && v != null && num(v) > 0).map(([g, v]) => ({ g, naam: SPIER[g] || g, v: num(v) })).sort((a, b) => b.v - a.v) : [],
+      dag: dagOverzicht(trainingen, dagen, nu),
       recent: trs.slice(-5).reverse()
     };
   }
@@ -467,17 +621,44 @@
       sets, maar wel als voorbeeld: `vorig` bij elke oefening). */
   function nieuweTraining(naam, bron, uid, nu) {
     nu = nu || Date.now();
-    const t = { naam: naam || 'Training', start: nu, eind: 0, klaar: false, alg: '', moe: {}, pijn: {}, pijnNa: {}, notitie: '', oefeningen: [] };
-    if (bron && bron.oefeningen) t.oefeningen = bron.oefeningen.map(o => ({
-      id: uid(), naam: o.naam, spier: o.spier || '', spier2: (o.spier2 || []).slice(), rom: o.rom || 'vol', romNote: o.romNote || '', lg: !!o.lg, notitie: '',
-      // Zelf invullen: gewicht en herhalingen blijven leeg, de vorige keer staat er grijs als voorbeeld (vb).
-      sets: Array.isArray(o.sets) ? o.sets.filter(geldigeSet).map(s => ({ kg: '', reps: '', vb: { kg: s.kg, reps: s.reps } })) :
-        Array.from({ length: Math.max(1, num(o.sets) || 3) }, () => ({ kg: '', reps: '' }))
-    }));
+    const t = { naam: naam || 'Training', start: nu, eind: 0, klaar: false, notitie: '', oefeningen: [] };
+    if (bron && bron.oefeningen) t.oefeningen = oefUit(bron, uid);
     return t;
   }
+  /** Oefeningen uit een schema of eerdere training, klaar om in te vullen. */
+  function oefUit(bron, uid, uit) {
+    return (bron.oefeningen || []).map(o => {
+      const x = {
+        id: uid(), naam: o.naam, spier: o.spier || '', spier2: (o.spier2 || []).slice(), rom: o.rom || 'vol', romNote: o.romNote || '', lg: !!o.lg, notitie: '',
+        // Zelf invullen: gewicht en herhalingen blijven leeg, de vorige keer staat er grijs als voorbeeld (vb).
+        sets: Array.isArray(o.sets) ? o.sets.filter(geldigeSet).map(s => ({ kg: '', reps: '', vb: { kg: s.kg, reps: s.reps } })) :
+          Array.from({ length: Math.max(1, num(o.sets) || 3) }, () => ({ kg: '', reps: '' }))
+      };
+      if (o.sub) x.sub = o.sub;
+      if (uit) x.uit = uit;
+      return x;
+    });
+  }
+  /** Extra oefeningen uit een ander schema bij de training van vandaag: één training per dag (telt als één training). */
+  function voegSchemaToe(tr, schema, uid, trainingen) {
+    const nieuw = oefUit(schema, uid, schema.naam || 'Schema');
+    nieuw.forEach(o => {
+      if (o.sets.some(s => s.vb)) return;
+      const v = vorigeKeer(trainingen || [], o.naam, tr.start);
+      const vb = v ? v.oef.sets.filter(geldigeSet) : [];
+      if (vb.length) o.sets.forEach((s, i) => { const w = vb[i] || vb[vb.length - 1]; s.vb = { kg: w.kg, reps: w.reps }; });
+    });
+    tr.oefeningen = (tr.oefeningen || []).concat(nieuw);
+    tr.extra = [...new Set((tr.extra || []).concat(schema.naam || 'Schema'))];
+    return tr;
+  }
+  /** Training van dezelfde dag (om extra oefeningen aan toe te voegen). */
+  function trainingVanDag(trainingen, t) {
+    const k = dagKey(t || Date.now());
+    return trainingenOp(trainingen).filter(x => dagKey(x.start) === k).pop() || null;
+  }
   function schemaUit(tr) {
-    return { naam: tr.naam || 'Schema', oefeningen: (tr.oefeningen || []).map(o => ({ naam: o.naam, spier: o.spier || '', spier2: (o.spier2 || []).slice(), rom: o.rom || 'vol', lg: !!o.lg, sets: Math.max(1, (o.sets || []).length) })) };
+    return { naam: tr.naam || 'Schema', oefeningen: (tr.oefeningen || []).map(o => Object.assign({ naam: o.naam, spier: o.spier || '', spier2: (o.spier2 || []).slice(), rom: o.rom || 'vol', lg: !!o.lg, sets: Math.max(1, (o.sets || []).length) }, o.sub ? { sub: o.sub } : {})) };
   }
   /** Laatste keer dat je deze oefening deed: sets als voorbeeld bij het invullen. */
   function vorigeKeer(trainingen, naam, voor) {
@@ -491,19 +672,19 @@
   }
 
   // ---------------------------------------------------------------- export (rijen voor Excel)
-  function exportRijen(trainingen, metingen, metRir) {
+  function exportRijen(trainingen, metingen, metRir, dagen) {
     const trs = trainingenOp(trainingen);
     const d = t => new Date(t);
     const tijd = t => t ? d(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
     const sp = g => SPIER[g] || g || '';
     const trainingRij = [['Datum', 'Training', 'Start', 'Eind', 'Duur (min)', 'Oefeningen', 'Sets', 'Herhalingen', 'Volume (kg)', 'Lichaamsgewicht (kg)', 'Algemeen', 'Notitie']];
-    const setRij = [['Datum', 'Training', 'Oefening', 'Spiergroep', 'Indirect', 'ROM', 'Telt voor progressie', 'Set', 'Gewicht (kg)', 'Herhalingen'].concat(metRir ? ['RIR'] : []).concat(['Geschatte 1RM (kg)', 'Volume (kg)', 'Tempo', 'Drop-set', 'Cheat reps', 'Pause reps', 'Half reps', 'Notitie'])];
+    const setRij = [['Datum', 'Training', 'Oefening', 'Spiergroep', 'Subcategorie', 'Indirect', 'ROM', 'Telt voor progressie', 'Set', 'Gewicht (kg)', 'Herhalingen'].concat(metRir ? ['RIR'] : []).concat(['Geschatte 1RM (kg)', 'Volume (kg)', 'Tempo', 'Drop-set', 'Cheat reps', 'Pause reps', 'Half reps', 'Notitie'])];
     trs.forEach(t => {
       const bw = gewichtOp(metingen, t.start), s = sessie(t, bw);
       trainingRij.push([d(t.start), t.naam || '', tijd(t.start), tijd(t.eind), duur(t) ? Math.round(duur(t) / 60000) : '', s.oef, s.sets, s.reps, Math.round(s.ton), bw || '', t.alg || '', t.notitie || '']);
       (t.oefeningen || []).forEach(o => (o.sets || []).filter(geldigeSet).forEach((x, i) => {
         const kg = last(o, x.kg, bw), e = telt(o) ? e1rm(kg, setReps(x), metRir ? x.rir : 0) : null;
-        setRij.push([d(t.start), t.naam || '', o.naam, sp(o.spier), (o.spier2 || []).map(sp).join(', '), { vol: 'Volledig', deel: 'Gedeeltelijk', aangepast: 'Aangepast' }[o.rom || 'vol'] + (o.romNote ? ' (' + o.romNote + ')' : ''), telt(o) ? 'ja' : 'nee', i + 1, kg, setReps(x)]
+        setRij.push([d(t.start), t.naam || '', o.naam, sp(o.spier), subNaam(o.sub), (o.spier2 || []).map(sp).join(', '), { vol: 'Volledig', deel: 'Gedeeltelijk', aangepast: 'Aangepast' }[o.rom || 'vol'] + (o.romNote ? ' (' + o.romNote + ')' : ''), telt(o) ? 'ja' : 'nee', i + 1, kg, setReps(x)]
           .concat(metRir ? [x.rir === '' || x.rir == null ? '' : num(x.rir)] : [])
           .concat([e ? r1(e) : '', Math.round(setTon(o, x, bw)), x.tempo || '', (x.drop || []).map(dd => fmt(num(dd.kg)) + '×' + num(dd.reps)).join(' → '), num(x.cheat) || '', num(x.pauze) || '', num(x.half) ? num(x.half) + (x.halfDeel ? ' (' + x.halfDeel + ')' : '') : '', x.notitie || o.notitie || '']));
       }));
@@ -512,11 +693,9 @@
     metingenOp(metingen).forEach(m => lichaam.push([d(m.datum), tijd(m.datum), num(m.kg), num(m.taille) || '', num(m.borst) || '', num(m.arm) || '', num(m.been) || '', num(m.heup) || '']));
     const gemW = [['Week (maandag)', 'Gemiddeld gewicht (kg)', 'Laagste', 'Hoogste', 'Metingen']];
     gewichtGemiddelden(metingen, 'week').forEach(w => gemW.push([w.k, r1(w.kg), w.min, w.max, w.n]));
-    const herst = [['Datum', 'Training', 'Algemeen'].concat(SPIEREN.map(([, n]) => n + ' vóór'), SPIEREN.map(([, n]) => n + ' spierpijn vóór'), SPIEREN.map(([, n]) => n + ' spierpijn na'))];
-    trs.forEach(t => herst.push([d(t.start), t.naam || '', t.alg || ''].concat(
-      SPIEREN.map(([g]) => (t.moe || {})[g] || ''),
-      SPIEREN.map(([g]) => (t.pijn || {})[g] === undefined || (t.pijn || {})[g] === '' ? '' : num(t.pijn[g])),
-      SPIEREN.map(([g]) => (t.pijnNa || {})[g] === undefined || (t.pijnNa || {})[g] === '' ? '' : num(t.pijnNa[g])))));
+    const herst = [['Datum', 'Algemeen vermoeid'].concat(SPIEREN.map(([, n]) => n + ' spierpijn'), SPIEREN.map(([, n]) => n + ' vermoeid'))];
+    const st = dagStaten(trainingen, dagen), sw = v => v == null ? '' : STAND[v];
+    Object.keys(st).sort().forEach(k => herst.push([new Date(dagMs(k)), sw(st[k].alg)].concat(SPIEREN.map(([g]) => sw(groepStand(st[k].pijn, g))), SPIEREN.map(([g]) => sw(groepStand(st[k].moe, g))))));
     const rec = records(trainingen, metingen);
     const prs = [['Datum', 'Soort record', 'Oefening / spiergroep', 'Nieuw', 'Was', 'Eenheid']];
     rec.events.forEach(e => prs.push([d(e.t), e.label + (e.soort === 'reps' ? ' (' + fmt(e.kg) + ' kg)' : ''), e.oef || e.trainingNaam || '', r1(e.waarde), r1(e.vorige), e.eenheid]));
@@ -524,12 +703,13 @@
     perPeriode(trainingen, metingen, 'week').forEach(w => weken.push([w.k, w.trainingen, Math.round(w.duur / 60000), w.sets, w.reps, Math.round(w.ton)].concat(SPIEREN.map(([g]) => w.perSpier[g] ? w.perSpier[g].sets + w.perSpier[g].ind / 2 : 0))));
     return [
       { naam: 'Trainingen', rijen: trainingRij }, { naam: 'Sets', rijen: setRij }, { naam: 'Per week', rijen: weken },
-      { naam: 'Lichaam', rijen: lichaam }, { naam: 'Gewicht per week', rijen: gemW }, { naam: 'Herstel', rijen: herst }, { naam: 'Records', rijen: prs }
+      { naam: 'Lichaam', rijen: lichaam }, { naam: 'Gewicht per week', rijen: gemW }, { naam: 'Dagcheck', rijen: herst }, { naam: 'Records', rijen: prs }
     ];
   }
 
   const api = {
-    SPIEREN, SPIER, TYPES, PERIODES, PR_SOORT, PIJN, DAG,
+    SPIEREN, SPIER, SUBS, TYPES, PERIODES, PR_SOORT, PIJN, DAG, STAND, subsVan, subNaam, groepVan,
+    dagStaten, groepStand, trainDagen, dagMs, dagOverzicht, oefUit, voegSchemaToe, trainingVanDag,
     num, sleutel, fmt, pct, pctTekst, gem, mediaan, dagKey, weekKey, weekNr, maandKey, sinds, gokSpier,
     e1rm, telt, last, setTon, setReps, geldigeSet, gewichtOp, metingenOp, gewichtGemiddelden, trainingenOp, duur,
     sessie, oefeningen, historie, records, prTekst, progressie, alleProgressie, perPeriode, perType, herstel, pijnReeks,

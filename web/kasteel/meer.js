@@ -67,7 +67,8 @@
       const html = `<div style="display:flex;gap:12px;align-items:center"><span style="font-size:40px">${a[1]}</span><div><b style="font:800 18px var(--f-display)">${esc(c.naam)}</b><small class="muted" style="display:block">Hoort bij ${esc(a[0])}</small></div></div>
         ${c.zin ? `<p style="margin:0">${esc(c.zin)}</p>` : ''}
         <p class="muted small" style="margin:0">${zelf ? 'Tik op de knop en je gaat meteen naar ' + esc(a[0]) + '. Terug in het kasteel kom je via Spellen › Royal Lounge Castle.' : esc(ctx.naamVan(eigenaar)) + ' heeft dit in de kamer staan. Zelf ook gebruiken? Ga naar ' + esc(a[0]) + '.'}</p>`;
-      U.sheet(a[1] + ' ' + c.naam, html, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar ' + a[0], value: 'ga' }]).done.then(r => {
+      const bw = c.app === 'bolwerk' ? bwBlok(zelf ? ik.id : eigenaar, zelf) : '';
+      U.sheet(a[1] + ' ' + c.naam, html + bw, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar ' + a[0], value: 'ga' }]).done.then(r => {
         if (r.value !== 'ga') return;
         ctx.verlaat();
         location.href = '../' + c.app + '/index.html';
@@ -418,6 +419,16 @@
         <p class="muted small" style="margin:0 0 8px">${zelf ? 'Jouw medailles uit Fitness, nieuwste eerst.' : 'Medailles die ' + esc(ctx.naamVan(pid)) + ' haalde in Fitness.'} Elke medaille is 1 kasteelpunt.</p>
         <div class="waren">${l.map(x => { const m = cat[x.m]; return `<div class="waar"><div class="pl" style="font-size:34px;height:48px;width:48px">${m ? m.e : '🏅'}</div><b>${esc(m ? m.naam : 'Medaille')}</b><small>${esc(m ? m.uitleg : 'Behaald in Fitness')}</small><small style="color:var(--goud)">${dat(x.t)}</small></div>`; }).join('')}</div>`;
     }
+    /** Medailles uit Bolwerk: per kaart 🥉🥈🥇 (uit /kas/doe; namen uit bolwerk/engine.js als die geladen is). */
+    const BW_KAARTEN = ['Het Weiland', 'De Molenbeek', 'Het Dennenbos', 'De Kruising', 'De Rivierdelta', 'Het Moeras', 'De Sneeuwpas', 'Twee Bruggen', 'De Woestijnvesting', 'De Drakenkloof'];
+    function bwBlok(pid, zelf) {
+      const med = S.alles ? W.bwMedailles(pid, S.alles) : {}, n = Object.keys(med).length;
+      if (!S.alles) return '<p class="muted small" style="margin:8px 0 0">Medailles laden lukt nu niet. Geen internet?</p>';
+      const E = { m: '🥉', n: '🥈', z: '🥇' };
+      return `<h3 style="margin:16px 0 6px">🏯 Bolwerk-medailles <small class="muted">${n} van 30</small></h3>
+        ${n ? '' : `<p class="muted small" style="margin:0 0 8px">${zelf ? 'Nog geen medailles. Haal alle golven op een kaart en je medaille komt hier te staan.' : esc(ctx.naamVan(pid)) + ' heeft nog geen medailles in Bolwerk.'}</p>`}
+        <div style="display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px">${BW_KAARTEN.map((k, i) => `<span>${i + 1}. ${esc(k)}</span><span style="letter-spacing:2px">${['m', 'n', 'z'].map(m => med[i + '-' + m] ? E[m] : `<span style="opacity:.25;filter:grayscale(1)">${E[m]}</span>`).join('')}</span>`).join('')}</div>`;
+    }
     async function badgeBlad(pid) {
       await ctx.laadVlot();
       if (!S.alles) { toast('Kan de badges nu niet ophalen. Geen internet?'); return; }
@@ -425,7 +436,7 @@
       const heb = lijst.filter(b => b.heb), titel = zelf ? titelNu() : '';
       const html = `<p class="muted small" style="margin:0">${zelf ? heb.length + ' van ' + lijst.length + ' badges. Elke badge geeft een titel die je onder je naam kunt zetten.' : esc(ctx.naamVan(pid)) + ' heeft ' + heb.length + ' van ' + lijst.length + ' badges.'}</p>
         <div class="waren">${lijst.map(b => `<div class="waar" style="${b.heb ? '' : 'opacity:.55'}"><div class="pl" style="font-size:38px;height:52px;width:52px">${b.heb ? b.e : '🔒'}</div><b>${esc(b.naam)}</b><small>${esc(b.uitleg)}</small>${b.heb ? `<small style="color:var(--goud)">Titel: ${esc(b.titel)}</small>` : `<small>${b.nu} / ${b.doel}</small>`}${zelf && b.heb ? `<button class="btn ${titel === b.titel ? '' : 'q'}" type="button" data-ti="${esc(b.titel)}">${titel === b.titel ? '✓ Onder je naam' : 'Zet onder je naam'}</button>` : ''}</div>`).join('')}</div>`;
-      const fit = fitBlok(pid, zelf);
+      const fit = fitBlok(pid, zelf) + (Object.keys(W.bwMedailles(pid, S.alles)).length ? bwBlok(pid, zelf) : '');
       const b = U.sheet('🏅 Badges' + (zelf ? '' : ' van ' + ctx.naamVan(pid)), html + fit, zelf && titel ? [{ label: 'Titel weghalen', value: 'weg', kind: 'q' }, { label: 'Sluiten', value: null }] : [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.done.then(r => { if (r.value === 'weg') { instel.titel = ''; bewaarInstel(); ctx.ikBijwerken(); ctx.zegWaar(); toast('Titel weggehaald'); } });
       b.el.addEventListener('click', e => {

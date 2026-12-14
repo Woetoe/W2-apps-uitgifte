@@ -5,8 +5,9 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-14', titel: 'Zes nieuwe spellen, de Smaakmatrix, een vol kasteel en Fitness update 2',
+      datum: '2026-12-14', titel: 'Bolwerk, zes nieuwe spellen, de Smaakmatrix, een vol kasteel en Fitness update 2',
       punten: [
+        ['🏯', 'Bolwerk', 'Nieuw spel: verdedig je kasteel tegen slijm, goblins en draken. Bouw torens langs de weg en maak ze sterker, golf na golf. 10 kaarten, 3 moeilijkheden, en in de smidse speel je met sterren nieuwe torens vrij. Je medailles komen in je kamer in Royal Lounge Castle.'],
         ['🎮', 'Spellen', 'Zes nieuwe spellen: Mijnenveger, Patience, Sudoku, Moordoku (los een moord in het kasteel op als een sudoku), Mollenoorlog (molratten met wortelraketten) en Legioen (een Romeinse veldtocht als kaartspel).'],
         ['🔥', 'Spellen', 'Bij spellen tegen de computer zie je je winstreeks, met een ranglijst. Verlies, gelijkspel of opgeven breekt de reeks.'],
         ['🏰', 'Kasteel', 'Elk potje tegen de computer levert kasteelpunten op, winnen meer.'],

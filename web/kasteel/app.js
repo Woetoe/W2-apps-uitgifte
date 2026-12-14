@@ -565,7 +565,8 @@
     // Kroonschuiver en fitnessmedailles apart laten zien (ze zitten in doePunten)
     const doeL = Object.values(((a.doe || {})[ik.id]) || {});
     const kroon = doeL.filter(v => v && v.a === 'kroon').length * W.DOE.kroon.p;
-    const med = doeL.filter(v => v && v.a === 'medaille').length * W.DOE.medaille.p;
+    const bwMed = Object.keys(W.bwMedailles(ik.id, a)).length * W.DOE.medaille.p;
+    const med = doeL.filter(v => v && v.a === 'medaille').length * W.DOE.medaille.p - bwMed;
     const pc = W.pcPunten(ik.id, a);
     const potjes = W.verdiend(ik.id, a) - W.WELKOM - ch.punten - schat - rad - doe - pc;
     const ruil = S.mijn.punten - (W.verdiend(ik.id, a) - S.mijn.uitgegeven);
@@ -577,6 +578,7 @@
       <span>Gewonnen potjes aan tafel${potjes ? ' en huisdier verzorgen' : ''}</span><span>${potjes}</span>
       <span>Kroonschuiver (kronen en fiches)</span><span>${kroon}</span>
       <span>Medailles in Fitness</span><span>${med}</span>
+      <span>Medailles in Bolwerk</span><span>${bwMed}</span>
       <span>Potjes tegen de computer</span><span>${pc}</span>
       <span>De rest van de app (film, boek, wbw, weekmenu …)</span><span>${doe - kroon - med}</span>
       ${ruil ? `<span>Geruild</span><span>${ruil > 0 ? '+' : ''}${ruil}</span>` : ''}

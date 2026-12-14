@@ -171,6 +171,7 @@
     moordbord: { naam: 'Rechercheursbord', p: 180, app: 'moordoku', zin: 'Wie was er alleen met het slachtoffer?', v: [['b', .2, .45, 0, .08, .08, 1.0, K.hout2], ['b', .72, .45, 0, .08, .08, 1.0, K.hout2], ['b', .1, .43, .8, .8, .1, .75, '#c9a26b'], ['b', .18, .54, 1.2, .22, .01, .26, '#f4ead2'], ['b', .5, .54, 1.25, .2, .01, .22, '#f4ead2'], ['b', .3, .54, .9, .24, .01, .22, '#f4ead2'], ['b', .2, .55, 1.1, .5, .005, .02, K.rood], ['b', .35, .55, 1.05, .02, .005, .3, K.rood]] },
     wortelkanon: { naam: 'Wortelkanon', p: 220, app: 'molrat', zin: 'Mikken, wind meerekenen en… vuur!', v: [['o', .3, .5, .12, .12, K.hout2], ['o', .7, .5, .12, .12, K.hout2], ['b', .2, .4, .12, .6, .2, .16, '#5a4a3a'], ['b', .45, .44, .28, .45, .12, .12, '#ff8a2a'], ['b', .88, .44, .3, .08, .12, .08, '#3fa34d'], ['b', .3, .6, .05, .2, .2, .1, '#f2b8a8']] },
     legioensadelaar: { naam: 'Legioensadelaar', p: 260, app: 'legioen', zin: 'Op naar Rome!', v: [['b', .35, .35, 0, .3, .3, .12, K.steen2], ['b', .47, .47, .12, .06, .06, 1.2, K.hout2], ['b', .3, .46, 1.0, .4, .08, .25, '#a8231e'], ['b', .32, .45, 1.02, .36, .01, .2, K.goud], ['o', .5, .5, 1.42, .1, K.goud], ['b', .3, .48, 1.4, .4, .04, .08, K.goud]] },
+    bolwerkmaquette: { naam: 'Maquette van een bolwerk', p: 240, app: 'bolwerk', zin: 'Hier staan je medailles uit Bolwerk.', v: [['b', .1, .1, 0, .8, .8, .1, '#6fae4a'], ['b', .1, .42, .1, .8, .16, .01, '#c9a46a'], ['b', .3, .62, .1, .4, .2, .3, K.steen2], ['b', .22, .6, .1, .14, .14, .5, K.steen2], ['b', .64, .6, .1, .14, .14, .5, K.steen2], ['b', .4, .2, .1, .1, .1, .22, '#a7a9b0'], ['o', .45, .25, .38, .06, '#8a5a2a'], ['b', .7, .18, .1, .1, .1, .22, '#a7a9b0'], ['o', .75, .23, .38, .06, '#5aa8d8'], ['b', .7, .66, .6, .02, .02, .25, K.hout2], ['b', .72, .66, .76, .1, .01, .07, '#d8342c']] },
     // --- samen en persoonlijk
     boodschappenbord: { naam: 'Magneetbord met lijstjes', p: 90, app: 'samen', zin: 'Boodschappen, klusjes en to-do’s van jullie samen.', v: [['b', .3, .45, 0, .08, .08, 1.0, K.zilver], ['b', .62, .45, 0, .08, .08, 1.0, K.zilver], ['b', .1, .43, .85, .8, .1, .7, K.wit], ['b', .18, .54, 1.3, .3, .01, .15, '#ffe27a'], ['b', .52, .54, 1.2, .3, .01, .2, '#9fe0ff'], ['b', .25, .54, .95, .35, .01, .2, '#ffb3c7'], ['o', .33, .55, 1.44, .03, K.rood]] },
     reiskoffers: { naam: 'Reiskoffers', p: 150, app: 'reizen', zin: 'Ingepakt voor de volgende reis.', v: [['b', .1, .3, 0, .45, .3, .7, '#2ec4b6'], ['b', .25, .4, .7, .15, .1, .12, K.zwart], ['b', .55, .35, 0, .38, .28, .5, '#ff8a3d'], ['b', .66, .43, .5, .15, .08, .1, K.zwart], ['b', .12, .6, .3, .1, .01, .1, '#f1ede4']] },
@@ -210,7 +211,7 @@
     vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
     weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'], smaak: ['Smaakmatrix', '🧪'],
     verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
-    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣']
+    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], bolwerk: ['Bolwerk', '🏯'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣']
   };
 
   const A = {
@@ -606,7 +607,7 @@
     weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
     bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
     taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }, drank: { p: 5, naam: 'Drank beoordeeld' },
-    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 1, naam: 'Fitnessmedaille behaald' }
+    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 1, naam: 'Medaille behaald (Fitness of Bolwerk)' }
   };
   /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
       de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
@@ -663,9 +664,19 @@
     return uit;
   }
   /** Fitnessmedailles van een speler, nieuwste eerst: [{ m, t }] (m = id van de medaille; ouder zonder m: m = ''). */
+  const BW_MED = /^bw(10|[1-9])[mnz]$/;   // medailles uit Bolwerk (bw<kaart><moeilijkheid>) staan ook als 'medaille' in /kas/doe
   function fitMedailles(pid, alles) {
-    return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille')
+    return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille' && !BW_MED.test(v.m || ''))
       .map(v => ({ m: typeof v.m === 'string' && /^[a-z0-9]{2,20}$/.test(v.m) ? v.m : '', t: +v.t || 0 })).sort((a, b) => b.t - a.t);
+  }
+  /** Bolwerk-medailles van een speler: { 'kaart-moeilijkheid': tijd } (kaart vanaf 0, zoals in bolwerk/engine.js). */
+  function bwMedailles(pid, alles) {
+    const uit = {};
+    for (const v of Object.values(((alles && alles.doe) || {})[pid] || {})) {
+      const m = v && v.a === 'medaille' && BW_MED.exec(v.m || '') && /^bw(\d+)([mnz])$/.exec(v.m);
+      if (m) uit[(+m[1] - 1) + '-' + m[2]] = +v.t || 1;
+    }
+    return uit;
   }
   /** Punten van één actie: een bekende soort, of een neutrale privé-actie p<punten> (alleen de waarden die bestaan). */
   const PRIVE_P = new Set([1, 2, 3, 5, 10, 15]);
@@ -1029,7 +1040,11 @@
     { id: 'fit1', e: '🏅', naam: 'Sporter', uitleg: 'Haal een medaille in Fitness', titel: 'Sporter', doel: 1, tel: x => x.fit },
     { id: 'fit10', e: '🏋️', naam: 'Atleet', uitleg: 'Haal 10 medailles in Fitness', titel: 'Atleet', doel: 10, tel: x => x.fit },
     { id: 'fit25', e: '🦾', naam: 'Krachtpatser', uitleg: 'Haal 25 medailles in Fitness', titel: 'Krachtpatser', doel: 25, tel: x => x.fit },
-    { id: 'fit50', e: '🏛️', naam: 'Olympiër', uitleg: 'Haal 50 medailles in Fitness', titel: 'Olympiër', doel: 50, tel: x => x.fit }
+    { id: 'fit50', e: '🏛️', naam: 'Olympiër', uitleg: 'Haal 50 medailles in Fitness', titel: 'Olympiër', doel: 50, tel: x => x.fit },
+    // medailles uit Bolwerk
+    { id: 'bw1', e: '🏯', naam: 'Verdediger', uitleg: 'Haal een medaille in Bolwerk', titel: 'Verdediger', doel: 1, tel: x => x.bw },
+    { id: 'bw10', e: '🧱', naam: 'Vestingbouwer', uitleg: 'Haal 10 medailles in Bolwerk', titel: 'Vestingbouwer', doel: 10, tel: x => x.bw },
+    { id: 'bw30', e: '👑', naam: 'Onneembaar', uitleg: 'Haal alle 30 medailles in Bolwerk', titel: 'Onneembaar', doel: 30, tel: x => x.bw }
   ];
   function badges(pid, alles, extra) {
     alles = alles || {}; extra = extra || {};
@@ -1043,7 +1058,7 @@
       bezocht: Object.entries(alles.bez || {}).filter(([k, l]) => k !== pid && l && l[pid]).length,
       meubels: leesMeubels(((alles.kamers || {})[pid] || {}).m).length,
       feest: !!extra.feest, judo: leesMeubels(((alles.kamers || {})[pid] || {}).m).some(m => m.i === 'judomat'),
-      fit: Object.values(((alles.doe || {})[pid]) || {}).filter(v => v && v.a === 'medaille').length
+      fit: fitMedailles(pid, alles).length, bw: Object.keys(bwMedailles(pid, alles)).length
     };
     return BADGES.map(d => { const nu = Math.max(0, +d.tel(x) || 0); return { id: d.id, e: d.e, naam: d.naam, uitleg: d.uitleg, titel: d.titel, doel: d.doel, nu: Math.min(nu, d.doel), heb: nu >= d.doel }; });
   }
@@ -1054,7 +1069,7 @@
     BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
-    challengePunten, verdiend, DOE, doePunten, fitMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
+    challengePunten, verdiend, DOE, doePunten, fitMedailles, bwMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,
     bord, uitslag, zet, computerZet,
     ZORG, ZORG_BONUS, ASIEL, WEG_NA, AUTO_MIN, VOL, automaten, zorgVan, automaatWerkt, heeftHuis, kanZorg, dierStand, nodig, magVerzorgen, oppasVoor, oppasFout, dagPlus
   };

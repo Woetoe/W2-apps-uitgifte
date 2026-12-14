@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bolwerk</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Bolwerk: torenverdediging rond je kasteel. Steen, groen en goud. */
+:root{
+  --room:#141a14; --room-2:#1d261d; --panel:#26322a; --line:#3c4d40;
+  --goud:#f0c24a; --accent:#f0c24a; --accent-ink:#2a1e00; --text:#f2f5ec; --muted:#b4c2b0; --good:#7fd66a; --bad:#ef5a46; --ijs:#8fd3ff;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 0,#28402a,var(--room) 65%);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:12px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.blok{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.choice{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;min-height:58px;width:100%}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.sterren{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sterren b{font-size:18px}
+/* kaarten in het menu */
+.kaarten{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kaart{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 6px 8px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative}
+.kaart svg{width:100%;height:auto;border-radius:9px;display:block}
+.kaart b{font-size:15px;line-height:1.2;padding:0 4px}
+.kaart small{color:var(--muted);font-size:12px;padding:0 4px;display:flex;justify-content:space-between;gap:4px}
+.kaart .med{letter-spacing:1px;font-size:15px}
+.kaart .med i{font-style:normal;filter:grayscale(1) brightness(.5);opacity:.6}
+.kaart:disabled{opacity:.45}
+.kaart .slot{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font-size:34px}
+/* spelscherm */
+.spel{position:fixed;inset:0;display:grid;grid-template-columns:1fr minmax(200px,28vw);grid-template-rows:auto 1fr;background:#0d120d;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.balk{grid-column:1 / -1;display:flex;align-items:center;gap:6px;padding:4px 8px;font-weight:800;font-size:15px;background:#0d120dee;min-height:44px;flex-wrap:nowrap;overflow:hidden}
+.balk .back{padding:6px 4px;font-size:14px}
+.balk .w{padding:3px 9px;border-radius:999px;background:var(--panel);white-space:nowrap}
+.balk .sp{flex:1}
+.balk .kn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:36px;min-width:42px;font-weight:800;font-size:15px;padding:0 8px}
+.balk .kn.aan{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.veld{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+canvas{display:block;touch-action:none}
+.golfknop{position:absolute;right:10px;bottom:10px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;padding:12px 18px;min-height:52px;box-shadow:0 6px 18px #000a}
+.melding{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000b;padding:6px 14px;border-radius:12px;font-weight:700;font-size:14px;pointer-events:none;text-align:center;max-width:90%}
+.paneel{background:var(--room-2);border-left:1px solid var(--line);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.paneel h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.winkel{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.winkel button{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 4px;font-size:12px;font-weight:700;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+.winkel button span{font-size:24px;line-height:1.1}
+.winkel button em{font-style:normal;color:var(--goud)}
+.winkel button.duur em{color:var(--bad)}
+.winkel button.dicht{opacity:.45}
+.winkel button.gekozen{background:var(--accent);color:var(--accent-ink)}
+.winkel button.gekozen em{color:var(--accent-ink)}
+.pad{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.pad .kop{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:8px;border-radius:3px;background:#0006}.pips i.ja{background:var(--good)}
+.pad button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:13px;padding:7px 8px;text-align:left;min-height:40px;line-height:1.2}
+.pad button small{display:block;font-weight:600;font-size:11px;opacity:.85}
+.pad button:disabled{background:#0004;color:var(--muted)}
+.klein{font-size:12px;color:var(--muted)}
+.rij{display:flex;gap:6px}.rij>*{flex:1}
+.kn2{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:40px;font-weight:800;font-size:13px;padding:4px 8px}
+.kn2.rood{background:#5a2420;border-color:#7a3430}
+@media (orientation:portrait){
+  .spel{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}
+  .paneel{border-left:0;border-top:1px solid var(--line)}
+  .winkel{grid-template-columns:repeat(4,1fr)}
+  .draai{display:block!important}
+  .balk{gap:4px;padding:4px 6px;font-size:13px}
+  .balk .w{padding:3px 6px}
+  .balk .kn{min-width:34px;padding:0 5px}
+}
+.draai{display:none;font-size:12px;color:var(--muted);text-align:center}
+.scrim{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.blad{background:var(--room-2);border-radius:20px 20px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 16px);width:100%;max-width:620px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.lijst{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 10px}
+.item .e{font-size:30px;width:40px;text-align:center;flex:none}
+.item div{flex:1;font-size:13px;color:var(--muted)}
+.item div b{display:block;color:var(--text);font-size:15px}
+.item button{flex:none}
+.uitslag{text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const B = window.Bolwerk, app = document.getElementById('app');
+const KEY = 'w2-bolwerk';
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+opslag.medailles = opslag.medailles || {}; opslag.smidse = opslag.smidse || {}; opslag.beste = opslag.beste || {};
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DOEL = { eerste: 'Eerste', laatste: 'Laatste', sterkste: 'Sterkste', dichtbij: 'Dichtstbij' };
+
+let view = 'menu', S = null, blad = null, gekozen = null, plek = null, kies = null, snel = opslag.snel || 1, pauze = false, gid = '', gemeld = false;
+let cv = null, cx = null, bg = null, schaal = 1, dpr = 1, raf = 0, laatst = 0, effecten = [], hudOud = '', paneelOud = '', meldT = 0;
+
+const vrijeSterren = () => B.sterren(opslag.medailles) - B.uitgegeven(opslag.smidse);
+
+// ------------------------------------------------------------------ menu
+function miniKaart(i) {
+  const K = B.KAARTEN[i], T = B.THEMA[K.thema], P = B.paden(i);
+  const lijnen = P.map(p => p.pt.map(q => q.join(',')).join(' '));
+  const d = B.deco(i).map(x => x.s === 'vijver' ? `<circle cx="${x.x}" cy="${x.y}" r="${x.r}" fill="#4a8ed0"/>` : x.s === 'lava' ? `<circle cx="${x.x}" cy="${x.y}" r="${x.r}" fill="#e2552a"/>` : `<circle cx="${x.x}" cy="${x.y}" r="${x.r * 0.8}" fill="${x.s === 'rots' ? '#8a8a8a' : '#2f6a2a'}" opacity=".55"/>`).join('');
+  const e = P[0].pt[P[0].pt.length - 1];
+  return `<svg viewBox="0 0 960 540" aria-hidden="true"><rect width="960" height="540" fill="${T.grond[0]}"/>${d}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.rand}" stroke-width="46" stroke-linejoin="round"/>`).join('')}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.pad}" stroke-width="34" stroke-linejoin="round"/>`).join('')}<rect x="${e[0] - 30}" y="${e[1] - 34}" width="60" height="56" rx="6" fill="#8d8d96"/><rect x="${e[0] - 10}" y="${e[1] - 4}" width="20" height="26" fill="#3a2a1a"/></svg>`;
+}
+function vMenu() {
+  const ster = B.sterren(opslag.medailles), vrij = vrijeSterren();
+  const sp = opslag.spel && B.laadStaat(opslag.spel);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🏰 Bolwerk</h1>
+    <p class="muted">Het leger van slijm, goblins en draken trekt over de weg naar je kasteel. Bouw torens langs de weg, maak ze sterker en houd ze tegen, golf na golf.</p>
+    ${window.W2Potje ? W2Potje.regel('bolwerk') : ''}
+    ${sp ? `<button class="choice" data-a="verder"><b>▶ Verder spelen</b><span>${esc(B.KAARTEN[sp.kaart].naam)} · ${B.MOEILIJK[sp.moeilijk].naam} · golf ${sp.golf + 1} van ${sp.laatste}${sp.vrij ? '+' : ''} · ❤️ ${sp.levens}</span></button>` : ''}
+    <div class="blok sterren"><div><b>⭐ ${ster} ${ster === 1 ? 'ster' : 'sterren'}</b><div class="klein">${vrij} om te besteden in de smidse</div></div><button class="btn" data-a="smidse">🔨 Smidse</button></div>
+    <h3>Kaarten</h3>
+    <div class="kaarten">${B.KAARTEN.map((K, i) => {
+      const open = B.kaartOpen(i, opslag.medailles);
+      return `<button class="kaart" data-a="kaart" data-k="${i}" ${open ? '' : 'disabled'}>${miniKaart(i)}${open ? '' : '<span class="slot">🔒</span>'}
+        <b>${i + 1}. ${esc(K.naam)}</b><small><span>${K.niveau}${K.paden.length > 1 ? ' · ' + K.paden.length + ' wegen' : ''}</span><span class="med">${Object.entries(B.MOEILIJK).map(([m, M]) => opslag.medailles[i + '-' + m] ? M.e : `<i>${M.e}</i>`).join('')}</span></small></button>`;
+    }).join('')}</div>
+    <div class="btnrow"><button class="btn quiet" data-a="gids-t">🏹 Torens</button><button class="btn quiet" data-a="gids-v">👺 Vijanden</button></div>
+    <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Tik op een lege plek naast de weg en kies een toren. Of kies eerst een toren rechts en tik dan op het veld.</li>
+      <li>Tik op een toren om hem sterker te maken. Elke toren heeft 3 paden: één pad kan helemaal tot stap 5, een tweede tot stap 2.</li>
+      <li>Druk op ▶ om de volgende golf te laten komen. Met ⏩ gaat het sneller. Na elke golf krijg je goud.</li>
+      <li>Komt een vijand bij je kasteel, dan verlies je levens. Een baas (trol of draak) die doorkomt, is het einde.</li>
+      <li>Haal je alle golven, dan win je een medaille: 🥉 makkelijk (40 golven), 🥈 normaal (60) of 🥇 moeilijk (80). Ze komen ook in je kamer in Royal Lounge Castle.</li>
+      <li>Medailles geven sterren (1, 2 of 3). In de smidse koop je daarmee nieuwe torens en blijvende voordelen. Een medaille op een kaart opent de volgende kaart.</li>
+      <li>Je spel wordt na elke golf bewaard. Stop je midden in een golf, dan begint die golf opnieuw.</li>
+      <li>Kasteelpunten: elk gespeeld potje telt mee, winnen levert meer op (op moeilijk dubbel). Elke medaille geeft ook 1 kasteelpunt.</li></ul></div>
+  </div>`;
+}
+function bladKaart(i) {
+  const K = B.KAARTEN[i];
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${i + 1}. ${esc(K.naam)}</h2>
+    <p class="klein">${K.niveau}${K.paden.length > 1 ? ' · de vijanden komen over ' + K.paden.length + ' wegen' : ''}</p>
+    ${Object.entries(B.MOEILIJK).map(([m, M]) => {
+      const heb = opslag.medailles[i + '-' + m], best = opslag.beste[i + '-' + m];
+      return `<button class="choice" data-a="start" data-k="${i}" data-m="${m}"><b>${M.e} ${M.naam}${heb ? ' ✅' : ''}</b><span>${M.golven} golven · ${M.levens} levens${m === 'm' ? ' · alles 15% goedkoper' : m === 'z' ? ' · sterkere vijanden, alles duurder' : ''}${best && !heb ? ' · je kwam tot golf ' + best : ''} · ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}</span></button>`;
+    }).join('')}
+    <button class="btn quiet" data-a="dicht">Terug</button></div></div>`;
+}
+function bladSmidse() {
+  const vrij = vrijeSterren();
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>🔨 Smidse</h2>
+    <p class="klein">Je hebt <b style="color:var(--goud)">⭐ ${vrij}</b> te besteden. Sterren verdien je met medailles: 🥉 1, 🥈 2, 🥇 3 per kaart. Wat je hier koopt, blijft voor altijd.</p>
+    <div class="lijst">${B.SMIDSE.map(x => {
+      const heb = opslag.smidse[x.id], kan = !heb && vrij >= x.p && (!x.na || opslag.smidse[x.na]);
+      return `<div class="item"><span class="e">${x.e}</span><div><b>${esc(x.n)}</b>${esc(x.t)}${x.na && !opslag.smidse[x.na] ? ' (eerst: ' + esc(B.SMIDSE.find(y => y.id === x.na).n) + ')' : ''}</div>${heb ? '<span style="font-weight:800;color:var(--good)">✓</span>' : `<button class="btn" style="min-height:42px;padding:8px 12px" data-koop="${x.id}" ${kan ? '' : 'disabled'}>⭐ ${x.p}</button>`}</div>`;
+    }).join('')}</div>
+    <button class="btn quiet" data-a="dicht">Klaar</button></div></div>`;
+}
+function bladGids(soort) {
+  const lijst = soort === 't'
+    ? B.VOLGORDE.map(k => { const T = B.TORENS[k]; return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}</span></div></div>`; })
+    : Object.entries(B.VIJANDEN).map(([k, V]) => `<div class="item"><span class="e">${V.e || '🟢'}</span><div><b>${esc(V.naam)}</b>${esc(V.uitleg)}<br><span style="font-size:12px">${V.baas ? 'Golf 10, 30, 50 …'.replace('10, 30, 50', k === 'draak' ? '20, 40, 60' : '10, 30, 50') : 'Vanaf golf ' + ({ slijm: 1, rat: 3, goblin: 4, warg: 8, vleer: 10, slijmbal: 6, reuzenslijm: 13, ridder: 15, ork: 18, sjamaan: 22, golem: 28 }[k] || 1)}</span></div></div>`);
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${soort === 't' ? '🏹 Torens' : '👺 Vijanden'}</h2><div class="lijst">${lijst.join('')}</div><button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
+}
+
+// ------------------------------------------------------------------ spel starten en stoppen
+function opgeven() {
+  if (opslag.spel && !gemeld && window.W2Potje && opslag.spel.golf >= 1 && opslag.spel.gid && !opslag.spel.vrij) W2Potje.klaar('bolwerk', 'o', { id: opslag.spel.gid, moeilijk: opslag.spel.moeilijk === 'z' });
+}
+function start(kaart, moeilijk) {
+  opgeven();
+  S = B.nieuw({ kaart, moeilijk, smidse: opslag.smidse });
+  gid = 'b' + Date.now().toString(36); gemeld = false;
+  naarSpel();
+  bewaarSpel();
+}
+function verder() {
+  S = B.laadStaat(opslag.spel); if (!S) { opslag.spel = null; bewaar(); render(); return; }
+  gid = opslag.spel.gid || 'b' + Date.now().toString(36); gemeld = !!opslag.spel.gemeld;
+  naarSpel();
+}
+function naarSpel() {
+  view = 'spel'; blad = null; gekozen = null; plek = null; kies = null; pauze = false; effecten = []; hudOud = ''; paneelOud = '';
+  render();
+  cancelAnimationFrame(raf); laatst = performance.now(); raf = requestAnimationFrame(lus);
+}
+function bewaarSpel() {
+  const b = S && B.bewaarStaat(S);
+  if (b) { b.gid = gid; b.gemeld = gemeld; opslag.spel = b; bewaar(); }
+}
+function naarMenu() {
+  if (S && S.fase === 'golf') { /* de golf telt niet: na terugkomen begint hij opnieuw */ }
+  cancelAnimationFrame(raf); view = 'menu'; blad = null; S = null; render();
+}
+function melding(t, ms) {
+  const el = document.getElementById('melding'); if (!el) return;
+  el.textContent = t; el.hidden = false; clearTimeout(meldT); meldT = setTimeout(() => { el.hidden = true; }, ms || 2200);
+}
+
+// ------------------------------------------------------------------ de lus
+function lus(nu) {
+  if (view !== 'spel' || !S) return;
+  const echt = Math.min(0.1, (nu - laatst) / 1000); laatst = nu;
+  const voor = S.fase, voorGolf = S.golf;
+  if (!pauze && !blad) B.stap(S, echt * snel);
+  for (const f of S.fx.splice(0)) { if (effecten.length < 260 || f.s === 'lek' || f.s === 'geld') { f.t = 0; effecten.push(f); } }
+  if (voor === 'golf' && S.fase !== 'golf') golfOver(voorGolf);
+  teken(echt);
+  hud();
+  raf = requestAnimationFrame(lus);
+}
+function golfOver(n) {
+  if (S.fase === 'bouw') {
+    const b = S.laatsteBonus || {};
+    melding(`Golf ${n} klaar: +${b.bonus || 0} goud${b.inkomen ? ', +' + b.inkomen + ' uit de mijnen' : ''}${b.levens ? ', +' + b.levens + ' levens' : ''}`, 2600);
+    if (!S.vrij || n > (opslag.beste[S.kaart + '-' + S.moeilijk] || 0)) { opslag.beste[S.kaart + '-' + S.moeilijk] = Math.max(opslag.beste[S.kaart + '-' + S.moeilijk] || 0, n); }
+    bewaarSpel();
+    if (opslag.auto) setTimeout(() => { if (S && S.fase === 'bouw' && view === 'spel' && !blad) { B.startGolf(S); paneelOud = ''; } }, 700);
+  } else if (S.fase === 'gewonnen') {
+    const k = S.kaart + '-' + S.moeilijk, nieuwMed = !opslag.medailles[k];
+    opslag.medailles[k] = Date.now();
+    opslag.beste[k] = Math.max(opslag.beste[k] || 0, n);
+    if (nieuwMed && window.W2Doe) { const code = B.medailleCode(S.kaart, S.moeilijk); W2Doe.verdien('medaille', 'bolwerk|' + code, { m: code }).catch(() => {}); }
+    if (!gemeld && window.W2Potje) W2Potje.klaar('bolwerk', 'w', { id: gid, moeilijk: S.moeilijk === 'z' });
+    gemeld = true; opslag.spel = null; bewaar();
+    blad = () => bladEinde(true, nieuwMed);
+    render();
+  } else if (S.fase === 'verloren') {
+    opslag.beste[S.kaart + '-' + S.moeilijk] = Math.max(opslag.beste[S.kaart + '-' + S.moeilijk] || 0, n - 1);
+    if (!gemeld && window.W2Potje) W2Potje.klaar('bolwerk', 'v', { id: gid, moeilijk: S.moeilijk === 'z' });
+    gemeld = true; opslag.spel = null; bewaar();
+    blad = () => bladEinde(false);
+    render();
+  }
+}
+function bladEinde(w, nieuwMed) {
+  const M = B.MOEILIJK[S.moeilijk], K = B.KAARTEN[S.kaart];
+  const volgendeOpen = w && nieuwMed && S.kaart + 1 < B.KAARTEN.length && B.kaartOpen(S.kaart + 1, opslag.medailles);
+  return `<div class="scrim"><div class="blad uitslag"><h2>${w ? (S.vrij ? '🎉 Nog sterker!' : '🏆 Het kasteel houdt stand!') : '💀 Het kasteel is gevallen'}</h2>
+    <p class="muted">${w ? `${esc(K.naam)} op ${M.naam}: alle ${S.laatste} golven gehaald.${nieuwMed ? ` Je wint de ${M.e} medaille en ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}.` : ''}${volgendeOpen ? ' De volgende kaart is open.' : ''}`
+      : `Je haalde golf ${S.golf - 1} van ${S.laatste}${S.vrij ? '+' : ''}. ${S.vrij ? '' : 'Probeer andere torens of een andere upgrade.'}`}</p>
+    <p class="klein">${S.gedood} vijanden verslagen · ${S.gelekt >= 1000 ? 'een baas kwam erdoor' : S.gelekt + ' levens verloren'}</p>
+    ${w ? `<button class="btn quiet" data-a="vrijspel">♾️ Doorspelen (steeds sterkere golven)</button>` : ''}
+    <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="opnieuw">Nog een keer</button></div></div></div>`;
+}
+
+// ------------------------------------------------------------------ tekenen
+const spriteCache = new Map();
+function sprite(e, px) {
+  const k = e + '|' + px;
+  if (spriteCache.has(k)) return spriteCache.get(k);
+  const c = document.createElement('canvas'), z = Math.ceil(px * 1.3);
+  c.width = c.height = z;
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = px + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+  g.fillText(e, z / 2, z / 2 + px * 0.06);
+  spriteCache.set(k, c);
+  return c;
+}
+function tekenSprite(e, x, y, grootte) {
+  const px = Math.round(grootte * schaal * dpr), s = sprite(e, px), w = s.width / (schaal * dpr);
+  cx.drawImage(s, x - w / 2, y - w / 2, w, w);
+}
+function maakAchtergrond() {
+  const K = B.KAARTEN[S.kaart], T = B.THEMA[K.thema], P = B.paden(S.kaart);
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const g = bg.getContext('2d'), f = schaal * dpr;
+  g.setTransform(f, 0, 0, f, 0, 0);
+  g.fillStyle = T.grond[0]; g.fillRect(0, 0, B.W, B.H);
+  let a = 12345 + S.kaart * 99; const R = () => { a = (a * 1103515245 + 12345) & 0x7fffffff; return a / 0x7fffffff; };
+  for (let i = 0; i < 260; i++) { g.fillStyle = T.grond[1 + (i % 2)]; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(R() * B.W, R() * B.H, 8 + R() * 30, 5 + R() * 14, R() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  // water en lava onder de weg
+  for (const d of B.deco(S.kaart)) if (d.s === 'vijver' || d.s === 'lava') {
+    g.fillStyle = d.s === 'vijver' ? '#3f86c8' : '#d8461e'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 0.8, 0, 0, 7); g.fill();
+    g.strokeStyle = d.s === 'vijver' ? '#9fd0f0' : '#ffb04a'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = d.s === 'vijver' ? 'rgba(255,255,255,.25)' : 'rgba(255,220,80,.5)'; g.beginPath(); g.ellipse(d.x - d.r * 0.3, d.y - d.r * 0.25, d.r * 0.35, d.r * 0.12, 0, 0, 7); g.fill();
+  }
+  // de weg
+  g.lineJoin = 'round'; g.lineCap = 'butt';
+  for (const [kl, b] of [[T.rand, B.PADBREED + 6], [T.pad, B.PADBREED - 2]]) {
+    g.strokeStyle = kl; g.lineWidth = b;
+    for (const p of P) { g.beginPath(); p.pt.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); }
+  }
+  g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = 2; g.setLineDash([3, 14]);
+  for (const p of P) { g.beginPath(); p.pt.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); }
+  g.setLineDash([]);
+  // bomen, rotsen …
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const oudS = schaal; const oudCx = cx; cx = g;   // tekenSprite gebruikt cx
+  g.setTransform(f, 0, 0, f, 0, 0);
+  for (const d of B.deco(S.kaart).slice().sort((x, y) => x.y - y.y)) {
+    if (d.s === 'vijver' || d.s === 'lava') continue;
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(d.x + 3, d.y + d.r * 0.6, d.r * 0.9, d.r * 0.35, 0, 0, 7); g.fill();
+    if (d.s === 'boom') { g.fillStyle = '#2f6a2a'; g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7); g.fill(); g.fillStyle = '#3f8a36'; g.beginPath(); g.arc(d.x - 3, d.y - 3, d.r * 0.7, 0, 7); g.fill(); }
+    else if (d.s === 'den') { g.fillStyle = K.thema === 'sneeuw' ? '#2a5a3a' : '#1f4f2a'; g.beginPath(); g.moveTo(d.x, d.y - d.r * 1.3); g.lineTo(d.x + d.r, d.y + d.r * 0.6); g.lineTo(d.x - d.r, d.y + d.r * 0.6); g.fill(); if (K.thema === 'sneeuw') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(d.x, d.y - d.r * 1.3); g.lineTo(d.x + d.r * 0.4, d.y - d.r * 0.5); g.lineTo(d.x - d.r * 0.4, d.y - d.r * 0.5); g.fill(); } }
+    else if (d.s === 'rots') { g.fillStyle = K.thema === 'lava' ? '#2a2220' : '#8d8f94'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 0.75, 0.3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(d.x - 3, d.y - 3, d.r * 0.5, d.r * 0.3, 0.3, 0, 7); g.fill(); }
+    else if (d.s === 'riet') { g.strokeStyle = '#6a7a3a'; g.lineWidth = 2; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(d.x + i * 3, d.y + 6); g.lineTo(d.x + i * 4, d.y - 10); g.stroke(); } }
+    else { const em = { molen: '🌾', huis: '🏠', cactus: '🌵' }[d.s] || '🌳'; tekenSprite(em, d.x, d.y, d.s === 'molen' ? 34 : d.s === 'huis' ? 34 : 24); }
+  }
+  // je kasteel
+  const e = P[0].pt[P[0].pt.length - 1];
+  tekenKasteel(g, Math.min(e[0], B.W - 46), e[1]);
+  cx = oudCx; schaal = oudS;
+}
+function tekenKasteel(g, x, y) {
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + 4, y + 24, 40, 10, 0, 0, 7); g.fill();
+  g.fillStyle = '#9a9ca6'; g.fillRect(x - 30, y - 22, 60, 46);
+  g.fillStyle = '#b4b6c0'; g.fillRect(x - 42, y - 36, 18, 60); g.fillRect(x + 24, y - 36, 18, 60);
+  g.fillStyle = '#7e808a'; for (let i = 0; i < 3; i++) { g.fillRect(x - 42 + i * 7, y - 42, 4, 7); g.fillRect(x + 24 + i * 7, y - 42, 4, 7); }
+  for (let i = 0; i < 6; i++) g.fillRect(x - 28 + i * 10, y - 28, 5, 7);
+  g.fillStyle = '#4a3220'; g.beginPath(); g.moveTo(x - 10, y + 24); g.lineTo(x - 10, y + 4); g.arc(x, y + 4, 10, Math.PI, 0); g.lineTo(x + 10, y + 24); g.fill();
+  g.strokeStyle = '#5a4a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 33, y - 42); g.lineTo(x + 33, y - 62); g.stroke();
+  g.fillStyle = '#d8342c'; g.beginPath(); g.moveTo(x + 33, y - 62); g.lineTo(x + 50, y - 56); g.lineTo(x + 33, y - 50); g.fill();
+}
+function maatVeld() {
+  const veld = document.getElementById('veld'); if (!veld || !cv) return;
+  const r = veld.getBoundingClientRect();
+  const staand = window.innerHeight > window.innerWidth;   // staand: het veld zo breed als het scherm, het paneel eronder
+  const s = (staand ? Math.min(r.width / B.W, window.innerHeight * 0.6 / B.H) : Math.min(r.width / B.W, r.height / B.H)) || 0.3;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  schaal = s;
+  cv.style.width = Math.floor(B.W * s) + 'px'; cv.style.height = Math.floor(B.H * s) + 'px';
+  cv.width = Math.floor(B.W * s * dpr); cv.height = Math.floor(B.H * s * dpr);
+  cx = cv.getContext('2d');
+  maakAchtergrond();
+}
+const SLIJM = { slijm: ['#6fd36a', 9], slijmbal: ['#4fbf5a', 12], reuzenslijm: ['#2fa84a', 16] };
+function teken(dt) {
+  if (!cv || !bg) return;
+  const f = schaal * dpr, c = cx;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(bg, 0, 0);
+  c.setTransform(f, 0, 0, f, 0, 0);
+  const tt = performance.now() / 1000;
+  // bereik van de gekozen toren of de plek
+  const sel = gekozen && S.torens.includes(gekozen) ? gekozen : null;
+  if (sel) { c.fillStyle = 'rgba(255,255,255,.12)'; c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.beginPath(); c.arc(sel.x, sel.y, Math.min(sel.st.bereik, 1200), 0, 7); c.fill(); c.stroke(); }
+  if (plek) {
+    const toon = kies || null, r = toon ? B.eigen({ soort: toon, up: [0, 0, 0] }).bereik : 0;
+    if (r && r < 1000) { c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(plek.x, plek.y, r, 0, 7); c.fill(); }
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.setLineDash([4, 4]); c.beginPath(); c.arc(plek.x, plek.y, B.TORENR + 2, 0, 7); c.stroke(); c.setLineDash([]);
+  }
+  // effecten onder (ringen)
+  for (const e of effecten) {
+    if (e.s === 'koud' || e.s === 'vlam' || e.s === 'heel') {
+      const dur = e.s === 'vlam' ? 0.25 : 0.45, p = e.t / dur;
+      if (e.s === 'vlam') { c.fillStyle = `rgba(255,${120 + 60 * Math.random() | 0},30,${0.22 * (1 - p)})`; c.beginPath(); c.arc(e.x, e.y, e.r, 0, 7); c.fill(); }
+      else { c.strokeStyle = e.s === 'koud' ? `rgba(160,220,255,${1 - p})` : `rgba(120,255,140,${0.8 * (1 - p)})`; c.lineWidth = 3; c.beginPath(); c.arc(e.x, e.y, e.r * Math.min(1, p * 1.4), 0, 7); c.stroke(); }
+    }
+  }
+  // torens
+  for (const t of S.torens) {
+    const T = B.TORENS[t.soort], niveau = Math.max(...t.up);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(t.x + 2, t.y + 5, 16, 9, 0, 0, 7); c.fill();
+    c.fillStyle = '#a7a9b0'; c.beginPath(); c.arc(t.x, t.y, 15, 0, 7); c.fill();
+    c.strokeStyle = niveau >= 5 ? '#f0c24a' : niveau >= 3 ? '#e0e0e8' : T.kl; c.lineWidth = niveau >= 5 ? 3.5 : 2.5; c.stroke();
+    if (!T.geenAanval && !t.st.golf) { c.strokeStyle = '#4a3a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(t.x, t.y); c.lineTo(t.x + Math.cos(t.hoek) * 17, t.y + Math.sin(t.hoek) * 17); c.stroke(); }
+    tekenSprite(T.e, t.x, t.y - 2, 24);
+    // stappen per pad
+    for (let p = 0; p < 3; p++) for (let i = 0; i < t.up[p]; i++) { c.fillStyle = ['#ff8a4a', '#4ad0ff', '#b48aff'][p]; c.fillRect(t.x - 10 + p * 8, t.y + 12 - i * 3.2, 5, 2.4); }
+  }
+  // vijanden
+  for (const e of S.vijanden) {
+    const V = B.VIJANDEN[e.v], r = V.r, vl = V.vliegt, bob = vl ? Math.sin(tt * 8 + e.id) * 3 : 0;
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(e.x, e.y + (vl ? 14 : r * 0.7), r * 0.8, r * 0.3, 0, 0, 7); c.fill();
+    if (e.traag < 1 && e.traagT > 0) { c.fillStyle = 'rgba(150,215,255,.45)'; c.beginPath(); c.arc(e.x, e.y + bob, r + 4, 0, 7); c.fill(); }
+    if (SLIJM[e.v]) {
+      const [kl, rr] = SLIJM[e.v], sq = 1 + Math.sin(tt * 6 + e.id) * 0.08;
+      c.fillStyle = kl; c.beginPath(); c.ellipse(e.x, e.y + rr * 0.2, rr * sq, rr * (2 - sq) * 0.85, 0, Math.PI, 0); c.lineTo(e.x + rr * sq, e.y + rr * 0.5); c.lineTo(e.x - rr * sq, e.y + rr * 0.5); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(e.x - rr * 0.35, e.y - rr * 0.3, rr * 0.25, rr * 0.15, -0.5, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(e.x - rr * 0.3, e.y, rr * 0.22, 0, 7); c.arc(e.x + rr * 0.3, e.y, rr * 0.22, 0, 7); c.fill();
+      c.fillStyle = '#123'; c.beginPath(); c.arc(e.x - rr * 0.25, e.y, rr * 0.11, 0, 7); c.arc(e.x + rr * 0.35, e.y, rr * 0.11, 0, 7); c.fill();
+    } else {
+      if (e.v === 'ridder') { c.fillStyle = '#3a3a46'; c.beginPath(); c.arc(e.x, e.y, r, 0, 7); c.fill(); c.strokeStyle = '#c8cad4'; c.lineWidth = 2; c.stroke(); }
+      if (V.baas) { c.fillStyle = 'rgba(255,60,40,.25)'; c.beginPath(); c.arc(e.x, e.y, r + 6 + Math.sin(tt * 4) * 2, 0, 7); c.fill(); }
+      tekenSprite(V.e, e.x, e.y + bob, r * 2.1);
+    }
+    if (e.brandT > 0) { c.fillStyle = `rgba(255,${130 + 80 * Math.random() | 0},40,.9)`; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(e.x - r * 0.5 + Math.random() * r, e.y - Math.random() * r, 2 + Math.random() * 2, 0, 7); c.fill(); } }
+    if (e.verdoof > 0) { c.fillStyle = '#ffe36a'; for (let i = 0; i < 3; i++) { const h = tt * 5 + i * 2.1; c.beginPath(); c.arc(e.x + Math.cos(h) * r * 0.8, e.y - r - 3 + Math.sin(h) * 3, 2, 0, 7); c.fill(); } }
+    if (e.hp < e.max) {
+      const w = V.baas ? 60 : Math.max(18, r * 2), y = e.y - r - (vl ? 10 : 7) + bob;
+      c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(e.x - w / 2, y, w, V.baas ? 6 : 3.5);
+      c.fillStyle = e.hp / e.max > 0.4 ? '#7fd66a' : '#ef5a46'; c.fillRect(e.x - w / 2, y, w * e.hp / e.max, V.baas ? 6 : 3.5);
+    }
+  }
+  // kogels
+  for (const k of S.kogels) {
+    if (k.k === 'bal') { c.fillStyle = '#1c1c22'; c.beginPath(); c.arc(k.x, k.y, k.st.cluster ? 5.5 : 4.5, 0, 7); c.fill(); }
+    else { const h = Math.atan2(k.vy, k.vx); c.strokeStyle = k.st.brandDps ? '#ff8a2a' : '#5a3a1a'; c.lineWidth = 2; c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(k.x - Math.cos(h) * 11, k.y - Math.sin(h) * 11); c.stroke(); }
+  }
+  // effecten boven
+  for (let i = effecten.length - 1; i >= 0; i--) {
+    const e = effecten[i]; e.t += dt * (pauze ? 0 : Math.max(1, snel * 0.7));
+    let dur = 0.3;
+    if (e.s === 'boem') { dur = 0.3; const p = e.t / dur; c.fillStyle = `rgba(255,${190 - 120 * p | 0},60,${0.75 * (1 - p)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (0.5 + 0.6 * p), 0, 7); c.fill(); }
+    else if (e.s === 'schicht') { dur = 0.15; c.strokeStyle = `rgba(255,240,200,${1 - e.t / dur})`; c.lineWidth = 2.5; c.beginPath(); c.moveTo(e.x1, e.y1); c.lineTo(e.x2, e.y2); c.stroke(); }
+    else if (e.s === 'zap') {
+      dur = 0.2; c.strokeStyle = `rgba(200,190,255,${1 - e.t / dur})`; c.lineWidth = 2.5; c.beginPath();
+      e.pts.forEach((q, j) => { if (!j) { c.moveTo(q[0], q[1]); return; } const a = e.pts[j - 1]; for (let s = 1; s <= 4; s++) { const f2 = s / 4; c.lineTo(a[0] + (q[0] - a[0]) * f2 + (s < 4 ? (Math.random() - 0.5) * 12 : 0), a[1] + (q[1] - a[1]) * f2 + (s < 4 ? (Math.random() - 0.5) * 12 : 0)); } });
+      c.stroke();
+    } else if (e.s === 'tink') { dur = 0.3; c.fillStyle = `rgba(230,230,240,${1 - e.t / dur})`; c.font = 'bold 10px system-ui'; c.textAlign = 'center'; c.fillText('tink', e.x, e.y - 14 - e.t * 20); }
+    else if (e.s === 'lek' || e.s === 'geld') { dur = 1.4; c.fillStyle = e.s === 'lek' ? '#ff6a5a' : '#f0c24a'; c.globalAlpha = Math.max(0, 1 - e.t / dur); c.font = 'bold 16px system-ui'; c.textAlign = 'center'; c.fillText((e.s === 'lek' ? '-' + e.n + ' ❤️' : '+' + e.n), e.x, e.y - 18 - e.t * 26); c.globalAlpha = 1; }
+    else dur = e.s === 'vlam' ? 0.25 : 0.45;
+    if (e.t > dur) effecten.splice(i, 1);
+  }
+}
+
+// ------------------------------------------------------------------ scherm en paneel
+function vSpel() {
+  return `<div class="spel">
+    <div class="balk"><button class="back" data-a="menu">${IC.back}</button>
+      <span class="w" id="h-lev"></span><span class="w" id="h-geld" style="color:var(--goud)"></span><span class="w" id="h-golf"></span><span class="sp"></span>
+      <button class="kn ${opslag.auto ? 'aan' : ''}" data-a="auto" title="Volgende golf vanzelf">⏭</button>
+      <button class="kn" data-a="snel" id="h-snel">${snel}×</button><button class="kn" data-a="pauze" id="h-pauze">${pauze ? '▶' : '⏸'}</button></div>
+    <div class="veld" id="veld"><canvas id="cv"></canvas><button class="golfknop" id="golfknop" data-a="golf"></button><div class="melding" id="melding" hidden></div></div>
+    <div class="paneel" id="paneel"></div>
+  </div>${blad ? blad() : ''}`;
+}
+function hud() {
+  if (!S) return;
+  const h = S.levens + '|' + Math.floor(S.geld) + '|' + S.golf + '|' + S.fase + '|' + snel + '|' + pauze;
+  if (h !== hudOud) {
+    hudOud = h;
+    const z = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    z('h-lev', '❤️ ' + S.levens); z('h-geld', '🪙 ' + B.geldTekst(S.geld));
+    z('h-golf', '🌊 ' + Math.max(1, S.fase === 'golf' ? S.golf : S.golf + (S.fase === 'bouw' ? 1 : 0)) + '/' + (S.vrij ? '∞' : S.laatste));
+    z('h-snel', snel + '×'); z('h-pauze', pauze ? '▶' : '⏸');
+    const gk = document.getElementById('golfknop');
+    if (gk) { gk.hidden = S.fase !== 'bouw'; gk.textContent = '▶ Golf ' + (S.golf + 1) + (B.BAASGOLF(S.golf + 1) ? ' 👑' : ''); }
+    paneel();
+  }
+}
+function paneel(forceer) {
+  const el = document.getElementById('paneel'); if (!el || !S) return;
+  let html;
+  const t = gekozen && S.torens.includes(gekozen) ? gekozen : null;
+  if (t) {
+    const T = B.TORENS[t.soort], st = t.st;
+    const info = T.geenAanval
+      ? (st.inkomen ? `🪙 ${st.inkomen} per golf` : '') + (st.levensGolf ? ` · ❤️ +${st.levensGolf} per golf` : '') + (st.korting ? ` · ${Math.round(st.korting * 100)}% korting in de buurt` : '') + (st.buffTempo > 1 ? ` · torens ${Math.round((st.buffTempo - 1) * 100)}% sneller` : '') + (st.buffBereik ? ` · +${Math.round(st.buffBereik * 100)}% bereik` : '') + (st.buffSchade ? ` · +${st.buffSchade} schade` : '')
+      : `💥 ${+st.schade.toFixed(1)} · ⏱ ${(+st.tempo).toFixed(1)}/s · 📏 ${st.bereik > 1000 ? 'overal' : Math.round(st.bereik)}${st.door > 1 && !st.golf ? ' · ↣ ' + st.door : ''}${st.lucht ? ' · 🦇' : ''}${st.pantser ? ' · 🛡️' : ''}`;
+    html = `<h3><span>${T.e} ${esc(T.naam)}</span><button class="kn2" data-a="los">✕</button></h3>
+      <div class="klein">${info}${T.geenAanval ? '' : `<br>Schade gedaan: ${Math.round(t.schade || 0)}`}</div>
+      ${T.paden.map((p, i) => {
+        const v = B.volgende(S, t, i);
+        return `<div class="pad"><div class="kop"><span>${esc(p.n)}</span><span class="pips">${[0, 1, 2, 3, 4].map(j => `<i class="${j < t.up[i] ? 'ja' : ''}"></i>`).join('')}</span></div>
+          ${v.u ? (v.reden === 'Pad dicht' ? `<button disabled>Pad dicht<small>Je koos al twee andere paden${t.up[i] >= 2 ? ' (dit pad mag tot 2)' : ''}</small></button>` : `<button data-up="${i}" ${v.ok ? '' : 'disabled'}>${esc(v.u.n)} · 🪙 ${v.prijs}<small>${esc(v.u.t)}</small></button>`) : '<button disabled>Helemaal klaar ✓</button>'}</div>`;
+      }).join('')}
+      <div class="rij">${!T.geenAanval && t.soort !== 'ijs' && t.soort !== 'vuur' ? `<button class="kn2" data-a="doel">🎯 ${DOEL[t.doel]}</button>` : ''}<button class="kn2 rood" data-a="verkoop">Verkoop 🪙 ${B.verkoopWaarde(S, t)}</button></div>`;
+  } else {
+    html = `<h3><span>${plek ? 'Bouw op deze plek' : kies ? 'Tik op het veld' : 'Torens'}</span>${plek || kies ? '<button class="kn2" data-a="los">✕</button>' : ''}</h3>
+      <div class="winkel">${B.VOLGORDE.map(k => {
+        const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k);
+        return `<button data-bouw="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${kies === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${open ? '🪙 ' + p : 'smidse'}</em></button>`;
+      }).join('')}</div>
+      <div class="klein">${plek ? 'Kies een toren voor de gestippelde plek.' : kies ? esc(B.TORENS[kies].uitleg) + ' Tik op een lege plek naast de weg.' : 'Tik op een lege plek naast de weg, of kies hier eerst een toren. Tik op een toren om hem sterker te maken.'}</div>
+      <div class="draai">Draai je telefoon voor een groter veld.</div>`;
+  }
+  if (html !== paneelOud || forceer) { paneelOud = html; el.innerHTML = html; }
+}
+function render() {
+  if (view !== 'spel' || !S) { cv = null; bg = null; app.innerHTML = vMenu() + (blad ? blad() : ''); return; }
+  app.innerHTML = vSpel();
+  cv = document.getElementById('cv');
+  hudOud = ''; paneelOud = '';
+  maatVeld(); hud(); paneel(true); teken(0);
+}
+
+// ------------------------------------------------------------------ bediening
+function naarWereld(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * B.W, y: (e.clientY - r.top) / r.height * B.H };
+}
+app.addEventListener('pointerdown', e => {
+  if (!S || e.target.id !== 'cv') return;
+  const p = naarWereld(e);
+  let raak = null, rd = 22 * 22;
+  for (const t of S.torens) { const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2; if (d < rd) { rd = d; raak = t; } }
+  if (raak) { gekozen = raak; plek = null; kies = null; paneel(); return; }
+  if (B.magHier(S, p.x, p.y)) {
+    if (kies && B.torenOpen(kies, S.smidse)) {
+      if (S.geld < B.torenPrijs(S, kies)) { melding('Te weinig goud voor ' + B.TORENS[kies].naam); return; }
+      const t = B.plaats(S, kies, p.x, p.y);
+      if (t) { gekozen = null; plek = null; kies = null; hudOud = ''; paneel(); bewaarSpel(); }
+      return;
+    }
+    plek = { x: Math.round(p.x), y: Math.round(p.y) }; gekozen = null; paneel(); return;
+  }
+  if (kies) { melding('Daar kan geen toren staan. Kies een lege plek naast de weg.'); return; }
+  gekozen = null; plek = null; paneel();
+});
+app.addEventListener('click', e => {
+  const k = e.target.closest('[data-koop]');
+  if (k) { const x = B.SMIDSE.find(y => y.id === k.dataset.koop); if (x && !opslag.smidse[x.id] && vrijeSterren() >= x.p && (!x.na || opslag.smidse[x.na])) { opslag.smidse[x.id] = 1; bewaar(); render(); } return; }
+  const bouw = e.target.closest('[data-bouw]');
+  if (bouw && S) {
+    const s = bouw.dataset.bouw;
+    if (!B.torenOpen(s, S.smidse)) { melding('Speel ' + B.TORENS[s].naam + ' vrij in de smidse (in het menu) met sterren.', 3000); return; }
+    if (plek) {
+      if (S.geld < B.torenPrijs(S, s)) { melding('Te weinig goud'); return; }
+      const t = B.plaats(S, s, plek.x, plek.y);
+      if (t) { plek = null; kies = null; gekozen = null; hudOud = ''; paneel(); bewaarSpel(); } else melding('Daar kan hij niet staan');
+      return;
+    }
+    kies = kies === s ? null : s; paneel(); return;
+  }
+  const up = e.target.closest('[data-up]');
+  if (up && gekozen) { if (B.upgrade(S, gekozen, +up.dataset.up)) { hudOud = ''; paneel(); bewaarSpel(); } return; }
+  const a = e.target.closest('[data-a]');
+  if (!a) return;
+  if (a.dataset.a === 'dicht' && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
+  switch (a.dataset.a) {
+    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'kaart': blad = () => bladKaart(+a.dataset.k); render(); return;
+    case 'start': blad = null; start(+a.dataset.k, a.dataset.m); return;
+    case 'verder': verder(); return;
+    case 'smidse': blad = bladSmidse; render(); return;
+    case 'gids-t': blad = () => bladGids('t'); render(); return;
+    case 'gids-v': blad = () => bladGids('v'); render(); return;
+    case 'dicht': blad = null; render(); return;
+    case 'menu': naarMenu(); return;
+    case 'opnieuw': { const k2 = S.kaart, m2 = S.moeilijk; blad = null; start(k2, m2); return; }
+    case 'vrijspel': S.vrij = true; S.fase = 'bouw'; gemeld = true; blad = null; bewaarSpel(); render(); laatst = performance.now(); raf = requestAnimationFrame(lus); return;
+    case 'golf': if (S && S.fase === 'bouw') { B.startGolf(S); plek = null; kies = null; hudOud = ''; if (B.BAASGOLF(S.golf)) melding(S.golf % 20 === 0 ? '🐉 Een draak komt eraan!' : '🧌 Een bergtrol komt eraan!', 2600); } return;
+    case 'snel': snel = snel >= 3 ? 1 : snel + 1; opslag.snel = snel; bewaar(); hudOud = ''; return;
+    case 'pauze': pauze = !pauze; hudOud = ''; return;
+    case 'auto': opslag.auto = !opslag.auto; bewaar(); a.classList.toggle('aan', !!opslag.auto); melding(opslag.auto ? 'De volgende golf komt vanzelf' : 'Je start elke golf zelf'); if (opslag.auto && S && S.fase === 'bouw') { B.startGolf(S); hudOud = ''; } return;
+    case 'los': gekozen = null; plek = null; kies = null; paneel(); return;
+    case 'doel': if (gekozen) { const l = Object.keys(DOEL); gekozen.doel = l[(l.indexOf(gekozen.doel) + 1) % l.length]; paneel(); bewaarSpel(); } return;
+    case 'verkoop': if (gekozen) { const w = B.verkoop(S, gekozen); melding('Verkocht voor ' + w + ' goud'); gekozen = null; hudOud = ''; paneel(); bewaarSpel(); } return;
+  }
+});
+let rsT = 0;
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (view === 'spel' && S) { maatVeld(); teken(0); } }, 120); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'spel' && S && S.fase === 'golf') { pauze = true; hudOud = ''; } });
+window.__w2back = function () {
+  if (blad && view === 'menu') { blad = null; render(); return true; }
+  if (view === 'spel') { if (gekozen || plek || kies) { gekozen = null; plek = null; kies = null; paneel(); return true; } naarMenu(); return true; }
+  return false;
+};
+window.__bolwerk = () => S;   // voor de browsertest
+render();
+</script>
+</body>
+</html>

@@ -5,8 +5,12 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-18', titel: 'De Retrokelder en een grotere Smaakmatrix',
+      datum: '2026-12-18', titel: 'Explosie, de Retrokelder en een grotere Smaakmatrix',
       punten: [
+        ['🧨', 'Explosie', 'Nieuw op de Spellen-tab: een partyspel voor 2 tot 16 spelers op één telefoon die rondgaat. Wie het minst ontploft, is Bomvrij.'],
+        ['👉', 'Explosie', 'Wie zou…?: na 3, 2, 1 wijst iedereen tegelijk iemand aan, of jullie stemmen om de beurt geheim op de telefoon.'],
+        ['💣', 'Explosie', 'Hete bom: noem iets uit de categorie en geef de bom door. Hoe lang de lont is, weet niemand. En in de Teamstrijd noemen twee teams om het hardst.'],
+        ['🎉', 'Explosie', 'Vijf pakketten met vragen (Vrienden, Familie, Werk, Gek en Pikant 18+), je eigen vragen, en een kleine opdracht voor wie ontploft. In de kasteelwinkel (📱 Apps) staat een Kruitvat met bom voor je kamer.'],
         ['🕹️', 'Retrokelder', 'Nieuw op de Spellen-tab: de oude computer uit de kelder start op met acht klassiekers: Python, Blokkenval, Ruimtevloot, Tonnenklimmer, Kaasdoolhof, Muurbreker, Eendensprong en Ruimterotsen. Spelen met de pijltjes en knoppen, of door te vegen.'],
         ['🏆', 'Retrokelder', 'Kelderrecords: per spel de beste score van iedereen. Je eigen record verbeteren levert 5 kasteelpunten op, het record van een ander verbreken 15.'],
         ['🏰', 'Royal Lounge Castle', 'Achter de Kerker zit nu de Arcadehal, met een kast per spel. In de winkel (📱 Apps) koop je een oude computer voor je kamer: bezoekers zien daar jouw records.'],

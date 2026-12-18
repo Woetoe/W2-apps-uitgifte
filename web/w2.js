@@ -658,7 +658,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     if (!document.hidden && awakeWant && !native) { awakeLock = null; W2.awake(true); }
   });
   // In een spel blijft het scherm aan (de app deed dat zelf al voor de oudste spellen; zo geldt het overal).
-  const GAME_DIRS = ['backgammon', 'halma', 'schaken', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'verbinding', 'klaverjassen', 'dammen', 'zeeslag', 'pressure'];
+  const GAME_DIRS = ['backgammon', 'halma', 'schaken', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'verbinding', 'klaverjassen', 'dammen', 'zeeslag', 'pressure', 'explosie'];
   if (GAME_DIRS.includes(pageDir)) { try { W2.awake(true); } catch (e) {} }
   // Liep er een spel via internet op de vorige pagina (ander spel geopend), dan gaat dat hier verder.
   if (INET) { try { if (INET.resume()) { via = 'inet'; const i = INET.info(); multi = !!i.multi; last = { fn: i.role, multi, name: '' }; } } catch (e) {} }
@@ -691,7 +691,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   // Mappen die een spel zijn (de rest telt als onderdeel). Een test houdt dit gelijk aan de Spellen-tegels.
   const SPELLEN = ['backgammon', 'schaken', 'halma', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'klaverjassen', 'dammen',
     'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
-    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'legioen', 'bolwerk', 'retro'];
+    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'legioen', 'bolwerk', 'retro', 'explosie'];
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const pad = n => String(n).padStart(2, '0');

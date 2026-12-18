@@ -2,7 +2,7 @@
 
    Niet alleen spellen leveren punten op voor Royal Lounge Castle: ook een film of boek beoordelen, een rekening
    vereffenen, het weekmenu plannen, je voorraad bijwerken, Bierkeuze-feedback geven, een training loggen of een fitnessmedaille halen,
-   en elke kroon die je in de Kroonschuiver wint (1 punt per kroon).
+   elke kroon die je in de Kroonschuiver wint (1 punt per kroon) en records in de Retrokelder (eigen record 5, Kelderrecord 15).
    Vaste punten per actie, geen maximum (de tabel staat in kasteel/wereld.js: W2Kasteel.DOE).
 
    Elke actie hoort bij één ding (sleutel): dezelfde film twee keer beoordelen telt één keer. In de database staat
@@ -20,7 +20,7 @@
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const QKEY = 'w2-doe', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
-  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, drank: 5, kroon: 1, medaille: 1 };
+  const PUNTEN = { film: 5, boek: 5, vereffen: 10, kosten: 2, weekmenu: 10, voorraad: 2, bier: 5, training: 10, run: 10, taak: 2, recept: 3, wijn: 5, drank: 5, kroon: 1, medaille: 1, arcade: 5, arcadetop: 15 };
   const PRIVE = new Set(['taak', 'run', 'training', 'film', 'boek']);
   /** Wat er in de database komt te staan: bij privé-acties alleen 'p' + de punten. */
   const neutraal = soort => (PRIVE.has(soort) ? 'p' + PUNTEN[soort] : soort);

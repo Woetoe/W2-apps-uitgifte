@@ -5,6 +5,15 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-18', titel: 'De Retrokelder en een grotere Smaakmatrix',
+      punten: [
+        ['🕹️', 'Retrokelder', 'Nieuw op de Spellen-tab: de oude computer uit de kelder start op met acht klassiekers: Python, Blokkenval, Ruimtevloot, Tonnenklimmer, Kaasdoolhof, Muurbreker, Eendensprong en Ruimterotsen. Spelen met de pijltjes en knoppen, of door te vegen.'],
+        ['🏆', 'Retrokelder', 'Kelderrecords: per spel de beste score van iedereen. Je eigen record verbeteren levert 5 kasteelpunten op, het record van een ander verbreken 15.'],
+        ['🏰', 'Royal Lounge Castle', 'Achter de Kerker zit nu de Arcadehal, met een kast per spel. In de winkel (📱 Apps) koop je een oude computer voor je kamer: bezoekers zien daar jouw records.'],
+        ['🧪', 'Smaakmatrix', 'Twee keer zoveel ingrediënten, ook veel vegetarisch. Bolletjes laten zien hoe goed iets past, je ziet wat nu in seizoen is, en je kunt zelf combinaties en ingrediënten toevoegen.']
+      ]
+    },
+    {
       datum: '2026-12-14', titel: 'Bolwerk, zes nieuwe spellen, de Smaakmatrix, een vol kasteel en Fitness update 2',
       punten: [
         ['🏯', 'Bolwerk', 'Nieuw spel: verdedig je kasteel tegen slijm, goblins en draken. Bouw torens langs de weg en maak ze sterker, golf na golf. 10 kaarten, 3 moeilijkheden, en in de smidse speel je met sterren nieuwe torens vrij. Je medailles komen in je kamer in Royal Lounge Castle.'],

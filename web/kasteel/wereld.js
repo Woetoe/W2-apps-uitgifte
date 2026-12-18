@@ -166,6 +166,7 @@
     weetjesboek: { naam: 'Boek vol weetjes', p: 120, app: 'wistjedat', zin: 'Iets om op een verjaardag te vertellen.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .08, K.hout], ['b', .24, .34, .88, .26, .32, .04, '#f4ecd8'], ['b', .5, .34, .88, .26, .32, .04, '#efe4cc'], ['o', .62, .45, 1.05, .06, K.geel], ['g', .62, .45, 1.05, .4, 'rgba(255,220,80,.2)']] },
     krantenrek: { naam: 'Krantenrek', p: 80, app: 'vandaag', zin: 'De Dagelijkse Dosis van vandaag.', v: [['b', .2, .4, 0, .6, .25, .7, K.hout2], ['b', .24, .5, .4, .52, .02, .5, '#f1ede4'], ['b', .28, .53, .75, .44, .01, .1, K.zwart], ['b', .28, .53, .55, .2, .01, .14, '#3c78c8'], ['b', .52, .53, .5, .2, .01, .2, '#888']] },
     mijnenbord: { naam: 'Mijnenveld-bord', p: 160, app: 'mijnenveger', zin: 'Nooit gokken, altijd nadenken.', v: [...poten(.15, .15, .78, .78, .6, K.hout2), ['b', .08, .08, .6, .84, .84, .06, K.hout], ...[0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => ['b', .14 + c * .18, .14 + r * .18, .66, .16, .16, .02, (r + c) % 3 ? '#5fae3c' : '#e9d6a8'])), ['b', .5, .5, .68, .02, .02, .25, K.zwart], ['b', .52, .5, .82, .14, .01, .09, K.rood]] },
+    retrocomputer: { naam: 'Oude computer', p: 200, app: 'retro', zin: 'De computer uit de kelder doet het nog: acht oude spellen. Bezoekers zien hier jouw records.', v: [...poten(.12, .12, .8, .8, .55, K.hout2), ['b', .06, .06, .55, .88, .88, .06, K.hout], ['b', .2, .64, .61, .6, .2, .05, '#d9cfb4'], ['b', .24, .67, .66, .52, .12, .01, '#8f8468'], ['b', .2, .16, .61, .6, .44, .5, '#d9cfb4'], ['b', .26, .6, .68, .48, .01, .36, '#062b10'], ['b', .3, .61, .94, .26, .005, .04, '#5dff7a'], ['b', .3, .61, .86, .16, .005, .04, '#5dff7a'], ['b', .3, .61, .76, .05, .005, .05, '#5dff7a'], ['g', .5, .66, .86, .7, 'rgba(93,255,122,.2)']] },
     patiencetafel: { naam: 'Patiencetafeltje', p: 140, app: 'patience', zin: 'Een rustig potje kaarten voor jezelf.', v: [...poten(.2, .2, .75, .75, .55, K.hout2), ['b', .12, .12, .55, .76, .76, .06, K.hout], ['b', .15, .15, .61, .7, .7, .01, '#17643a'], ...[0, 1, 2, 3].map(i => ['b', .2 + i * .16, .22, .62, .12, .17, .01 + i * .004, i % 2 ? '#fdfbf5' : '#7a1f2b']), ...[0, 1, 2, 3, 4].map(i => ['b', .2 + i * .12, .55, .62, .12, .17, .01, K.wit])] },
     sudokuboek: { naam: 'Puzzelboek met potlood', p: 80, app: 'sudoku', zin: 'Nog één vakje en hij is af.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .06, K.hout], ['b', .24, .34, .86, .52, .32, .02, '#fbf7ee'], ...[1, 2].map(i => ['b', .24 + i * .173, .34, .88, .01, .32, .005, '#22324f']), ...[1, 2].map(i => ['b', .24, .34 + i * .107, .88, .52, .01, .005, '#22324f']), ['b', .7, .3, .88, .05, .35, .03, '#f2c230']] },
     moordbord: { naam: 'Rechercheursbord', p: 180, app: 'moordoku', zin: 'Wie was er alleen met het slachtoffer?', v: [['b', .2, .45, 0, .08, .08, 1.0, K.hout2], ['b', .72, .45, 0, .08, .08, 1.0, K.hout2], ['b', .1, .43, .8, .8, .1, .75, '#c9a26b'], ['b', .18, .54, 1.2, .22, .01, .26, '#f4ead2'], ['b', .5, .54, 1.25, .2, .01, .22, '#f4ead2'], ['b', .3, .54, .9, .24, .01, .22, '#f4ead2'], ['b', .2, .55, 1.1, .5, .005, .02, K.rood], ['b', .35, .55, 1.05, .02, .005, .3, K.rood]] },
@@ -195,12 +196,17 @@
     giraf: { naam: 'Giraffenbeeld', p: 300, app: 'artis', zin: 'Op naar de volgende dierentuin-speurtocht.', v: [['b', .3, .35, .5, .4, .25, .3, '#e8b860'], ...poten(.32, .37, .62, .55, .5, '#e8b860'), ['b', .58, .42, .75, .1, .1, .9, '#e8b860'], ['b', .55, .4, 1.6, .25, .14, .14, '#e8b860'], ['o', .4, .45, .7, .05, '#9a6a2a'], ['o', .55, .48, .6, .05, '#9a6a2a'], ['o', .62, .47, 1.1, .03, '#9a6a2a'], ['b', .6, .44, 1.74, .03, .03, .1, '#9a6a2a']] }
   };
   Object.assign(M, APPMEUBELS);
+  // Arcadehal (kelder): een kast per spel uit de Retrokelder (zelfde volgorde en kleuren als retro/score.js; een test bewaakt dat)
+  const ARCADE = [['python', 'Python', '#3fd16a'], ['blokken', 'Blokkenval', '#47d7ff'], ['ruimtevloot', 'Ruimtevloot', '#ff6bd6'], ['tonnen', 'Tonnenklimmer', '#ff7a3d'],
+    ['kaas', 'Kaasdoolhof', '#ffd23f'], ['muur', 'Muurbreker', '#ff9b3d'], ['eend', 'Eendensprong', '#5ee06a'], ['rotsen', 'Ruimterotsen', '#c9d1dc']];
+  const rgba = (h, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
+  for (const [id, naam, k] of ARCADE) M['ak' + id] = { naam: 'Kast: ' + naam, vast: 1, spel: id, v: [['b', .15, .2, 0, .7, .55, 1.4, '#1b1430'], ['b', .2, .76, .7, .6, .01, .42, k], ['b', .26, .77, .78, .2, .005, .06, '#0d0820'], ['b', .2, .7, .5, .6, .1, .12, '#2b2346'], ['o', .35, .78, .6, .04, K.rood], ['o', .6, .78, .6, .04, K.geel], ['b', .15, .2, 1.4, .7, .55, .14, k], ['b', .15, .74, 1.42, .7, .01, .1, '#ffffff'], ['g', .5, .85, .9, .9, rgba(k, .22)]] };
   // bestaande meubels die ook bij een onderdeel horen (die doen al iets eigens als je erop tikt)
   // (ook: blijven ook onder 🪑 Meubels staan)
   Object.assign(M.boekenkast, { app: 'boek', ook: 1 }); Object.assign(M.tv, { app: 'film', ook: 1 }); Object.assign(M.judomat, { app: 'judo', ook: 1 });
   // de halterbank (branch kasteel-hoed-halterbank) toont je gewichten uit Fitness: als hij er is, hoort hij ook bij 📱 Apps
   if (M.halterbank) Object.assign(M.halterbank, { app: 'fitness', ook: 1 });
-  Object.assign(M.schaaktafel, { app: 'schaken', ook: 1 }); Object.assign(M.ezel, { app: 'tekenen', ook: 1, zin: 'Teken & Raad: wat stelt dit voor?' });
+  Object.assign(M.schaaktafel, { app: 'schaken', ook: 1 }); Object.assign(M.arcade, { app: 'retro', ook: 1, zin: 'Een echte arcadekast: speel de Retrokelder-spellen.' }); Object.assign(M.ezel, { app: 'tekenen', ook: 1, zin: 'Teken & Raad: wat stelt dit voor?' });
   /** Onderdelen van W2 Apps (naam en icoon voor de winkel en het blad). */
   const APPS = {
     fitness: ['Fitness', '🏋️'], hardlopen: ['Hardlopen', '🏃'], backgammon: ['Backgammon', '🎲'], halma: ['Chinees dammen', '⭐'], woordbord: ['Woordbord', '🔤'],
@@ -211,7 +217,7 @@
     vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
     weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'], smaak: ['Smaakmatrix', '🧪'],
     verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
-    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], bolwerk: ['Bolwerk', '🏯'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣']
+    artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], bolwerk: ['Bolwerk', '🏯'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣'], retro: ['Retrokelder', '🕹️']
   };
 
   const A = {
@@ -260,9 +266,9 @@
   // ------------------------------------------------------------------ zalen
   // Plattegrond: '.' vloer, ' ' niets; hoofdletters zijn deuren (H = terug naar de Grote Hal).
   // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift. R = deur naar iemands kamer (Gastenvleugel).
-  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', G: 'vleugel', H: 'hal', L: 'lift', R: 'kamer' };
+  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', A: 'arcade', G: 'vleugel', H: 'hal', L: 'lift', R: 'kamer' };
   /** Bordje boven een deur: icoon + waar hij heen gaat. */
-  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', G: '🚪 Gastenvleugel', H: '🏰 Grote Hal', L: '🛗 Lift' };
+  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', A: '🕹️ Arcadehal', G: '🚪 Gastenvleugel', H: '🏰 Grote Hal', L: '🛗 Lift' };
   const ZALEN = {
     hal: {
       naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L...V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
@@ -285,9 +291,15 @@
       start: [1, 3]
     },
     kerker: {
-      naam: 'Kerker', vloer: 'kerker', muur: '#2f2c38', kaart: ['.........', '.........', 'H........', '.........', '.........', '.........', '.........', '.........'],
+      naam: 'Kerker', vloer: 'kerker', muur: '#2f2c38', kaart: ['..A......', '.........', 'H........', '.........', '.........', '.........', '.........', '.........'],
       vast: [['kist', 8, 7, { actie: 'schat' }], ['vat', 0, 7], ['vat', 1, 7], ['kandelaar', 4, 0], ['kandelaar', 8, 2], ['harnas', 8, 0], ['tafel', 4, 4, { spel: 'vier', tafel: 'kerker-vier' }], ['kruk', 3, 4], ['kruk', 5, 4]],
       start: [1, 2]
+    },
+    // kelder, achter de Kerker: een kast per spel uit de Retrokelder en het bord met de Kelderrecords (deur K = terug naar de Kerker)
+    arcade: {
+      naam: 'Arcadehal', vloer: 'tegel', muur: '#241a44', kaart: ['..........', '..........', '..........', '..........', 'K.........', '..........', '..........', '..........'],
+      vast: [...ARCADE.map(([id], n) => ['ak' + id, n + 1, 0, { actie: 'arcade', spel: id }]), ['rangbord', 9, 3, { actie: 'arcrang' }], ['lamp', 0, 0], ['lamp', 9, 0], ['zitzak', 3, 6], ['zitzak', 6, 6], ['plant', 9, 7], ['plant', 0, 7]],
+      start: [1, 4]
     },
     // 1e verdieping: aan elke tafel wacht je op een tegenstander; is de tafel vol, dan begint het spel via internet
     speelzaal: {
@@ -316,7 +328,7 @@
     { n: 2, naam: '2e verdieping', zalen: ['troon', 'vleugel'] },
     { n: 1, naam: '1e verdieping', zalen: ['speelzaal'] },
     { n: 0, naam: 'Begane grond', zalen: ['hal', 'taverne', 'tuin'] },
-    { n: -1, naam: 'Kelder', zalen: ['kerker'] }
+    { n: -1, naam: 'Kelder', zalen: ['kerker', 'arcade'] }
   ];
   const verdiepingVan = id => { id = String(id || ''); if (id.startsWith('k-')) return 2; const v = VERDIEPING.find(v => v.zalen.includes(id)); return v ? v.n : 0; };
 
@@ -343,13 +355,13 @@
   // Waar de themaspullen staan (per gedeelde zaal): [x, y] voor spul 1, spul 2 en de vaan.
   const THEMA_PLEK = {
     hal: [[9, 2], [2, 7], [7, 0]], troon: [[1, 6], [8, 2], [5, 0]], tuin: [[2, 2], [9, 8], [6, 0]], taverne: [[1, 6], [7, 3], [9, 0]],
-    kerker: [[6, 1], [2, 5], [6, 0]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]], vleugel: [[2, 9], [9, 10], [11, 8]]
+    kerker: [[6, 1], [2, 5], [6, 0]], arcade: [[1, 5], [7, 5], [5, 2]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]], vleugel: [[2, 9], [9, 10], [11, 8]]
   };
   // de deur van een kamer (G) gaat terug naar de Gastenvleugel
   const KAMER_KAART = ['.........', '.........', '.........', '.........', 'G........', '.........', '.........', '.........', '.........'];
   const KAMER_VLOER = ['hout', 'steen', 'marmer', 'gras', 'tegel', 'tapijt', 'kerker', 'ijs'];
   const KAMER_MUUR = ['#6b4a2e', '#5a4a6a', '#6a2430', '#2f5a6a', '#4b6b3a', '#3a3a48', '#b0708a', '#d0b070'];
-  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
+  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
 
   /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }.
       opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal),
@@ -607,7 +619,8 @@
     weekmenu: { p: 10, naam: 'Weekmenu gepland' }, voorraad: { p: 2, naam: 'Voorraad bijgewerkt' },
     bier: { p: 5, naam: 'Bierkeuze-feedback' }, training: { p: 10, naam: 'Training gelogd' }, run: { p: 10, naam: 'Hardloopronde' },
     taak: { p: 2, naam: 'Taak afgevinkt' }, recept: { p: 3, naam: 'Recept toegevoegd' }, wijn: { p: 5, naam: 'Wijn beoordeeld' }, drank: { p: 5, naam: 'Drank beoordeeld' },
-    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 1, naam: 'Medaille behaald (Fitness of Bolwerk)' }
+    kroon: { p: 1, naam: 'Kroon uit de Kroonschuiver' }, medaille: { p: 1, naam: 'Medaille behaald (Fitness of Bolwerk)' },
+    arcade: { p: 5, naam: 'Eigen record in de Retrokelder' }, arcadetop: { p: 15, naam: 'Kelderrecord verbroken (Retrokelder)' }
   };
   /** Wat bezoekers op je tv (Filmscore) of in je boekenkast (Boekenscore) zien: alleen favorieten (met jouw score) en
       de kijk-/leeslijst, nooit wat je verder gezien of gelezen hebt. lijst = de lijst uit Filmscore/Boekenscore.
@@ -1066,7 +1079,7 @@
 
   const api = {
     K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
-    BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
+    ARCADE, BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, fitMedailles, bwMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,

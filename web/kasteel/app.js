@@ -194,7 +194,7 @@
   const bezVan = pid => (S.bezit && S.bezit[pid]) || { punten: S.alles ? W.verdiend(pid, S.alles) : 0, spullen: {}, uitgegeven: 0, ruilen: 0 };
 
   // ------------------------------------------------------------------ zalen
-  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', speelzaal: '🎲', toren: '🗼', vleugel: '🚪' };
+  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', arcade: '🕹️', speelzaal: '🎲', toren: '🗼', vleugel: '🚪' };
   /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. In de Gastenvleugel
       krijgt elke kamer een deur met een bordje (jij eerst, dan vrienden, wie thuis is, en de mooist ingerichte kamers). */
   const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), kamers: id === 'vleugel' ? vleugelKamers() : null });
@@ -229,7 +229,11 @@
     if (z.id === 'vleugel' && van && van.startsWith('k-') && z.deurVan(van.slice(2))) { const [dx, dy] = z.deurVan(van.slice(2)); return dx === 0 ? [1, dy] : [dx, 1]; }
     if (z.id === 'hal') letter = van && van.startsWith('k-') || van === 'vleugel' ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
     else if (z.id.startsWith('k-')) letter = 'G';
-    else letter = (van === 'lift' || !heeft('H')) && heeft('L') ? 'L' : 'H';
+    else {
+      // terug langs de deur waar je vandaan komt (bv. van de Arcadehal terug in de Kerker), anders bij de hal-deur of de lift
+      const terugDeur = van && van !== 'hal' && van !== 'lift' && Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
+      letter = terugDeur && heeft(terugDeur) ? terugDeur : (van === 'lift' || !heeft('H')) && heeft('L') ? 'L' : 'H';
+    }
     // naast de deur, op een vrij plekje (niet bovenop iemand die net ook binnenkwam)
     if (letter) for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.cel(x, y) === letter) {
       const g = W.raster(z), bezet = new Set([...T.spelers().values()].filter(s => !s.ik).map(s => Math.round(s.fx) + ',' + Math.round(s.fy)));
@@ -476,7 +480,7 @@
     if (M && M.deur(letter)) return;
     if (naar === 'kamer') { const p = S.zaal.deurNaar(x, y); if (p) gaNaar('k-' + p, 'vleugel'); return; }
     if (naar === 'hal') gaNaar('hal', S.zaalId);
-    else gaNaar(naar, String(S.zaalId).startsWith('k-') ? S.zaalId : 'hal');
+    else gaNaar(naar, String(S.zaalId).startsWith('k-') || S.zaalId === 'arcade' || naar === 'arcade' ? S.zaalId : 'hal');
   }
 
   // ------------------------------------------------------------------ onderbladen

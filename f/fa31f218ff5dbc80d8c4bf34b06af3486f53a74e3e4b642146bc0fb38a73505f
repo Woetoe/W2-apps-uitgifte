@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Retrokelder</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Retrokelder: een oude computer uit de kelder. Start groen op zwart, daarna kleurrijke spellen. */
+:root{
+  --room:#0d0820; --room-2:#160f30; --panel:#1f1742; --line:#34286a;
+  --accent:#ffd23f; --accent-ink:#241a00; --text:#f4f0ff; --muted:#b3a9d6; --good:#5ee06a; --bad:#ff5b6b; --fosfor:#5dff7a;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif; --f-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none;overflow-x:hidden}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:60;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+
+/* ---------- opstartscherm: groen op zwart, scanlijnen, bolle rand */
+#boot{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:18px}
+#boot .scherm{position:relative;width:min(560px,100%);aspect-ratio:4/3.3;max-height:92vh;background:radial-gradient(ellipse at center,#062b10 0%,#021407 70%,#000 100%);border-radius:28px/22px;box-shadow:0 0 0 10px #2a2622,0 0 0 14px #1a1714,0 0 60px #2dff6a33,inset 0 0 70px #000c;overflow:hidden;padding:22px 20px}
+#boot pre{margin:0;font:700 clamp(12px,3.6vw,17px)/1.45 var(--f-mono);color:var(--fosfor);text-shadow:0 0 6px #2dff6a99;white-space:pre-wrap;word-break:break-word}
+#boot .cursor{display:inline-block;width:.6em;height:1.05em;background:var(--fosfor);vertical-align:-.15em;animation:knipper .9s steps(1) infinite;box-shadow:0 0 6px #2dff6a}
+@keyframes knipper{50%{opacity:0}}
+.scan::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px);mix-blend-mode:multiply}
+#boot .sla{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:0;right:0;text-align:center;font:700 13px var(--f-mono);color:#2a8a3c}
+#boot.uit{animation:aanuit .45s ease-in forwards}
+@keyframes aanuit{0%{filter:brightness(1)}40%{filter:brightness(3) contrast(2)}100%{opacity:0;transform:scaleY(.01);filter:brightness(4)}}
+
+/* ---------- menu */
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(12px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top .ic{border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:44px;height:44px;font-size:20px}
+.titel{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 2px}
+.titel canvas{width:min(100%,440px);image-rendering:pixelated}
+.titel p{margin:0;color:var(--muted);font-size:14px;text-align:center}
+.carts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cart{position:relative;text-align:left;border:0;padding:0;border-radius:16px;background:var(--room-2);box-shadow:0 0 0 1px var(--line),0 6px 0 #07041299;display:flex;flex-direction:column;overflow:hidden}
+.cart .kop{height:6px;background:var(--k)}
+.cart .scherm{margin:8px 8px 0;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;position:relative}
+.cart .scherm canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.cart .info{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.cart b{font:800 16px var(--f-display);display:flex;gap:5px;align-items:center;white-space:nowrap;letter-spacing:-.02em}
+.cart small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.cart .rec{font:700 12px var(--f-mono);color:var(--k)}
+.cart:active{transform:translateY(2px);box-shadow:0 0 0 1px var(--line),0 3px 0 #07041299}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kaart.klein{font-size:14px;color:var(--muted)}
+.kaart b{color:var(--text)}
+.rij{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.rij .d{color:var(--muted);font-size:14px}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+
+/* ---------- spel */
+#spel{position:fixed;inset:0;display:flex;flex-direction:column;background:#06030f;
+  padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(8px,env(safe-area-inset-left,0px))}
+#spel .balk{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+#spel .balk .naam{font:800 17px var(--f-display);flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spel .balk button{border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:44px;height:40px;font-size:18px;color:var(--text)}
+.hud{display:flex;justify-content:space-between;gap:6px;font:800 13px var(--f-mono);letter-spacing:.04em;padding:2px 4px 6px}
+.hud span{display:flex;flex-direction:column;align-items:center;min-width:58px}
+.hud span i{font-style:normal;font-size:10px;color:var(--muted);letter-spacing:.12em}
+.hud span em{font-style:normal;font-size:16px;color:var(--k,#fff)}
+.podium{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.kast{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #2b2346,0 0 0 6px #120c24,0 0 40px color-mix(in srgb,var(--k,#7dff6a) 22%,transparent)}
+.kast canvas{display:block;image-rendering:pixelated;touch-action:none}
+.kast.scan::after{background:repeating-linear-gradient(0deg,#0000 0 2px,#0003 2px 3px)}
+.laag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#06030fcc;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.laag .doos{background:var(--room-2);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(380px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+.laag h2{font-size:26px}
+.laag ul{text-align:left;margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.laag li{margin:3px 0}
+.groot{font:800 40px var(--f-mono);color:var(--k,#fff);letter-spacing:.04em;line-height:1.1}
+.mini{display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px}
+.mini div{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border-radius:8px}
+.mini div.ik{background:#ffd23f22}
+.mini span{color:var(--muted)}
+.mini b{font-family:var(--f-mono)}
+
+/* knoppen onderin: kruis links, A en B rechts */
+.pad{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px 0;touch-action:none}
+.kruis{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px);gap:2px}
+.kruis button,.knoppen button{border:0;background:linear-gradient(#3a2f66,#261d4a);color:var(--text);font-size:22px;font-weight:800;box-shadow:0 4px 0 #0c0820,inset 0 1px 0 #ffffff22;touch-action:none}
+.kruis button{border-radius:12px}
+.kruis [data-k=u]{grid-column:2;grid-row:1}.kruis [data-k=l]{grid-column:1;grid-row:2}.kruis [data-k=r]{grid-column:3;grid-row:2}.kruis [data-k=d]{grid-column:2;grid-row:3}
+.kruis .mid{grid-column:2;grid-row:2;border-radius:12px;background:#1a1336}
+.kruis.lr{grid-template-rows:52px;grid-template-columns:repeat(2,76px)}
+.kruis.lr [data-k=l]{grid-column:1;grid-row:1}.kruis.lr [data-k=r]{grid-column:2;grid-row:1}
+.kruis.lru{grid-template-rows:52px 52px}
+.kruis.lru [data-k=l]{grid-row:2}.kruis.lru [data-k=r]{grid-row:2}
+.knoppen{display:flex;gap:12px;align-items:center}
+.knoppen button{width:76px;height:76px;border-radius:50%;font-size:15px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--k,#ff5b6b) 80%,#fff),var(--k,#ff5b6b) 60%,color-mix(in srgb,var(--k,#ff5b6b) 60%,#000));color:#120a24;box-shadow:0 5px 0 #0c0820}
+.knoppen button[data-k=b]{width:62px;height:62px;margin-top:28px;background:radial-gradient(circle at 35% 30%,#d9d4f0,#8f86b8 60%,#4a4370);color:#120a24}
+.pad button.in{transform:translateY(3px);box-shadow:0 1px 0 #0c0820;filter:brightness(1.25)}
+@media (max-height:640px){.kruis{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,44px)}.knoppen button{width:66px;height:66px}.knoppen button[data-k=b]{width:54px;height:54px}}
+
+/* onderblad (kelderrecords) */
+.blad{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.blad>div{background:var(--room-2);border-top:1px solid var(--line);width:min(620px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.tabs button.aan{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rang{display:flex;flex-direction:column;gap:4px}
+.rang div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--panel)}
+.rang div.ik{outline:2px solid var(--accent)}
+.rang .nr{font:800 16px var(--f-mono);width:28px;color:var(--muted)}
+.rang .nm{flex:1;font-weight:700}
+.rang .sc{font:800 16px var(--f-mono)}
+</style>
+</head>
+<body>
+<div id="boot" hidden><div class="scherm scan"><pre id="bootTekst"></pre></div><div class="sla">Tik om over te slaan</div></div>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="kern.js"></script>
+<script src="spel-python.js"></script>
+<script src="spel-blokken.js"></script>
+<script src="spel-ruimtevloot.js"></script>
+<script src="spel-tonnen.js"></script>
+<script src="spel-kaas.js"></script>
+<script src="spel-muur.js"></script>
+<script src="spel-eend.js"></script>
+<script src="spel-rotsen.js"></script>
+<script src="score.js"></script>
+<script>
+'use strict';
+const R = window.W2Retro, KN = window.W2RetroKern, A = window.W2Arcade, app = document.getElementById('app');
+const SPELLEN = A.SPELLEN.map(x => R.SPEL[x.id]).filter(Boolean);
+const vanKasteel = /[?&]van=kasteel/.test(location.search);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getal = n => Math.floor(n || 0).toLocaleString('nl-NL');
+let toastT = null;
+function toast(t, ms) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms || 2600); }
+const tril = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const instel = (k, d) => { const v = A.instelling(k); return v === undefined ? d : v; };
+
+// ================================================================== geluid: piepjes zoals vroeger (alles zelf gemaakt)
+const Geluid = (() => {
+  let ctx = null, uit = null;
+  const aan = () => instel('geluid', true);
+  function zorg() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC || !aan()) return false;
+    if (!ctx) { try { ctx = new AC(); uit = ctx.createGain(); uit.gain.value = .16; uit.connect(ctx.destination); } catch (e) { return false; } }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return true;
+  }
+  function toon(f, duur, type, f2, start, sterkte) {
+    const t = ctx.currentTime + (start || 0), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + duur);
+    g.gain.setValueAtTime(sterkte || .5, t); g.gain.exponentialRampToValueAtTime(.001, t + duur);
+    o.connect(g); g.connect(uit); o.start(t); o.stop(t + duur + .02);
+  }
+  function ruis(duur, laag, sterkte) {
+    const n = Math.floor(ctx.sampleRate * duur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; f.type = 'lowpass'; f.frequency.value = laag || 1800; g.gain.value = sterkte || .7; s.connect(f); f.connect(g); g.connect(uit); s.start();
+  }
+  let mars = 0;
+  const KLANK = {
+    eet: () => toon(880, .07), kruimel: () => toon(mars++ % 2 ? 520 : 620, .035, 'square', 0, 0, .25), kaas: () => toon(300, .25, 'square', 900),
+    boem: () => { ruis(.5, 900, .9); toon(200, .45, 'sawtooth', 40, 0, .35); }, schiet: () => toon(1400, .12, 'square', 250, 0, .3), raak: () => ruis(.12, 3000, .5),
+    bonus: () => [660, 880, 1100, 1320].forEach((f, i) => toon(f, .08, 'square', 0, i * .06, .35)), level: () => [523, 659, 784, 1047].forEach((f, i) => toon(f, .12, 'square', 0, i * .1, .35)),
+    lijn: () => { toon(520, .1); toon(780, .12, 'square', 0, .08); }, tik: () => toon(160, .03, 'square', 0, 0, .2), draai: () => toon(700, .03, 'square', 0, 0, .2), schuif: () => toon(260, .02, 'square', 0, 0, .15),
+    mars: () => toon([98, 87, 78, 73][mars++ % 4], .09, 'square', 0, 0, .45), komeet: () => toon(mars++ % 2 ? 900 : 1150, .05, 'sine', 0, 0, .2),
+    spring: () => toon(280, .18, 'square', 640, 0, .3), bons: () => toon(120, .06, 'triangle', 0, 0, .5), tok: () => toon(440, .04), steen: () => toon(740, .05), hard: () => toon(330, .05, 'triangle'),
+    hop: () => toon(480, .06, 'square', 720, 0, .25), plons: () => ruis(.35, 700, .8), nest: () => [784, 988, 1175].forEach((f, i) => toon(f, .1, 'square', 0, i * .08, .35)),
+    vang: () => toon(200, .3, 'square', 1600, 0, .3), knal: () => ruis(.3, 1200, .9), gas: () => ruis(.06, 400, .25), sprong: () => toon(150, .3, 'sine', 1500, 0, .4)
+  };
+  return {
+    aan, wek: zorg,
+    speel(lijst) { if (!lijst || !lijst.length || !zorg()) return; const gehad = new Set(); for (const e of lijst.slice(0, 5)) { if (gehad.has(e)) continue; gehad.add(e); try { (KLANK[e] || (() => {}))(); } catch (x) {} } },
+    zet(v) { A.instelling('geluid', v); if (v) zorg(); }
+  };
+})();
+
+// ================================================================== opstartscherm
+function opstarten(klaar) {
+  if (instel('snel', false) && sessionStorage.getItem('w2-retro-boot')) { klaar(); return; }
+  try { sessionStorage.setItem('w2-retro-boot', '1'); } catch (e) {}
+  const boot = document.getElementById('boot'), pre = document.getElementById('bootTekst');
+  const regels = ['**** W2 KELDERCOMPUTER 64 ****', 'ROM 1.0 · 64K GEHEUGEN · OK', '', 'KLAAR.', 'LADEN "RETROKELDER"', '', 'CASSETTE ZOEKEN...', 'GEVONDEN: RETROKELDER (8 SPELLEN)', 'LADEN '];
+  boot.hidden = false;
+  let i = 0, c = 0, tekst = '', stop = false, balk = 0;
+  const af = () => { if (stop) return; stop = true; boot.classList.add('uit'); setTimeout(() => { boot.hidden = true; boot.classList.remove('uit'); klaar(); }, 430); };
+  boot.onclick = af;
+  (function typ() {
+    if (stop) return;
+    if (i < regels.length) {
+      const r = regels[i];
+      if (c < r.length) { tekst += r[c++]; pre.innerHTML = esc(tekst) + '<span class="cursor"></span>'; setTimeout(typ, r.startsWith('*') ? 8 : 16); return; }
+      i++; c = 0; if (i < regels.length) tekst += '\n';
+      setTimeout(typ, i === 4 || i === 7 ? 280 : 90); return;
+    }
+    if (balk < 16) { tekst += '▓'; balk++; pre.innerHTML = esc(tekst) + '<span class="cursor"></span>'; setTimeout(typ, 55); return; }
+    tekst += '\nKLAAR.\nSTART'; pre.innerHTML = esc(tekst) + '<span class="cursor"></span>';
+    setTimeout(af, 650);
+  })();
+}
+
+// ================================================================== titel in pixelletters, met regenboogstrepen
+function titelCanvas() {
+  const t = 'RETROKELDER', w = t.length * 4 + 1, h = 8, cv = document.createElement('canvas'), k = 8;
+  cv.width = w * k; cv.height = h * k;
+  const c = cv.getContext('2d'); c.scale(k, k);
+  const kleuren = ['#ff5b6b', '#ff9b3d', '#ffd23f', '#5ee06a', '#47d7ff'];
+  // schaduw: één pixel naar rechtsonder
+  KN.tekst(c, t, 2, 2, '#3a1d6e', 1);
+  for (let r = 0; r < 5; r++) { c.save(); c.beginPath(); c.rect(0, 1 + r, w, 1); c.clip(); KN.tekst(c, t, 1, 1, kleuren[r], 1); c.restore(); }
+  return cv;
+}
+
+// ================================================================== menu
+let view = 'menu', huidig = null, S = null, records = null;
+function vMenu() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg> ${vanKasteel ? 'Kasteel' : 'Spellen'}</button>
+      <div style="display:flex;gap:8px"><button class="ic" data-a="rang" aria-label="Kelderrecords">🏆</button><button class="ic" data-a="geluid" aria-label="Geluid">${Geluid.aan() ? '🔊' : '🔇'}</button></div></div>
+    <div class="titel" id="titel"><p>De oude computer uit de kelder doet het nog. Kies een cassette.</p></div>
+    <div class="carts">${SPELLEN.map(sp => {
+      const mijn = A.best(sp.id), kr = A.kelderrecord(sp.id);
+      return `<button class="cart" data-spel="${sp.id}" style="--k:${sp.k}"><div class="kop"></div><div class="scherm"><canvas data-voorbeeld="${sp.id}" width="${sp.b}" height="${sp.h}"></canvas></div>
+        <div class="info"><b>${sp.e} ${esc(sp.naam)}</b><small>${esc(sp.zin)}</small>
+        <span class="rec">${mijn ? 'JIJ ' + getal(mijn) : 'NOG GEEN RECORD'}${kr && !kr.ik ? ' · 👑 ' + getal(kr.s) : kr && kr.ik ? ' · 👑 JIJ' : ''}</span></div></button>`;
+    }).join('')}</div>
+    <div class="kaart klein">🏰 <b>Kasteelpunten</b>: je eigen record verbeteren levert <b>5</b> punten op, het <b>Kelderrecord</b> (de hoogste score van iedereen) verbreken <b>15</b>. Per spel één keer per dag. In Royal Lounge Castle staan de kasten in de <b>Arcadehal</b> (kelder, via de Kerker) en de oude computer kun je kopen voor je kamer.${A.speler() ? '' : ' Je hebt een speler nodig (naam + avatar): maak die in het kasteel of bij De Dagelijkse Dosis.'}</div>
+    <div class="kaart"><div class="rij"><span>Opstartscherm elke keer<br><span class="d">Uit: alleen de eerste keer dat je de Retrokelder opent</span></span><button class="toggle" data-a="snel" aria-pressed="${!instel('snel', false)}"></button></div>
+      <div class="rij"><span>Scanlijnen op het scherm<br><span class="d">Zoals op een oude monitor</span></span><button class="toggle" data-a="scan" aria-pressed="${instel('scan', true)}"></button></div></div>
+  </div>`;
+}
+function voorbeelden() {
+  const tc = document.getElementById('titel'); if (tc && !tc.querySelector('canvas')) tc.prepend(titelCanvas());
+  document.querySelectorAll('canvas[data-voorbeeld]').forEach(cv => {
+    const sp = R.SPEL[cv.dataset.voorbeeld]; if (!sp) return;
+    try {
+      const k = 3; cv.width = sp.b * k; cv.height = sp.h * k;
+      const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.scale(k, k);
+      const s = sp.maak(12345), inv = KN.leeg();
+      for (let i = 0; i < 90; i++) { if (sp.id === 'muur' && i === 2) inv.druk.a = true; else inv.druk = {}; sp.stap(s, inv); }
+      sp.teken(c, s);
+    } catch (e) {}
+  });
+}
+
+// ================================================================== spel
+let cv = null, ctx = null, schaal = 1, raf = 0, loopt = false, acc = 0, vorige = 0, gepauzeerd = false;
+const vast = { l: false, r: false, u: false, d: false, a: false, b: false };
+let drukRij = {}, sleepX = null;
+function vSpel() {
+  const sp = huidig, kn = sp.knop;
+  const kruis = kn.pad === 'lr' ? ['l', 'r'] : kn.pad === 'lrd' ? ['l', 'r', 'd'] : kn.pad === 'lru' ? ['u', 'l', 'r'] : ['u', 'l', 'r', 'd'];
+  const pijl = { l: '◀', r: '▶', u: '▲', d: '▼' };
+  return `<div id="spel" style="--k:${sp.k}">
+    <div class="balk"><button data-a="menu" aria-label="Terug">◀</button><div class="naam">${sp.e} ${esc(sp.naam)}</div><button data-a="pauze" aria-label="Pauze">⏸</button></div>
+    <div class="hud"><span><i>SCORE</i><em id="h-score">0</em></span><span><i>RECORD</i><em id="h-best">${getal(A.best(sp.id))}</em></span><span><i>${sp.id === 'blokken' ? 'NIVEAU' : 'LEVENS'}</i><em id="h-lev"></em></span><span><i>${sp.id === 'blokken' ? 'RIJEN' : 'NIVEAU'}</i><em id="h-lv">1</em></span></div>
+    <div class="podium" id="podium"><div class="kast ${instel('scan', true) ? 'scan' : ''}" id="kast"><canvas id="cv"></canvas></div><div class="laag" id="laag"></div></div>
+    <div class="pad" id="pad"><div class="kruis ${kn.pad === 'lr' ? 'lr' : kn.pad === 'lru' ? 'lru' : ''}">${kruis.map(k => `<button data-k="${k}" aria-label="${k}">${pijl[k]}</button>`).join('')}${kn.pad === '4' ? '<div class="mid"></div>' : ''}</div>
+      <div class="knoppen">${kn.b ? `<button data-k="b">${esc(kn.b)}</button>` : ''}${kn.a ? `<button data-k="a">${esc(kn.a)}</button>` : ''}</div></div>
+  </div>`;
+}
+function maatZetten() {
+  const p = document.getElementById('podium'); if (!p || !cv) return;
+  const sp = huidig, w = p.clientWidth - 12, h = p.clientHeight - 12;
+  schaal = Math.max(1, Math.min(w / sp.b, h / sp.h));
+  const dpr = window.devicePixelRatio || 1, k = Math.max(1, Math.ceil(schaal * dpr));
+  cv.width = sp.b * k; cv.height = sp.h * k;
+  cv.style.width = Math.floor(sp.b * schaal) + 'px'; cv.style.height = Math.floor(sp.h * schaal) + 'px';
+  ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (S) huidig.teken(ctx, S);
+}
+function openSpel(id) {
+  huidig = R.SPEL[id]; if (!huidig) return;
+  stopLus(); S = null; view = 'spel';
+  app.innerHTML = vSpel();
+  cv = document.getElementById('cv');
+  koppelBediening();
+  requestAnimationFrame(() => { maatZetten(); const voor = huidig.maak(4242); huidig.teken(ctx, voor); startLaag(); });
+  try { history.replaceState(null, '', location.pathname + location.search + '#' + id); } catch (e) {}
+}
+function laag(html) { const l = document.getElementById('laag'); if (!l) return; l.hidden = !html; l.innerHTML = html ? `<div class="doos">${html}</div>` : ''; }
+function startLaag() {
+  const sp = huidig, kr = A.kelderrecord(sp.id);
+  laag(`<h2>${sp.e} ${esc(sp.naam)}</h2><ul>${sp.uitleg.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+    <p class="muted" style="font-size:14px">${A.best(sp.id) ? 'Jouw record: <b>' + getal(A.best(sp.id)) + '</b>' : 'Nog geen record.'}${kr && !kr.ik ? ' · Kelderrecord: <b>' + getal(kr.s) + '</b> (' + esc(kr.naam) + ')' : ''}</p>
+    <button class="btn" data-a="start">▶ Start</button>`);
+}
+function start() {
+  Geluid.wek();
+  S = huidig.maak((Math.random() * 2 ** 32) >>> 0);
+  for (const k in vast) vast[k] = false; drukRij = {};
+  laag(''); gepauzeerd = false; hud(); startLus();
+}
+function hud() {
+  if (!S) return;
+  const z = (id, t) => { const el = document.getElementById(id); if (el && el.textContent !== String(t)) el.textContent = t; };
+  z('h-score', getal(S.score));
+  z('h-best', getal(Math.max(A.best(huidig.id), S.score)));
+  if (huidig.id === 'blokken') { z('h-lev', S.level); z('h-lv', S.rijen); }
+  else { z('h-lev', S.levens > 0 ? '♥'.repeat(Math.min(S.levens, 6)) : '–'); z('h-lv', S.level); }
+}
+function tik() {
+  const inv = KN.leeg();
+  Object.assign(inv, vast); inv.druk = drukRij; inv.x = sleepX; drukRij = {};
+  huidig.stap(S, inv);
+  if (S.ev.length) { Geluid.speel(S.ev); if (S.ev.includes('boem') || S.ev.includes('plons')) tril(120); }
+}
+function lus(t) {
+  if (!loopt) return;
+  const dt = Math.min(100, t - (vorige || t)); vorige = t; acc += dt;
+  let n = 0;
+  while (acc >= 1000 / 60 && n < 5) { tik(); acc -= 1000 / 60; n++; if (S.over) break; }
+  if (n >= 5) acc = 0;
+  huidig.teken(ctx, S); hud();
+  if (S.over) { einde(); return; }
+  raf = requestAnimationFrame(lus);
+}
+function startLus() { if (loopt) return; loopt = true; vorige = 0; acc = 0; raf = requestAnimationFrame(lus); }
+function stopLus() { loopt = false; cancelAnimationFrame(raf); }
+function pauze(aan) {
+  if (!S || S.over || view !== 'spel') return;
+  if (aan === gepauzeerd) return;
+  gepauzeerd = aan;
+  if (aan) { stopLus(); laag(`<h2>⏸ Pauze</h2><p class="muted">Score ${getal(S.score)}</p><div class="btnrow"><button class="btn quiet" data-a="stoppen">Stoppen</button><button class="btn" data-a="verder">Verder</button></div>`); }
+  else { laag(''); for (const k in vast) vast[k] = false; startLus(); }
+}
+async function einde() {
+  stopLus();
+  const sp = huidig, score = S.score, r = A.klaar(sp.id, score);
+  if (r.record) tril([40, 60, 40]);
+  const kop = r.top ? '👑 Kelderrecord!' : r.record ? '🎉 Nieuw record!' : 'Afgelopen';
+  laag(`<h2>${kop}</h2><div class="groot">${getal(score)}</div>
+    <p class="muted" style="font-size:14px">${r.record ? (r.oud ? 'Je oude record was ' + getal(r.oud) + '.' : 'Je eerste record in ' + esc(sp.naam) + '.') : 'Jouw record: ' + getal(A.best(sp.id))}${r.punten ? ' <b style="color:var(--accent)">+' + r.punten + ' kasteelpunten 🏰</b>' : ''}</p>
+    <div class="mini" id="mini"><span style="text-align:center">Kelderrecords laden…</span></div>
+    <div class="btnrow"><button class="btn quiet" data-a="menu">Ander spel</button><button class="btn" data-a="start">Nog een keer</button></div>`);
+  if (r.record && !A.speler()) toast('Records tellen in het kasteel mee zodra je een speler hebt (naam + avatar).', 3500);
+  try {
+    const l = await A.ranglijst(sp.id), m = document.getElementById('mini'); if (!m) return;
+    const ik = l.findIndex(x => x.ik);
+    const toon = l.slice(0, 5); if (ik >= 5) toon.push(l[ik]);
+    m.innerHTML = toon.length ? toon.map(x => `<div class="${x.ik ? 'ik' : ''}"><span>${l.indexOf(x) + 1}. ${esc(x.ik ? 'Jij' : x.naam)}</span><b>${getal(x.s)}</b></div>`).join('') : '<span style="text-align:center">Nog niemand op de ranglijst.</span>';
+  } catch (e) { const m = document.getElementById('mini'); if (m) m.innerHTML = '<span style="text-align:center">Geen internet: de Kelderrecords komen later.</span>'; }
+}
+
+// ---------------- bediening: knoppen (meerdere vingers, schuiven over het kruis), vegen, slepen en toetsenbord
+function koppelBediening() {
+  const pad = document.getElementById('pad'), vingers = new Map();
+  const knopOnder = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest && el.closest('#pad [data-k]'); };
+  const zet = (el, aan) => { if (!el) return; const k = el.dataset.k; if (aan && !vast[k]) drukRij[k] = true; vast[k] = aan; el.classList.toggle('in', aan); if (aan) tril(8); };
+  const herbereken = () => { const aan = new Set([...vingers.values()].filter(Boolean)); pad.querySelectorAll('[data-k]').forEach(el => { const moet = aan.has(el); if (moet !== el.classList.contains('in')) zet(el, moet); }); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); Geluid.wek(); vingers.set(e.pointerId, knopOnder(e)); herbereken(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} });
+  pad.addEventListener('pointermove', e => { if (!vingers.has(e.pointerId)) return; const k = knopOnder(e); if (k !== vingers.get(e.pointerId)) { vingers.set(e.pointerId, k); herbereken(); } });
+  const los = e => { vingers.delete(e.pointerId); herbereken(); };
+  pad.addEventListener('pointerup', los); pad.addEventListener('pointercancel', los);
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+  // op het spelveld: vegen = richting, tikken = (bv.) draaien, slepen = batje
+  const kn = huidig.knop; let veeg = null;
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); Geluid.wek();
+    veeg = { x: e.clientX, y: e.clientY, bewogen: false, id: e.pointerId };
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    if (kn.sleep) { const r = cv.getBoundingClientRect(); sleepX = (e.clientX - r.left) / r.width; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!veeg || e.pointerId !== veeg.id) return;
+    if (kn.sleep) { const r = cv.getBoundingClientRect(); sleepX = (e.clientX - r.left) / r.width; }
+    const dx = e.clientX - veeg.x, dy = e.clientY - veeg.y;
+    if (kn.veeg && Math.hypot(dx, dy) > 22) {
+      drukRij[Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')] = true;
+      veeg.x = e.clientX; veeg.y = e.clientY; veeg.bewogen = true;
+    } else if (Math.hypot(dx, dy) > 8) veeg.bewogen = true;
+  });
+  const cvLos = e => { if (veeg && !veeg.bewogen && kn.tik && e.type === 'pointerup') drukRij[kn.tik] = true; veeg = null; sleepX = null; };
+  cv.addEventListener('pointerup', cvLos); cv.addEventListener('pointercancel', cvLos);
+}
+const TOETS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', ' ': 'a', z: 'a', Z: 'a', x: 'b', X: 'b', Enter: 'a' };
+document.addEventListener('keydown', e => {
+  if (view !== 'spel') return;
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { pauze(!gepauzeerd); return; }
+  const k = TOETS[e.key]; if (!k) return;
+  e.preventDefault();
+  if (!S || S.over) { if (k === 'a' && !e.repeat) { const b = document.querySelector('#laag [data-a=start]'); if (b) b.click(); } return; }
+  if (!e.repeat) drukRij[k] = true; vast[k] = true;
+});
+document.addEventListener('keyup', e => { const k = TOETS[e.key]; if (k) vast[k] = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauze(true); });
+window.addEventListener('resize', () => { if (view === 'spel') maatZetten(); });
+
+// ================================================================== Kelderrecords (ranglijst van iedereen)
+async function rangBlad(spel) {
+  spel = spel || (A.instelling('rangTab')) || SPELLEN[0].id;
+  let el = document.querySelector('.blad');
+  if (!el) { el = document.createElement('div'); el.className = 'blad'; document.body.appendChild(el); el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-a=dicht]')) el.remove(); const t = e.target.closest('[data-tab]'); if (t) { A.instelling('rangTab', t.dataset.tab); rangBlad(t.dataset.tab); } }); }
+  const kop = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:24px">🏆 Kelderrecords</h2><button class="btn quiet" data-a="dicht" style="min-height:40px;padding:8px 14px">Sluiten</button></div>
+    <div class="tabs">${SPELLEN.map(s => `<button data-tab="${s.id}" class="${s.id === spel ? 'aan' : ''}">${s.e} ${esc(s.naam)}</button>`).join('')}</div>`;
+  el.innerHTML = `<div>${kop}<div class="rang"><div><span class="nm muted">Laden…</span></div></div></div>`;
+  const tab = el.querySelector('.tabs .aan'); if (tab) tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+  try {
+    records = await A.alles();
+    if (!document.body.contains(el)) return;
+    const l = records[spel] || [];
+    el.querySelector('.rang').innerHTML = l.length ? l.slice(0, 25).map((x, i) => `<div class="${x.ik ? 'ik' : ''}"><span class="nr">${i === 0 ? '👑' : i + 1}</span><span class="nm">${esc(x.ik ? x.naam + ' (jij)' : x.naam)}</span><span class="sc">${getal(x.s)}</span></div>`).join('')
+      : '<div><span class="nm muted">Nog niemand heeft een record in dit spel. Jij de eerste?</span></div>';
+  } catch (e) { el.querySelector('.rang').innerHTML = '<div><span class="nm muted">Geen internet. Je eigen record: ' + getal(A.best(spel)) + '</span></div>'; }
+}
+
+// ================================================================== schakelen en klikken
+function render() {
+  if (view === 'menu') { stopLus(); S = null; app.innerHTML = vMenu(); voorbeelden(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+}
+app.addEventListener('click', e => {
+  const c = e.target.closest('[data-spel]'); if (c) { openSpel(c.dataset.spel); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  switch (b.dataset.a) {
+    case 'exit': location.href = vanKasteel ? '../kasteel/index.html#arcade' : '../index.html#spellen'; return;
+    case 'menu': view = 'menu'; render(); return;
+    case 'start': start(); return;
+    case 'pauze': pauze(!gepauzeerd); return;
+    case 'verder': pauze(false); return;
+    case 'stoppen': stopLus(); gepauzeerd = false; S = null; startLaag(); return;
+    case 'rang': rangBlad(); return;
+    case 'geluid': { const v = !Geluid.aan(); Geluid.zet(v); b.textContent = v ? '🔊' : '🔇'; toast(v ? '🔊 Geluid aan' : '🔇 Geluid uit'); return; }
+    case 'snel': { const v = !instel('snel', false); A.instelling('snel', v); b.setAttribute('aria-pressed', String(!v)); return; }
+    case 'scan': { const v = !instel('scan', true); A.instelling('scan', v); b.setAttribute('aria-pressed', String(v)); return; }
+  }
+});
+window.__w2back = function () {
+  const bl = document.querySelector('.blad'); if (bl) { bl.remove(); return true; }
+  if (view === 'spel') { if (S && !S.over && !gepauzeerd) { pauze(true); return true; } view = 'menu'; render(); return true; }
+  return false;
+};
+// wat nog wacht (records van zonder internet) en de Kelderrecords voor het menu
+A.inhalen().catch(() => {});
+A.alles().then(r => { records = r; if (view === 'menu') { const y = window.scrollY; render(); window.scrollTo(0, y); } }).catch(() => {});
+// vanuit het kasteel kom je met #<spel> meteen bij dat spel
+const startId = (location.hash || '').slice(1);
+if (!R.SPEL[startId]) render();
+opstarten(() => { if (R.SPEL[startId]) openSpel(startId); });
+</script>
+</body>
+</html>

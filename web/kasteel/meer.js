@@ -23,6 +23,7 @@
     const geluidAan = () => instel.geluid !== false;
     function stijlVoor(id) {
       if (id === 'troon' && W.feestNu()) return 'feest';
+      if (id === 'arcade') return 'arcade';
       if (id === 'taverne' && S.taverneNummer != null) return root.W2KasteelMuziek.NUMMERS[S.taverneNummer] || 'taverne';
       if (String(id).startsWith('k-')) {
         const k = S.kamer || {}, jb = W.neergezet(k, 'jukebox') > 0;
@@ -75,12 +76,75 @@
       });
     }
 
+    // ================================================================== Retrokelder: kasten in de Arcadehal, de oude computer in je kamer
+    const AR = () => root.W2Arcade;
+    const arcSpellen = () => (AR() ? AR().SPELLEN : W.ARCADE.map(([id, naam]) => ({ id, naam, e: '🕹️' })));
+    const getal = n => Math.floor(n || 0).toLocaleString('nl-NL');
+    async function arcLees() {
+      let d = null;
+      try { d = await N.lees('/kas/arc'); } catch (e) { if (e && e.regels) ctx.regelsMelding(); return null; }
+      const uit = {};
+      for (const sp of arcSpellen()) uit[sp.id] = arcRangUit((d || {})[sp.id], ik.id);
+      return uit;
+    }
+    // zelfde als rangUit in retro/score.js (een test bewaakt dat ze hetzelfde uitkomen)
+    function arcRangUit(rij, ikId) {
+      const uit = [];
+      for (const [pid, x] of Object.entries(rij || {})) {
+        const sc = Math.floor(+(x && x.s));
+        if (!ok(pid) || !Number.isFinite(sc) || sc <= 0 || sc > 99999999) continue;
+        uit.push({ pid, naam: W.schoon(x.n, 20) || '?', s: sc, t: +x.t || 0, ik: pid === ikId });
+      }
+      return uit.sort((a, b) => b.s - a.s || a.t - b.t);
+    }
+    const naarRetro = spel => { ctx.verlaat(); location.href = '../retro/index.html?van=kasteel' + (spel ? '#' + spel : ''); };
+    const laden = '<p class="muted" style="margin:0">Laden…</p>';
+    /** Tik op een kast in de Arcadehal: de Kelderrecords van dat spel en meteen spelen. */
+    function arcKastBlad(spel) {
+      const sp = arcSpellen().find(x => x.id === spel); if (!sp) return;
+      const b = U.sheet(sp.e + ' ' + sp.naam, laden, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: '▶ Spelen', value: 'ga' }]);
+      b.done.then(r => { if (r.value === 'ga') naarRetro(spel); });
+      arcLees().then(alles => {
+        const l = alles ? alles[spel] : null, ikPlek = l ? l.findIndex(x => x.ik) : -1;
+        const html = !l ? '<p class="muted" style="margin:0">Geen internet: de Kelderrecords kun je nu niet zien.</p>'
+          : !l.length ? `<p style="margin:0">Nog niemand heeft een record in ${esc(sp.naam)}. Word jij de eerste? Dat levert <b>5</b> kasteelpunten op.</p>`
+          : `<p class="muted small" style="margin:0">Kelderrecords: de beste score van iedereen. Verbreek je het record van een ander, dan krijg je <b>15</b> kasteelpunten (eigen record verbeterd: 5).</p>
+            <div class="lijst">${l.slice(0, 10).map((x, i) => `<div class="rij2 ${x.ik ? 'ik' : ''}"><div class="pk" style="font-size:18px;width:30px">${i === 0 ? '👑' : i + 1}</div><div class="t"><b>${esc(x.ik ? 'Jij' : x.naam)}</b></div><b style="font-variant-numeric:tabular-nums">${getal(x.s)}</b></div>`).join('')}</div>
+            ${ikPlek >= 10 ? `<p class="muted small" style="margin:0">Jij staat ${ikPlek + 1}e met ${getal(l[ikPlek].s)}.</p>` : ''}`;
+        vervang(b, html);
+      });
+    }
+    /** Oude computer (of arcadekast) in iemands kamer: de records van de eigenaar. Elders: de Kelderrecords per spel. */
+    function arcComputerBlad(m, eigenaar) {
+      const c = W.CAT[m.i], zelf = !eigenaar || eigenaar === ik.id;
+      const titel = (m.i === 'retrocomputer' ? '🖥️ ' : '🕹️ ') + (eigenaar ? (zelf ? c.naam : c.naam + ' van ' + ctx.naamVan(eigenaar)) : c.naam);
+      const b = U.sheet(titel, laden, [{ label: 'Sluiten', value: null, kind: 'q' }, { label: zelf ? '▶ Aanzetten' : '▶ Zelf spelen', value: 'ga' }]);
+      b.done.then(r => { if (r.value === 'ga') naarRetro(); });
+      arcLees().then(alles => {
+        if (!alles) { vervang(b, '<p class="muted" style="margin:0">Geen internet: de records kun je nu niet zien.</p>'); return; }
+        const wie = eigenaar || null;
+        const rijen = arcSpellen().map(sp => {
+          const l = alles[sp.id] || [], i = wie ? l.findIndex(x => x.pid === wie) : 0, x = l[i];
+          const rechts = x ? `<b style="font-variant-numeric:tabular-nums">${getal(x.s)}</b>` : '<span class="muted">–</span>';
+          const onder = !x ? (wie ? 'nog geen record' : 'nog niemand') : wie ? (i === 0 ? '👑 Kelderrecord!' : (i + 1) + 'e van ' + l.length) : '👑 ' + esc(x.ik ? 'jij' : x.naam);
+          return `<div class="rij2"><div class="pk" style="font-size:20px;width:30px">${sp.e}</div><div class="t"><b>${esc(sp.naam)}</b><small>${onder}</small></div>${rechts}</div>`;
+        }).join('');
+        vervang(b, `<p class="muted small" style="margin:0">${wie ? (zelf ? 'Je records uit de Retrokelder. Bezoekers zien ze hier ook.' : 'De records van ' + esc(ctx.naamVan(wie)) + ' uit de Retrokelder.') : 'De Kelderrecords: de beste van iedereen per spel.'}</p><div class="lijst">${rijen}</div>`);
+      });
+    }
+    /** Inhoud van een open blad vervangen (het blad opent meteen met "Laden…"). */
+    function vervang(b, html) {
+      const el = b && b.el; if (!el) return;
+      const doel = [...el.querySelectorAll('p.muted')].find(p => p.textContent === 'Laden…');
+      if (doel) doel.outerHTML = html;
+    }
+
     // ================================================================== verdiepingen en lift
     function liftBlad(viaLift) {
       const tel = {};
       for (const o of Object.values(S.online)) if (ctx.isOnline(o)) tel[o.r] = (tel[o.r] || 0) + 1;
       const wachten = Object.values(L.boom || {}).filter(l => W.lobbyStand(l, N.nu()) === 'wacht').length;
-      const sub = { vleugel: 'een deur naar ieders kamer', tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
+      const sub = { vleugel: 'een deur naar ieders kamer', tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', arcade: 'een kast per Retrokelder-spel en de Kelderrecords', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
       const rij = id => {
         const t = ctx.zaalTitel(id);
         return `<div class="rij2 ${id === S.zaalId ? 'ik' : ''}"><div class="pk" style="font-size:24px;width:34px">${t.split(' ')[0]}</div><div class="t"><b>${esc(t.replace(/^\S+ /, ''))}</b><small>${tel[id] || 0} online${sub[id] ? ' · ' + sub[id] : ''}${id === 'speelzaal' && wachten ? ' · ' + wachten + ' wacht' : ''}</small></div>${id === S.zaalId ? '<small class="muted">hier</small>' : `<button class="btn q" data-z="${id}" type="button">Ga</button>`}</div>`;
@@ -658,6 +722,10 @@
           instel.wimNieuw = 1; bewaarInstel();
           setTimeout(() => toast('🌦️ Nieuw: Weerman Wim staat in de Grote Hal. Tik op hem en hij vertelt het weer!', 5000), 1500);
         }
+        if ((id === 'hal' || id === 'kerker') && instel.schuiverNieuw && !instel.arcadeNieuw && instel.intro) {
+          instel.arcadeNieuw = 1; bewaarInstel();
+          setTimeout(() => toast('🕹️ Nieuw in de kelder: de Arcadehal! Achter de Kerker staat een kast per Retrokelder-spel.', 5000), id === 'hal' ? 9000 : 1500);
+        }
         if ((id === 'hal' || id === 'taverne') && !instel.schuiverNieuw && instel.intro) {
           instel.schuiverNieuw = 1; bewaarInstel();
           setTimeout(() => toast('👑 Nieuw in de Taverne: de Kroonschuiver! Elke kroon die je eraf duwt is een kasteelpunt.', 5000), id === 'hal' ? 7500 : 1500);
@@ -676,6 +744,9 @@
         if (m.i === 'lift') { ctx.loopNaast(m, () => liftBlad(true)); return true; }
         if (x.actie === 'weetje' || x.thema) { ctx.loopNaast(m, weetjeBlad); return true; }
         if (x.actie === 'rang') { ctx.loopNaast(m, () => ctx.rangBlad(instel.rangTab || 'rijk')); return true; }
+        if (x.actie === 'arcade' && x.spel) { ctx.loopNaast(m, () => arcKastBlad(x.spel)); return true; }
+        if (x.actie === 'arcrang') { ctx.loopNaast(m, () => arcComputerBlad({ i: 'arcade' }, null)); return true; }
+        if (m.i === 'retrocomputer' || m.i === 'arcade') { ctx.loopNaast(m, () => arcComputerBlad(m, eig)); return true; }
         if (x.actie === 'badges') { ctx.loopNaast(m, () => badgeBlad(ik.id)); return true; }
         if (x.actie === 'uitzicht') { ctx.loopNaast(m, uitzichtBlad); return true; }
         if (x.actie === 'weer' || m.i === 'weerman') { ctx.loopNaast(m, weerBlad); return true; }

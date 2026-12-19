@@ -5,8 +5,12 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-19', titel: 'Spellen ingedeeld, een mooier Bolwerk en huisdieren die groeien',
+      datum: '2026-12-19', titel: 'Spellen ingedeeld, Bolwerk met 20 levels en huisdieren die groeien',
       punten: [
+        ['🗼', 'Bolwerk', 'Zes torens vanaf het begin, plus het Griffioennest dat rondvliegt, de Kraken die je op het water bouwt en de Vulkaan op de lava.'],
+        ['🗺️', 'Bolwerk', 'Tien nieuwe levels, elk met een eigen draai: een zee langs de kust, een luchtaanval, mist, glad ijs, drie poorten en een drakenburcht. Nieuwe vijanden erbij, en de bazen en upgrades zijn eerlijker afgesteld.'],
+        ['🎯', 'Bolwerk', 'De Ballista is nu een echte sluipschutter: hij schiet door pantser en steen en is de beste toren tegen bazen.'],
+        ['🕹️', 'Retrokelder', 'Elk spel heeft nu de bediening van de oude kast: een joystick, een draaiknop of een kruis met knoppen. En wie vanuit de Arcadehal speelt, blijft in het kasteel bij de kast staan met zijn score erbij.'],
         ['🗂️', 'Spellen', 'De Spellen-tab is ingedeeld in groepen, met filters en je eigen favorieten bovenaan.'],
         ['🏯', 'Bolwerk', 'Bolwerk ziet er veel mooier uit: liggend vult het veld je hele scherm, en een toren bouw je nu via een pop-up met voorbeeld, zodat je nooit meer per ongeluk iets neerzet.'],
         ['🔄', 'Bolwerk', 'Bolwerk kun je nu ook echt liggend spelen: draai je telefoon en het veld vult je hele scherm. Op Android heb je daarvoor de nieuwe app nodig (Instellingen › Updates).'],

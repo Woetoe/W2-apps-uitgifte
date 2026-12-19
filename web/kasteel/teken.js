@@ -565,6 +565,7 @@
       const e = W().emoteId(v.e || '');
       if (e !== (s.e || '')) { s.e = e; s.eAt = performance.now(); if (e && !nieuw && T.bijEmote) try { T.bijEmote(s, e); } catch (x) {} }
       s.ti = v.ti || '';
+      s.speelt = v.speelt || '';
       s.band = Number.isInteger(v.j) ? v.j : null;
       if (v.av && s.avCode !== JSON.stringify(v.av)) { s.avCode = JSON.stringify(v.av); s.av = v.av; s.img = plaatje(v.av); }
       const dier = String(s.z).split(',').find(i => W().CAT[i] && W().CAT[i].soort === 'd') || null;
@@ -876,6 +877,14 @@
         else if (em.id === 'hart' || em.id === 'kus' || em.id === 'klap') { const t = { hart: '❤️', kus: '💋', klap: '👏' }[em.id]; for (let i = 0; i < 3; i++) { const f = (em.t * .7 + i / 3) % 1; ctx.globalAlpha = 1 - f; ctx.font = '14px system-ui'; ctx.fillText(t, sx - 12 + i * 12, top - 6 - f * 30); } ctx.globalAlpha = 1; }
         else if (em.id === 'scheet') { for (let i = 0; i < 4; i++) { const f = (em.t * .9 + i / 4) % 1; ctx.globalAlpha = (1 - f) * .9; ctx.font = (12 + f * 14) + 'px system-ui'; ctx.fillText('💨', sx - r * (14 + f * 28), voet - 14 - f * 12); } ctx.globalAlpha = 1; }
         else if (em.id === 'shot' && em.t >= 2.4) ctx.fillText('🥴', sx + 20, top + 2 + op);
+        else if (em.id === 'speel') {   // bordje boven je hoofd: welk spel en je score
+          const t = '🕹️ ' + (s.speelt || 'Retrokelder');
+          ctx.font = '800 10px Figtree, system-ui, sans-serif';
+          const w = ctx.measureText(t).width + 12, y = top - 24 + Math.sin(em.t * 3) * 1.5;
+          ctx.fillStyle = 'rgba(13,8,32,.9)'; ctx.strokeStyle = '#ff6bd6'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(sx - w / 2, y - 10, w, 16, 8); else ctx.rect(sx - w / 2, y - 10, w, 16); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffd23f'; ctx.fillText(t, sx, y - 2);
+        }
         else ctx.fillText(em.d.e, sx + 20, top + 2 + op);
       }
       ctx.restore();

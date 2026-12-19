@@ -97,7 +97,14 @@
       }
       return uit.sort((a, b) => b.s - a.s || a.t - b.t);
     }
-    const naarRetro = spel => { ctx.verlaat(); location.href = '../retro/index.html?van=kasteel' + (spel ? '#' + spel : ''); };
+    /** Naar de Retrokelder. Je plek (zaal, x, y) gaat mee, zodat anderen je hier zien spelen zolang je speelt. */
+    const naarRetro = spel => {
+      try {
+        const me = T.ik(), o = (S.online || {})[ik.id] || {};
+        if (me && S.zaalId) localStorage.setItem('w2-kas-speelplek', JSON.stringify({ r: S.zaalId, x: Math.round(me.fx), y: Math.round(me.fy), a: String(o.a || ik.a || ''), z: String(o.z || ''), j: Number.isInteger(o.j) ? o.j : null, t: Date.now() }));
+      } catch (e) {}
+      ctx.verlaat(); location.href = '../retro/index.html?van=kasteel' + (spel ? '#' + spel : '');
+    };
     const laden = '<p class="muted" style="margin:0">Laden…</p>';
     /** Tik op een kast in de Arcadehal: de Kelderrecords van dat spel en meteen spelen. */
     function arcKastBlad(spel) {
@@ -415,7 +422,7 @@
       if (d && d.duur) setTimeout(() => { if (S.emote && S.emote.id === id && Date.now() - S.emote.at >= d.duur * 1000 - 50) { S.emote = null; ctx.ikBijwerken(); ctx.zegWaar(); } }, d.duur * 1000);
     }
     function emoteBlad() {
-      const html = `<div class="waren" style="grid-template-columns:repeat(4,1fr)">${Object.entries(W.EMOTE).map(([id, d]) => `<button class="waar" type="button" data-e="${id}" style="cursor:pointer;color:var(--text)"><div style="font-size:34px">${d.e}</div><small>${esc(d.naam)}</small></button>`).join('')}</div>
+      const html = `<div class="waren" style="grid-template-columns:repeat(4,1fr)">${Object.entries(W.EMOTE).filter(([, d]) => d.menu !== false).map(([id, d]) => `<button class="waar" type="button" data-e="${id}" style="cursor:pointer;color:var(--text)"><div style="font-size:34px">${d.e}</div><small>${esc(d.naam)}</small></button>`).join('')}</div>
         <p class="muted small" style="margin:0">Iedereen in de zaal ziet het (en hoort een scheetje, als zijn geluid aan staat). Dansen, zitten en slapen duren tot je weer gaat lopen.</p>`;
       const b = U.sheet('😀 Doe iets', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.el.addEventListener('click', e => { const k = e.target.closest('[data-e]'); if (!k) return; b.close(); zetEmote(k.dataset.e); });

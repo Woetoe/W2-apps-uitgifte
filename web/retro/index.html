@@ -92,22 +92,54 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .mini span{color:var(--muted)}
 .mini b{font-family:var(--f-mono)}
 
-/* knoppen onderin: kruis links, A en B rechts */
-.pad{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px 0;touch-action:none}
-.kruis{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px);gap:2px}
-.kruis button,.knoppen button{border:0;background:linear-gradient(#3a2f66,#261d4a);color:var(--text);font-size:22px;font-weight:800;box-shadow:0 4px 0 #0c0820,inset 0 1px 0 #ffffff22;touch-action:none}
-.kruis button{border-radius:12px}
-.kruis [data-k=u]{grid-column:2;grid-row:1}.kruis [data-k=l]{grid-column:1;grid-row:2}.kruis [data-k=r]{grid-column:3;grid-row:2}.kruis [data-k=d]{grid-column:2;grid-row:3}
-.kruis .mid{grid-column:2;grid-row:2;border-radius:12px;background:#1a1336}
-.kruis.lr{grid-template-rows:52px;grid-template-columns:repeat(2,76px)}
-.kruis.lr [data-k=l]{grid-column:1;grid-row:1}.kruis.lr [data-k=r]{grid-column:2;grid-row:1}
-.kruis.lru{grid-template-rows:52px 52px}
-.kruis.lru [data-k=l]{grid-row:2}.kruis.lru [data-k=r]{grid-row:2}
-.knoppen{display:flex;gap:12px;align-items:center}
-.knoppen button{width:76px;height:76px;border-radius:50%;font-size:15px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--k,#ff5b6b) 80%,#fff),var(--k,#ff5b6b) 60%,color-mix(in srgb,var(--k,#ff5b6b) 60%,#000));color:#120a24;box-shadow:0 5px 0 #0c0820}
-.knoppen button[data-k=b]{width:62px;height:62px;margin-top:28px;background:radial-gradient(circle at 35% 30%,#d9d4f0,#8f86b8 60%,#4a4370);color:#120a24}
-.pad button.in{transform:translateY(3px);box-shadow:0 1px 0 #0c0820;filter:brightness(1.25)}
-@media (max-height:640px){.kruis{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,44px)}.knoppen button{width:66px;height:66px}.knoppen button[data-k=b]{width:54px;height:54px}}
+/* bediening zoals op de oude kasten en spelcomputers: joystick, kruis of draaiknop links, rode knoppen rechts.
+   Ruim van de zijkanten af: aan de rand van het scherm veeg je op een telefoon terug. */
+.pad{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;touch-action:none;
+  padding:8px max(34px,calc(env(safe-area-inset-right,0px) + 26px)) 14px max(34px,calc(env(safe-area-inset-left,0px) + 26px))}
+.pad.enkel{justify-content:center}
+.links{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hint{font:700 11px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-align:center;min-height:14px}
+/* joystick: zwarte plaat, rode bol op een steel */
+.stick,.draai{position:relative;width:150px;height:150px;flex:none;touch-action:none}
+.stick .plaat,.draai .plaat{position:absolute;inset:8px;border-radius:24px;background:linear-gradient(#2a2346,#15112a);box-shadow:0 6px 0 #07040f,inset 0 1px 0 #ffffff1c}
+.stick .gat{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:radial-gradient(#050309 52%,#1f1938 54%,#2f2754)}
+.stick.twee .gat{width:108px;height:30px;margin:-15px -54px;border-radius:15px}
+.stick .p{position:absolute;color:#6c62a3;font-size:12px;line-height:1;pointer-events:none}
+.stick .p.u{left:50%;top:14px;transform:translateX(-50%)}.stick .p.d{left:50%;bottom:14px;transform:translateX(-50%)}
+.stick .p.l{left:14px;top:50%;transform:translateY(-50%)}.stick .p.r{right:14px;top:50%;transform:translateY(-50%)}
+.stick .steel{position:absolute;left:50%;top:50%;width:14px;height:0;margin-left:-7px;border-radius:7px;background:linear-gradient(90deg,#4a4a52,#c9c9d2,#4a4a52);transform-origin:50% 0;pointer-events:none}
+.stick .bol{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#ffb0b0,#e3262b 50%,#7d0b10);box-shadow:0 8px 12px #000a}
+.stick.vast .bol{transition:transform .09s ease-out}
+/* draaiknop (zoals de paddle van vroeger) */
+.draai .ring{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;border-radius:50%;background:#0b0816;box-shadow:inset 0 0 0 2px #3a3166}
+.draai .ring i{position:absolute;left:50%;top:4px;width:2px;height:8px;margin-left:-1px;background:#6c62a3;transform-origin:50% 52px}
+.draai .knop{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(#1c1c22 0 5deg,#34343e 5deg 10deg);box-shadow:0 7px 10px #000b}
+.draai .knop::before{content:"";position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4a56,#202028)}
+.draai .knop::after{content:"";position:absolute;left:50%;top:6px;width:5px;height:26px;margin-left:-2.5px;border-radius:3px;background:#f4f0ff}
+/* kruis (zoals op een handheld) */
+.kruis{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:0;filter:drop-shadow(0 5px 0 #07040f)}
+.kruis button{border:0;background:linear-gradient(#3a3350,#221d36);color:#c9c2ec;font-size:18px;font-weight:800;touch-action:none}
+.kruis [data-k=u]{grid-column:2;grid-row:1;border-radius:10px 10px 0 0}.kruis [data-k=l]{grid-column:1;grid-row:2;border-radius:10px 0 0 10px}
+.kruis [data-k=r]{grid-column:3;grid-row:2;border-radius:0 10px 10px 0}.kruis [data-k=d]{grid-column:2;grid-row:3;border-radius:0 0 10px 10px}
+.kruis .mid{grid-column:2;grid-row:2;background:#221d36}
+/* rode knoppen op een zwart voetstuk */
+.knoppen{display:flex;gap:14px;align-items:flex-end}
+.rk{display:flex;flex-direction:column;align-items:center;gap:5px}
+.rk small{font:800 11px var(--f-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.rk .voet{width:96px;height:96px;border-radius:24px;background:linear-gradient(#2a2346,#15112a);box-shadow:0 6px 0 #07040f,inset 0 1px 0 #ffffff1c;display:grid;place-items:center}
+.knoppen button{width:72px;height:72px;border-radius:50%;border:0;color:transparent;font-size:0;touch-action:none;
+  background:radial-gradient(circle at 35% 30%,#ffb0b0,#e3262b 50%,#7d0b10);box-shadow:0 6px 0 #4a0508,0 9px 10px #000a}
+.knoppen .klein .voet{width:80px;height:80px}.knoppen .klein button{width:58px;height:58px;background:radial-gradient(circle at 35% 30%,#e9d9ff,#8b62d9 50%,#3c2170);box-shadow:0 6px 0 #241040,0 9px 10px #000a}
+.pad.twee .kruis{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+.pad.twee .knoppen{gap:10px}.pad.twee .rk .voet{width:76px;height:76px}.pad.twee .knoppen button{width:58px;height:58px}
+.pad.twee .knoppen .klein .voet{width:66px;height:66px}.pad.twee .knoppen .klein button{width:48px;height:48px}
+@media (max-width:380px){.pad.twee .kruis{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}.pad.twee .rk .voet{width:66px;height:66px}.pad.twee .knoppen button{width:52px;height:52px}.pad.twee .knoppen .klein .voet{width:56px;height:56px}.pad.twee .knoppen .klein button{width:42px;height:42px}}
+.pad button.in{transform:translateY(4px);box-shadow:0 2px 0 #4a0508;filter:brightness(1.2)}
+.kruis button.in{transform:none;filter:brightness(1.5)}
+@media (max-height:680px){.stick,.draai{width:128px;height:128px}.stick .bol{width:50px;height:50px;margin:-25px}.draai .knop{width:80px;height:80px;margin:-40px}.draai .ring{width:98px;height:98px;margin:-49px}.draai .ring i{transform-origin:50% 45px}
+  .kruis{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}.rk .voet{width:82px;height:82px}.knoppen button{width:62px;height:62px}}
 
 /* onderblad (kelderrecords) */
 .blad{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center}
@@ -191,6 +223,22 @@ const Geluid = (() => {
   };
 })();
 
+// ================================================================== kom je uit het kasteel, dan blijf je daar bij de kast staan terwijl je speelt
+const Kasteel = (() => {
+  const niks = { bij() {}, weg() {} };
+  if (!vanKasteel) return niks;
+  let plek = null;
+  try { plek = JSON.parse(localStorage.getItem('w2-kas-speelplek') || 'null'); } catch (e) {}
+  if (!plek || Date.now() - (+plek.t || 0) > 12 * 3600e3 || !/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(plek.r || '')) return niks;
+  let laatst = 0, wacht = null;
+  const stuur = () => { laatst = Date.now(); A.aanwezig(plek, view === 'spel' && huidig ? huidig.id : '', S ? S.score : 0); };
+  const bij = nu => { clearTimeout(wacht); const d = Date.now() - laatst; if (nu || d > 4000) stuur(); else wacht = setTimeout(stuur, 4000 - d); };
+  setInterval(() => { if (!document.hidden) stuur(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) A.weg(); else bij(true); });
+  setTimeout(() => bij(true), 300);
+  return { bij, weg: () => A.weg() };
+})();
+
 // ================================================================== opstartscherm
 function opstarten(klaar) {
   if (instel('snel', false) && sessionStorage.getItem('w2-retro-boot')) { klaar(); return; }
@@ -265,14 +313,23 @@ const vast = { l: false, r: false, u: false, d: false, a: false, b: false };
 let drukRij = {}, sleepX = null;
 function vSpel() {
   const sp = huidig, kn = sp.knop;
-  const kruis = kn.pad === 'lr' ? ['l', 'r'] : kn.pad === 'lrd' ? ['l', 'r', 'd'] : kn.pad === 'lru' ? ['u', 'l', 'r'] : ['u', 'l', 'r', 'd'];
   const pijl = { l: '◀', r: '▶', u: '▲', d: '▼' };
+  let links = '';
+  if (kn.stick) {
+    const r = kn.stick === '2' ? ['l', 'r'] : ['u', 'l', 'r', 'd'];
+    links = `<div class="stick ${kn.stick === '2' ? 'twee' : ''} vast" id="stick"><div class="plaat"></div><div class="gat"></div>${r.map(k => `<span class="p ${k}">${pijl[k]}</span>`).join('')}<div class="steel"></div><div class="bol"></div></div>`;
+  } else if (kn.draai) {
+    links = `<div class="draai" id="draai"><div class="plaat"></div><div class="ring">${Array.from({ length: 12 }, (_, i) => `<i style="transform:rotate(${-135 + i * 270 / 11}deg)"></i>`).join('')}</div><div class="knop"></div></div>`;
+  } else {
+    links = `<div class="kruis">${['u', 'l', 'r', 'd'].map(k => `<button data-k="${k}" aria-label="${k}">${pijl[k]}</button>`).join('')}<div class="mid"></div></div>`;
+  }
+  const knop = (k, t, klein) => `<div class="rk ${klein ? 'klein' : ''}"><div class="voet"><button data-k="${k}" aria-label="${esc(t)}">${esc(t)}</button></div><small>${esc(t)}</small></div>`;
+  const rechts = (kn.b ? knop('b', kn.b, true) : '') + (kn.a ? knop('a', kn.a) : '');
   return `<div id="spel" style="--k:${sp.k}">
-    <div class="balk"><button data-a="menu" aria-label="Terug">◀</button><div class="naam">${sp.e} ${esc(sp.naam)}</div><button data-a="pauze" aria-label="Pauze">⏸</button></div>
+    <div class="balk"><button data-a="terug" aria-label="Terug">◀</button><div class="naam">${sp.e} ${esc(sp.naam)}</div><button data-a="pauze" aria-label="Pauze">⏸</button></div>
     <div class="hud"><span><i>SCORE</i><em id="h-score">0</em></span><span><i>RECORD</i><em id="h-best">${getal(A.best(sp.id))}</em></span><span><i>${sp.id === 'blokken' ? 'NIVEAU' : 'LEVENS'}</i><em id="h-lev"></em></span><span><i>${sp.id === 'blokken' ? 'RIJEN' : 'NIVEAU'}</i><em id="h-lv">1</em></span></div>
     <div class="podium" id="podium"><div class="kast ${instel('scan', true) ? 'scan' : ''}" id="kast"><canvas id="cv"></canvas></div><div class="laag" id="laag"></div></div>
-    <div class="pad" id="pad"><div class="kruis ${kn.pad === 'lr' ? 'lr' : kn.pad === 'lru' ? 'lru' : ''}">${kruis.map(k => `<button data-k="${k}" aria-label="${k}">${pijl[k]}</button>`).join('')}${kn.pad === '4' ? '<div class="mid"></div>' : ''}</div>
-      <div class="knoppen">${kn.b ? `<button data-k="b">${esc(kn.b)}</button>` : ''}${kn.a ? `<button data-k="a">${esc(kn.a)}</button>` : ''}</div></div>
+    <div class="pad ${rechts ? '' : 'enkel'} ${kn.a && kn.b ? 'twee' : ''}" id="pad"><div class="links">${links}<div class="hint">${esc(kn.hint || '')}</div></div>${rechts ? `<div class="knoppen">${rechts}</div>` : ''}</div>
   </div>`;
 }
 function maatZetten() {
@@ -293,6 +350,7 @@ function openSpel(id) {
   koppelBediening();
   requestAnimationFrame(() => { maatZetten(); const voor = huidig.maak(4242); huidig.teken(ctx, voor); startLaag(); });
   try { history.replaceState(null, '', location.pathname + location.search + '#' + id); } catch (e) {}
+  Kasteel.bij();
 }
 function laag(html) { const l = document.getElementById('laag'); if (!l) return; l.hidden = !html; l.innerHTML = html ? `<div class="doos">${html}</div>` : ''; }
 function startLaag() {
@@ -304,8 +362,8 @@ function startLaag() {
 function start() {
   Geluid.wek();
   S = huidig.maak((Math.random() * 2 ** 32) >>> 0);
-  for (const k in vast) vast[k] = false; drukRij = {};
-  laag(''); gepauzeerd = false; hud(); startLus();
+  for (const k in vast) vast[k] = false; drukRij = {}; stickAan = new Set();
+  laag(''); gepauzeerd = false; hud(); startLus(); Kasteel.bij();
 }
 function hud() {
   if (!S) return;
@@ -343,6 +401,7 @@ function pauze(aan) {
 async function einde() {
   stopLus();
   const sp = huidig, score = S.score, r = A.klaar(sp.id, score);
+  Kasteel.bij(true);
   if (r.record) tril([40, 60, 40]);
   const kop = r.top ? '👑 Kelderrecord!' : r.record ? '🎉 Nieuw record!' : 'Afgelopen';
   laag(`<h2>${kop}</h2><div class="groot">${getal(score)}</div>
@@ -358,17 +417,69 @@ async function einde() {
   } catch (e) { const m = document.getElementById('mini'); if (m) m.innerHTML = '<span style="text-align:center">Geen internet: de Kelderrecords komen later.</span>'; }
 }
 
+// ---------------- joystick: de bol volgt je duim binnen het gat; 2 = alleen links/rechts, 4 = één richting tegelijk, 8 = ook schuin
+let stickAan = new Set();
+function koppelStick() {
+  const el = document.getElementById('stick'); if (!el) return;
+  const kn = huidig.knop, bol = el.querySelector('.bol'), steel = el.querySelector('.steel');
+  let id = null;
+  const zet = (dx, dy) => {
+    const R = el.clientWidth * .27, dood = R * .3;
+    if (kn.stick === '2') dy = 0;
+    const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+    bol.style.transform = `translate(${dx}px,${dy}px)`;
+    steel.style.height = Math.hypot(dx, dy) + 'px'; steel.style.transform = `rotate(${Math.atan2(-dx, dy)}rad)`;
+    const nieuw = new Set();
+    if (Math.hypot(dx, dy) > dood) {
+      if (kn.stick === '2') nieuw.add(dx < 0 ? 'l' : 'r');
+      else if (kn.stick === '4') nieuw.add(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : (dy < 0 ? 'u' : 'd'));
+      else { if (Math.abs(dx) > R * .4) nieuw.add(dx < 0 ? 'l' : 'r'); if (Math.abs(dy) > R * .4) nieuw.add(dy < 0 ? 'u' : 'd'); }
+    }
+    const map = k => kn[k] || k;   // bv. Ruimterotsen: omlaag = sprong (b)
+    const aan = new Set([...nieuw].map(map));
+    for (const k of aan) if (!stickAan.has(k)) { drukRij[k] = true; tril(6); }
+    for (const k of new Set([...stickAan, ...aan])) vast[k] = aan.has(k);
+    stickAan = aan;
+  };
+  const midden = e => { const r = el.getBoundingClientRect(); return [e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)]; };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Geluid.wek(); id = e.pointerId; el.classList.remove('vast'); try { el.setPointerCapture(id); } catch (x) {} zet(...midden(e)); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) zet(...midden(e)); });
+  const los = e => { if (e.pointerId !== id) return; id = null; el.classList.add('vast'); zet(0, 0); };
+  el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
+  zet(0, 0);
+}
+// ---------------- draaiknop: rondjes draaien schuift het batje (zoals de paddle van vroeger)
+let draaiAan = false;
+function koppelDraai() {
+  const el = document.getElementById('draai'); if (!el) return;
+  const knop = el.querySelector('.knop');
+  let id = null, hoek = 0, vorige = 0, waarde = .5;
+  const ang = e => { const r = el.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); Geluid.wek(); id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {}
+    vorige = ang(e); waarde = S && huidig.batje ? huidig.batje(S) : .5; draaiAan = true;
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const a = ang(e); let d = a - vorige; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; vorige = a;
+    waarde = Math.max(0, Math.min(1, waarde + d / (1.4 * Math.PI))); hoek += d;
+    knop.style.transform = `rotate(${hoek}rad)`; sleepX = waarde;
+  });
+  const los = e => { if (e.pointerId !== id) return; id = null; draaiAan = false; sleepX = null; };
+  el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
+}
 // ---------------- bediening: knoppen (meerdere vingers, schuiven over het kruis), vegen, slepen en toetsenbord
 function koppelBediening() {
   const pad = document.getElementById('pad'), vingers = new Map();
   const knopOnder = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest && el.closest('#pad [data-k]'); };
   const zet = (el, aan) => { if (!el) return; const k = el.dataset.k; if (aan && !vast[k]) drukRij[k] = true; vast[k] = aan; el.classList.toggle('in', aan); if (aan) tril(8); };
   const herbereken = () => { const aan = new Set([...vingers.values()].filter(Boolean)); pad.querySelectorAll('[data-k]').forEach(el => { const moet = aan.has(el); if (moet !== el.classList.contains('in')) zet(el, moet); }); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); Geluid.wek(); vingers.set(e.pointerId, knopOnder(e)); herbereken(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} });
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); Geluid.wek(); if (e.target.closest && e.target.closest('#stick, #draai')) return; vingers.set(e.pointerId, knopOnder(e)); herbereken(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} });
   pad.addEventListener('pointermove', e => { if (!vingers.has(e.pointerId)) return; const k = knopOnder(e); if (k !== vingers.get(e.pointerId)) { vingers.set(e.pointerId, k); herbereken(); } });
   const los = e => { vingers.delete(e.pointerId); herbereken(); };
   pad.addEventListener('pointerup', los); pad.addEventListener('pointercancel', los);
   pad.addEventListener('contextmenu', e => e.preventDefault());
+  koppelStick(); koppelDraai();
   // op het spelveld: vegen = richting, tikken = (bv.) draaien, slepen = batje
   const kn = huidig.knop; let veeg = null;
   cv.addEventListener('pointerdown', e => {
@@ -386,7 +497,7 @@ function koppelBediening() {
       veeg.x = e.clientX; veeg.y = e.clientY; veeg.bewogen = true;
     } else if (Math.hypot(dx, dy) > 8) veeg.bewogen = true;
   });
-  const cvLos = e => { if (veeg && !veeg.bewogen && kn.tik && e.type === 'pointerup') drukRij[kn.tik] = true; veeg = null; sleepX = null; };
+  const cvLos = e => { if (veeg && !veeg.bewogen && kn.tik && e.type === 'pointerup') drukRij[kn.tik] = true; veeg = null; if (!draaiAan) sleepX = null; };
   cv.addEventListener('pointerup', cvLos); cv.addEventListener('pointercancel', cvLos);
 }
 const TOETS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', ' ': 'a', z: 'a', Z: 'a', x: 'b', X: 'b', Enter: 'a' };
@@ -422,7 +533,7 @@ async function rangBlad(spel) {
 
 // ================================================================== schakelen en klikken
 function render() {
-  if (view === 'menu') { stopLus(); S = null; app.innerHTML = vMenu(); voorbeelden(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+  if (view === 'menu') { stopLus(); S = null; Kasteel.bij(); app.innerHTML = vMenu(); voorbeelden(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 }
 app.addEventListener('click', e => {
   const c = e.target.closest('[data-spel]'); if (c) { openSpel(c.dataset.spel); return; }
@@ -430,6 +541,7 @@ app.addEventListener('click', e => {
   switch (b.dataset.a) {
     case 'exit': location.href = vanKasteel ? '../kasteel/index.html#arcade' : '../index.html#spellen'; return;
     case 'menu': view = 'menu'; render(); return;
+    case 'terug': if (S && !S.over && !gepauzeerd) pauze(true); else { view = 'menu'; render(); } return;
     case 'start': start(); return;
     case 'pauze': pauze(!gepauzeerd); return;
     case 'verder': pauze(false); return;

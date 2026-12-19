@@ -24,8 +24,8 @@
   const spel = {
     id: 'rotsen', naam: 'Ruimterotsen', e: '☄️', k: '#c9d1dc', b: W, h: H,
     zin: 'Een ruimteschip tussen zwevende rotsen: schiet ze aan stukken.',
-    uitleg: ['← en → draaien, ↑ geeft gas (je glijdt door, zoals in de ruimte).', 'Vuur schiet; Sprong zet je ergens anders neer (spannend!).', 'Groot 20, middel 50, klein 100 punten.', 'Elke 10.000 punten een extra schip.'],
-    knop: { pad: 'lru', a: 'Vuur', b: 'Sprong' }, houd: true,
+    uitleg: ['Joystick zoals vroeger: links en rechts draaien, omhoog geeft gas (je glijdt door).', 'De rode knop schiet; joystick omlaag zet je ergens anders neer (spannend!).', 'Groot 20, middel 50, klein 100 punten.', 'Elke 10.000 punten een extra schip.'],
+    knop: { stick: '8', d: 'b', a: 'Vuur', hint: '◀▶ DRAAI · ▲ GAS · ▼ SPRONG' }, houd: true,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), golf: 1, kogels: [], vonken: [], dood: 0, wacht: 0, herlaad: 0, sprongT: 0, extra: 10000, tik: 0 };
       golf(s); schip(s);

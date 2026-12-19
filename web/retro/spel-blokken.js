@@ -64,8 +64,8 @@
   const spel = {
     id: 'blokken', naam: 'Blokkenval', e: '🧱', k: '#47d7ff', b: BW * C + PANEEL, h: BH * C,
     zin: 'Vallende blokken: maak volle rijen voordat de put volloopt.',
-    uitleg: ['← en → schuiven, ↓ laat hem sneller vallen.', '↻ draait het blok, ⤓ laat hem in één keer vallen.', 'Volle rij = weg. Vier rijen tegelijk levert het meest op.', 'Elke 10 rijen een niveau hoger: dan vallen ze sneller.'],
-    knop: { pad: 'lrd', a: '↻', b: '⤓', tik: 'a' }, houd: true,
+    uitleg: ['← en → schuiven, ↓ laat hem sneller vallen.', 'Draai draait het blok, Val (of ▲) laat hem in één keer vallen.', 'Volle rij = weg. Vier rijen tegelijk levert het meest op.', 'Elke 10 rijen een niveau hoger: dan vallen ze sneller.'],
+    knop: { pad: 'kruis', a: 'Draai', b: 'Val', tik: 'a', hint: '▲ OF VAL = IN ÉÉN KEER' }, houd: true,
     maak(zaad) {
       const s = { score: 0, levens: 1, level: 1, over: false, ev: [], rnd: K.rng(zaad), bord: Array.from({ length: BH }, () => Array(BW).fill(null)),
         zak: [], volgende: null, stuk: null, rijen: 0, vallen: 0, lig: 0, schuif: 0, weg: null, herhaal: { l: 0, r: 0 } };

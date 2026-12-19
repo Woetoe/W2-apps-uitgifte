@@ -21,8 +21,8 @@
   const spel = {
     id: 'python', naam: 'Python', e: '🐍', k: '#3fd16a', b: N * C, h: N * C,
     zin: 'De klassieke slang: eet appels en word steeds langer.',
-    uitleg: ['Stuur met de pijltjes of door te vegen over het scherm.', 'Elke appel maakt je langer en sneller.', 'Gouden appel: snel pakken, hij blijft maar even liggen.', 'Raak je de muur of jezelf, dan is het spel uit.'],
-    knop: { pad: '4', veeg: true }, houd: false,
+    uitleg: ['Stuur met de joystick of door te vegen over het scherm.', 'Elke appel maakt je langer en sneller.', 'Gouden appel: snel pakken, hij blijft maar even liggen.', 'Raak je de muur of jezelf, dan is het spel uit.'],
+    knop: { stick: '4', veeg: true, hint: 'JOYSTICK OF VEGEN' }, houd: false,
     maak(zaad) {
       const s = { score: 0, levens: 1, level: 1, over: false, ev: [], rnd: K.rng(zaad), tik: 0, wacht: 0,
         slang: [[9, 10], [8, 10], [7, 10]], richting: 'r', rij: [], groei: 0, gegeten: 0, appel: null, goud: null, flits: 0 };

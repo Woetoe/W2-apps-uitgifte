@@ -35,8 +35,8 @@
   const spel = {
     id: 'muur', naam: 'Muurbreker', e: '🏓', k: '#ff9b3d', b: W, h: H,
     zin: 'Kaats de bal tegen de muur tot alle stenen kapot zijn.',
-    uitleg: ['Schuif het batje met je vinger over het spelveld (of ← en →).', 'Tik of druk op Start om de bal los te laten.', 'Waar de bal het batje raakt bepaalt de hoek.', 'Vallende extraatjes: L lang batje, M drie ballen, S trage bal.'],
-    knop: { pad: 'lr', a: 'Start', sleep: true, tik: 'a' }, houd: true,
+    uitleg: ['Draai aan de knop, zoals de draaiknop van vroeger, of schuif met je vinger over het spelveld.', 'Tik of druk op de rode knop om de bal los te laten.', 'Waar de bal het batje raakt bepaalt de hoek.', 'Vallende extraatjes: L lang batje, M drie ballen, S trage bal.'],
+    knop: { draai: true, a: 'Start', sleep: true, tik: 'a', hint: 'DRAAI DE KNOP' }, houd: true,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), raak: 0, tik: 0, klaar: 0, melding: null };
       zetBat(s); muur(s);
@@ -103,6 +103,8 @@
       }
       if (s.stenen.every(st => st.weg)) { s.klaar = 90; s.score += 500 * s.level; s.ev.push('level'); }
     },
+    /** Waar het batje nu is (0..1), voor de draaiknop. */
+    batje: s => (s.bat.x + s.bat.w / 2) / W,
     teken(c, s) {
       c.fillStyle = '#0a0a18'; c.fillRect(0, 0, W, H);
       c.fillStyle = '#14143a'; for (let y = 12; y < H; y += 10) c.fillRect(0, y, W, 1);

@@ -2,7 +2,8 @@
 
    Elk spel (spel-<id>.js) is een object:
      { id, naam, e (emoji), k (kleur), zin, uitleg: [regels], b, h (spelveld in pixels),
-       knop: { pad: 'lr' | 'lru' | 'lrd' | '4', a, b (tekst op de knoppen), veeg (vegen = richting), sleep (vinger = batje) },
+       knop: { stick: '2' | '4' | '8' (joystick) of pad: 'kruis' of draai: true (draaiknop), a, b (rode knoppen), d: 'b' (joystick omlaag = knop b),
+             veeg (vegen = richting), sleep (vinger = batje), tik (tikken op het spelveld = die knop), hint },
        houd: true als richtingen ingedrukt gehouden worden (anders telt elke druk één keer),
        maak(zaad) → toestand, stap(s, inv) (één tik, 60 per seconde), teken(ctx, s) }
    Een toestand heeft altijd: score, levens, level, over (klaar), ev (geluiden van deze tik: ['eet', 'boem' …]).

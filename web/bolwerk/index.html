@@ -48,6 +48,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
 .kaart .med i{font-style:normal;filter:grayscale(1) brightness(.5);opacity:.6}
 .kaart:disabled{opacity:.45}
 .kaart .slot{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font-size:34px}
+.kaart .twist{position:absolute;top:10px;right:10px;font-size:18px;background:rgba(0,0,0,.45);border-radius:999px;width:30px;height:30px;display:grid;place-items:center}
+.winkel button.nee{opacity:.42}
+.winkel button.nee em{color:var(--muted)}
 /* spelscherm: het veld vult het hele scherm; de rest zweeft eroverheen */
 .spel{position:fixed;inset:0;background:#0d120d;overflow:hidden}
 .spel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -177,7 +180,10 @@ const vrijeSterren = () => B.sterren(opslag.medailles) - B.uitgegeven(opslag.smi
 function miniKaart(i) {
   const K = B.KAARTEN[i], T = B.THEMA[K.thema], P = B.paden(i);
   const lijnen = P.map(p => p.pt.map(q => q.join(',')).join(' '));
-  const d = B.deco(i).map(x => x.s === 'vijver' ? `<circle cx="${x.x}" cy="${x.y}" r="${x.r}" fill="#4a8ed0"/>` : x.s === 'lava' ? `<circle cx="${x.x}" cy="${x.y}" r="${x.r}" fill="#e2552a"/>` : `<circle cx="${x.x}" cy="${x.y}" r="${x.r * 0.8}" fill="${x.s === 'rots' ? '#8a8a8a' : '#2f6a2a'}" opacity=".55"/>`).join('');
+  const zee = z => { const pt = []; for (let t = 0; t <= 1; t += 1 / 24) { const a = (z.kant === 'onder' || z.kant === 'boven' ? 960 : 540) * t, k = B.kust(z, a); pt.push(z.kant === 'onder' ? [a, 540 - k] : z.kant === 'boven' ? [a, k] : z.kant === 'links' ? [k, a] : [960 - k, a]); }
+    const hoek = z.kant === 'onder' ? '960,540 0,540' : z.kant === 'boven' ? '960,0 0,0' : z.kant === 'links' ? '0,540 0,0' : '960,540 960,0';
+    return `<polygon points="${pt.map(q => q.join(',')).join(' ')} ${hoek}" fill="#4a8ed0"/>`; };
+  const d = B.deco(i).map(x => x.s === 'zee' ? zee(x) : x.s === 'vijver' ? `<ellipse cx="${x.x}" cy="${x.y}" rx="${x.r}" ry="${x.r * 0.8}" fill="${K.thema === 'ijs' ? '#a8d4ee' : '#4a8ed0'}"/>` : x.s === 'lava' ? `<ellipse cx="${x.x}" cy="${x.y}" rx="${x.r}" ry="${x.r * 0.8}" fill="#e2552a"/>` : x.s === 'muur' ? `<rect x="${x.x - x.r}" y="${x.y - x.r * 0.5}" width="${x.r * 2}" height="${x.r}" fill="#9a958a"/>` : `<circle cx="${x.x}" cy="${x.y}" r="${x.r * 0.8}" fill="${x.s === 'rots' ? '#8a8a8a' : '#2f6a2a'}" opacity=".55"/>`).join('');
   const e = P[0].pt[P[0].pt.length - 1];
   return `<svg viewBox="0 0 960 540" aria-hidden="true"><rect width="960" height="540" fill="${T.grond[0]}"/>${d}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.rand}" stroke-width="46" stroke-linejoin="round"/>`).join('')}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.pad}" stroke-width="34" stroke-linejoin="round"/>`).join('')}<rect x="${e[0] - 30}" y="${e[1] - 34}" width="60" height="56" rx="6" fill="#8d8d96"/><rect x="${e[0] - 10}" y="${e[1] - 4}" width="20" height="26" fill="#3a2a1a"/></svg>`;
 }
@@ -192,28 +198,33 @@ function vMenu() {
     ${sp ? `<button class="choice" data-a="verder"><b>▶ Verder spelen</b><span>${esc(B.KAARTEN[sp.kaart].naam)} · ${B.MOEILIJK[sp.moeilijk].naam} · golf ${sp.golf + 1} van ${sp.laatste}${sp.vrij ? '+' : ''} · ❤️ ${sp.levens}</span></button>` : ''}
     <div class="blok sterren"><div><b>⭐ ${ster} ${ster === 1 ? 'ster' : 'sterren'}</b><div class="klein">${vrij} om te besteden in de smidse</div></div><button class="btn" data-a="smidse">🔨 Smidse</button></div>
     <h3>Kaarten</h3>
-    <div class="kaarten">${B.KAARTEN.map((K, i) => {
-      const open = B.kaartOpen(i, opslag.medailles);
-      return `<button class="kaart" data-a="kaart" data-k="${i}" ${open ? '' : 'disabled'}>${miniKaart(i)}${open ? '' : '<span class="slot">🔒</span>'}
-        <b>${i + 1}. ${esc(K.naam)}</b><small><span>${K.niveau}${K.paden.length > 1 ? ' · ' + K.paden.length + ' wegen' : ''}</span><span class="med">${Object.entries(B.MOEILIJK).map(([m, M]) => opslag.medailles[i + '-' + m] ? M.e : `<i>${M.e}</i>`).join('')}</span></small></button>`;
+    <div class="kaarten">${B.VOLG.map(i => {
+      const K = B.KAARTEN[i], open = B.kaartOpen(i, opslag.medailles);
+      return `<button class="kaart" data-a="kaart" data-k="${i}" ${open ? '' : 'disabled'}>${miniKaart(i)}${open ? '' : '<span class="slot">🔒</span>'}${K.twist ? `<span class="twist" title="${esc(K.twist)}">${K.twist.split(' ')[0]}</span>` : ''}
+        <b>${B.kaartNr(i)}. ${esc(K.naam)}</b><small><span>${K.niveau}${K.paden.length > 1 ? ' · ' + K.paden.length + ' wegen' : ''}</span><span class="med">${Object.entries(B.MOEILIJK).map(([m, M]) => opslag.medailles[i + '-' + m] ? M.e : `<i>${M.e}</i>`).join('')}</span></small></button>`;
     }).join('')}</div>
     <div class="btnrow"><button class="btn quiet" data-a="gids-t">🏹 Torens</button><button class="btn quiet" data-a="gids-v">👺 Vijanden</button></div>
     <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Je begint elk spel met zes torens: Boogschutter, Kanon, IJskristal, Vuurpot, Ballista en het Griffioennest (vliegt, en mag ook op rotsen en tussen de bomen). Op kaarten met water bouw je een Kraken óp het water, op kaarten met lava een Vulkaan óp de lava.</li>
+      <li>Elke kaart heeft een eigen landschap, en de nieuwere kaarten hebben elk hun eigen draai: luchtaanvallen, mist, glad ijs, vijanden van drie kanten …</li>
       <li>Tik op een plek naast de weg: er komt een pop-up. Kies een toren, je ziet hem eerst als voorbeeld met zijn bereik, en tik op <b>Bouwen</b>. Groen = hier mag het, rood = hier niet.</li>
       <li>Liggend vult het veld je hele scherm; de torenbalk klap je in en uit met 🏹 Torens.</li>
       <li>Tik op een toren om hem sterker te maken. Elke toren heeft 3 paden: één pad kan helemaal tot stap 5, een tweede tot stap 2.</li>
       <li>Druk op ▶ om de volgende golf te laten komen. Met ⏩ gaat het sneller. Na elke golf krijg je goud.</li>
-      <li>Komt een vijand bij je kasteel, dan verlies je levens. Een baas (trol of draak) die doorkomt, is het einde.</li>
+      <li>Komt een vijand bij je kasteel, dan verlies je levens. Een baas (trol of draak) die doorkomt, is het einde. Op kaarten met meer wegen neemt een baas altijd de langste weg.</li>
       <li>Haal je alle golven, dan win je een medaille: 🥉 makkelijk (40 golven), 🥈 normaal (60) of 🥇 moeilijk (80). Ze komen ook in je kamer in Royal Lounge Castle.</li>
-      <li>Medailles geven sterren (1, 2 of 3). In de smidse koop je daarmee nieuwe torens en blijvende voordelen. Een medaille op een kaart opent de volgende kaart.</li>
+      <li>Medailles geven sterren (1, 2 of 3). In de smidse koop je daarmee de Goudmijn, de Vaandeldrager, de Bliksemtoren en blijvende voordelen. Een medaille op een kaart opent de volgende kaart.</li>
       <li>Je spel wordt na elke golf bewaard. Stop je midden in een golf, dan begint die golf opnieuw.</li>
       <li>Kasteelpunten: elk gespeeld potje telt mee, winnen levert meer op (op moeilijk dubbel). Elke medaille geeft ook 1 kasteelpunt.</li></ul></div>
   </div>`;
 }
 function bladKaart(i) {
   const K = B.KAARTEN[i];
-  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${i + 1}. ${esc(K.naam)}</h2>
+  const extra = B.kaartTorens(i).filter(k => B.TORENS[k].terrein === 'water' || B.TORENS[k].terrein === 'lava').map(k => B.TORENS[k].e + ' ' + B.TORENS[k].naam + (B.TORENS[k].terrein === 'water' ? ' op het water' : ' op de lava'));
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${B.kaartNr(i)}. ${esc(K.naam)}</h2>
     <p class="klein">${K.niveau}${K.paden.length > 1 ? ' · de vijanden komen over ' + K.paden.length + ' wegen' : ''}</p>
+    ${K.twist ? `<div class="blok" style="margin:8px 0;padding:10px 12px"><b>${esc(K.twist)}</b></div>` : ''}
+    ${extra.length ? `<p class="klein">Hier kun je ook bouwen: ${extra.join(' en ')}.</p>` : ''}
     ${Object.entries(B.MOEILIJK).map(([m, M]) => {
       const heb = opslag.medailles[i + '-' + m], best = opslag.beste[i + '-' + m];
       return `<button class="choice" data-a="start" data-k="${i}" data-m="${m}"><b>${M.e} ${M.naam}${heb ? ' ✅' : ''}</b><span>${M.golven} golven · ${M.levens} levens${m === 'm' ? ' · alles 15% goedkoper' : m === 'z' ? ' · sterkere vijanden, alles duurder' : ''}${best && !heb ? ' · je kwam tot golf ' + best : ''} · ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}</span></button>`;
@@ -232,8 +243,8 @@ function bladSmidse() {
 }
 function bladGids(soort) {
   const lijst = soort === 't'
-    ? B.VOLGORDE.map(k => { const T = B.TORENS[k]; return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}</span></div></div>`; })
-    : Object.entries(B.VIJANDEN).map(([k, V]) => `<div class="item"><span class="e">${V.e || '🟢'}</span><div><b>${esc(V.naam)}</b>${esc(V.uitleg)}<br><span style="font-size:12px">${V.baas ? 'Golf 10, 30, 50 …'.replace('10, 30, 50', k === 'draak' ? '20, 40, 60' : '10, 30, 50') : 'Vanaf golf ' + ({ slijm: 1, rat: 3, goblin: 4, warg: 8, vleer: 10, slijmbal: 6, reuzenslijm: 13, ridder: 15, ork: 18, sjamaan: 22, golem: 28 }[k] || 1)}</span></div></div>`);
+    ? B.VOLGORDE.map(k => { const T = B.TORENS[k]; return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}${T.terrein === 'water' ? ' <i>(alleen op kaarten met water)</i>' : T.terrein === 'lava' ? ' <i>(alleen op kaarten met lava)</i>' : ''}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}</span></div></div>`; })
+    : Object.entries(B.VIJANDEN).map(([k, V]) => `<div class="item"><span class="e">${V.e || '🟢'}</span><div><b>${esc(V.naam)}</b>${esc(V.uitleg)}<br><span style="font-size:12px">${V.baas ? 'Golf 10, 30, 50 …'.replace('10, 30, 50', k === 'draak' ? '20, 40, 60' : '10, 30, 50') : 'Vanaf golf ' + (B.VANAF || { slijm: 1, rat: 3, goblin: 4, warg: 8, vleer: 10, slijmbal: 6, reuzenslijm: 13, ridder: 15, ork: 18, sjamaan: 22, golem: 28 }[k] || 1)}</span></div></div>`);
   return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${soort === 't' ? '🏹 Torens' : '👺 Vijanden'}</h2><div class="lijst">${lijst.join('')}</div><button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
 }
 
@@ -247,6 +258,7 @@ function start(kaart, moeilijk) {
   gid = 'b' + Date.now().toString(36); gemeld = false;
   naarSpel();
   bewaarSpel();
+  if (B.KAARTEN[kaart].twist) setTimeout(() => melding(B.KAARTEN[kaart].twist, 4200), 400);
 }
 function verder() {
   S = B.laadStaat(opslag.spel); if (!S) { opslag.spel = null; bewaar(); render(); return; }
@@ -309,9 +321,9 @@ function golfOver(n) {
 }
 function bladEinde(w, nieuwMed) {
   const M = B.MOEILIJK[S.moeilijk], K = B.KAARTEN[S.kaart];
-  const volgendeOpen = w && nieuwMed && S.kaart + 1 < B.KAARTEN.length && B.kaartOpen(S.kaart + 1, opslag.medailles);
+  const vk = B.volgendeKaart(S.kaart), volgendeOpen = w && nieuwMed && vk != null && B.kaartOpen(vk, opslag.medailles);
   return `<div class="scrim"><div class="blad uitslag"><h2>${w ? (S.vrij ? '🎉 Nog sterker!' : '🏆 Het kasteel houdt stand!') : '💀 Het kasteel is gevallen'}</h2>
-    <p class="muted">${w ? `${esc(K.naam)} op ${M.naam}: alle ${S.laatste} golven gehaald.${nieuwMed ? ` Je wint de ${M.e} medaille en ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}.` : ''}${volgendeOpen ? ' De volgende kaart is open.' : ''}`
+    <p class="muted">${w ? `${esc(K.naam)} op ${M.naam}: alle ${S.laatste} golven gehaald.${nieuwMed ? ` Je wint de ${M.e} medaille en ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}.` : ''}${volgendeOpen ? ' De volgende kaart is open: ' + esc(B.KAARTEN[vk].naam) + '.' : ''}`
       : `Je haalde golf ${S.golf - 1} van ${S.laatste}${S.vrij ? '+' : ''}. ${S.vrij ? '' : 'Probeer andere torens of een andere upgrade.'}`}</p>
     <p class="klein">${S.gedood} vijanden verslagen · ${S.gelekt >= 1000 ? 'een baas kwam erdoor' : S.gelekt + ' levens verloren'}</p>
     ${w ? `<button class="btn quiet" data-a="vrijspel">♾️ Doorspelen (steeds sterkere golven)</button>` : ''}
@@ -373,16 +385,39 @@ function maakAchtergrond() {
   const donker = tint(T.grond[0], -0.22), licht = tint(T.grond[0], 0.18);
   for (let i = 0; i < 2600 * opp; i++) { g.fillStyle = i % 3 ? donker : licht; g.globalAlpha = 0.28; g.fillRect(x0 + R() * (x1 - x0), y0 + R() * (y1 - y0), 1.2 + R() * 1.6, 1.2 + R() * 1.6); }
   g.globalAlpha = 1;
-  const plukjes = K.thema === 'gras' || K.thema === 'bos' || K.thema === 'moeras';
+  const plukjes = ['gras', 'bos', 'moeras', 'herfst', 'eiland', 'ruine', 'berg'].includes(K.thema);
   if (plukjes) {
     g.strokeStyle = tint(T.grond[0], -0.3); g.lineWidth = 1.1; g.lineCap = 'round';
     for (let i = 0; i < 520 * opp; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); g.globalAlpha = 0.5; g.beginPath(); for (const d of [-3, 0, 3]) { g.moveTo(x + d * 0.6, y); g.lineTo(x + d + (R() - 0.5) * 2, y - 4 - R() * 4); } g.stroke(); }
     g.globalAlpha = 1;
   }
-  if (K.thema === 'gras') for (let i = 0; i < 90 * opp; i++) { g.fillStyle = ['#fff7d6', '#ffe066', '#ffb3d1', '#ffffff'][i % 4]; g.beginPath(); g.arc(x0 + R() * (x1 - x0), y0 + R() * (y1 - y0), 1.5 + R(), 0, 7); g.fill(); }
+  if (K.thema === 'gras' || K.thema === 'eiland') for (let i = 0; i < 90 * opp; i++) { g.fillStyle = ['#fff7d6', '#ffe066', '#ffb3d1', '#ffffff'][i % 4]; g.beginPath(); g.arc(x0 + R() * (x1 - x0), y0 + R() * (y1 - y0), 1.5 + R(), 0, 7); g.fill(); }
   if (K.thema === 'sneeuw') for (let i = 0; i < 160 * opp; i++) { g.fillStyle = i % 2 ? 'rgba(150,180,220,.25)' : 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(x0 + R() * (x1 - x0), y0 + R() * (y1 - y0), 4 + R() * 16, 2 + R() * 5, 0, 0, 7); g.fill(); }
   if (K.thema === 'zand') { g.strokeStyle = 'rgba(150,110,50,.25)'; g.lineWidth = 1.5; for (let i = 0; i < 150 * opp; i++) { const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); g.beginPath(); g.arc(x, y + 20, 24, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); } }
   if (K.thema === 'lava') { g.lineWidth = 1.6; for (let i = 0; i < 70 * opp; i++) { let x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0); g.strokeStyle = 'rgba(255,110,40,.55)'; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (R() - 0.5) * 22; y += (R() - 0.5) * 22; g.lineTo(x, y); } g.stroke(); } }
+  const veeg = () => [x0 + R() * (x1 - x0), y0 + R() * (y1 - y0)];
+  if (K.thema === 'herfst') for (let i = 0; i < 420 * opp; i++) { const [x, y] = veeg(); g.fillStyle = ['#d8552a', '#e8902c', '#f2c040', '#a8401e', '#c87a2a'][i % 5]; g.globalAlpha = 0.8; g.beginPath(); g.ellipse(x, y, 2.6, 1.4, R() * 3, 0, 7); g.fill(); }
+  if (K.thema === 'strand') { for (let i = 0; i < 60 * opp; i++) { const [x, y] = veeg(); g.fillStyle = ['#fff4e6', '#f6c9b0', '#e8d8c8'][i % 3]; g.beginPath(); g.arc(x, y, 2 + R() * 1.5, Math.PI, 0); g.fill(); } g.strokeStyle = 'rgba(170,130,70,.22)'; g.lineWidth = 1.4; for (let i = 0; i < 120 * opp; i++) { const [x, y] = veeg(); g.beginPath(); g.arc(x, y + 30, 34, Math.PI * 1.3, Math.PI * 1.7); g.stroke(); } }
+  if (K.thema === 'berg') for (let i = 0; i < 260 * opp; i++) { const [x, y] = veeg(); g.fillStyle = i % 2 ? '#9a9890' : '#6e6c66'; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(x, y, 1.8 + R() * 2.2, 1.2 + R() * 1.4, R() * 3, 0, 7); g.fill(); }
+  if (K.thema === 'ijs') { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; for (let i = 0; i < 90 * opp; i++) { let [x, y] = veeg(); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 3; j++) { x += (R() - 0.5) * 26; y += (R() - 0.5) * 14; g.lineTo(x, y); } g.stroke(); } for (let i = 0; i < 140 * opp; i++) { const [x, y] = veeg(); g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x, y, 1.4, 1.4); } }
+  if (K.thema === 'nacht') for (let i = 0; i < 40 * opp; i++) { const [x, y] = veeg(); g.fillStyle = i % 3 ? '#c8b89a' : '#d8452e'; g.beginPath(); g.arc(x, y - 2, 2.6, Math.PI, 0); g.fill(); g.fillStyle = '#e8e0d0'; g.fillRect(x - 0.8, y - 2, 1.6, 3); }
+  if (K.thema === 'ruine') for (let i = 0; i < 70 * opp; i++) { const [x, y] = veeg(); g.fillStyle = i % 2 ? '#a8a294' : '#8a8478'; g.globalAlpha = 0.75; g.fillRect(x, y, 4 + R() * 6, 3 + R() * 3); g.globalAlpha = 1; }
+  if (K.thema === 'burcht') { g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; for (let y = Math.floor(y0 / 22) * 22; y < y1; y += 22) for (let x = Math.floor(x0 / 34) * 34 + ((y / 22) % 2 ? 17 : 0); x < x1; x += 34) { g.strokeRect(x, y, 34, 22); } g.lineWidth = 1.6; for (let i = 0; i < 40 * opp; i++) { let [x, y] = veeg(); g.strokeStyle = 'rgba(255,110,40,.45)'; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 3; j++) { x += (R() - 0.5) * 20; y += (R() - 0.5) * 20; g.lineTo(x, y); } g.stroke(); } }
+  g.globalAlpha = 1;
+  // de zee: een strook water langs een rand, met golvende kust, nat zand en schuim
+  for (const z of B.deco(S.kaart)) if (z.s === 'zee') {
+    const lang = z.kant === 'onder' || z.kant === 'boven' ? [x0 - 20, x1 + 20] : [y0 - 20, y1 + 20];
+    const kustPt = m => { const pt = []; for (let a = lang[0]; a <= lang[1]; a += 6) { const k = B.kust(z, a) + m; pt.push(z.kant === 'onder' ? [a, B.H - k] : z.kant === 'boven' ? [a, k] : z.kant === 'links' ? [k, a] : [B.W - k, a]); } return pt; };
+    const vul = (pt, kl) => { g.fillStyle = kl; g.beginPath(); pt.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]));
+      if (z.kant === 'onder') { g.lineTo(lang[1], y1 + 20); g.lineTo(lang[0], y1 + 20); } else if (z.kant === 'boven') { g.lineTo(lang[1], y0 - 20); g.lineTo(lang[0], y0 - 20); } else if (z.kant === 'links') { g.lineTo(x0 - 20, lang[1]); g.lineTo(x0 - 20, lang[0]); } else { g.lineTo(x1 + 20, lang[1]); g.lineTo(x1 + 20, lang[0]); }
+      g.closePath(); g.fill(); };
+    vul(kustPt(10), 'rgba(150,120,70,.35)');   // nat zand
+    const zg = z.kant === 'onder' ? g.createLinearGradient(0, B.H - z.diep, 0, y1) : z.kant === 'boven' ? g.createLinearGradient(0, z.diep, 0, y0) : z.kant === 'links' ? g.createLinearGradient(z.diep, 0, x0, 0) : g.createLinearGradient(B.W - z.diep, 0, x1, 0);
+    zg.addColorStop(0, '#5ab4e0'); zg.addColorStop(0.35, '#2f86c4'); zg.addColorStop(1, '#1a4f8a');
+    vul(kustPt(0), zg);
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); kustPt(-1).forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.5; for (let i = 0; i < 70 * opp; i++) { const a = lang[0] + R() * (lang[1] - lang[0]), d = 18 + R() * 140, k = B.kust(z, a) - d; const [x, y] = z.kant === 'onder' ? [a, B.H - k] : z.kant === 'boven' ? [a, k] : z.kant === 'links' ? [k, a] : [B.W - k, a]; g.beginPath(); g.arc(x, y, 6 + R() * 6, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
+  }
   // water en lava
   for (const d of B.deco(S.kaart)) if (d.s === 'vijver' || d.s === 'lava') {
     const w = d.s === 'vijver';
@@ -391,6 +426,13 @@ function maakAchtergrond() {
     gr.addColorStop(0, w ? '#7cc0ee' : '#ffd25a'); gr.addColorStop(0.6, w ? '#3f86c8' : '#f06a20'); gr.addColorStop(1, w ? '#2a6aa8' : '#b8320e');
     g.fillStyle = gr; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 0.8, 0, 0, 7); g.fill();
     g.strokeStyle = w ? 'rgba(220,240,255,.7)' : 'rgba(255,220,120,.8)'; g.lineWidth = 2; g.stroke();
+    if (w && K.thema === 'ijs') {
+      g.fillStyle = 'rgba(225,245,255,.72)'; g.beginPath(); g.ellipse(d.x, d.y, d.r, d.r * 0.8, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1;
+      for (let i = 0; i < 6; i++) { let x = d.x + (R() - 0.5) * d.r, y = d.y + (R() - 0.5) * d.r * 0.6; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 3; j++) { x += (R() - 0.5) * 18; y += (R() - 0.5) * 12; g.lineTo(x, y); } g.stroke(); }
+      g.fillStyle = 'rgba(40,110,170,.85)'; g.beginPath(); g.ellipse(d.x + d.r * 0.15, d.y + d.r * 0.1, d.r * 0.35, d.r * 0.22, 0.3, 0, 7); g.fill();   // wak
+      continue;
+    }
     if (w && K.thema !== 'lava') for (let i = 0; i < 3; i++) { const a = R() * 6.28, rr = d.r * (0.3 + R() * 0.45); g.fillStyle = '#4f9a3a'; g.beginPath(); g.arc(d.x + Math.cos(a) * rr, d.y + Math.sin(a) * rr * 0.8, 4.5, 0.4, 6.0); g.lineTo(d.x + Math.cos(a) * rr, d.y + Math.sin(a) * rr * 0.8); g.fill(); }
   }
   // de weg: schaduw, rand, zand, lichter midden en steentjes
@@ -412,17 +454,19 @@ function maakAchtergrond() {
   g.globalAlpha = 1;
   // bomen, rotsen … (op het veld uit de kaart, daarbuiten extra, zodat het hele scherm vol staat)
   const deco = B.deco(S.kaart).filter(d => d.s !== 'vijver' && d.s !== 'lava').map(d => Object.assign({}, d));
-  const soorten = K.thema === 'bos' || K.thema === 'sneeuw' ? ['den', 'den', 'rots'] : K.thema === 'zand' ? ['cactus', 'rots', 'rots'] : K.thema === 'lava' ? ['rots', 'rots', 'rots'] : K.thema === 'moeras' ? ['riet', 'boom', 'riet'] : ['boom', 'boom', 'rots'];
+  const soorten = { bos: ['den', 'den', 'rots'], sneeuw: ['den', 'den', 'rots'], ijs: ['den', 'rots', 'den'], nacht: ['den', 'boom', 'den'], zand: ['cactus', 'rots', 'rots'], lava: ['rots', 'rots', 'rots'], burcht: ['rots', 'muur', 'rots'], moeras: ['riet', 'boom', 'riet'], strand: ['palm', 'rots', 'palm'], eiland: ['palm', 'boom', 'boom'], berg: ['rots', 'den', 'rots'], ruine: ['muur', 'boom', 'rots'], herfst: ['boom', 'boom', 'rots'] }[K.thema] || ['boom', 'boom', 'rots'];
   const buiten = Math.round(((x1 - x0) * (y1 - y0) - B.W * B.H) / 4200);
   const opPad = (x, y) => lijnen.some(pt => pt.some((q, i) => i && segAfst(x, y, pt[i - 1][0], pt[i - 1][1], q[0], q[1]) < B.PADBREED / 2 + 16));
   for (let i = 0, n = 0; n < buiten && i < buiten * 6; i++) {
     const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0);
     if (x > -10 && x < B.W + 10 && y > -10 && y < B.H + 10) continue;
     if (opPad(x, y)) continue;
+    if (B.deco(S.kaart).some(z => z.s === 'zee' && B.inZee(z, x, y, -14))) continue;
     const s = soorten[n % 3]; deco.push({ s, x, y, r: s === 'rots' ? 8 + R() * 8 : 11 + R() * 7 }); n++;
   }
   molens = [];
   for (const d of deco.sort((p, q) => p.y - q.y)) tekenDeco(g, d, K.thema, R);
+  if (K.thema === 'nacht') { g.fillStyle = 'rgba(10,20,50,.28)'; g.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4); }
   // buiten het veld een fractie donkerder: daar kun je niet bouwen
   g.fillStyle = 'rgba(0,0,0,.14)';
   g.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, -y0 + 2); g.fillRect(x0 - 2, B.H, x1 - x0 + 4, y1 - B.H + 2);
@@ -446,25 +490,26 @@ function tekenDeco(g, d, thema, R) {
   g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + 4, y + r * 0.55, r * 0.95, r * 0.38, 0, 0, 7); g.fill();
   if (d.s === 'boom') {
     g.fillStyle = '#6a4a2a'; g.fillRect(x - 2, y, 4, r * 0.55);
-    for (const [kl, dx, dy, rr] of [['#2a5f26', 0, 0, 1], ['#357a2f', -r * 0.18, -r * 0.2, 0.78], ['#4a9a3c', -r * 0.3, -r * 0.38, 0.45]]) { g.fillStyle = kl; g.beginPath(); g.arc(x + dx, y - r * 0.25 + dy, r * rr, 0, 7); g.fill(); }
+    const kroon = thema === 'herfst' ? [['#a8401e', '#d8642a', '#f2a040'], ['#c8502a', '#e88a2c', '#f6c84a'], ['#8a5a1e', '#c8902a', '#e8c050']][Math.floor(R() * 3)] : thema === 'nacht' ? ['#13301f', '#1c4029', '#28543a'] : ['#2a5f26', '#357a2f', '#4a9a3c'];
+    for (const [kl, dx, dy, rr] of [[kroon[0], 0, 0, 1], [kroon[1], -r * 0.18, -r * 0.2, 0.78], [kroon[2], -r * 0.3, -r * 0.38, 0.45]]) { g.fillStyle = kl; g.beginPath(); g.arc(x + dx, y - r * 0.25 + dy, r * rr, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(20,50,20,.35)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + (R() - 0.3) * r, y - r * 0.2 + (R() - 0.2) * r * 0.7, 1.6, 0, 7); g.fill(); }
   } else if (d.s === 'den') {
     g.fillStyle = '#5a3e22'; g.fillRect(x - 2, y + r * 0.35, 4, r * 0.4);
-    const kl = thema === 'sneeuw' ? ['#24563a', '#2f6a48'] : ['#1d4a28', '#2a6236'];
+    const kl = thema === 'sneeuw' || thema === 'ijs' ? ['#24563a', '#2f6a48'] : thema === 'nacht' ? ['#0f2a1a', '#173822'] : ['#1d4a28', '#2a6236'];
     for (let i = 0; i < 3; i++) {
       const ty = y - r * 1.3 + i * r * 0.55, br = r * (0.55 + i * 0.25), by = ty + r * 0.9;
       g.fillStyle = kl[0]; g.beginPath(); g.moveTo(x, ty); g.lineTo(x + br, by); g.lineTo(x - br, by); g.fill();
       g.fillStyle = kl[1]; g.beginPath(); g.moveTo(x, ty); g.lineTo(x - br, by); g.lineTo(x - br * 0.1, by); g.fill();
-      if (thema === 'sneeuw') { g.fillStyle = '#f4f8fc'; g.beginPath(); g.moveTo(x, ty); g.lineTo(x + br * 0.35, ty + r * 0.32); g.lineTo(x - br * 0.35, ty + r * 0.32); g.fill(); }
+      if (thema === 'sneeuw' || thema === 'ijs') { g.fillStyle = '#f4f8fc'; g.beginPath(); g.moveTo(x, ty); g.lineTo(x + br * 0.35, ty + r * 0.32); g.lineTo(x - br * 0.35, ty + r * 0.32); g.fill(); }
     }
   } else if (d.s === 'rots') {
     const n = 7, pts = [];
     for (let i = 0; i < n; i++) { const a = i / n * 6.283, rr = r * (0.75 + R() * 0.35); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.72]); }
-    const basis = thema === 'lava' ? '#2c2422' : thema === 'zand' ? '#a08060' : thema === 'sneeuw' ? '#8f99a8' : '#8b8d93';
+    const basis = thema === 'lava' || thema === 'burcht' ? '#2c2422' : thema === 'zand' || thema === 'strand' ? '#a08060' : thema === 'sneeuw' || thema === 'ijs' ? '#8f99a8' : thema === 'berg' ? '#7a7870' : '#8b8d93';
     g.fillStyle = tint(basis, -0.25); g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1] + 2) : g.moveTo(q[0], q[1] + 2)); g.fill();
     g.fillStyle = basis; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill();
     g.fillStyle = tint(basis, 0.25); g.beginPath(); g.moveTo(pts[3][0], pts[3][1]); g.lineTo(pts[4][0], pts[4][1]); g.lineTo(pts[5][0], pts[5][1]); g.lineTo(x, y - r * 0.05); g.fill();
-    if (thema === 'sneeuw') { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - r * 0.1, y - r * 0.45, r * 0.5, r * 0.18, 0, 0, 7); g.fill(); }
+    if (thema === 'sneeuw' || thema === 'ijs' || thema === 'berg') { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - r * 0.1, y - r * 0.45, r * 0.5, r * 0.18, 0, 0, 7); g.fill(); }
   } else if (d.s === 'riet') {
     g.strokeStyle = '#6a7a3a'; g.lineWidth = 1.8;
     for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x + i * 3, y + 6); g.quadraticCurveTo(x + i * 3.4, y - 4, x + i * 4.2, y - 12); g.stroke(); if (i % 2 === 0) { g.fillStyle = '#6a4228'; g.beginPath(); g.ellipse(x + i * 4.2, y - 12, 1.8, 3.6, i * 0.08, 0, 7); g.fill(); } }
@@ -478,6 +523,23 @@ function tekenDeco(g, d, thema, R) {
     g.fillStyle = '#b8402e'; g.beginPath(); g.moveTo(x - 16, y - 5); g.lineTo(x, y - 20); g.lineTo(x + 16, y - 5); g.fill();
     g.fillStyle = '#5a3a22'; g.fillRect(x - 3, y + 4, 6, 10);
     g.fillStyle = '#7fc0e8'; g.fillRect(x + 5, y - 1, 5, 5); g.fillRect(x - 10, y - 1, 5, 5);
+  } else if (d.s === 'palm') {
+    g.strokeStyle = '#8a6438'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 3, y + r * 0.5); g.quadraticCurveTo(x + 5, y - r * 0.3, x + 2, y - r * 1.2); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; for (let i = 0; i < 5; i++) { const t = i / 5, px = x - 3 + t * 5, py = y + r * 0.5 - t * r * 1.7; g.beginPath(); g.moveTo(px - 2, py); g.lineTo(px + 2, py - 1); g.stroke(); }
+    const tx = x + 2, ty = y - r * 1.2;
+    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.62; g.strokeStyle = i % 2 ? '#2f8a3a' : '#3fa84a'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + Math.cos(a) * r * 0.9, ty + Math.sin(a) * r * 0.9 - 6, tx + Math.cos(a) * r * 1.4, ty + Math.sin(a) * r * 0.9 + 6); g.stroke(); }
+    g.fillStyle = '#6a4a22'; for (const dx of [-2.5, 2.5, 0]) { g.beginPath(); g.arc(tx + dx, ty + 3 + (dx ? 0 : 2), 2.2, 0, 7); g.fill(); }
+  } else if (d.s === 'muur') {
+    const w = r * 2, h = r * 0.95, kl = thema === 'burcht' ? '#6a6470' : '#a8a294';
+    g.fillStyle = tint(kl, -0.3); g.fillRect(x - w / 2, y - h / 2 + 4, w, h);
+    for (let rij = 0; rij < 3; rij++) for (let c2 = 0; c2 < 4; c2++) {
+      if ((rij === 0 && (c2 === 0 || c2 === 3) && R() < 0.7) || (rij === 0 && R() < 0.25)) continue;   // afgebrokkeld
+      const bx = x - w / 2 + c2 * w / 4 + (rij % 2 ? w / 8 : 0), by = y - h / 2 + rij * h / 3;
+      if (bx + w / 4 > x + w / 2 + 1) continue;
+      g.fillStyle = tint(kl, (R() - 0.5) * 0.18); g.fillRect(bx + 0.6, by + 0.6, w / 4 - 1.2, h / 3 - 1.2);
+    }
+    if (thema !== 'burcht') { g.fillStyle = 'rgba(70,120,50,.75)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x - w / 2 + R() * w, y - h / 2 + R() * h * 0.6, 3 + R() * 3, 2, 0, 0, 7); g.fill(); } }
+    g.fillStyle = tint(kl, -0.15); for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x - w / 2 + R() * w, y + h / 2 + 4 + R() * 3, 1.6 + R() * 1.4, 0, 7); g.fill(); }
   } else if (d.s === 'cactus') {
     g.fillStyle = '#3f8a3a'; const h = r * 1.2;
     g.beginPath(); g.roundRect(x - 3.5, y - h, 7, h + 4, 3.5); g.fill();
@@ -519,7 +581,8 @@ function tekenVlag(c, tt) {
 }
 /** Groen waar je kunt bouwen, rood waar niet (alleen tijdens het kiezen). Bewaard tot er iets verandert. */
 function magLaag() {
-  const sl = S.torens.map(t => t.x + ',' + t.y).join(';') + '|' + cv.width + 'x' + cv.height;
+  const soort = kies || (plek && keuze) || '';
+  const sl = S.torens.map(t => t.x + ',' + t.y).join(';') + '|' + cv.width + 'x' + cv.height + '|' + soort;
   if (magCv && magSleutel === sl) return magCv;
   magSleutel = sl;
   magCv = magCv || document.createElement('canvas'); magCv.width = cv.width; magCv.height = cv.height;
@@ -527,7 +590,7 @@ function magLaag() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, magCv.width, magCv.height);
   g.setTransform(f, 0, 0, f, ox * dpr, oy * dpr);
   for (let x = 0; x < B.W; x += Z) for (let y = 0; y < B.H; y += Z) {
-    const ok = B.magHier(S, x + Z / 2, y + Z / 2);
+    const ok = B.magHier(S, x + Z / 2, y + Z / 2, soort || undefined);
     g.fillStyle = ok ? 'rgba(110,235,110,.30)' : 'rgba(235,70,60,.26)';
     g.fillRect(x + 1, y + 1, Z - 2, Z - 2);
   }
@@ -595,13 +658,21 @@ function teken(dt) {
       else { c.strokeStyle = e.s === 'koud' ? `rgba(170,225,255,${1 - p})` : `rgba(120,255,140,${0.8 * (1 - p)})`; c.lineWidth = 3; c.beginPath(); c.arc(e.x, e.y, e.r * Math.min(1, p * 1.4), 0, 7); c.stroke(); }
     }
   }
+  // brandende lavaplassen op de weg
+  for (const pl of S.plassen || []) {
+    const a = Math.min(1, pl.t / Math.min(0.8, pl.duur)), fl = 0.85 + Math.sin(tt * 9 + pl.x) * 0.15;
+    const gr = c.createRadialGradient(pl.x, pl.y, 2, pl.x, pl.y, pl.r * fl);
+    gr.addColorStop(0, `rgba(255,220,90,${0.8 * a})`); gr.addColorStop(0.55, `rgba(240,100,30,${0.65 * a})`); gr.addColorStop(1, 'rgba(150,30,10,0)');
+    c.fillStyle = gr; c.beginPath(); c.ellipse(pl.x, pl.y, pl.r * fl, pl.r * 0.7 * fl, 0, 0, 7); c.fill();
+    if (!stil && Math.random() < 0.12 * a) deeltje({ s: 'vonk', x: pl.x + (Math.random() - 0.5) * pl.r, y: pl.y, vy: -30, r: 1.6, dur: 0.5, kl: '#ffb04a' });
+  }
   // torens (van achter naar voor)
   for (const t of S.torens.slice().sort((a, b) => a.y - b.y)) tekenToren(c, t, tt);
   // voorbeeld van de toren die je wilt bouwen
   if (plek) {
-    const toon = keuze && B.torenOpen(keuze, S.smidse) ? keuze : null;
+    const toon = keuze && B.torenOpen(keuze, S.smidse) && B.magHier(S, plek.x, plek.y, keuze) ? keuze : null;
     if (toon) {
-      const r = B.eigen({ soort: toon, up: [0, 0, 0] }).bereik;
+      const r = bereikOp(B.eigen({ soort: toon, up: [0, 0, 0] }));
       if (r < 1000) bereikRing(c, plek.x, plek.y, r, tt);
       c.globalAlpha = 0.75; tekenToren(c, { soort: toon, x: plek.x, y: plek.y, up: [0, 0, 0], hoek: -Math.PI / 2, st: B.eigen({ soort: toon, up: [0, 0, 0] }) }, tt); c.globalAlpha = 1;
     }
@@ -635,8 +706,29 @@ function teken(dt) {
     }
   }
   for (const e of S.vijanden.slice().sort((a, b) => a.y - b.y)) tekenVijand(c, e, vorige.get(e.id), tt);
+  // griffioenen vliegen boven alles
+  const vliegTijd = S.fase === 'golf' ? S.t : tt;
+  for (const t of S.torens) if (B.TORENS[t.soort].terrein === 'lucht' && t.st) {
+    const pos = B.vliegPos(t, vliegTijd, t.st), na = B.vliegPos(t, vliegTijd + 0.05, t.st);
+    pos.forEach(([gx, gy], i) => {
+      const dir = na[i][0] >= gx ? 1 : -1, flap = Math.sin(tt * 14 + i * 2 + t.id) * 0.18;
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(gx + 6, gy + 22, 9, 3.5, 0, 0, 7); c.fill();
+      c.save(); c.translate(gx, gy - 4); c.scale(1, 1 + flap);
+      tekenSprite(B.TORENS[t.soort].e, 0, 0, Math.max(...t.up) >= 5 ? 26 : 22, dir > 0);
+      c.restore();
+    });
+  }
   // kogels
   for (const k of S.kogels) {
+    if (k.k === 'bal' && k.lava) {   // lavabom met een boog door de lucht
+      const tot = Math.hypot(k.tx - k.sx, k.ty - k.sy) || 1, p = 1 - Math.hypot(k.tx - k.x, k.ty - k.y) / tot, h = Math.sin(Math.PI * Math.max(0, Math.min(1, p))) * Math.min(60, tot * 0.35);
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(k.x, k.y + 6, 4, 2, 0, 0, 7); c.fill();
+      const gr = c.createRadialGradient(k.x, k.y - h, 1, k.x, k.y - h, 8); gr.addColorStop(0, '#fff2a0'); gr.addColorStop(0.5, '#ff8a2a'); gr.addColorStop(1, 'rgba(200,40,10,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(k.x, k.y - h, 8, 0, 7); c.fill();
+      c.fillStyle = '#5a1a0a'; c.beginPath(); c.arc(k.x, k.y - h, 3.6, 0, 7); c.fill();
+      if (!stil && Math.random() < 0.6) deeltje({ s: 'vonk', x: k.x, y: k.y - h, r: 1.8, dur: 0.35, kl: Math.random() < 0.5 ? '#ffb04a' : '#ff6a2a' });
+      continue;
+    }
     if (k.k === 'bal') {
       c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(k.x + 2, k.y + 8, 4, 2, 0, 0, 7); c.fill();
       c.fillStyle = '#1c1c22'; c.beginPath(); c.arc(k.x, k.y, k.st.cluster ? 5.5 : 4.5, 0, 7); c.fill();
@@ -667,6 +759,22 @@ function teken(dt) {
       c.fillStyle = `rgba(255,${230 - 150 * p | 0},${120 - 100 * p | 0},${0.85 * (1 - p)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (0.35 + 0.55 * p), 0, 7); c.fill();
       c.strokeStyle = `rgba(255,240,200,${0.7 * (1 - p)})`; c.lineWidth = 3 * (1 - p) + 0.5; c.beginPath(); c.arc(e.x, e.y, e.r * (0.5 + 0.7 * p), 0, 7); c.stroke();
     }
+    else if (e.s === 'klauw') {
+      dur = 0.22; const a = 1 - e.t / dur;
+      c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = 2;
+      for (const d of [-4, 0, 4]) { c.beginPath(); c.moveTo(e.x2 - 7 + d, e.y2 - 7); c.lineTo(e.x2 + 5 + d, e.y2 + 6); c.stroke(); }
+      c.strokeStyle = `rgba(255,230,160,${0.35 * a})`; c.lineWidth = 3; c.setLineDash([3, 5]); c.beginPath(); c.moveTo(e.x1, e.y1); c.lineTo(e.x2, e.y2); c.stroke(); c.setLineDash([]);
+    }
+    else if (e.s === 'tentakel') {
+      dur = 0.4; const p = e.t / dur, uit = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65;
+      const mx = (e.x1 + e.x2) / 2 + (e.y2 - e.y1) * 0.25, my = (e.y1 + e.y2) / 2 - (e.x2 - e.x1) * 0.25;
+      const ex = e.x1 + (e.x2 - e.x1) * uit, ey = e.y1 + (e.y2 - e.y1) * uit;
+      c.lineCap = 'round';
+      c.strokeStyle = '#4a2a6a'; c.lineWidth = 8; c.beginPath(); c.moveTo(e.x1, e.y1); c.quadraticCurveTo(e.x1 + (mx - e.x1) * uit, e.y1 + (my - e.y1) * uit, ex, ey); c.stroke();
+      c.strokeStyle = '#9a5ad0'; c.lineWidth = 5; c.stroke();
+      c.fillStyle = '#e8c8ff'; for (let j = 1; j <= 4; j++) { const f = j / 5 * uit, qx = (1 - f) * (1 - f) * e.x1 + 2 * (1 - f) * f * (e.x1 + (mx - e.x1) * uit) + f * f * ex, qy = (1 - f) * (1 - f) * e.y1 + 2 * (1 - f) * f * (e.y1 + (my - e.y1) * uit) + f * f * ey; c.beginPath(); c.arc(qx, qy, 1.4, 0, 7); c.fill(); }
+      c.lineCap = 'butt';
+    }
     else if (e.s === 'schicht') { dur = 0.16; const a = 1 - e.t / dur; c.strokeStyle = `rgba(255,220,150,${0.35 * a})`; c.lineWidth = 6; c.beginPath(); c.moveTo(e.x1, e.y1); c.lineTo(e.x2, e.y2); c.stroke(); c.strokeStyle = `rgba(255,250,230,${a})`; c.lineWidth = 2; c.stroke(); }
     else if (e.s === 'zap') {
       dur = 0.22; const a = 1 - e.t / dur;
@@ -683,6 +791,7 @@ function teken(dt) {
       c.fillStyle = e.s === 'lek' ? '#ff6a5a' : '#f0c24a'; c.fillText(t2, e.x, e.y - 18 - e.t * 26); c.globalAlpha = 1;
     }
     else dur = e.s === 'vlam' ? 0.25 : 0.45;
+    if (e.s === 'tentakel' && !e.spat) { e.spat = 1; for (let j = 0; j < 4; j++) deeltje({ s: 'ijs', x: e.x1 + (Math.random() - 0.5) * 14, y: e.y1, vy: -30 - Math.random() * 20, vx: (Math.random() - 0.5) * 40, zw: 90, r: 2, dur: 0.5, kl: '#cfeaff' }); }
     if (e.t > dur) effecten.splice(i, 1);
   }
   // deeltjes
@@ -695,6 +804,18 @@ function teken(dt) {
     else if (d.s === 'plus') { c.globalAlpha = 1 - p; c.fillStyle = d.kl; c.fillRect(d.x - d.r, d.y - 0.8, d.r * 2, 1.6); c.fillRect(d.x - 0.8, d.y - d.r, 1.6, d.r * 2); }
     else if (d.s === 'tekst') { c.globalAlpha = Math.min(1, 2 * (1 - p)); c.font = `800 ${d.r}px system-ui`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.65)'; c.strokeText(d.tekst, d.x, d.y); c.fillStyle = d.kl; c.fillText(d.tekst, d.x, d.y); }
     c.globalAlpha = 1;
+  }
+  const thema = B.KAARTEN[S.kaart].thema;
+  if (thema === 'nacht') {
+    for (let i = 0; i < 26; i++) { const x = (i * 137.5 + Math.sin(tt * 0.4 + i) * 40) % B.W, y = (i * 71.3 + Math.cos(tt * 0.5 + i * 1.7) * 30 + 540) % B.H, a = 0.4 + Math.sin(tt * 3 + i) * 0.4; c.fillStyle = `rgba(220,255,140,${Math.max(0, a)})`; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill(); c.fillStyle = `rgba(220,255,140,${Math.max(0, a) * 0.2})`; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+    for (let i = 0; i < 4; i++) { const x = ((tt * 12 + i * 300) % (B.W + 400)) - 200, y = 90 + i * 120, gr = c.createRadialGradient(x, y, 10, x, y, 170); gr.addColorStop(0, 'rgba(200,215,235,.16)'); gr.addColorStop(1, 'rgba(200,215,235,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, 190, 80, 0, 0, 7); c.fill(); }
+  }
+  if (thema === 'berg') for (let i = 0; i < 3; i++) { const x = ((tt * 18 + i * 420) % (B.W + 500)) - 250, y = 100 + i * 170; c.fillStyle = 'rgba(30,40,60,.10)'; for (const [dx, dy, r] of [[0, 0, 60], [50, 10, 45], [-45, 12, 40], [20, -20, 38]]) { c.beginPath(); c.ellipse(x + dx, y + dy, r * 1.3, r * 0.6, 0, 0, 7); c.fill(); } }
+  for (const z of B.deco(S.kaart)) if (z.s === 'zee') {
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.beginPath();
+    const n = z.kant === 'onder' || z.kant === 'boven' ? B.W : B.H;
+    for (let a = 0; a <= n; a += 8) { const k = B.kust(z, a) - 8 - (Math.sin(tt * 1.6 + a / 60) + 1) * 4; const [x, y] = z.kant === 'onder' ? [a, B.H - k] : z.kant === 'boven' ? [a, k] : z.kant === 'links' ? [k, a] : [B.W - k, a]; a ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.stroke();
   }
   tekenVlag(c, tt);
   // golf-aankondiging
@@ -719,6 +840,7 @@ function bereikRing(c, x, y, r, tt) {
 }
 function tekenToren(c, t, tt) {
   const T = B.TORENS[t.soort], niveau = Math.max(...t.up), x = t.x, y = t.y;
+  if (T.terrein === 'water' || T.terrein === 'lava' || T.terrein === 'lucht') return tekenBijzonder(c, t, T, niveau, tt);
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 3, y + 7, 18, 9, 0, 0, 7); c.fill();
   if (niveau >= 5) { const gl = 0.35 + Math.sin(tt * 3 + x) * 0.15; c.fillStyle = `rgba(255,210,80,${gl})`; c.beginPath(); c.arc(x, y + 1, 21, 0, 7); c.fill(); }
   // stenen voet met kantelen
@@ -747,6 +869,38 @@ function tekenToren(c, t, tt) {
     c.fillStyle = '#10140f'; c.font = '800 5.5px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(t.up[p]), bx, by + 3); c.textBaseline = 'alphabetic';
   }
   if (niveau >= 5) { c.fillStyle = '#ffd866'; c.beginPath(); c.moveTo(x - 6, y - 15); c.lineTo(x - 6, y - 21); c.lineTo(x - 3, y - 18); c.lineTo(x, y - 23); c.lineTo(x + 3, y - 18); c.lineTo(x + 6, y - 21); c.lineTo(x + 6, y - 15); c.fill(); }
+}
+/** Griffioennest, Kraken (in het water) en Vulkaan (op de lava): eigen vorm in plaats van een stenen toren. */
+function tekenBijzonder(c, t, T, niveau, tt) {
+  const x = t.x, y = t.y;
+  if (niveau >= 5) { const gl = 0.35 + Math.sin(tt * 3 + x) * 0.15; c.fillStyle = `rgba(255,210,80,${gl})`; c.beginPath(); c.arc(x, y + 1, 21, 0, 7); c.fill(); }
+  if (T.terrein === 'lucht') {   // nest van takken met eieren; de griffioenen vliegen zelf rond
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x + 3, y + 7, 17, 7, 0, 0, 7); c.fill();
+    c.fillStyle = '#6a4a26'; c.beginPath(); c.ellipse(x, y + 2, 16, 9, 0, 0, 7); c.fill();
+    c.strokeStyle = '#a8783a'; c.lineWidth = 1.6; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; c.beginPath(); c.moveTo(x + Math.cos(a) * 9, y + 2 + Math.sin(a) * 5); c.lineTo(x + Math.cos(a + 0.6) * 17, y + 2 + Math.sin(a + 0.6) * 9.5); c.stroke(); }
+    c.fillStyle = '#3a2812'; c.beginPath(); c.ellipse(x, y, 9, 4.5, 0, 0, 7); c.fill();
+    for (const [dx, dy] of [[-3.5, -1], [3, -1.5], [0, 1]]) { c.fillStyle = '#f4ecd8'; c.beginPath(); c.ellipse(x + dx, y + dy, 2.8, 3.6, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(150,110,60,.5)'; c.beginPath(); c.arc(x + dx + 0.8, y + dy - 0.8, 0.7, 0, 7); c.fill(); }
+  } else if (T.terrein === 'water') {   // kop van de kraken boven water, met kringen
+    for (let i = 0; i < 2; i++) { const p = (tt * 0.6 + i * 0.5) % 1; c.strokeStyle = `rgba(230,245,255,${0.6 * (1 - p)})`; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y + 6, 12 + p * 12, 5 + p * 5, 0, 0, 7); c.stroke(); }
+    c.fillStyle = 'rgba(20,40,80,.35)'; c.beginPath(); c.ellipse(x, y + 6, 14, 6, 0, 0, 7); c.fill();
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + tt * 0.8, bx = x + Math.cos(a) * 13, by = y + 6 + Math.sin(a) * 5; c.strokeStyle = '#7a4aa8'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + Math.cos(a) * 6, by - 8, bx + Math.cos(a + 1) * 4, by - 12 + Math.sin(tt * 3 + i) * 2); c.stroke(); c.lineCap = 'butt'; }
+    tekenSprite(T.e, x, y - 2 + Math.sin(tt * 2 + t.id) * 1.5, 24);
+  } else {   // vulkaan: kegel van zwart gesteente met gloeiende krater
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 3, y + 8, 18, 7, 0, 0, 7); c.fill();
+    const gr = c.createLinearGradient(x - 16, 0, x + 16, 0); gr.addColorStop(0, '#4a3a3a'); gr.addColorStop(1, '#1c1414');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(x - 18, y + 8); c.lineTo(x - 6, y - 12); c.lineTo(x + 6, y - 12); c.lineTo(x + 18, y + 8); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,120,40,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 3, y - 11); c.lineTo(x - 6, y - 2); c.lineTo(x - 9, y + 6); c.moveTo(x + 4, y - 11); c.lineTo(x + 7, y); c.stroke();
+    const gl = 0.7 + Math.sin(tt * 5 + t.id) * 0.3, kr = c.createRadialGradient(x, y - 12, 1, x, y - 12, 9);
+    kr.addColorStop(0, `rgba(255,240,140,${gl})`); kr.addColorStop(0.6, `rgba(255,110,30,${gl})`); kr.addColorStop(1, 'rgba(255,60,20,0)');
+    c.fillStyle = kr; c.beginPath(); c.ellipse(x, y - 12, 9, 4, 0, 0, 7); c.fill();
+    if (Math.random() < 0.05) deeltje({ s: 'rook', x: x + (Math.random() - 0.5) * 4, y: y - 14, vy: -16, r: 3, dur: 1.1, kl: 'rgba(120,110,110,1)' });
+  }
+  for (let p = 0; p < 3; p++) if (t.up[p] > 0) {
+    const bx = x - 12 + p * 12, by = y + 14;
+    c.fillStyle = PADKL[p]; c.beginPath(); c.roundRect(bx - 4.5, by, 9, 5.5, 2); c.fill();
+    c.fillStyle = '#10140f'; c.font = '800 5.5px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(t.up[p]), bx, by + 3); c.textBaseline = 'alphabetic';
+  }
+  if (niveau >= 5) { const ky = y - (T.terrein === 'lava' ? 20 : 17); c.fillStyle = '#ffd866'; c.beginPath(); c.moveTo(x - 6, ky); c.lineTo(x - 6, ky - 6); c.lineTo(x - 3, ky - 3); c.lineTo(x, ky - 8); c.lineTo(x + 3, ky - 3); c.lineTo(x + 6, ky - 6); c.lineTo(x + 6, ky); c.fill(); }
 }
 function tekenVijand(c, e, v, tt) {
   const V = B.VIJANDEN[e.v], r = V.r, vl = V.vliegt;
@@ -813,12 +967,26 @@ function hud() {
     paneel();
   }
 }
-function winkelKnoppen(data, gekozenSoort) {
-  return B.VOLGORDE.map(k => {
-    const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k);
-    return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${open ? '🪙 ' + p : 'smidse'}</em></button>`;
+/** Waarom torensoort k niet op deze plek kan ('' = kan wel). */
+function nietHier(k, ter) {
+  if (!ter || B.past(k, ter)) return '';
+  const w = B.TORENS[k].terrein;
+  return w === 'water' ? 'op water' : w === 'lava' ? 'op lava' : ter === 'water' || ter === 'lava' ? 'op land' : 'niet hier';
+}
+function winkelKnoppen(data, gekozenSoort, ter) {
+  return B.kaartTorens(S.kaart).map(k => {
+    const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), nee = nietHier(k, ter);
+    return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${nee ? 'nee' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${!open ? 'smidse' : nee || '🪙 ' + p}</em></button>`;
   }).join('');
 }
+/** Beste keuze voor een plek: wat je al had als het past, anders wat bij het terrein hoort. */
+function keuzeVoor(ter, voorkeur) {
+  if (voorkeur && B.past(voorkeur, ter) && B.torenOpen(voorkeur, S.smidse)) return voorkeur;
+  const bij = { water: 'kraken', lava: 'vulkaan', deco: 'griffioen' }[ter];
+  return bij && B.kaartTorens(S.kaart).includes(bij) && B.torenOpen(bij, S.smidse) ? bij : (ter === 'land' ? voorkeur || null : null);
+}
+/** Bereik zoals het op deze kaart is (mist maakt het kleiner). */
+function bereikOp(st) { const m = B.KAARTEN[S.kaart].regel && B.KAARTEN[S.kaart].regel.mist; return st.bereik < 1000 && m ? Math.round(st.bereik * m) : st.bereik; }
 /** Torenbalk en pop-up bijwerken (alleen als er echt iets verandert). */
 function paneel(forceer) {
   if (!S) return;
@@ -826,7 +994,7 @@ function paneel(forceer) {
   if (!la || !pop) return;
   const laHtml = `<div class="la-kop"><span>${kies ? 'Tik op een groene plek' : 'Torens'}</span><button class="kn2" data-a="la" aria-label="Torenbalk inklappen">${staand ? (laOpen ? '▾' : '▴') : '▸'}</button></div>
     <div class="winkel">${winkelKnoppen('data-la', kies)}</div>
-    <div class="la-tip">${kies ? esc(B.TORENS[kies].naam) + ': tik op een groene plek op het veld.' : 'Tik op een plek naast de weg om te bouwen. Draai je telefoon voor een groter veld.'}</div>`;
+    <div class="la-tip">${kies ? esc(B.TORENS[kies].naam) + ': tik op een groene plek op het veld.' + (B.TORENS[kies].terrein === 'water' ? ' Hij kan alleen op het water.' : B.TORENS[kies].terrein === 'lava' ? ' Hij kan alleen op de lava.' : B.TORENS[kies].terrein === 'lucht' ? ' Het nest mag ook op rotsen, tussen de bomen en op het water.' : '') : 'Tik op een plek naast de weg om te bouwen, of óp water of lava. Draai je telefoon voor een groter veld.'}</div>`;
   let popHtml = '', kant = '';
   const t = gekozen && S.torens.includes(gekozen) ? gekozen : null;
   if (t) {
@@ -845,11 +1013,11 @@ function paneel(forceer) {
     kant = ox + t.x * schaal < sw / 2 ? 'r' : 'l';
   } else if (plek) {
     const k = keuze && B.TORENS[keuze] ? keuze : null, T = k && B.TORENS[k], open = k && B.torenOpen(k, S.smidse), p = k ? B.torenPrijs(S, k) : 0;
-    const st = k ? B.eigen({ soort: k, up: [0, 0, 0] }) : null;
-    popHtml = `<h3><span>🔨 Bouwen</span><button class="kn2" data-a="los" aria-label="Niet bouwen">✕</button></h3>
-      <div class="winkel">${winkelKnoppen('data-kies', k)}</div>
-      ${k ? `<div class="keuze"><span class="e">${open ? T.e : '🔒'}</span><div><b>${esc(T.naam)}</b>${esc(T.uitleg)}${st && !T.geenAanval ? `<br>📏 bereik ${st.bereik > 1000 ? 'overal' : Math.round(st.bereik)}` : ''}</div></div>
-        ${!open ? `<button class="bouwknop" disabled>🔒 Vrijspelen in de smidse</button>` : S.geld < p ? `<button class="bouwknop" disabled>Nog 🪙 ${Math.ceil(p - S.geld)} nodig</button>` : `<button class="bouwknop" data-a="bouw">Bouwen · 🪙 ${p}</button>`}`
+    const st = k ? B.eigen({ soort: k, up: [0, 0, 0] }) : null, ter = B.terrein(S.kaart, plek.x, plek.y), nee = k ? nietHier(k, ter) : '';
+    popHtml = `<h3><span>🔨 Bouwen${ter === 'water' ? ' op het water' : ter === 'lava' ? ' op de lava' : ''}</span><button class="kn2" data-a="los" aria-label="Niet bouwen">✕</button></h3>
+      <div class="winkel">${winkelKnoppen('data-kies', k, ter)}</div>
+      ${k ? `<div class="keuze"><span class="e">${open ? T.e : '🔒'}</span><div><b>${esc(T.naam)}</b>${esc(T.uitleg)}${st && !T.geenAanval ? `<br>📏 bereik ${st.bereik > 1000 ? 'overal' : bereikOp(st)}` : ''}</div></div>
+        ${!open ? `<button class="bouwknop" disabled>🔒 Vrijspelen in de smidse</button>` : nee ? `<button class="bouwknop" disabled>${nee === 'niet hier' ? 'Kan hier niet staan' : esc(T.naam) + ' hoort ' + nee}</button>` : S.geld < p ? `<button class="bouwknop" disabled>Nog 🪙 ${Math.ceil(p - S.geld)} nodig</button>` : `<button class="bouwknop" data-a="bouw">Bouwen · 🪙 ${p}</button>`}`
       : `<div class="klein" style="text-align:center;padding:6px 0">Kies een toren. Je ziet hem eerst als voorbeeld op de plek, met zijn bereik. Pas als je op <b>Bouwen</b> tikt, wordt hij gebouwd.</div>`}
       <div class="klein hint" style="text-align:center">Andere plek? Tik op een groene plek op het veld.</div>`;
     kant = ox + plek.x * schaal < sw / 2 ? 'r' : 'l';
@@ -889,10 +1057,11 @@ function tikVeld(p) {
   for (const t of S.torens) { const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2; if (d < rd) { rd = d; raak = t; } }
   if (raak) { gekozen = raak; plek = null; kies = null; keuze = null; paneel(); return; }
   if (S.fase === 'gewonnen' || S.fase === 'verloren') return;
+  if (kies && !B.magHier(S, p.x, p.y, kies)) { const ter = B.terrein(S.kaart, p.x, p.y); melding(B.TORENS[kies].naam + ' kan hier niet staan' + (nietHier(kies, ter) && nietHier(kies, ter) !== 'niet hier' ? ': die hoort ' + nietHier(kies, ter) : '') + '. Kies een groene plek.', 2600); return; }
   if (B.magHier(S, p.x, p.y)) {
     plek = { x: Math.round(p.x), y: Math.round(p.y) };
     gekozen = null;
-    keuze = kies || keuze || null;
+    keuze = keuzeVoor(B.terrein(S.kaart, plek.x, plek.y), kies || keuze || null);
     kies = null;
     paneel(); return;
   }
@@ -904,6 +1073,7 @@ function bouw() {
   const s = keuze;
   if (!B.torenOpen(s, S.smidse)) { melding('Speel ' + B.TORENS[s].naam + ' vrij in de smidse (in het menu) met sterren.', 3000); return; }
   if (S.geld < B.torenPrijs(S, s)) { melding('Te weinig goud'); return; }
+  if (!B.magHier(S, plek.x, plek.y, s)) { melding(B.TORENS[s].naam + ' kan hier niet staan. Kies een andere plek.'); return; }
   const t = B.plaats(S, s, plek.x, plek.y);
   if (!t) { melding('Daar kan hij niet staan'); return; }
   wolk(t.x, t.y + 6, 8, 'rgba(210,200,180,1)', 40); vonken(t.x, t.y, 6, '#ffd866', 80);

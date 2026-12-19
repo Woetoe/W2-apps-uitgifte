@@ -318,7 +318,7 @@
       if (pid === ik.id || o.r !== S.zaalId) continue;
       hier.add(pid);
       T.speler(pid, { naam: W.schoon(o.n, 20), av: AV.uitCode(o.a), z: String(o.z || ''), dierWolk: wolkVan(pid, dierBij(o.z)), x: Math.max(0, Math.min(S.zaal ? S.zaal.w - 1 : 0, o.x | 0)), y: Math.max(0, Math.min(S.zaal ? S.zaal.h - 1 : 0, o.y | 0)),
-        e: W.emoteId(o.e), ti: W.titelOk(o.ti) ? o.ti : '', j: Number.isInteger(o.j) ? o.j : null });
+        e: W.emoteId(o.e), ti: W.titelOk(o.ti) ? o.ti : '', j: Number.isInteger(o.j) ? o.j : null, speelt: o.e === 'speel' ? W.speelTekst(o.sp, o.sc) : '' });
     }
     for (const id of [...T.spelers().keys()]) if (id !== ik.id && !hier.has(id)) T.weg(id);
     if (!isOnline(S.online[ik.id])) n++;
@@ -539,7 +539,7 @@
     const lijst = Object.entries(S.online).filter(([pid, o]) => /^[a-z0-9]{16}$/.test(pid) && isOnline(o)).sort((a, b) => (b[0] === ik.id) - (a[0] === ik.id) || vr(b[0]) - vr(a[0]));
     if (!lijst.some(([p]) => p === ik.id)) lijst.unshift([ik.id, { n: ik.naam, a: ik.a, r: S.zaalId }]);
     const weg = [...((S.vrienden) || [])].filter(p => !lijst.some(([q]) => q === p));
-    const html = `<div class="lijst">${lijst.map(([pid, o]) => `<div class="rij2 ${pid === ik.id ? 'ik' : ''}" data-p="${pid}">${avSvg(o.a, 44)}<div class="t"><b>${vr(pid) ? '⭐ ' : ''}${esc(W.schoon(o.n, 20))}</b><small>${esc(zaalTitel(o.r, null))}${W.titelOk(o.ti) ? ' · ' + esc(o.ti) : ''}</small></div>${pid !== ik.id ? `<button class="btn q" data-p="${pid}" type="button">Bekijk</button>` : ''}</div>`).join('')}</div>
+    const html = `<div class="lijst">${lijst.map(([pid, o]) => `<div class="rij2 ${pid === ik.id ? 'ik' : ''}" data-p="${pid}">${avSvg(o.a, 44)}<div class="t"><b>${vr(pid) ? '⭐ ' : ''}${esc(W.schoon(o.n, 20))}</b><small>${esc(zaalTitel(o.r, null))}${o.e === 'speel' ? ' · 🕹️ speelt ' + esc(W.speelTekst(o.sp, o.sc)) : W.titelOk(o.ti) ? ' · ' + esc(o.ti) : ''}</small></div>${pid !== ik.id ? `<button class="btn q" data-p="${pid}" type="button">Bekijk</button>` : ''}</div>`).join('')}</div>
       ${weg.length ? `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">⭐ Vrienden die niet online zijn</h4><div class="lijst">${weg.map(p => `<div class="rij2"><div class="t"><b>${esc(naamVan(p))}</b><small>Niet online · je krijgt een melding als ${esc(naamVan(p))} komt</small></div><button class="btn q" data-k="${p}" type="button">Kamer</button></div>`).join('')}</div>` : ''}
       <p class="muted small" style="margin:0">${lijst.length < 2 ? 'Niemand anders? Stuur je vrienden de app, dan zien jullie elkaar hier.' : 'Tik op iemand en kies ☆ Maak vriend: dan zie je die hier bovenaan en krijg je een melding als hij of zij online komt.'}</p>`;
     const b = U.sheet('Wie is er online (' + lijst.length + ')', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);

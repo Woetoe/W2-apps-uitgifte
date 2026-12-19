@@ -90,8 +90,8 @@
   const spel = {
     id: 'kaas', naam: 'Kaasdoolhof', e: '🧀', k: '#ffd23f', b: BW * C, h: BH * C,
     zin: 'Een muis eet alle kaas op, vier katten zitten erachteraan.',
-    uitleg: ['Stuur de muis met de pijltjes of door te vegen.', 'Kruimel 10, groot stuk kaas 50: dan zijn de katten even bang.', 'Een bange kat vangen: 200, 400, 800, 1600.', 'Alles op? Volgend doolhof, en de katten worden sneller.'],
-    knop: { pad: '4', veeg: true }, houd: false,
+    uitleg: ['Stuur de muis met de joystick (net als vroeger alleen een joystick) of door te vegen.', 'Kruimel 10, groot stuk kaas 50: dan zijn de katten even bang.', 'Een bange kat vangen: 200, 400, 800, 1600.', 'Alles op? Volgend doolhof, en de katten worden sneller.'],
+    knop: { stick: '4', veeg: true, hint: 'JOYSTICK OF VEGEN' }, houd: false,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), tik: 0, pauze: 60, klaar: 0, gegeten: 0, flits: null };
       veldOpnieuw(s); plaats(s);

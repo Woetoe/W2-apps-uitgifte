@@ -26,8 +26,8 @@
   const spel = {
     id: 'eend', naam: 'Eendensprong', e: '🦆', k: '#5ee06a', b: W, h: H,
     zin: 'Help het eendje over straat en gracht naar zijn nest.',
-    uitleg: ['Eén sprongetje per tik op een pijltje (of veeg; tikken = vooruit).', 'Op de straat: niet geraakt worden. In de gracht: blijf op boten, stammen en planken.', 'Elk nieuw stuk vooruit 10 punten, een nest 50 + de tijd die over is.', 'Alle vijf nesten vol: volgende ronde, alles sneller.'],
-    knop: { pad: '4', veeg: true, tik: 'u' }, houd: false,
+    uitleg: ['Elke duw met de joystick is één sprongetje (of veeg; tikken = vooruit).', 'Op de straat: niet geraakt worden. In de gracht: blijf op boten, stammen en planken.', 'Elk nieuw stuk vooruit 10 punten, een nest 50 + de tijd die over is.', 'Alle vijf nesten vol: volgende ronde, alles sneller.'],
+    knop: { stick: '4', veeg: true, tik: 'u', hint: 'ÉÉN DUW = ÉÉN SPRONG' }, houd: false,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), tik: 0, nest: [0, 0, 0, 0, 0], dood: 0, klaar: 0, flits: null };
       banen(s); begin(s);

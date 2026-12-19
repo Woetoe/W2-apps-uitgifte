@@ -696,7 +696,7 @@
     return uit;
   }
   /** Fitnessmedailles van een speler, nieuwste eerst: [{ m, t }] (m = id van de medaille; ouder zonder m: m = ''). */
-  const BW_MED = /^bw(10|[1-9])[mnz]$/;   // medailles uit Bolwerk (bw<kaart><moeilijkheid>) staan ook als 'medaille' in /kas/doe
+  const BW_MED = /^bw(20|1[0-9]|[1-9])[mnz]$/;   // 20 kaarten sinds 19 dec 2026   // medailles uit Bolwerk (bw<kaart><moeilijkheid>) staan ook als 'medaille' in /kas/doe
   function fitMedailles(pid, alles) {
     return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille' && !BW_MED.test(v.m || ''))
       .map(v => ({ m: typeof v.m === 'string' && /^[a-z0-9]{2,20}$/.test(v.m) ? v.m : '', t: +v.t || 0 })).sort((a, b) => b.t - a.t);
@@ -992,8 +992,12 @@
     zit: { e: '🧘', naam: 'Op de grond zitten', duur: 0 }, slaap: { e: '😴', naam: 'Slapen', duur: 0 },
     spring: { e: '🦘', naam: 'Springen', duur: 4 }, salto: { e: '🤸', naam: 'Salto', duur: 3 }, worm: { e: '🐛', naam: 'The worm', duur: 6 },
     boks: { e: '🥊', naam: 'Boksen', duur: 4 }, kus: { e: '😘', naam: 'Kusje', duur: 5 }, shot: { e: '🥃', naam: 'Shotje', duur: 5 },
-    scheet: { e: '💨', naam: 'Scheetje', duur: 3, geluid: 'scheet' }
+    scheet: { e: '💨', naam: 'Scheetje', duur: 3, geluid: 'scheet' },
+    // niet in het menu: zo sta je bij de kast (of je oude computer) terwijl je in de Retrokelder speelt (sp = spel, sc = score)
+    speel: { e: '🕹️', naam: 'Aan het spelen', duur: 0, menu: false }
   };
+  /** "Python · 1.230" voor boven je hoofd terwijl je in de Retrokelder speelt. */
+  const speelTekst = (sp, sc) => { const a = ARCADE.find(x => x[0] === sp); if (!a) return 'Retrokelder'; return a[1] + (Number.isFinite(+sc) && +sc > 0 ? ' · ' + Math.floor(+sc).toLocaleString('nl-NL') : ''); };
   const emoteId = s => (EMOTE[s] ? s : '');
 
   // ------------------------------------------------------------------ judo
@@ -1097,7 +1101,7 @@
   const titelOk = t => /^[A-Za-zÀ-ÿ' -]{2,24}$/.test(String(t || '')) && BADGES.some(b => b.titel === t);
 
   const api = {
-    K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
+    K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId, speelTekst,
     ARCADE, BANDEN, bandVan, judoTekst, EVOLUTIE, GROEI, evolutie, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,

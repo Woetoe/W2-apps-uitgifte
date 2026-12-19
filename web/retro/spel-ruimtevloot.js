@@ -41,8 +41,8 @@
   const spel = {
     id: 'ruimtevloot', naam: 'Ruimtevloot', e: '👾', k: '#ff6bd6', b: W, h: H,
     zin: 'Een vloot wezens zakt naar beneden: schiet ze neer.',
-    uitleg: ['← en → om te bewegen, Vuur om te schieten (één schot tegelijk).', 'Muts 10, kwal 20, oogje 30 punten. De komeet bovenin: verrassing.', 'Hoe minder wezens, hoe sneller de rest.', 'Raken ze de schilden, dan is het spel uit.'],
-    knop: { pad: 'lr', a: 'Vuur' }, houd: true,
+    uitleg: ['Joystick naar links en rechts, de rode knop schiet (één schot tegelijk).', 'Muts 10, kwal 20, oogje 30 punten. De komeet bovenin: verrassing.', 'Hoe minder wezens, hoe sneller de rest.', 'Raken ze de schilden, dan is het spel uit.'],
+    knop: { stick: '2', a: 'Vuur' }, houd: true,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), golf: 1, x: W / 2 - 5, kogel: null, bommen: [], komeet: null, komeetT: 60 * 15, boem: 0, flits: [], tik: 0 };
       vloot(s); schilden(s);

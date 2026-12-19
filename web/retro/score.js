@@ -143,7 +143,22 @@
     const kelderrecord = spel => { const r = (staat().rang || {})[spel]; const m = best(spel); if (!r) return m ? { s: m, naam: (speler() || {}).naam || 'Jij', ik: 1 } : null; return m > r.s ? { s: m, naam: (speler() || {}).naam || 'Jij', ik: 1 } : r; };
     const aantalWacht = () => Object.values(staat().uit || {}).filter(x => x && !x.gemeld).length;
     const instelling = (k, v) => { const q = staat(); q.instel = q.instel || {}; if (v === undefined) return q.instel[k]; q.instel[k] = v; bewaar(q); return v; };
-    return { klaar, inhalen, alles, ranglijst, best, lijst, kelderrecord, aantalWacht, speler, instelling, SPELLEN };
+    /** Zichtbaar blijven in het kasteel terwijl je speelt: /kas/on/<jij> met emote 'speel', het spel (sp) en je score (sc). */
+    async function aanwezig(plek, sp, sc) {
+      const ik = speler(); if (!ik || !plek) return false;
+      const o = { n: ik.naam, a: String(plek.a || '').slice(0, 63), z: String(plek.z || '').slice(0, 80), r: plek.r, x: Math.max(0, Math.min(39, plek.x | 0)), y: Math.max(0, Math.min(39, plek.y | 0)), e: 'speel', t: { '.sv': 'timestamp' } };
+      if (IDS.has(sp)) o.sp = sp;
+      if (Number.isFinite(+sc) && +sc > 0) o.sc = Math.min(MAX, Math.floor(+sc));
+      if (Number.isInteger(plek.j) && plek.j >= 0 && plek.j <= 20) o.j = plek.j;
+      const p = url() + '/kas/on/' + ik.id + '.json';
+      try { const r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(p) : p), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }); return r.ok; } catch (e) { return false; }
+    }
+    async function weg() {
+      const ik = speler(); if (!ik) return;
+      const p = url() + '/kas/on/' + ik.id + '/r.json';
+      try { await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(p) : p), { method: 'PUT', body: JSON.stringify('weg'), keepalive: true }); } catch (e) {}
+    }
+    return { klaar, inhalen, alles, ranglijst, best, lijst, kelderrecord, aantalWacht, speler, instelling, aanwezig, weg, SPELLEN };
   }
 
   const api = { maak, rangUit, SPELLEN, MAX };

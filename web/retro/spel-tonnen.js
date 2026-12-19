@@ -27,8 +27,8 @@
   const spel = {
     id: 'tonnen', naam: 'Tonnenklimmer', e: '🛢️', k: '#ff7a3d', b: W, h: H,
     zin: 'Klim de toren op en haal de kroon terug bij de draak.',
-    uitleg: ['← → lopen, ↑ ↓ op een ladder klimmen, Spring over tonnen.', 'Over een ton springen: 100 punten.', 'Bovenin bij de kroon: de bonus die nog over is.', 'Een ton tegen je aan kost een leven.'],
-    knop: { pad: '4', a: 'Spring' }, houd: true,
+    uitleg: ['Joystick: lopen, en omhoog of omlaag op een ladder. De rode knop springt over tonnen.', 'Over een ton springen: 100 punten.', 'Bovenin bij de kroon: de bonus die nog over is.', 'Een ton tegen je aan kost een leven.'],
+    knop: { stick: '4', a: 'Spring', hint: '▲▼ OP DE LADDER' }, houd: true,
     maak(zaad) {
       const s = { score: 0, levens: 3, level: 1, over: false, ev: [], rnd: K.rng(zaad), bonus: 5000, boem: 0, gewonnen: 0, tik: 0, gooi: 0 };
       plaats(s);

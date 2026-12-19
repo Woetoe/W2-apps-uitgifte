@@ -254,6 +254,24 @@
     { n: 9, wat: 'Glinsteringen om hem heen' },
     { n: 10, wat: 'Kroontje en gouden gloed' }
   ];
+  /** Eigen groeipad per soort: wat hij op niveau 1 t/m 10 krijgt. Niveau 2 is voor iedereen een staart (de kikker: een zwemstaart als kikkervisje),
+      niveau 8 maakt iedereen groter en niveau 10 geeft een kroontje en gouden gloed. Getekend in teken.js (SOORT). */
+  const GROEI = {
+    hond: ['Puppy', 'Kwispelstaart', 'Grote flaporen', 'Volwassen hond met een blauwe halsband', 'Bot in zijn bek', 'Vlekken in zijn vacht', 'Rode halsband met een gouden penning', 'Grote hond', 'Superheldencape', 'Kroontje en gouden gloed'],
+    kat: ['Kitten', 'Lange krulstaart', 'Pootjes met witte sokjes', 'Snorharen en roze oortjes', 'Groene kattenogen', 'Tijgerstrepen', 'Halsband met een belletje', 'Groter, met pluimpjes op de oren', 'Negen levens: zwevende hartjes', 'Kroontje en gouden gloed'],
+    kikker: ['Kikkervisje', 'Een staart om mee te zwemmen', 'Achterpootjes', 'Echte kikker: voorpootjes, staart weg', 'Grote bolle ogen', 'Stippen op zijn rug', 'Vangt vliegjes met zijn tong', 'Groter, zit op een waterlelieblad', 'Kikkerprins met cape', 'Kikkerkoning: kroontje en gouden gloed'],
+    uil: ['Uilskuiken', 'Staartveren', 'Klauwtjes', 'Oorpluimen', 'Grote gele ogen', 'Veertekening', 'Leesbrilletje', 'Groter, met brede vleugels', 'Maantje dat met hem meevliegt', 'Kroontje en gouden gloed'],
+    draakje: ['Jong draakje', 'Stekelstaart', 'Klauwtjes', 'Hoorntjes', 'Stekels op zijn rug', 'Schubben', 'Rookwolkjes uit zijn neus', 'Groter, met grote vleugels', 'Spuwt vuur', 'Kroontje en gouden gloed'],
+    ijsdraak: ['Jonge ijsdraak', 'Stekelstaart met een ijspunt', 'Klauwtjes', 'IJshoorntjes', 'IJspegels op zijn rug', 'Sneeuwvlokschubben', 'IJzige adem', 'Groter, met kristallen vleugels', 'Sneeuwbui om hem heen', 'Kroontje en gouden gloed'],
+    feniks: ['Feniksjong', 'Vlammenstaart', 'Klauwtjes', 'Vlammenkuif', 'Gouden snavel en glans in de ogen', 'Vuurveren', 'Vonken die opstijgen', 'Groter, met vlammende vleugels', 'Vuurring om hem heen', 'Kroontje en gouden gloed'],
+    eenhoorn: ['Veulen met een hoorntje-in-wording', 'Regenboogstaart', 'Gouden hoefjes', 'Gouden hoorn', 'Regenboogmanen', 'Glitterstippen', 'Bloemenkransje', 'Groter, met een glanzende hoorn', 'Vleugeltjes', 'Kroontje en gouden gloed'],
+    robotje: ['Robotje', 'Kabelstaart', 'Voetjes', 'Oogjes op zijn scherm', 'Grijparmpjes', 'Knipperlampjes op zijn buik', 'Schotelantenne', 'Groter, zweeft op raketvoetjes', 'Hologramring', 'Kroontje en gouden gloed'],
+    slijmpje: ['Klein klodderje', 'Slijmstaartje', 'Groeit uit tot een flinke klodder', 'Oogjes', 'Glans', 'Bubbels in het slijm', 'Voelsprietjes', 'Groter, met een baby-slijmpje', 'Regenboogslijm', 'Kroontje en gouden gloed'],
+    konijn: ['Jong konijntje', 'Pluimstaartje', 'Pootjes', 'Snorharen', 'Lichte buik en glans in de ogen', 'Vlek in zijn vacht', 'Wortel in zijn bek', 'Groter, met lange oren', 'Klavertje vier boven zijn kop', 'Kroontje en gouden gloed'],
+    sterschildpad: ['Jong schildpadje', 'Staartje', 'Stevige pootjes met nageltjes', 'Blaadje sla in zijn bek', 'Gele vlekjes op zijn kop', 'Extra sterren op zijn schild', 'Mos en een bloemetje op zijn schild', 'Groter schild', 'Gouden rand om zijn schild', 'Kroontje en gouden gloed']
+  };
+  /** Wat dier i op niveau n krijgt (tekst), of '' buiten 1–10. */
+  const evolutie = (i, n) => (n >= 1 && n <= 10 ? (GROEI[i] ? GROEI[i][n - 1] : EVOLUTIE[n].wat) : '');
   const CAT = {};
   for (const [id, x] of Object.entries(M)) CAT[id] = Object.assign({ id, soort: 'm', f: [1, 1] }, x);
   for (const [id, x] of Object.entries(A)) CAT[id] = Object.assign({ id, soort: 'a' }, x);
@@ -1080,7 +1098,7 @@
 
   const api = {
     K, CAT, SOORT, TE_KOOP, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, FEEST, feestNu, volgendFeest, EMOTE, emoteId,
-    ARCADE, BANDEN, bandVan, judoTekst, EVOLUTIE, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
+    ARCADE, BANDEN, bandVan, judoTekst, EVOLUTIE, GROEI, evolutie, LOBBY, KAMERSPEL, kamerZitters, kamerStand, LOBBY_OUD, LOBBY_START, lobbyStand, lobbyCode, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, schoon, chatSchoon, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, fitMedailles, bwMedailles, mediaTekst, mediaLees, bankTekst, bankLees, ccNaam, ccLinks, ccRatings, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,

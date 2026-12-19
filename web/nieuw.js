@@ -5,6 +5,13 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-19', titel: 'Huisdieren met een eigen groeipad',
+      punten: [
+        ['🐾', 'Royal Lounge Castle', 'Elk huisdier groeit nu op zijn eigen manier. Eerst krijgen ze allemaal een staart, daarna gaat elke soort zijn eigen kant op: de kikker begint als kikkervisje, het draakje gaat vuurspuwen, de uil krijgt een leesbrilletje en de hond een superheldencape.'],
+        ['🌱', 'Royal Lounge Castle', 'Tik op je huisdier: je ziet hem nu zoals hij er echt uitziet, met eronder zijn hele groeipad. Tik op een niveau om te zien wat hij dan krijgt en hoeveel dagen verzorgen dat nog is.']
+      ]
+    },
+    {
       datum: '2026-12-18', titel: 'Explosie, de Retrokelder en een grotere Smaakmatrix',
       punten: [
         ['🧨', 'Explosie', 'Nieuw op de Spellen-tab: een partyspel voor 2 tot 16 spelers op één telefoon die rondgaat. Wie het minst ontploft, is Bomvrij.'],

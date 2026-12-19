@@ -888,10 +888,19 @@
     bewaarInstel();
   }
   const balk = (k, v, auto, i) => `<div class="tel" style="gap:8px"><span style="width:22px;text-align:center" title="${esc(W.zorgVan(i)[k].naam)}">${W.zorgVan(i)[k].emoji}</span><span style="flex:1;height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden"><i style="display:block;height:100%;width:${v}%;background:${v > 60 ? 'var(--ok)' : v > 25 ? '#ffc83d' : 'var(--danger)'}"></i></span><b style="width:44px;text-align:right">${v}%</b>${auto ? '<span title="automaat">🤖</span>' : ''}</div>`;
+  /** Tekening van een huisdier op een niveau (uit teken.js), of '' als dat niet lukt. */
+  const dierImg = (i, niv, px, silhouet) => { const u = window.W2KasteelTeken.dierPlaatje && window.W2KasteelTeken.dierPlaatje(i, niv, px, silhouet); return u ? `<img src="${u}" alt="" width="${px}" height="${px}" style="flex:none">` : ''; };
+  /** Het groeipad van een dier: 10 plaatjes (nog niet bereikt = alleen de vorm) en wat hij op het aangetikte niveau krijgt. */
+  function groeipad(i, st, toon) {
+    const n = toon || Math.min(10, st.niveau + 1), dagen = Math.max(0, (n - st.niveau - 1) * 5 + st.naarVolgend);
+    const wat = n <= st.niveau ? '✅ Al bereikt' : `Nog ${dagen} dag${dagen === 1 ? '' : 'en'} verzorgen`;
+    return `<div class="groeipad">${Array.from({ length: 10 }, (_, k) => k + 1).map(v => `<button type="button" data-niv="${v}" class="${v <= st.niveau ? 'ok' : ''}${v === n ? ' sel' : ''}" aria-label="Niveau ${v}: ${esc(W.evolutie(i, v))}">${dierImg(i, v, 46, v > st.niveau) || W.CAT[i].e}<small>${v}</small></button>`).join('')}</div>
+      <p class="muted small" style="margin:0">🌱 <b>Niveau ${n}:</b> ${esc(W.evolutie(i, n))}${n === st.niveau ? ' (nu)' : ''} · ${st.niveau >= 10 && n === 10 ? 'Helemaal geëvolueerd!' : wat}</p>`;
+  }
   function dierBlad(eig, i) {
     const c = W.CAT[i]; if (!c) return;
     const b = U.sheet(null, '<div id="dierblad"></div>', [{ label: 'Sluiten', value: null, kind: 'q' }]);
-    let bezig = false;
+    let bezig = false, toon = 0;   // toon: welk niveau van het groeipad is aangetikt (0 = het volgende)
     function teken() {
       const el = b.el.querySelector('#dierblad'); if (!el) return;
       const st = stand(eig, i), mijn = eig === ik.id, d = vandaag();
@@ -908,7 +917,8 @@
       else if (st.verdrietig) uitleg = '😢 Hij is verdrietig en loopt niet meer mee. Geef hem snel aandacht!';
       if (!st.weg && (mijn || oppas) && zonderHuis.length) uitleg += (uitleg ? '<br>' : '') + `🏠 Voor ${zonderHuis.map(k => Z[k].emoji + ' ' + esc(Z[k].doe.toLowerCase())).join(' en ')} moet er een <b>${esc(huisNaam)}</b> in ${mijn ? 'je kamer' : 'de kamer van ' + esc(baas)} staan${mijn ? ' (winkel › Meubels)' : ''}. Meelopen doet hij gewoon.`;
       const autoTip = (() => { const per = Object.keys(Z).map(k => { const ids = Object.keys(W.CAT).filter(m => W.CAT[m].soort === 'm' && W.automaatWerkt(m, k, i)); return ids.length ? Z[k].emoji + ' ' + ids.map(m => W.CAT[m].naam).join(' of ') : ''; }).filter(Boolean); return per.join(', '); })();
-      el.innerHTML = `<div class="groot"><div style="font-size:64px;line-height:1">${c.e}</div><div><b>${esc(st.naam)} ${st.stemming}</b><small>${esc(c.naam)} · niveau ${st.niveau}${st.niveau < 10 ? ` · nog ${st.naarVolgend} dag${st.naarVolgend === 1 ? '' : 'en'} verzorgen tot niveau ${st.niveau + 1}` : ' (hoogste!)'}</small><small>✨ ${st.niveau < 10 ? 'Volgende evolutie: ' + esc(W.EVOLUTIE[st.niveau + 1].wat.toLowerCase()) : 'Helemaal geëvolueerd: kroontje en gouden gloed'}</small>${mijn ? '' : `<small>Van ${esc(baas)}${oppas ? ' · jij past op' + (oppas.p ? ` (🪙 ${oppas.p} per dag)` : '') : ''}</small>`}</div></div>
+      el.innerHTML = `<div class="groot">${dierImg(i, st.niveau, 84) || `<div style="font-size:64px;line-height:1">${c.e}</div>`}<div><b>${esc(st.naam)} ${st.stemming}</b><small>${esc(c.naam)} · niveau ${st.niveau}${st.niveau < 10 ? ` · nog ${st.naarVolgend} dag${st.naarVolgend === 1 ? '' : 'en'} verzorgen tot niveau ${st.niveau + 1}` : ' (hoogste!)'}</small><small>✨ ${st.niveau < 10 ? 'Volgende evolutie: ' + esc(W.evolutie(i, st.niveau + 1).toLowerCase()) : 'Helemaal geëvolueerd: ' + esc(W.evolutie(i, 10).toLowerCase())}</small>${mijn ? '' : `<small>Van ${esc(baas)}${oppas ? ' · jij past op' + (oppas.p ? ` (🪙 ${oppas.p} per dag)` : '') : ''}</small>`}</div></div>
+        ${groeipad(i, st, toon)}
         ${st.weg ? '' : `<div style="display:flex;flex-direction:column;gap:6px">${Object.keys(Z).map(k => balk(k, st[k], st.auto[k], i)).join('')}</div>`}
         ${uitleg ? `<p class="muted small" style="margin:0">${uitleg}</p>` : ''}
         ${st.weg && mijn ? `<button class="btn wide" type="button" data-a="asiel">🏚️ Ophalen uit het asiel (🪙 ${W.ASIEL})</button>` : ''}
@@ -917,8 +927,13 @@
         ${mijn ? `<div class="spelers" style="gap:6px"><button class="btn q" style="flex:1" type="button" data-a="naam">✏️ Naam</button><button class="btn q" style="flex:1" type="button" data-a="oppas">🧳 Oppas regelen</button></div>
           <p class="muted small" style="margin:0">Dagelijks verzorgen: 🪙 +${W.ZORG_BONUS} per dag. Op vakantie? Vraag iemand om op te passen, of zet een 🤖 automaat in je kamer (winkel › Meubels): dan zakt die behoefte nooit onder de ${W.AUTO_MIN}%.${autoTip ? ` Voor ${esc(c.naam.toLowerCase())}: ${esc(autoTip)}.` : ''}</p>` : ''}
         ${c.info ? `<p class="muted small" style="margin:0">${esc(c.info)}</p>` : ''}`;
+      // het aangetikte (of volgende) niveau in beeld schuiven
+      const gp = el.querySelector('.groeipad'), sel = gp && gp.querySelector('.sel');
+      if (gp && sel) gp.scrollLeft = sel.offsetLeft - gp.offsetLeft - (gp.clientWidth - sel.offsetWidth) / 2;
     }
     b.el.addEventListener('click', async e => {
+      const nv = e.target.closest('button[data-niv]');
+      if (nv) { toon = +nv.dataset.niv; teken(); return; }
       const a = e.target.closest('button[data-a]'), z = e.target.closest('button[data-zorg]');
       if (a && a.dataset.a === 'kamer') { b.close(); gaNaar('k-' + eig, S.zaalId); return; }
       if (a && a.dataset.a === 'oppas') { b.close(); setTimeout(() => oppasRegelen(i), 230); return; }

@@ -255,10 +255,10 @@
     // ---------- hoofd
     let hoofd;
     if (a.hoofd === 'robot') hoofd = `<rect x="22" y="28" width="56" height="54" rx="14" fill="${sk}"/><rect x="22" y="70" width="56" height="12" rx="6" fill="${shade}"/><g fill="#8d99ae"><rect x="16" y="48" width="6" height="16" rx="2"/><rect x="78" y="48" width="6" height="16" rx="2"/></g>`;
-    else if (a.hoofd === 'rond') hoofd = `<circle cx="50" cy="57" r="29" fill="${sk}"/><path d="M27 70a29 29 0 0 0 46 0" fill="${shade}"/>`;
+    // Geen schaduw onderaan het gezicht: die leek op een baard (19 dec). Wie een baard wil, kiest er een bij Baard.
+    else if (a.hoofd === 'rond') hoofd = `<circle cx="50" cy="57" r="29" fill="${sk}"/>`;
     else {
-      hoofd = `<g fill="${sk}">${H.d}</g><g fill="${shade}" clip-path="url(#${u}hk)"><rect x="0" y="72" width="100" height="30"/></g>`;
-      defs += `<clipPath id="${u}hk">${H.d}</clipPath>`;
+      hoofd = `<g fill="${sk}">${H.d}</g>`;
       if (a.hoofd === 'kat') hoofd += `<path d="M26 40l-2-12 9 7zM74 40l2-12-9 7z" fill="#ff9dbb"/>`;
       if (a.hoofd === 'beer') hoofd += `<circle cx="27" cy="33" r="5" fill="${shade}"/><circle cx="73" cy="33" r="5" fill="${shade}"/>`;
       if (a.hoofd === 'monster') hoofd += `<path d="M30 80l4 6 4-6M62 80l4 6 4-6" fill="#fff"/>`;

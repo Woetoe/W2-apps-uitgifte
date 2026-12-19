@@ -9,6 +9,8 @@
       punten: [
         ['🗂️', 'Spellen', 'De Spellen-tab is ingedeeld in groepen, met filters en je eigen favorieten bovenaan.'],
         ['🏯', 'Bolwerk', 'Bolwerk ziet er veel mooier uit: liggend vult het veld je hele scherm, en een toren bouw je nu via een pop-up met voorbeeld, zodat je nooit meer per ongeluk iets neerzet.'],
+        ['🔄', 'Bolwerk', 'Bolwerk kun je nu ook echt liggend spelen: draai je telefoon en het veld vult je hele scherm. Op Android heb je daarvoor de nieuwe app nodig (Instellingen › Updates).'],
+        ['🧔', 'Avatar', 'Avatars hebben geen schaduw meer onder de kin die op een baard leek: geen baard gekozen is nu ook echt geen baard.'],
         ['🐾', 'Royal Lounge Castle', 'Elk huisdier groeit nu op zijn eigen manier. Eerst krijgen ze allemaal een staart, daarna gaat elke soort zijn eigen kant op: de kikker begint als kikkervisje, het draakje gaat vuurspuwen, de uil krijgt een leesbrilletje en de hond een superheldencape.'],
         ['🌱', 'Royal Lounge Castle', 'Tik op je huisdier: je ziet hem nu zoals hij er echt uitziet, met eronder zijn hele groeipad. Tik op een niveau om te zien wat hij dan krijgt en hoeveel dagen verzorgen dat nog is.']
       ]

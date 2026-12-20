@@ -5,8 +5,9 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-20', titel: 'Bolwerk: acht nieuwe torens, meesters en een stand voor kenners',
+      datum: '2026-12-20', titel: 'Nieuw feestspel Infiltrant, en Bolwerk met acht nieuwe torens en meesters',
       punten: [
+        ['🕵️', 'Infiltrant', 'Nieuw feestspel op één telefoon: iedereen krijgt een geheim woord, maar de infiltrant heeft een net ander woord en Blanco helemaal geen. Zeg om de beurt één woord, stem wie eruit moet en ontmasker de infiltrant. Met ruim 300 woordparen, ook voor kinderen, en je eigen woorden.'],
         ['🔨', 'Bolwerk', 'Bouwen doe je nu via de knop Bouwen. Tikken op het veld zet niets meer neer, zodat je gewoon het hele veld ziet. Na één toren ben je weer uit de bouwstand.'],
         ['🗼', 'Bolwerk', 'Nieuwe torens: de Woudloper in het bos, de Torenwacht op rotsen en muren, en in de smidse een Raketwerper (jij kiest waar hij neerkomt), een Repeteerboog (jij kiest de richting), klemmen op de weg, een Magiër, een Luchtschip en een Tovenaar die torens om hem heen sterker maakt.'],
         ['🥷', 'Bolwerk', 'Verborgen vijanden: daar mikken alleen torens op die ze zien. En op een paar latere kaarten mag je maar een deel van de torens gebruiken.'],

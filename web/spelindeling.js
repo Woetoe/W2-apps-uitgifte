@@ -26,6 +26,7 @@
      p = tegen de computer, e = samen op één telefoon, n = met meer telefoons. */
   const SPELLEN = {
     explosie: { g: 'feest', s: [2, 16], m: 'e' },
+    infiltrant: { g: 'feest', s: [3, 20], m: 'e' },
     legtuit: { g: 'feest', s: [4, 20], m: 'e' },
     tekenen: { g: 'feest', s: [2, 8], m: 'en' },
     weerwolven: { g: 'feest', s: [5, 12], m: 'n' },

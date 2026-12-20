@@ -696,7 +696,7 @@
     return uit;
   }
   /** Fitnessmedailles van een speler, nieuwste eerst: [{ m, t }] (m = id van de medaille; ouder zonder m: m = ''). */
-  const BW_MED = /^bw(20|1[0-9]|[1-9])[mnz]$/;   // 20 kaarten sinds 19 dec 2026   // medailles uit Bolwerk (bw<kaart><moeilijkheid>) staan ook als 'medaille' in /kas/doe
+  const BW_MED = /^bw(20|1[0-9]|[1-9])[mnzl]$/;   // 20 kaarten sinds 19 dec 2026   // medailles uit Bolwerk (bw<kaart><moeilijkheid>) staan ook als 'medaille' in /kas/doe
   function fitMedailles(pid, alles) {
     return Object.values(((alles && alles.doe) || {})[pid] || {}).filter(v => v && v.a === 'medaille' && !BW_MED.test(v.m || ''))
       .map(v => ({ m: typeof v.m === 'string' && /^[a-z0-9]{2,20}$/.test(v.m) ? v.m : '', t: +v.t || 0 })).sort((a, b) => b.t - a.t);
@@ -705,7 +705,7 @@
   function bwMedailles(pid, alles) {
     const uit = {};
     for (const v of Object.values(((alles && alles.doe) || {})[pid] || {})) {
-      const m = v && v.a === 'medaille' && BW_MED.exec(v.m || '') && /^bw(\d+)([mnz])$/.exec(v.m);
+      const m = v && v.a === 'medaille' && BW_MED.exec(v.m || '') && /^bw(\d+)([mnzl])$/.exec(v.m);
       if (m) uit[(+m[1] - 1) + '-' + m[2]] = +v.t || 1;
     }
     return uit;

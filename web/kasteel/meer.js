@@ -491,14 +491,15 @@
         <div class="waren">${l.map(x => { const m = cat[x.m]; return `<div class="waar"><div class="pl" style="font-size:34px;height:48px;width:48px">${m ? m.e : '🏅'}</div><b>${esc(m ? m.naam : 'Medaille')}</b><small>${esc(m ? m.uitleg : 'Behaald in Fitness')}</small><small style="color:var(--goud)">${dat(x.t)}</small></div>`; }).join('')}</div>`;
     }
     /** Medailles uit Bolwerk: per kaart 🥉🥈🥇 (uit /kas/doe; namen uit bolwerk/engine.js als die geladen is). */
-    const BW_KAARTEN = ['Het Weiland', 'De Molenbeek', 'Het Dennenbos', 'De Kruising', 'De Rivierdelta', 'Het Moeras', 'De Sneeuwpas', 'Twee Bruggen', 'De Woestijnvesting', 'De Drakenkloof'];
+    // [kaart-index, naam] in de volgorde van het Bolwerk-menu (20 kaarten sinds 19 dec 2026)
+    const BW_KAARTEN = [[0, 'Het Weiland'], [1, 'De Molenbeek'], [10, 'Het Zonnestrand'], [2, 'Het Dennenbos'], [11, 'De Herfstheuvels'], [3, 'De Kruising'], [12, 'De Eilanden'], [4, 'De Rivierdelta'], [5, 'Het Moeras'], [14, 'De Wolkenpas'], [6, 'De Sneeuwpas'], [15, 'De IJsmeren'], [7, 'Twee Bruggen'], [13, 'De Drie Poorten'], [16, 'Het Nachtbos'], [17, 'De Oude Ruïne'], [8, 'De Woestijnvesting'], [18, 'De Vulkaan'], [9, 'De Drakenkloof'], [19, 'De Drakenburcht']];
     function bwBlok(pid, zelf) {
       const med = S.alles ? W.bwMedailles(pid, S.alles) : {}, n = Object.keys(med).length;
       if (!S.alles) return '<p class="muted small" style="margin:8px 0 0">Medailles laden lukt nu niet. Geen internet?</p>';
-      const E = { m: '🥉', n: '🥈', z: '🥇' };
-      return `<h3 style="margin:16px 0 6px">🏯 Bolwerk-medailles <small class="muted">${n} van 30</small></h3>
+      const E = { m: '🥉', n: '🥈', z: '🥇', l: '💎' };
+      return `<h3 style="margin:16px 0 6px">🏯 Bolwerk-medailles <small class="muted">${n} van ${BW_KAARTEN.length * 4}</small></h3>
         ${n ? '' : `<p class="muted small" style="margin:0 0 8px">${zelf ? 'Nog geen medailles. Haal alle golven op een kaart en je medaille komt hier te staan.' : esc(ctx.naamVan(pid)) + ' heeft nog geen medailles in Bolwerk.'}</p>`}
-        <div style="display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px">${BW_KAARTEN.map((k, i) => `<span>${i + 1}. ${esc(k)}</span><span style="letter-spacing:2px">${['m', 'n', 'z'].map(m => med[i + '-' + m] ? E[m] : `<span style="opacity:.25;filter:grayscale(1)">${E[m]}</span>`).join('')}</span>`).join('')}</div>`;
+        <div style="display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px">${BW_KAARTEN.map(([i, k], nr) => `<span>${nr + 1}. ${esc(k)}</span><span style="letter-spacing:2px">${['m', 'n', 'z', 'l'].map(m => med[i + '-' + m] ? E[m] : `<span style="opacity:.25;filter:grayscale(1)">${E[m]}</span>`).join('')}</span>`).join('')}</div>`;
     }
     async function badgeBlad(pid) {
       await ctx.laadVlot();

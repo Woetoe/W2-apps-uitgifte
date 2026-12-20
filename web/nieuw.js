@@ -5,6 +5,16 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-20', titel: 'Bolwerk: acht nieuwe torens, meesters en een stand voor kenners',
+      punten: [
+        ['🔨', 'Bolwerk', 'Bouwen doe je nu via de knop Bouwen. Tikken op het veld zet niets meer neer, zodat je gewoon het hele veld ziet. Na één toren ben je weer uit de bouwstand.'],
+        ['🗼', 'Bolwerk', 'Nieuwe torens: de Woudloper in het bos, de Torenwacht op rotsen en muren, en in de smidse een Raketwerper (jij kiest waar hij neerkomt), een Repeteerboog (jij kiest de richting), klemmen op de weg, een Magiër, een Luchtschip en een Tovenaar die torens om hem heen sterker maakt.'],
+        ['🥷', 'Bolwerk', 'Verborgen vijanden: daar mikken alleen torens op die ze zien. En op een paar latere kaarten mag je maar een deel van de torens gebruiken.'],
+        ['🎖️', 'Bolwerk', 'Meesters: versla genoeg vijanden met een toren, over al je potjes samen, en je speelt een extra sterke laatste upgrade vrij.'],
+        ['💎', 'Bolwerk', 'Nieuwe stand Legende (100 golven) voor wie een kaart op moeilijk heeft gewonnen. De late golven zijn zwaarder, goudmijnen leveren minder op naarmate je er meer hebt, en Sterkste schiet nu op de voorste van de sterkste vijanden.']
+      ]
+    },
+    {
       datum: '2026-12-19', titel: 'Spellen ingedeeld, Bolwerk met 20 levels en huisdieren die groeien',
       punten: [
         ['🗼', 'Bolwerk', 'Zes torens vanaf het begin, plus het Griffioennest dat rondvliegt, de Kraken die je op het water bouwt en de Vulkaan op de lava.'],

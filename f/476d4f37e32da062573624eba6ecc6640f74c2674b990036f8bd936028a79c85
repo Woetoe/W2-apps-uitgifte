@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wist je dat?</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Wist je dat?: een oude encyclopedie op een leestafel. Inktblauw papier, gouden opdruk, een gekleurde
+   rug per weekthema en een citaat in handschriftstijl voor op het feestje. */
+:root{
+  --room:#0f1420; --room-2:#161d2d; --panel:#1d2639; --line:#2c3854;
+  --paper:#f7f0e1; --paper-ink:#2b2418; --paper-sub:#7a6b52;
+  --accent:#e8c26a; --accent-ink:#2a1d04; --th:#e8c26a;
+  --text:#eef2fb; --muted:#9aa6c4; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:48px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.head h1{font-size:40px;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;background:color-mix(in srgb,var(--th) 22%,transparent);color:var(--th);border:1px solid color-mix(in srgb,var(--th) 55%,transparent)}
+.blad{background:var(--paper);color:var(--paper-ink);border-radius:18px;padding:18px 18px 16px;box-shadow:0 14px 34px #000a;border-left:10px solid var(--th);display:flex;flex-direction:column;gap:10px;position:relative}
+.blad .meta{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--paper-sub)}
+.blad h2{font-size:26px;line-height:1.1}
+.blad p{margin:0;font-size:17px;line-height:1.5}
+.vertel{background:#fffaf0;border:1px dashed #c9b48a;border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.45}
+.vertel b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-sub);margin-bottom:3px}
+.vertel q{font-style:italic;quotes:"“" "”"}
+.acties{display:flex;gap:8px}
+.acties button{flex:1;border:1px solid #d9ccae;background:#fffaf0;color:var(--paper-ink);border-radius:12px;padding:10px 6px;font-weight:700;font-size:14px;min-height:44px}
+.acties button[aria-pressed="true"]{background:var(--th);border-color:var(--th)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav .btn{min-width:110px}
+.week{display:flex;flex-direction:column;gap:6px}
+.dag{display:flex;align-items:center;gap:10px;background:var(--room-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%;min-height:52px}
+.dag .d{width:46px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;flex:none}
+.dag .n{flex:1;font-weight:700}
+.dag.nu{border-color:var(--th)}
+.dag.dicht{opacity:.5}
+.dag .st{color:var(--th)}
+.sec{display:flex;justify-content:space-between;align-items:baseline}
+.sec h3{font-size:20px}
+.sec span{font-size:13px;color:var(--muted)}
+.feest{position:fixed;inset:0;z-index:30;background:radial-gradient(120% 80% at 50% 10%,#2a1d3d,#0f1420);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);gap:14px}
+.feest .blad{flex:1;overflow:auto;justify-content:center}
+.feest .blad h2{font-size:30px}
+.feest .blad .vertel{font-size:21px}
+.feest .blad p{font-size:18px}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:val 2.4s linear forwards}
+@keyframes val{to{transform:translateY(105vh) rotate(540deg)}}
+.themas{display:flex;flex-direction:column;gap:8px}
+.tw{display:flex;align-items:center;gap:12px;background:var(--room-2);border:1px solid var(--line);border-left:6px solid var(--th);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.tw .e{font-size:24px}
+.tw .n{flex:1}
+.tw .n b{display:block}
+.tw .n span{font-size:13px;color:var(--muted)}
+.scrim{position:fixed;inset:0;background:#05070cc0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.note{font-size:14px;color:var(--muted)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="weetjes.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

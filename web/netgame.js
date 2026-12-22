@@ -8,13 +8,13 @@
 
   function sharedName() {
     let n = '';
-    try { n = localStorage.getItem('w2-name') || ''; } catch (e) {}
-    if (!n) { try { n = (JSON.parse(localStorage.getItem('bg-settings') || '{}').name) || ''; } catch (e) {} }
+    try { n = localStorage.getItem('w2-name') || ''; } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+    if (!n) { try { n = (JSON.parse(localStorage.getItem('bg-settings') || '{}').name) || ''; } catch (e) { /* kapotte of lege opslag: standaard houden */ } }
     return n;
   }
-  function setSharedName(n) { try { localStorage.setItem('w2-name', n); } catch (e) {} }
+  function setSharedName(n) { try { localStorage.setItem('w2-name', n); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
   function readRole() { try { return localStorage.getItem('w2-net-role') || localStorage.getItem('bg-net-role') || null; } catch (e) { return null; } }
-  function writeRole(r) { try { localStorage.setItem('w2-net-role', r); localStorage.setItem('bg-net-role', r); } catch (e) {} }
+  function writeRole(r) { try { localStorage.setItem('w2-net-role', r); localStorage.setItem('bg-net-role', r); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const GAME_NAMES = { chess: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld' };
@@ -55,7 +55,7 @@
     const change = () => opts.onChange && opts.onChange();
 
     function load() { try { const s = JSON.parse(localStorage.getItem(opts.storageKey) || 'null'); return s && s.gid ? s : null; } catch (e) { return null; } }
-    function save(s) { try { localStorage.setItem(opts.storageKey, JSON.stringify(s)); } catch (e) {} }
+    function save(s) { try { localStorage.setItem(opts.storageKey, JSON.stringify(s)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
     self.load = load;
 
     self.publish = function (state) {
@@ -80,7 +80,7 @@
           NET.send({ t: 'here', game: gameId, name: sharedName() });
           if (self.role === 'host') hostStart();
           break;
-        case 'disconnected': self.status = 'lost'; try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} break;
+        case 'disconnected': self.status = 'lost'; try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) { /* trillen kan niet op dit toestel: niet erg */ } break;
         case 'stopped': self.status = 'idle'; break;
         case 'error': self.error = NET.explain(ev); if (self.status !== 'connected') self.status = 'idle'; break;
         case 'message': {
@@ -255,36 +255,36 @@
         else if (o.rol() === 'join' && net.status === 'connected') g._nt = setTimeout(() => g.send({ t: 'name', name: v.trim() || 'Speler' }), 500);
       },
     };
+    // Wat elke gebeurtenis van de verbinding doet (role = 'host' of 'join'); true = niets opnieuw tekenen
+    const NET_EV = {
+      hosting(ev, role) { if (role === 'host') net.status = 'hosting'; },
+      searching(ev, role) { if (role === 'join') net.status = 'searching'; },
+      found(ev) { net.found.set(ev.id, ev.name); },
+      lost(ev) { net.found.delete(ev.id); },
+      connecting(ev, role) { if (role === 'join') { net.status = 'connecting'; net.hostName = ev.name || net.hostName; } },
+      connected(ev, role) {
+        if (role === 'host') net.peers.set(ev.id, { name: ev.name || 'Speler', tok: null });
+        else { net.status = 'connected'; net.hostName = ev.name || net.hostName; net.found.clear(); net.err = ''; g.send(Object.assign({ t: 'hi', name: myName() || 'Speler' }, o.hi())); }
+      },
+      disconnected(ev, role) { if (role === 'host') o.peerGone(ev.id); else o.hostGone(); },
+      error(ev, role) {
+        net.err = NET.explain(ev);
+        if (role === 'join' && net.status !== 'connected') net.status = 'idle';
+        if (role === 'host' && net.status === 'hosting' && ev.where === 'host') net.status = 'idle';
+      },
+      stopped() { net.status = 'idle'; },
+      message(ev, role) {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return true; }
+        if (!m || m.game !== o.game) return true;
+        if (role === 'host') o.hostMsg(ev.id, m); else o.clientMsg(m);
+        return true;
+      },
+    };
     if (NET) NET.on(ev => {
       const role = o.rol();
       if (!role) return;
-      switch (ev.type) {
-        case 'hosting': if (role === 'host') net.status = 'hosting'; break;
-        case 'searching': if (role === 'join') net.status = 'searching'; break;
-        case 'found': net.found.set(ev.id, ev.name); break;
-        case 'lost': net.found.delete(ev.id); break;
-        case 'connecting': if (role === 'join') { net.status = 'connecting'; net.hostName = ev.name || net.hostName; } break;
-        case 'connected':
-          if (role === 'host') net.peers.set(ev.id, { name: ev.name || 'Speler', tok: null });
-          else { net.status = 'connected'; net.hostName = ev.name || net.hostName; net.found.clear(); net.err = ''; g.send(Object.assign({ t: 'hi', name: myName() || 'Speler' }, o.hi())); }
-          break;
-        case 'disconnected':
-          if (role === 'host') o.peerGone(ev.id); else o.hostGone();
-          break;
-        case 'error':
-          net.err = NET.explain(ev);
-          if (role === 'join' && net.status !== 'connected') net.status = 'idle';
-          if (role === 'host' && net.status === 'hosting' && ev.where === 'host') net.status = 'idle';
-          break;
-        case 'stopped': net.status = 'idle'; break;
-        case 'message': {
-          let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-          if (!m || m.game !== o.game) return;
-          if (role === 'host') o.hostMsg(ev.id, m); else o.clientMsg(m);
-          return;
-        }
-        default: return;
-      }
+      const doe = Object.prototype.hasOwnProperty.call(NET_EV, ev.type) && NET_EV[ev.type];
+      if (!doe || doe(ev, role) === true) return;
       o.refresh();
     });
     return g;

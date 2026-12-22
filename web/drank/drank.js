@@ -61,38 +61,17 @@
   ];
   const AROMA = Object.fromEntries(AROMAS);
   const OPNIEUW = { ja: 'Zou ik weer kopen', misschien: 'Misschien', nee: 'Niet meer' };
+  // gedeeld met de Wijnkelder: rekenen, sterren, zoekresultaten en proefnotitie (wijn/kelder-rekenen.js)
+  const REKENEN = typeof module === 'object' && module.exports ? require('../wijn/kelder-rekenen.js') : root.W2KelderRekenen;
+  const { clamp, num, str, N, komma, berekend, score, punten, sterren, gemiddeld, vervolgBody, normUrl, zoekResultaten, zoekFouten, zoekFoutTekst, aantalZoekopdrachten, ratingsUit, bronnenUit, proefUit, klaar, post, toolInput: drankInput } = REKENEN({ FACTOREN, PROFIEL, AROMA, OPNIEUW, tool: 'drank' });
   const PLEKKEN = ['Drankkast', 'Bar', 'Keukenkast', 'Vriezer', 'Kelder', 'Vitrinekast'];
   const VULLING = [[100, 'Dicht'], [90, 'Net open'], [75, '¾'], [50, 'Half'], [25, '¼'], [10, 'Bijna op']];
 
   // ---------------------------------------------------------------- hulpjes
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const num = (v, a, b) => { const n = +String(v == null ? '' : v).replace(',', '.'); return v === '' || v == null || !Number.isFinite(n) ? null : clamp(n, a, b); };
-  const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max || 120);
-  const N = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const komma = (v, d) => (+v).toFixed(d == null ? 1 : d).replace('.', ',');
   /** Leeftijd op het etiket (jaren): "12", "12 years", "18 jaar" → 12/18; anders null. */
   const leeftijd = v => { const m = /(\d{1,2})/.exec(String(v == null ? '' : v)); const n = m ? +m[1] : NaN; return n >= 1 && n <= 60 ? n : null; };
 
   // ---------------------------------------------------------------- score
-  /** Berekend totaal uit de factoren (gewogen), of null als er nog niets is ingevuld. */
-  function berekend(f) {
-    let som = 0, w = 0;
-    FACTOREN.forEach(x => { const v = num((f || {})[x.id], 1, 5); if (v != null) { som += v * x.w; w += x.w; } });
-    return w ? Math.round(som / w * 10) / 10 : null;
-  }
-  /** Eindscore van één beoordeling (1–5, één decimaal): je eigen eindoordeel gaat voor het berekende. */
-  function score(b) {
-    if (!b) return null;
-    const e = num(b.eind, 1, 5);
-    return e != null ? Math.round(e * 10) / 10 : berekend(b.f);
-  }
-  /** 1–5 sterren → de 100-puntsschaal van Whiskybase en co (1 → 70, 3 → 85, 4 → 92,5, 5 → 100). */
-  const punten = s => s == null ? null : Math.round(70 + (clamp(s, 1, 5) - 1) * 7.5);
-  const sterren = s => { const n = Math.round(clamp(s || 0, 0, 5)); return '★'.repeat(n) + '☆'.repeat(5 - n); };
-  function gemiddeld(lijst) {
-    const s = (lijst || []).map(score).filter(v => v != null);
-    return s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length * 10) / 10 : null;
-  }
   /** Online rating naar 1–5: "4,2"/5 → 4,2; "8,6"/10 → 4,3; "88"/100 → 3,9; "17"/20 → 4,3. */
   function naarVijf(r) {
     const s = num(String(r && r.score || '').replace(/[^\d.,]/g, ''), 0, 100), schaal = num(r && r.schaal, 1, 100) || (s > 20 ? 100 : s > 10 ? 20 : s > 5 ? 10 : 5);
@@ -113,19 +92,23 @@
     if (!out.naam && out.merk) out.naam = out.merk;
     return out;
   }
+  /** Soort raden uit naam, merk en streek: de eerste soort waarvan een woord voorkomt. */
+  const SOORT_WOORDEN = [
+    ['whisky', /\b(whisky|whiskey|scotch|bourbon|single malt|malt|islay|speyside|highland|rye|tennessee|lagavulin|laphroaig|ardbeg|bowmore|bruichladdich|caol ila|kilchoman|talisker|oban|macallan|glen[a-z]*|balvenie|dalmore|aberlour|highland park|springbank|jameson|bushmills|redbreast|jack daniel ?s?|jim beam|makers mark|woodford|buffalo trace|johnnie walker|chivas|ballantine ?s?|monkey shoulder|nikka|yamazaki|hibiki|hakushu|kavalan)\b/],
+    ['rum', /\b(rum|rhum|ron|cachaca|agricole|demerara|diplomatico|zacapa|bacardi|havana club|appleton|plantation|mount gay|kraken|captain morgan|el dorado)\b/],
+    ['gin', /\b(gin|london dry|old tom|sloe gin)\b/],
+    ['vodka', /\b(vodka|wodka)\b/],
+    ['brandy', /\b(cognac|armagnac|brandy|calvados|grappa|pisco|vieille prune|eau de vie|vsop|xo|vs)\b/],
+    ['agave', /\b(tequila|mezcal|reposado|anejo|blanco|joven|raicilla|sotol)\b/],
+    ['jenever', /\b(jenever|genever|korenwijn|graanjenever|beerenburg|berenburg)\b/],
+    ['likeur', /\b(likeur|liqueur|licor|liquore|amaretto|limoncello|baileys|cointreau|triple sec|advocaat|kahlua|frangelico|chartreuse|benedictine|creme de)\b/],
+    ['bitter', /\b(campari|aperol|vermout|vermouth|martini|bitter|amaro|jagermeister|ricard|pastis|ouzo|absint|absinthe|sambuca|port|sherry|lillet)\b/],
+    ['sake', /\b(sake|soju|shochu|baijiu|umeshu)\b/]
+  ];
   function raadSoort(d) {
     const t = N([d.naam, d.soort, d.merk, d.producent, d.regio, d.vat].join(' '));
-    if (/\b(whisky|whiskey|scotch|bourbon|single malt|malt|islay|speyside|highland|rye|tennessee|lagavulin|laphroaig|ardbeg|bowmore|bruichladdich|caol ila|kilchoman|talisker|oban|macallan|glen[a-z]*|balvenie|dalmore|aberlour|highland park|springbank|jameson|bushmills|redbreast|jack daniel ?s?|jim beam|makers mark|woodford|buffalo trace|johnnie walker|chivas|ballantine ?s?|monkey shoulder|nikka|yamazaki|hibiki|hakushu|kavalan)\b/.test(t)) return 'whisky';
-    if (/\b(rum|rhum|ron|cachaca|agricole|demerara|diplomatico|zacapa|bacardi|havana club|appleton|plantation|mount gay|kraken|captain morgan|el dorado)\b/.test(t)) return 'rum';
-    if (/\b(gin|london dry|old tom|sloe gin)\b/.test(t)) return 'gin';
-    if (/\b(vodka|wodka)\b/.test(t)) return 'vodka';
-    if (/\b(cognac|armagnac|brandy|calvados|grappa|pisco|vieille prune|eau de vie|vsop|xo|vs)\b/.test(t)) return 'brandy';
-    if (/\b(tequila|mezcal|reposado|anejo|blanco|joven|raicilla|sotol)\b/.test(t)) return 'agave';
-    if (/\b(jenever|genever|korenwijn|graanjenever|beerenburg|berenburg)\b/.test(t)) return 'jenever';
-    if (/\b(likeur|liqueur|licor|liquore|amaretto|limoncello|baileys|cointreau|triple sec|advocaat|kahlua|frangelico|chartreuse|benedictine|creme de)\b/.test(t)) return 'likeur';
-    if (/\b(campari|aperol|vermout|vermouth|martini|bitter|amaro|jagermeister|ricard|pastis|ouzo|absint|absinthe|sambuca|port|sherry|lillet)\b/.test(t)) return 'bitter';
-    if (/\b(sake|soju|shochu|baijiu|umeshu)\b/.test(t)) return 'sake';
-    return 'anders';
+    const hit = SOORT_WOORDEN.find(([, re]) => re.test(t));
+    return hit ? hit[0] : 'anders';
   }
   /** Zelfde fles? (naam/merk + leeftijd). Om dubbel toevoegen te voorkomen. */
   function zelfde(a, b) {
@@ -144,14 +127,16 @@
   function filter(dranken, opts, beoord, ik) {
     opts = opts || {};
     const q = N(opts.q);
-    return (dranken || []).filter(d => {
-      if (opts.lijst === 'kast' && !inKast(d)) return false;
-      if (opts.lijst === 'wil' && !d.wil) return false;
-      if (opts.lijst === 'geproefd' && !(beoord || []).some(b => b.drank === d.id)) return false;
-      if (opts.soort && d.soort !== opts.soort) return false;
-      if (q && !N([d.naam, d.merk, d.land, d.regio, d.vat, d.leeftijd ? d.leeftijd + ' jaar' : '', (SOORT[d.soort] || {}).naam].join(' ')).includes(q)) return false;
-      return true;
-    }).sort(sorteer(opts.sort || 'score', beoord, ik));
+    const tekst = d => N([d.naam, d.merk, d.land, d.regio, d.vat, d.leeftijd ? d.leeftijd + ' jaar' : '', (SOORT[d.soort] || {}).naam].join(' '));
+    return (dranken || []).filter(d => inLijst(d, opts.lijst, beoord) && (!opts.soort || d.soort === opts.soort) && (!q || tekst(d).includes(q)))
+      .sort(sorteer(opts.sort || 'score', beoord, ik));
+  }
+  /** Hoort de fles bij de gekozen lijst (kast, wil ik, geproefd; geen lijst = alles)? */
+  function inLijst(d, lijst, beoord) {
+    if (lijst === 'kast') return inKast(d);
+    if (lijst === 'wil') return !!d.wil;
+    if (lijst === 'geproefd') return (beoord || []).some(b => b.drank === d.id);
+    return true;
   }
   function sorteer(how, beoord, ik) {
     const mijn = d => score((beoord || []).find(x => x.drank === d.id && x.wie === ik));
@@ -267,66 +252,13 @@
       messages: [{ role: 'user', content: opzoekVraag(d) }]
     };
   }
-  /** Vervolgvraag als Claude stopte zonder de tool (of gepauzeerd werd). */
-  function vervolgBody(body, antwoord, forceer) {
-    const msgs = body.messages.concat([{ role: 'assistant', content: antwoord.content }]);
-    if (antwoord.stop_reason === 'pause_turn') return Object.assign({}, body, { messages: msgs });
-    msgs.push({ role: 'user', content: 'Zet wat je vond nu in de tool "drank" (ook als je weinig vond).' });
-    return Object.assign({}, body, { messages: msgs, tool_choice: forceer ? { type: 'tool', name: 'drank' } : body.tool_choice });
-  }
-  const normUrl = u => { try { const x = new URL(String(u).trim()); return (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '')).toLowerCase(); } catch (e) { return ''; } };
-  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-  /** Alle pagina's die in de zoekresultaten (en citaten) van één of meer antwoorden stonden: [{url, titel}]. */
-  function zoekResultaten(antwoorden) {
-    const uit = new Map();
-    const voeg = (url, titel) => { const k = normUrl(url); if (k && !uit.has(k)) uit.set(k, { url: String(url), titel: str(titel, 140) }); };
-    (antwoorden || []).forEach(a => (a && a.content || []).forEach(b => {
-      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) b.content.forEach(r => { if (r && r.url) voeg(r.url, r.title); });
-      (b.citations || []).forEach(c => { if (c && c.url) voeg(c.url, c.title); });
-    }));
-    return [...uit.values()];
-  }
-  function zoekFouten(antwoorden) {
-    const uit = [];
-    (antwoorden || []).forEach(a => (a && a.content || []).forEach(b => {
-      if (b.type === 'web_search_tool_result' && b.content && b.content.type === 'web_search_tool_result_error' && b.content.error_code !== 'max_uses_exceeded') uit.push(b.content.error_code);
-    }));
-    return uit;
-  }
-  const zoekFoutTekst = code => code === 'too_many_requests' ? 'Zoeken op internet is even te druk. Probeer het over een minuut opnieuw.'
-    : 'Zoeken op internet lukte niet' + (code ? ' (' + code + ')' : '') + '. Probeer het later opnieuw.';
-  const aantalZoekopdrachten = antwoorden => (antwoorden || []).reduce((s, a) => s + (((a || {}).usage || {}).server_tool_use || {}).web_search_requests || 0, 0);
-  /** Laatste aanroep van de tool "drank" in de antwoorden, of null. */
-  function drankInput(antwoorden) {
-    for (let i = (antwoorden || []).length - 1; i >= 0; i--) {
-      const b = ((antwoorden[i] || {}).content || []).filter(x => x.type === 'tool_use' && x.name === 'drank').pop();
-      if (b && b.input) return b.input;
-    }
-    return null;
-  }
   /** Antwoord van het opzoeken → info voor bij de fles. Ratings zonder echte link uit de zoekresultaten vallen weg. */
   function infoUit(inp, resultaten, nu) {
     inp = inp || {};
-    const bekend = new Map((resultaten || []).map(r => [normUrl(r.url), r]));
-    const ratings = [], gezien = new Set();
-    (inp.ratings || []).forEach(r => {
-      const k = normUrl(r && r.url);
-      if (!k || !bekend.has(k)) return;                   // niet in de zoekresultaten: weg
-      const schaal = [5, 10, 20, 100].includes(+r.schaal) ? +r.schaal : null;
-      const sc = num(String(r.score || '').replace(/[^\d.,]/g, ''), 0, 100);
-      if (!schaal || sc == null || sc > schaal || (schaal === 100 && sc < 40)) return;
-      const bron = str(r.bron, 40) || host(r.url);
-      const id = N(bron) + '|' + sc;
-      if (gezien.has(id)) return;
-      gezien.add(id);
-      const tekst = schaal <= 10 || sc % 1 ? komma(sc, 1) : String(Math.round(sc));
-      ratings.push({ bron, score: tekst, schaal, aantal: str(r.aantal, 20), jaar: str(r.jaar, 30), url: bekend.get(k).url });
-    });
+    const ratings = ratingsUit(inp.ratings, resultaten, { schalen: [5, 10, 20, 100], min100: 40, extra: r => ({ jaar: str(r.jaar, 30) }) });
     const p = {};
     PROFIEL.forEach(x => { const v = num((inp.profiel || {})[x.id], 1, 5); if (v != null) p[x.id] = Math.round(v); });
-    const geciteerd = new Set(ratings.map(r => normUrl(r.url)));
-    const bronnen = (resultaten || []).filter(r => geciteerd.has(normUrl(r.url))).concat((resultaten || []).filter(r => !geciteerd.has(normUrl(r.url))))
-      .slice(0, 8).map(r => ({ titel: r.titel || host(r.url), url: r.url }));
+    const bronnen = bronnenUit(ratings, resultaten);
     return {
       gevonden: inp.gevonden !== false,
       beschrijving: str(inp.beschrijving, 900),
@@ -359,17 +291,6 @@
     '«' + String(tekst || '').slice(0, 2000) + '»',
     'Zet het in de tool "proeven". Vul alleen in wat er (ongeveer) gezegd wordt; laat de rest weg.'
   ].join('\n');
-  function proefUit(inp) {
-    const f = {}, p = {};
-    FACTOREN.forEach(x => { const v = num(inp[x.id], 1, 5); if (v != null) f[x.id] = Math.round(v * 2) / 2; });
-    PROFIEL.forEach(x => { const v = num(inp[x.id], 1, 5); if (v != null) p[x.id] = Math.round(v); });
-    const e = num(inp.eind, 1, 5);
-    return {
-      f, p, eind: e == null ? null : Math.round(e * 2) / 2,
-      aromas: [...new Set((inp.aromas || []).filter(a => AROMA[a]))],
-      opnieuw: OPNIEUW[inp.opnieuw] ? inp.opnieuw : '', bij: str(inp.bij, 80), notitie: str(inp.notitie, 600)
-    };
-  }
 
   const api = {
     SOORTEN, SOORT, FACTOREN, PROFIEL, AROMAS, AROMA, OPNIEUW, PLEKKEN, VULLING, SITES, N, komma, leeftijd,
@@ -381,15 +302,6 @@
 
   // ================================================================ in de app / browser
   const W = () => root.W2AI;
-  const klaar = () => !!(W() && W().klaar());
-  async function post(body) {
-    if (!W()) throw new Error('Claude is op deze pagina niet beschikbaar.');
-    const r = await W().post(body, 150000);
-    let j = null; try { j = JSON.parse(r.txt); } catch (e) {}
-    if (r.status === 400 && /web.?search/i.test(r.txt)) throw new Error('Zoeken op internet staat uit voor deze Claude-sleutel. Zet Web search aan op console.anthropic.com (Settings › Privacy).');
-    if (r.status !== 200 || !j || j.type === 'error') throw new Error(W().foutTekst(r.status, j, r.viaCode));
-    return j;
-  }
   async function leesEtiket(dataUrl) {
     const inp = await W().tool({ tool: ETIKET_TOOL, tekst: etiketVraag(), foto: dataUrl, max_tokens: 800 });
     return etiketUit(inp);

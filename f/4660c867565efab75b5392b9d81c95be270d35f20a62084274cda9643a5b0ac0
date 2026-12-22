@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ARTIS-speurtocht</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* ARTIS-speurtocht: een getekende parkkaart op crèmekleurig papier, zoals een folder bij de ingang.
+   Groene paden, blauwe vijvers, elk gebied zijn eigen kleur. Binnen een gebied: een tekening met de dieren als stickers. */
+:root{
+  --room:#10201a; --room-2:#172b23; --panel:#1e352b; --line:#2d4a3d;
+  --paper:#f5eedb; --paper-2:#ebe1c6; --ink:#2b2a1f; --ink-2:#6f6a55;
+  --accent:#ffc94a; --accent-ink:#2a1d04; --good:#7ee08a; --warn:#ff8a6b; --gold:#ffcf4d;
+  --text:#eef6f0; --muted:#a3baae;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{min-width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none;font-size:20px;padding:0 10px}
+.btn{border:0;border-radius:14px;padding:12px 16px;min-height:48px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.head h1{font-size:34px;line-height:1.05}
+.head p{color:var(--muted);font-size:14px;margin-top:4px}
+.stats{display:flex;gap:8px}
+.stat{flex:1;background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center}
+.stat b{display:block;font:800 22px/1.1 var(--f-display)}
+.stat span{font-size:12px;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--good),var(--accent));border-radius:4px}
+.bijz{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #8a6a1c;background:linear-gradient(135deg,#3b2e0c,#22301f);border-radius:16px;padding:10px 12px;color:var(--text)}
+.bijz .e{font-size:30px;flex:none;filter:drop-shadow(0 0 8px #ffcf4d88)}
+.bijz b{display:block;font-size:15px}
+.bijz span{font-size:13px;color:#e8d6a6}
+.bijz .pt{margin-left:auto;flex:none;font:800 14px var(--f-display);color:var(--gold);text-align:right}
+.bijz.gevonden{opacity:.65}
+.kaart{background:var(--paper);border-radius:20px;padding:6px;box-shadow:0 12px 30px #0008;position:relative;overflow:hidden}
+.kaart svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.kaart .gb{cursor:pointer}
+.kaart .gb:active rect.vlak{filter:brightness(1.12)}
+.hint{font-size:13px;color:var(--muted);text-align:center}
+.scene{background:var(--paper);border-radius:20px;overflow:hidden;box-shadow:0 12px 30px #0008}
+.scene svg{display:block;width:100%;height:auto}
+.scene .bub{cursor:pointer}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
+.sec h3{font-size:19px}
+.sec span{font-size:13px;color:var(--muted)}
+.lijst{display:flex;flex-direction:column;gap:8px}
+.dier{display:flex;align-items:center;gap:12px;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 12px;text-align:left;width:100%;color:var(--text)}
+.dier .e{font-size:30px;width:40px;text-align:center;flex:none}
+.dier .t{flex:1;min-width:0}
+.dier .t b{display:block;font-size:16px}
+.dier .info{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit}
+.dier .t > span{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dier .tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:8px;margin-left:6px;vertical-align:2px}
+.tag.l{background:#2f4a6b;color:#bcd8ff}.tag.b{background:#5a4210;color:#ffe08a}.tag.o{background:#3a2a52;color:#e2c8ff}
+.vink{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;font-size:22px;color:transparent}
+.vink.aan{background:var(--good);border-color:var(--good);color:#10301a}
+.vink.eerder{border-color:var(--good);color:var(--good);font-size:16px}
+.dier.gezien{border-color:#3d6b4c}
+.dier.bijzonder{border-color:#8a6a1c;background:linear-gradient(135deg,#33290f,var(--room-2) 60%)}
+.scrim{position:fixed;inset:0;background:#040a07c4;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.kaartje{background:var(--paper);color:var(--ink);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.kaartje .groot{font-size:64px;line-height:1.1}
+.kaartje h2{font-size:26px}
+.kaartje .waar{font-size:13px;color:var(--ink-2);font-weight:700}
+.feit{background:#fffaf0;border:2px dashed #d9c48f;border-radius:14px;padding:10px 12px;text-align:left;font-size:17px;line-height:1.45}
+.feit b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:2px}
+.tip{font-size:14px;color:#7a5a08;font-weight:700}
+.note{font-size:14px;color:var(--muted)}
+input[type=text],select{width:100%;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:12px;font-size:16px}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.emojis{display:flex;flex-wrap:wrap;gap:6px}
+.emojis button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:24px}
+.emojis button[aria-pressed=true]{border-color:var(--accent);background:#4a3a12}
+.check{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:left;width:100%;color:var(--text)}
+.check .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
+.check[aria-pressed=true] .box{background:var(--gold);border-color:var(--gold);color:#3a2a00}
+.check > span:last-child > span{font-size:13px;color:var(--muted);display:block}
+.boek{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.sticker{background:var(--paper);color:var(--ink);border-radius:14px;padding:8px 4px 6px;text-align:center;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;justify-content:center;position:relative}
+.sticker .e{font-size:32px;line-height:1.1}
+.sticker small{font-size:11px;line-height:1.15;font-weight:700}
+.sticker.niet{background:#1a2c24;color:var(--muted);border:2px dashed var(--line)}
+.sticker.niet .e{filter:grayscale(1) brightness(.2);opacity:.7}
+.sticker.goud{background:linear-gradient(160deg,#fff3c4,#ffd76a);box-shadow:0 0 0 2px #d9a514}
+.sticker .x{position:absolute;top:4px;right:6px;font-size:11px;color:#2f7d43;font-weight:800}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.badge{border-radius:16px;padding:10px 6px;text-align:center;background:var(--room-2);border:1px solid var(--line)}
+.badge .e{font-size:30px}
+.badge b{display:block;font-size:13px;line-height:1.2}
+.badge span{display:block;font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+.badge.op{background:linear-gradient(160deg,#3e3110,#1e352b);border-color:#a8841f}
+.badge.dicht .e{filter:grayscale(1);opacity:.35}
+.bezoek{display:flex;justify-content:space-between;align-items:center;background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.bezoek b{font-size:15px}.bezoek span{font-size:13px;color:var(--muted)}
+.tabs2{display:flex;gap:6px;background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs2 button{flex:1;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:800;padding:9px 4px;font-size:14px}
+.tabs2 button[aria-pressed=true]{background:var(--panel);color:var(--text)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.feest{position:fixed;inset:0;z-index:30;background:#040a07d8;display:flex;align-items:center;justify-content:center;padding:24px}
+.feest .in{background:var(--paper);color:var(--ink);border-radius:24px;padding:22px;text-align:center;max-width:340px;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.feest .e{font-size:76px;line-height:1}
+.feest h2{font-size:26px;margin:6px 0 4px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:31}
+.confetti i{position:absolute;top:-12px;width:9px;height:13px;border-radius:2px;animation:val 2.6s linear forwards}
+@keyframes val{to{transform:translateY(106vh) rotate(600deg)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes glans{0%,100%{opacity:.35}50%{opacity:1}}
+.glans{animation:glans 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="dieren.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

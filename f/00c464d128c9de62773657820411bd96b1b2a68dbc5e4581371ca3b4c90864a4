@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Schaken</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Schaakavond: inktblauwe kamer, koel leisteenbord, één amber accent voor selectie en laatste zet. */
+:root{
+  --room:#0f1620; --room-2:#18212d; --panel:#1e2937; --line:#2e3b4d;
+  --light:#e4e1d8; --dark:#7f93a8; --amber:#f2b134; --amber-ink:#2a1c02;
+  --text:#eef0f2; --muted:#9aa8b8; --good:#7fd19b; --warn:#ff8a6b;
+  --pw:#f7f3ea; --pw-line:#1b2330; --pb:#232b38; --pb-line:#0a0e14;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  --ng-accent:var(--amber); --ng-accent-ink:var(--amber-ink); --ng-panel:var(--panel); --ng-line:var(--line); --ng-warn:var(--warn);
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(14px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--amber);color:var(--amber-ink)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}
+.btnrow .btn{flex:1}
+/* start */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:4px}
+.hero h1{font-size:48px;line-height:.95}
+.hero svg{width:92px;height:92px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:74px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel)}
+.choice .ic svg{width:26px;height:26px}
+.resume{display:flex;gap:8px}
+.resume .btn{flex:1;min-height:44px;padding:10px;font-size:15px}
+/* spel */
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;text-align:center;font-size:14px;color:var(--muted)}
+.player{display:flex;align-items:center;gap:10px;min-height:34px}
+.player .sw{width:18px;height:18px;border-radius:5px;flex:none;box-shadow:inset 0 0 0 1.5px #0006}
+.player .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.player.turn .nm::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-left:8px;vertical-align:middle}
+.caps{display:flex;align-items:center;flex-wrap:wrap;gap:0;flex:1;min-width:0;justify-content:flex-end}
+.caps svg{width:18px;height:18px;margin-left:-4px}
+.caps .adv{font-size:13px;color:var(--muted);margin-left:6px;font-weight:700}
+.player .sc{font-family:var(--f-display);font-weight:800;font-size:20px;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.boardwrap{border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0008, 0 0 0 1px #000}
+#board{display:block;width:100%;height:auto;touch-action:manipulation}
+.status{text-align:center;font-weight:600;min-height:24px}
+.status.wait{color:var(--muted);font-weight:500}
+.moves{display:flex;gap:4px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.moves::-webkit-scrollbar{display:none}
+.moves span{white-space:nowrap;padding:3px 6px;border-radius:6px}
+.moves span.n{padding-right:0;opacity:.6}
+.moves span.last{background:var(--panel);color:var(--text)}
+.netlost{background:#4a1f1a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.netlost button{border:0;background:var(--light);color:#1b2330;border-radius:10px;padding:9px 12px;font-weight:700}
+/* vellen */
+.scrim{position:fixed;inset:0;background:#05080cb8;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}
+.group > .t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--amber);color:var(--amber-ink)}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--light);transition:transform .15s}
+.list{display:flex;flex-direction:column;gap:8px}
+.list .btn{width:100%}
+.promo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.promo button{background:var(--light);border:0;border-radius:14px;aspect-ratio:1;display:grid;place-items:center;padding:6px}
+.promo svg{width:100%;height:100%}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:6px 0}
+.result h2{font-size:34px;line-height:1}
+.scoreline{font-family:var(--f-display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+#pc-B .dt{stroke:var(--dt)}
+#pc-N .dt{fill:var(--dt);stroke:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Eigen getekende stukken, 100x100. Vulkleur en lijn komen van het gebruik (wit/zwart). -->
+    <g id="pc-P"><circle cx="50" cy="30" r="12"/><path d="M40 44h20l-2 6c6 10 9 20 9 32H33c0-12 3-22 9-32z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/></g>
+    <g id="pc-R"><path d="M28 18h10v8h7v-8h10v8h7v-8h10v20H28z"/><path d="M34 40h32l-3 42H37z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/></g>
+    <g id="pc-B"><circle cx="50" cy="12" r="5"/><path d="M50 18c-13 10-18 22-12 34h24c6-12 1-24-12-34z"/><path d="M41 54h18l4 28H37z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/><path class="dt" d="M55 26l-9 14" fill="none" stroke-width="3.5" stroke-linecap="round"/></g>
+    <g id="pc-N"><path d="M66 84H32c0-14 4-24 12-32-6 2-11 5-15 3-5-2-5-8-1-12 6-6 10-12 12-19l3-9 5 7c15 2 26 14 26 34 0 11-2 20-2 28z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/><circle class="dt" cx="47" cy="32" r="3.2"/></g>
+    <g id="pc-Q"><circle cx="22" cy="28" r="5"/><circle cx="36" cy="18" r="5"/><circle cx="50" cy="14" r="5"/><circle cx="64" cy="18" r="5"/><circle cx="78" cy="28" r="5"/><path d="M22 32l10 36h36l10-36-14 14-6-24-8 22-8-22-6 24z"/><path d="M30 70h40l4 12H26z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/></g>
+    <g id="pc-K"><path d="M46 6h8v8h8v8h-8v10h-8V22h-8v-8h8z"/><path d="M28 40c0-10 44-10 44 0l-6 28H34z"/><path d="M30 70h40l4 12H26z"/><path d="M24 84h52a4 4 0 0 1 4 4v4H20v-4a4 4 0 0 1 4-4z"/></g>
+  </defs>
+</svg>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../netgame.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

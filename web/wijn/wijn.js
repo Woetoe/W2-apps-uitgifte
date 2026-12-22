@@ -54,39 +54,16 @@
   ];
   const AROMA = Object.fromEntries(AROMAS);
   const OPNIEUW = { ja: 'Zou ik weer kopen', misschien: 'Misschien', nee: 'Niet meer' };
+  // gedeeld met de Drankkast: rekenen, sterren, zoekresultaten en proefnotitie (wijn/kelder-rekenen.js)
+  const REKENEN = typeof module === 'object' && module.exports ? require('./kelder-rekenen.js') : root.W2KelderRekenen;
+  const { clamp, num, str, N, komma, berekend, score, punten, sterren, gemiddeld, vervolgBody, normUrl, zoekResultaten, zoekFouten, zoekFoutTekst, aantalZoekopdrachten, ratingsUit, bronnenUit, proefUit, klaar, post, toolInput: wijnInput } = REKENEN({ FACTOREN, PROFIEL, AROMA, OPNIEUW, tool: 'wijn' });
   const PLEKKEN = ['Wijnrek', 'Kelder', 'Koelkast', 'Kast', 'Wijnklimaatkast'];
 
   // ---------------------------------------------------------------- hulpjes
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const num = (v, a, b) => { const n = +String(v == null ? '' : v).replace(',', '.'); return v === '' || v == null || !Number.isFinite(n) ? null : clamp(n, a, b); };
-  const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max || 120);
-  const N = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const komma = (v, d) => (+v).toFixed(d == null ? 1 : d).replace('.', ',');
   const jaar = v => { const n = parseInt(v, 10); return n >= 1900 && n <= 2100 ? n : null; };
   const nvJaar = v => /^\s*(nv|n\.v\.|nm|zonder|geen)\b/i.test(String(v || ''));
 
   // ---------------------------------------------------------------- score
-  /** Berekend totaal uit de factoren (gewogen), of null als er nog niets is ingevuld. */
-  function berekend(f) {
-    let som = 0, w = 0;
-    FACTOREN.forEach(x => { const v = num((f || {})[x.id], 1, 5); if (v != null) { som += v * x.w; w += x.w; } });
-    return w ? Math.round(som / w * 10) / 10 : null;
-  }
-  /** Eindscore van één beoordeling (1–5, één decimaal): je eigen eindoordeel gaat voor het berekende. */
-  function score(b) {
-    if (!b) return null;
-    const e = num(b.eind, 1, 5);
-    return e != null ? Math.round(e * 10) / 10 : berekend(b.f);
-  }
-  /** 1–5 sterren → de 100-puntsschaal van wijncritici (1 → 70, 3 → 85, 4 → 92,5, 5 → 100). */
-  const punten = s => s == null ? null : Math.round(70 + (clamp(s, 1, 5) - 1) * 7.5);
-  /** Sterren als tekst: ★★★★☆ (halve ster als ⯪ zou op Android niet overal werken; we ronden af). */
-  const sterren = s => { const n = Math.round(clamp(s || 0, 0, 5)); return '★'.repeat(n) + '☆'.repeat(5 - n); };
-  /** Gemiddelde van alle beoordelingen van een wijn. */
-  function gemiddeld(lijst) {
-    const s = (lijst || []).map(score).filter(v => v != null);
-    return s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length * 10) / 10 : null;
-  }
 
   /** Online rating naar 1–5 (om te sorteren en te vergelijken). "4,1"/5 → 4,1; "92"/100 → 4,4; "17"/20 → 4,0. */
   function naarVijf(r) {
@@ -135,14 +112,16 @@
   function filter(wijnen, opts, beoord, ik) {
     opts = opts || {};
     const q = N(opts.q);
-    return (wijnen || []).filter(w => {
-      if (opts.lijst === 'kelder' && !((w.kelder || {}).aantal > 0)) return false;
-      if (opts.lijst === 'wil' && !w.wil) return false;
-      if (opts.lijst === 'geproefd' && !(beoord || []).some(b => b.wijn === w.id)) return false;
-      if (opts.kleur && w.kleur !== opts.kleur) return false;
-      if (q && !N([w.naam, w.producent, w.jaargang, w.land, w.regio, (w.druiven || []).join(' ')].join(' ')).includes(q)) return false;
-      return true;
-    }).sort(sorteer(opts.sort || 'score', beoord, ik));
+    const tekst = w => N([w.naam, w.producent, w.jaargang, w.land, w.regio, (w.druiven || []).join(' ')].join(' '));
+    return (wijnen || []).filter(w => inLijst(w, opts.lijst, beoord) && (!opts.kleur || w.kleur === opts.kleur) && (!q || tekst(w).includes(q)))
+      .sort(sorteer(opts.sort || 'score', beoord, ik));
+  }
+  /** Hoort de wijn bij de gekozen lijst (kelder, wil ik, geproefd; geen lijst = alles)? */
+  function inLijst(w, lijst, beoord) {
+    if (lijst === 'kelder') return (w.kelder || {}).aantal > 0;
+    if (lijst === 'wil') return !!w.wil;
+    if (lijst === 'geproefd') return (beoord || []).some(b => b.wijn === w.id);
+    return true;
   }
   function sorteer(how, beoord, ik) {
     const mijn = w => { const b = (beoord || []).find(x => x.wijn === w.id && x.wie === ik); return score(b); };
@@ -261,67 +240,13 @@
       messages: [{ role: 'user', content: opzoekVraag(w) }]
     };
   }
-  /** Vervolgvraag als Claude stopte zonder de tool (of gepauzeerd werd). */
-  function vervolgBody(body, antwoord, forceer) {
-    const msgs = body.messages.concat([{ role: 'assistant', content: antwoord.content }]);
-    if (antwoord.stop_reason === 'pause_turn') return Object.assign({}, body, { messages: msgs });
-    msgs.push({ role: 'user', content: 'Zet wat je vond nu in de tool "wijn" (ook als je weinig vond).' });
-    return Object.assign({}, body, { messages: msgs, tool_choice: forceer ? { type: 'tool', name: 'wijn' } : body.tool_choice });
-  }
-  const normUrl = u => { try { const x = new URL(String(u).trim()); return (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '')).toLowerCase(); } catch (e) { return ''; } };
-  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-  /** Alle pagina's die in de zoekresultaten (en citaten) van één of meer antwoorden stonden: [{url, titel}]. */
-  function zoekResultaten(antwoorden) {
-    const uit = new Map();
-    const voeg = (url, titel) => { const k = normUrl(url); if (k && !uit.has(k)) uit.set(k, { url: String(url), titel: str(titel, 140) }); };
-    (antwoorden || []).forEach(a => (a && a.content || []).forEach(b => {
-      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) b.content.forEach(r => { if (r && r.url) voeg(r.url, r.title); });
-      (b.citations || []).forEach(c => { if (c && c.url) voeg(c.url, c.title); });
-    }));
-    return [...uit.values()];
-  }
-  /** Foutcodes van het zoeken (bv. too_many_requests), zonder max_uses_exceeded (dan heeft hij al genoeg). */
-  function zoekFouten(antwoorden) {
-    const uit = [];
-    (antwoorden || []).forEach(a => (a && a.content || []).forEach(b => {
-      if (b.type === 'web_search_tool_result' && b.content && b.content.type === 'web_search_tool_result_error' && b.content.error_code !== 'max_uses_exceeded') uit.push(b.content.error_code);
-    }));
-    return uit;
-  }
-  const zoekFoutTekst = code => code === 'too_many_requests' ? 'Zoeken op internet is even te druk. Probeer het over een minuut opnieuw.'
-    : 'Zoeken op internet lukte niet' + (code ? ' (' + code + ')' : '') + '. Probeer het later opnieuw.';
-  const aantalZoekopdrachten = antwoorden => (antwoorden || []).reduce((s, a) => s + (((a || {}).usage || {}).server_tool_use || {}).web_search_requests || 0, 0);
-  /** Laatste aanroep van de tool "wijn" in de antwoorden, of null. */
-  function wijnInput(antwoorden) {
-    for (let i = (antwoorden || []).length - 1; i >= 0; i--) {
-      const b = ((antwoorden[i] || {}).content || []).filter(x => x.type === 'tool_use' && x.name === 'wijn').pop();
-      if (b && b.input) return b.input;
-    }
-    return null;
-  }
   /** Antwoord van het opzoeken → info voor bij de wijn. Ratings zonder echte link uit de zoekresultaten vallen weg. */
   function infoUit(inp, resultaten, nu) {
     inp = inp || {};
-    const bekend = new Map((resultaten || []).map(r => [normUrl(r.url), r]));
-    const ratings = [], gezien = new Set();
-    (inp.ratings || []).forEach(r => {
-      const k = normUrl(r && r.url);
-      if (!k || !bekend.has(k)) return;                   // niet in de zoekresultaten: weg
-      const schaal = [5, 20, 100].includes(+r.schaal) ? +r.schaal : null;
-      const sc = num(String(r.score || '').replace(/[^\d.,]/g, ''), 0, 100);
-      if (!schaal || sc == null || sc > schaal || (schaal === 100 && sc < 50)) return;
-      const bron = str(r.bron, 40) || host(r.url);
-      const id = N(bron) + '|' + sc;
-      if (gezien.has(id)) return;
-      gezien.add(id);
-      const tekst = schaal === 5 || sc % 1 ? komma(sc, 1) : String(Math.round(sc));
-      ratings.push({ bron, score: tekst, schaal, aantal: str(r.aantal, 20), jaargang: str(r.jaargang, 30), url: bekend.get(k).url });
-    });
+    const ratings = ratingsUit(inp.ratings, resultaten, { schalen: [5, 20, 100], min100: 50, extra: r => ({ jaargang: str(r.jaargang, 30) }) });
     const p = {};
     PROFIEL.forEach(x => { const v = num((inp.profiel || {})[x.id], 1, 5); if (v != null) p[x.id] = Math.round(v); });
-    const geciteerd = new Set(ratings.map(r => normUrl(r.url)));
-    const bronnen = (resultaten || []).filter(r => geciteerd.has(normUrl(r.url))).concat((resultaten || []).filter(r => !geciteerd.has(normUrl(r.url))))
-      .slice(0, 8).map(r => ({ titel: r.titel || host(r.url), url: r.url }));
+    const bronnen = bronnenUit(ratings, resultaten);
     return {
       gevonden: inp.gevonden !== false,
       beschrijving: str(inp.beschrijving, 900),
@@ -356,17 +281,6 @@
     '«' + String(tekst || '').slice(0, 2000) + '»',
     'Zet het in de tool "proeven". Vul alleen in wat er (ongeveer) gezegd wordt; laat de rest weg.'
   ].join('\n');
-  function proefUit(inp) {
-    const f = {}, p = {};
-    FACTOREN.forEach(x => { const v = num(inp[x.id], 1, 5); if (v != null) f[x.id] = Math.round(v * 2) / 2; });
-    PROFIEL.forEach(x => { const v = num(inp[x.id], 1, 5); if (v != null) p[x.id] = Math.round(v); });
-    const e = num(inp.eind, 1, 5);
-    return {
-      f, p, eind: e == null ? null : Math.round(e * 2) / 2,
-      aromas: [...new Set((inp.aromas || []).filter(a => AROMA[a]))],
-      opnieuw: OPNIEUW[inp.opnieuw] ? inp.opnieuw : '', bij: str(inp.bij, 80), notitie: str(inp.notitie, 600)
-    };
-  }
 
   const api = {
     KLEUREN, KLEUR, FACTOREN, PROFIEL, AROMAS, AROMA, OPNIEUW, PLEKKEN, SITES, N, komma, jaar,
@@ -378,15 +292,6 @@
 
   // ================================================================ in de app / browser
   const W = () => root.W2AI;
-  const klaar = () => !!(W() && W().klaar());
-  async function post(body) {
-    if (!W()) throw new Error('Claude is op deze pagina niet beschikbaar.');
-    const r = await W().post(body, 150000);
-    let j = null; try { j = JSON.parse(r.txt); } catch (e) {}
-    if (r.status === 400 && /web.?search/i.test(r.txt)) throw new Error('Zoeken op internet staat uit voor deze Claude-sleutel. Zet Web search aan op console.anthropic.com (Settings › Privacy).');
-    if (r.status !== 200 || !j || j.type === 'error') throw new Error(W().foutTekst(r.status, j, r.viaCode));
-    return j;
-  }
   /** Foto van het etiket lezen. */
   async function leesEtiket(dataUrl) {
     const inp = await W().tool({ tool: ETIKET_TOOL, tekst: etiketVraag(), foto: dataUrl, max_tokens: 800 });

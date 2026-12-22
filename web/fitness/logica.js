@@ -216,32 +216,46 @@
       if (!sets.length) return;
       out.oef++;
       const po = { naam: o.naam, sets: sets.length, reps: 0, ton: 0, e1: null, topKg: 0, max1: 0, repsMax: 0, telt: telt(o), repsBij: {}, secMax: 0, secBij: {} };
-      sets.forEach(s => {
-        const reps = setReps(s) + dropReps(s);
-        po.reps += reps; po.ton += setTon(o, s, bw);
-        const kg = last(o, s.kg, bw);
-        if (setSec(s) > 0 && !(setReps(s) > 0)) {
-          po.secMax = Math.max(po.secMax, setSec(s));
-          const kk = r1(kg); po.secBij[kk] = Math.max(po.secBij[kk] || 0, setSec(s));
-        }
-        if (setReps(s) > 0) {
-          po.topKg = Math.max(po.topKg, kg);
-          po.repsMax = Math.max(po.repsMax, setReps(s));
-          if (setReps(s) === 1) po.max1 = Math.max(po.max1, kg);
-          const kk = r1(kg); po.repsBij[kk] = Math.max(po.repsBij[kk] || 0, setReps(s));
-          const e = e1rm(kg, setReps(s), s.rir);
-          if (e != null && (po.e1 == null || e > po.e1)) po.e1 = e;
-        }
-      });
+      sets.forEach(s => setTellen(po, o, s, bw));
       out.sets += po.sets; out.reps += po.reps; out.ton += po.ton;
       const k = sleutel(o.naam);
-      if (out.perOef[k]) { const a = out.perOef[k]; a.sets += po.sets; a.reps += po.reps; a.ton += po.ton; a.topKg = Math.max(a.topKg, po.topKg); a.max1 = Math.max(a.max1, po.max1); a.repsMax = Math.max(a.repsMax, po.repsMax); if (po.e1 != null && (a.e1 == null || po.e1 > a.e1)) a.e1 = po.e1; a.telt = a.telt && po.telt; Object.entries(po.repsBij).forEach(([kg, r]) => { a.repsBij[kg] = Math.max(a.repsBij[kg] || 0, r); }); a.secMax = Math.max(a.secMax, po.secMax); Object.entries(po.secBij).forEach(([kg, r]) => { a.secBij[kg] = Math.max(a.secBij[kg] || 0, r); }); }
+      if (out.perOef[k]) oefErbij(out.perOef[k], po);
       else out.perOef[k] = po;
-      if (o.spier && o.sub && groepVan(o.sub) === o.spier) { const g = out.perSub[o.sub] = out.perSub[o.sub] || nieuwSpier(); g.sets += po.sets; g.reps += po.reps; g.ton += po.ton; }
-      if (o.spier) { const g = out.perSpier[o.spier] = out.perSpier[o.spier] || nieuwSpier(); g.sets += po.sets; g.reps += po.reps; g.ton += po.ton; }
-      (o.spier2 || []).filter(g2 => g2 && g2 !== o.spier).forEach(g2 => { const g = out.perSpier[g2] = out.perSpier[g2] || nieuwSpier(); g.ind += po.sets; });
+      spierTellen(out, o, po);
     });
     return out;
+  }
+  const hoger = (a, b) => (b != null && (a == null || b > a) ? b : a);
+  /** Eén set meetellen in de samenvatting po van een oefening. */
+  function setTellen(po, o, s, bw) {
+    const reps = setReps(s) + dropReps(s);
+    po.reps += reps; po.ton += setTon(o, s, bw);
+    const kg = last(o, s.kg, bw);
+    if (setSec(s) > 0 && !(setReps(s) > 0)) {
+      po.secMax = Math.max(po.secMax, setSec(s));
+      const kk = r1(kg); po.secBij[kk] = Math.max(po.secBij[kk] || 0, setSec(s));
+    }
+    if (setReps(s) > 0) {
+      po.topKg = Math.max(po.topKg, kg);
+      po.repsMax = Math.max(po.repsMax, setReps(s));
+      if (setReps(s) === 1) po.max1 = Math.max(po.max1, kg);
+      const kk = r1(kg); po.repsBij[kk] = Math.max(po.repsBij[kk] || 0, setReps(s));
+      po.e1 = hoger(po.e1, e1rm(kg, setReps(s), s.rir));
+    }
+  }
+  /** Dezelfde oefening kwam al eerder in de training voor: optellen bij a. */
+  function oefErbij(a, po) {
+    a.sets += po.sets; a.reps += po.reps; a.ton += po.ton; a.topKg = Math.max(a.topKg, po.topKg); a.max1 = Math.max(a.max1, po.max1); a.repsMax = Math.max(a.repsMax, po.repsMax);
+    a.e1 = hoger(a.e1, po.e1); a.telt = a.telt && po.telt;
+    Object.entries(po.repsBij).forEach(([kg, r]) => { a.repsBij[kg] = Math.max(a.repsBij[kg] || 0, r); }); a.secMax = Math.max(a.secMax, po.secMax);
+    Object.entries(po.secBij).forEach(([kg, r]) => { a.secBij[kg] = Math.max(a.secBij[kg] || 0, r); });
+  }
+  /** Sets, herhalingen en volume per spiergroep en subcategorie (indirecte spiergroepen tellen als ind). */
+  function spierTellen(out, o, po) {
+    const erbij = (map, k) => { const g = map[k] = map[k] || nieuwSpier(); g.sets += po.sets; g.reps += po.reps; g.ton += po.ton; };
+    if (o.spier && o.sub && groepVan(o.sub) === o.spier) erbij(out.perSub, o.sub);
+    if (o.spier) erbij(out.perSpier, o.spier);
+    (o.spier2 || []).filter(g2 => g2 && g2 !== o.spier).forEach(g2 => { const g = out.perSpier[g2] = out.perSpier[g2] || nieuwSpier(); g.ind += po.sets; });
   }
 
   // ---------------------------------------------------------------- historie per oefening
@@ -276,6 +290,41 @@
     repsOef: 'Meeste herhalingen in één training', e1: 'Hoogste geschatte 1RM', rel: 'Sterkste per kilo lichaamsgewicht',
     sec: 'Langste tijd', secKg: 'Langste tijd bij dit gewicht', volOef: 'Hoogste volume (oefening)', volSessie: 'Hoogste volume (training)', spier: 'Hoogste volume per spiergroep', weekVol: 'Hoogste volume in een week'
   };
+  /** Records van één oefening in een training bijwerken (en melden wat verbeterde). */
+  function oefRecords(huidig, k, o, t, bw, ev) {
+    const h = huidig.oef[k], eerste = !h;
+    const r = huidig.oef[k] = h || { naam: o.naam, kg: 0, e1: 0, volOef: 0, max1: 0, repsSet: 0, repsOef: 0, rel: 0, reps: {}, sec: 0, secs: {}, sinds: t.start };
+    r.naam = o.naam;
+    if (!r.secs) r.secs = {};
+    tijdRecords(r, o, ev);
+    const beter = (veld, waarde, soort, eenheid, extra) => {
+      if (!(waarde > (r[veld] || 0) + 1e-9)) return;
+      if (!eerste && r[veld]) ev(soort, Object.assign({ oef: o.naam, waarde, vorige: r[veld], eenheid }, extra || {}));
+      r[veld] = waarde;
+    };
+    if (o.topKg > r.kg) { if (!eerste) ev('kg', { oef: o.naam, waarde: o.topKg, vorige: r.kg, eenheid: 'kg' }); r.kg = o.topKg; }
+    beter('max1', o.max1, 'max1', 'kg');
+    if (o.e1 != null) beter('e1', o.e1, 'e1', 'kg');
+    if (o.e1 != null && bw > 0) beter('rel', o.e1 / bw, 'rel', '× lichaamsgewicht');
+    beter('repsSet', o.repsMax, 'repsSet', 'herh.');
+    beter('repsOef', o.reps, 'repsOef', 'herh.');
+    if (o.ton > r.volOef) { if (!eerste) ev('volOef', { oef: o.naam, waarde: o.ton, vorige: r.volOef, eenheid: 'kg' }); r.volOef = o.ton; }
+    Object.entries(o.repsBij).forEach(([kg, n]) => {
+      const v = r.reps[kg];
+      if (v != null && n > v) ev('reps', { oef: o.naam, kg: +kg, waarde: n, vorige: v, eenheid: 'herh.' });
+      if (v == null || n > v) r.reps[kg] = n;
+    });
+  }
+  /** Tijd-sets: langste tijd, en langste tijd per gewicht (de eerste keer is een beginstand). */
+  function tijdRecords(r, o, ev) {
+    const langer = o.secMax > (r.sec || 0);
+    if (langer) { if (r.sec) ev('sec', { oef: o.naam, waarde: o.secMax, vorige: r.sec, eenheid: 's' }); r.sec = o.secMax; }
+    Object.entries(o.secBij).forEach(([kg, n]) => {
+      const v = r.secs[kg];
+      if (v != null && n > v && !(langer && n === o.secMax)) ev('secKg', { oef: o.naam, kg: +kg, waarde: n, vorige: v, eenheid: 's' });
+      if (v == null || n > v) r.secs[kg] = n;
+    });
+  }
   /** Loopt alle trainingen op volgorde door. Geeft de huidige records en alle momenten waarop een record verbeterd werd.
       De eerste keer is een beginstand, geen record. Alleen volledige ROM telt (behalve volume per training/spiergroep/week). */
   function records(trainingen, metingen) {
@@ -285,38 +334,7 @@
       if (!t.oefeningen || !t.oefeningen.length) return;
       const bw = gewichtOp(metingen, t.start), s = sessie(t, bw);
       const ev = (soort, extra) => events.push(Object.assign({ t: t.start, training: t.id, trainingNaam: t.naam, soort, label: PR_SOORT[soort] }, extra));
-      Object.entries(s.perOef).forEach(([k, o]) => {
-        if (!o.telt) return;
-        const h = huidig.oef[k], eerste = !h;
-        const r = huidig.oef[k] = h || { naam: o.naam, kg: 0, e1: 0, volOef: 0, max1: 0, repsSet: 0, repsOef: 0, rel: 0, reps: {}, sec: 0, secs: {}, sinds: t.start };
-        r.naam = o.naam;
-        if (!r.secs) r.secs = {};
-        // tijd-sets: langste tijd, en langste tijd per gewicht (de eerste keer is een beginstand)
-        const langer = o.secMax > (r.sec || 0);
-        if (langer) { if (r.sec) ev('sec', { oef: o.naam, waarde: o.secMax, vorige: r.sec, eenheid: 's' }); r.sec = o.secMax; }
-        Object.entries(o.secBij).forEach(([kg, n]) => {
-          const v = r.secs[kg];
-          if (v != null && n > v && !(langer && n === o.secMax)) ev('secKg', { oef: o.naam, kg: +kg, waarde: n, vorige: v, eenheid: 's' });
-          if (v == null || n > v) r.secs[kg] = n;
-        });
-        const beter = (veld, waarde, soort, eenheid, extra) => {
-          if (!(waarde > (r[veld] || 0) + 1e-9)) return;
-          if (!eerste && r[veld]) ev(soort, Object.assign({ oef: o.naam, waarde, vorige: r[veld], eenheid }, extra || {}));
-          r[veld] = waarde;
-        };
-        if (o.topKg > r.kg) { if (!eerste) ev('kg', { oef: o.naam, waarde: o.topKg, vorige: r.kg, eenheid: 'kg' }); r.kg = o.topKg; }
-        beter('max1', o.max1, 'max1', 'kg');
-        if (o.e1 != null) beter('e1', o.e1, 'e1', 'kg');
-        if (o.e1 != null && bw > 0) beter('rel', o.e1 / bw, 'rel', '× lichaamsgewicht');
-        beter('repsSet', o.repsMax, 'repsSet', 'herh.');
-        beter('repsOef', o.reps, 'repsOef', 'herh.');
-        if (o.ton > r.volOef) { if (!eerste) ev('volOef', { oef: o.naam, waarde: o.ton, vorige: r.volOef, eenheid: 'kg' }); r.volOef = o.ton; }
-        Object.entries(o.repsBij).forEach(([kg, n]) => {
-          const v = r.reps[kg];
-          if (v != null && n > v) ev('reps', { oef: o.naam, kg: +kg, waarde: n, vorige: v, eenheid: 'herh.' });
-          if (v == null || n > v) r.reps[kg] = n;
-        });
-      });
+      Object.entries(s.perOef).forEach(([k, o]) => { if (o.telt) oefRecords(huidig, k, o, t, bw, ev); });
       if (huidig.sessie == null) huidig.sessie = s.ton;
       else if (s.ton > huidig.sessie) { ev('volSessie', { waarde: s.ton, vorige: huidig.sessie, eenheid: 'kg' }); huidig.sessie = s.ton; }
       Object.entries(s.perSpier).forEach(([g, v]) => {
@@ -337,20 +355,23 @@
     });
     return { huidig, events };
   }
+  const PR_TEKST = new Map([
+    ['sec', e => `${e.oef}: ${tijdTekst(e.waarde)} (was ${tijdTekst(e.vorige)})`],
+    ['secKg', e => `${e.oef}: ${tijdTekst(e.waarde)} met ${fmt(e.kg)} kg (was ${tijdTekst(e.vorige)})`],
+    ['reps', e => `${e.oef}: ${e.waarde}× ${fmt(e.kg)} kg (was ${e.vorige}×)`],
+    ['volSessie', e => `Training ${e.trainingNaam || ''}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`.replace('  ', ' ')],
+    ['weekVol', e => `Deze week ${fmt(e.waarde, 0)} kg getild (beste week was ${fmt(e.vorige, 0)})`],
+    ['spier', e => `${e.oef}: ${fmt(e.waarde, 0)} kg in één training (was ${fmt(e.vorige, 0)})`],
+    ['volOef', e => `${e.oef}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`],
+    ['e1', e => `${e.oef}: e1RM ${fmt(e.waarde, 1)} kg (was ${fmt(e.vorige, 1)})`],
+    ['max1', e => `${e.oef}: echte max ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`],
+    ['rel', e => `${e.oef}: ${fmt(e.waarde, 2)}× je lichaamsgewicht (was ${fmt(e.vorige, 2)}×)`],
+    ['repsSet', e => `${e.oef}: ${e.waarde} herhalingen in één set (was ${e.vorige})`],
+    ['repsOef', e => `${e.oef}: ${e.waarde} herhalingen in één training (was ${e.vorige})`]
+  ]);
   function prTekst(e) {
-    if (e.soort === 'sec') return `${e.oef}: ${tijdTekst(e.waarde)} (was ${tijdTekst(e.vorige)})`;
-    if (e.soort === 'secKg') return `${e.oef}: ${tijdTekst(e.waarde)} met ${fmt(e.kg)} kg (was ${tijdTekst(e.vorige)})`;
-    if (e.soort === 'reps') return `${e.oef}: ${e.waarde}× ${fmt(e.kg)} kg (was ${e.vorige}×)`;
-    if (e.soort === 'volSessie') return `Training ${e.trainingNaam || ''}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`.replace('  ', ' ');
-    if (e.soort === 'weekVol') return `Deze week ${fmt(e.waarde, 0)} kg getild (beste week was ${fmt(e.vorige, 0)})`;
-    if (e.soort === 'spier') return `${e.oef}: ${fmt(e.waarde, 0)} kg in één training (was ${fmt(e.vorige, 0)})`;
-    if (e.soort === 'volOef') return `${e.oef}: ${fmt(e.waarde, 0)} kg volume (was ${fmt(e.vorige, 0)})`;
-    if (e.soort === 'e1') return `${e.oef}: e1RM ${fmt(e.waarde, 1)} kg (was ${fmt(e.vorige, 1)})`;
-    if (e.soort === 'max1') return `${e.oef}: echte max ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`;
-    if (e.soort === 'rel') return `${e.oef}: ${fmt(e.waarde, 2)}× je lichaamsgewicht (was ${fmt(e.vorige, 2)}×)`;
-    if (e.soort === 'repsSet') return `${e.oef}: ${e.waarde} herhalingen in één set (was ${e.vorige})`;
-    if (e.soort === 'repsOef') return `${e.oef}: ${e.waarde} herhalingen in één training (was ${e.vorige})`;
-    return `${e.oef}: ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`;
+    const f = PR_TEKST.get(e.soort);
+    return f ? f(e) : `${e.oef}: ${fmt(e.waarde)} kg (was ${fmt(e.vorige)})`;
   }
 
   // ---------------------------------------------------------------- progressie
@@ -491,122 +512,135 @@
 
   // ---------------------------------------------------------------- verbanden (in gewone taal)
   const n2 = (n, een, meer) => n + ' ' + (n === 1 ? een : meer);
+  /** 1. Lichaamsgewicht en kracht. */
+  function verbandGewicht(c, uit) {
+    const { metingen, vanaf, prog } = c;
+    const m = metingenOp(metingen).filter(x => x.datum >= (vanaf || 0));
+    if (!m.length) return;
+    const bwP = m.length > 1 ? pct(num(m[0].kg), num(m[m.length - 1].kg)) : null;
+    const kP = prog.length ? gem(prog.map(p => p.e1.pct)) : null;
+    const relP = prog.filter(p => p.rel.pct != null);
+    let tekst;
+    if (bwP == null || kP == null) tekst = `Nog te weinig om te vergelijken: ${n2(m.length, 'meting', 'metingen')} van je gewicht en ${n2(prog.length, 'oefening', 'oefeningen')} met minstens twee trainingen.`;
+    else {
+      tekst = `Je lichaamsgewicht ging ${pctTekst(bwP)} (${fmt(num(m[0].kg))} → ${fmt(num(m[m.length - 1].kg))} kg), je geschatte 1RM gemiddeld ${pctTekst(kP)} over ${n2(prog.length, 'oefening', 'oefeningen')}.`;
+      if (relP.length) tekst += ` Je relatieve kracht (kracht per kilo lichaamsgewicht) ging gemiddeld ${pctTekst(gem(relP.map(p => p.rel.pct)))}.`;
+      tekst += kP > bwP ? ' Je kracht groeide harder dan je gewicht.' : kP < bwP ? ' Je gewicht groeide harder dan je kracht.' : '';
+    }
+    uit.push({ id: 'gewicht', titel: 'Lichaamsgewicht en kracht', tekst, n: m.length + prog.length });
+  }
+
+  /** 2. Volume en spierpijn: sets in een training tegen de spierpijn van die groep in de 3 dagen erna (dagcheck). */
+  function verbandPijn(c, uit) {
+    const { trainingen, vanaf, st } = c;
+    const paren = [];
+    trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0)).forEach(t => {
+      const s = sessie(t, 0), k0 = dagKey(t.start);
+      Object.entries(s.perSpier).forEach(([g, v]) => {
+        if (!v.sets) return;
+        let p = null;
+        for (let i = 1; i <= 3; i++) { const d = st[dagKey(dagMs(k0) + i * DAG)]; const x = d ? groepStand(d.pijn, g) : null; if (x != null) p = Math.max(p == null ? 0 : p, x); }
+        if (p != null) paren.push({ g, sets: v.sets + v.ind / 2, pijn: p });
+      });
+    });
+    if (paren.length) {
+      const md = mediaan(paren.map(p => p.sets));
+      const hoog = paren.filter(p => p.sets > md), laag = paren.filter(p => p.sets <= md);
+      let tekst;
+      if (!hoog.length || !laag.length) tekst = `Spierpijn in de 3 dagen na een training van een spiergroep: gemiddeld ${fmt(gem(paren.map(p => p.pijn)), 1)} op een schaal van 0 (geen) tot 2 (veel), ${n2(paren.length, 'keer', 'keer')} gemeten. Zodra je volume verschilt, vergelijkt de app meer en minder sets.`;
+      else {
+        const ph = gem(hoog.map(p => p.pijn)), pl = gem(laag.map(p => p.pijn));
+        tekst = `Na meer dan ${fmt(md, 1)} sets voor een spiergroep had je de 3 dagen erna gemiddeld ${fmt(ph, 1)} spierpijn (0 = geen, 2 = veel), na minder ${fmt(pl, 1)}` +
+          (pl > 0 ? ` (${pctTekst(pct(pl, ph), 0)}).` : '.') + ` ${hoog.length + laag.length} keer gemeten.`;
+      }
+      uit.push({ id: 'pijn', titel: 'Trainingsvolume en spierpijn', tekst, n: paren.length });
+    }
+  }
+
+  /** 3. Vermoeidheid tegen prestatie: e1RM tegenover je beste stand tot dan toe, per stand van de dagcheck. */
+  /** Hoe moe was je (de spiergroep, anders algemeen) volgens de dagcheck? null = niet ingevuld. */
+  function moeToestand(d, spier) {
+    if (!d) return null;
+    const x = groepStand(d.moe, spier);
+    return x == null ? d.alg : x;
+  }
+  function verbandMoe(c, uit) {
+    const { trainingen, metingen, vanaf, st } = c;
+    const best = {}, bak = [[], [], []];
+    trainingenOp(trainingen).forEach(t => {
+      const bw = gewichtOp(metingen, t.start), s = sessie(t, bw), d = st[dagKey(t.start)];
+      (t.oefeningen || []).forEach(o => {
+        const k = sleutel(o.naam), x = s.perOef[k];
+        if (!x || !x.telt || x.e1 == null) return;
+        const toestand = moeToestand(d, o.spier);
+        if (best[k] && t.start >= (vanaf || 0) && toestand != null) bak[toestand].push((x.e1 / best[k] - 1) * 100);
+        best[k] = Math.max(best[k] || 0, x.e1);
+      });
+    });
+    if (bak.some(b => b.length)) {
+      const g = bak.map(gem), naam = ['Niet vermoeid', 'Gemiddeld vermoeid', 'Erg vermoeid'];
+      let tekst = g.map((x, i) => x == null ? '' : `${naam[i]}: je geschatte 1RM lag gemiddeld ${pctTekst(x)} ten opzichte van je beste stand tot dan toe (${n2(bak[i].length, 'oefening', 'oefeningen')}).`).filter(Boolean).join(' ');
+      if (g[0] != null && g[2] != null) tekst += Math.abs(g[0] - g[2]) < 0.5 ? ' Weinig verschil tussen niet en erg vermoeid.' : ` Verschil tussen niet en erg vermoeid: ${fmt(Math.abs(g[0] - g[2]), 1)} procentpunt.`;
+      uit.push({ id: 'moe', titel: 'Vermoeidheid en prestatie', tekst, n: bak.reduce((a, b) => a + b.length, 0) });
+    }
+  }
+
+  /** 4. Hersteltijd per spiergroep */
+  function verbandHerstel(c, uit) {
+    const { trainingen, dagen } = c;
+    const h = herstel(trainingen, dagen).filter(x => x.nU || x.nG || x.nM);
+    if (h.length) {
+      const regels = h.map(x => `${x.naam}: ` + [x.uitgerust != null ? `niet vermoeid na gemiddeld ${fmt(x.uitgerust, 1)} dagen` : '', x.gemiddeld != null ? `gemiddeld vermoeid na ${fmt(x.gemiddeld, 1)} dagen` : '', x.moe != null ? `erg vermoeid na ${fmt(x.moe, 1)} dagen` : ''].filter(Boolean).join(', '));
+      uit.push({ id: 'herstel', titel: 'Hoe lang herstel duurt', tekst: 'Dagen sinds de vorige training van die spiergroep, op de dag dat je vermoeidheid invulde. ' + regels.join('. ') + '.', regels, n: h.reduce((s, x) => s + x.nU + x.nG + x.nM, 0) });
+    }
+  }
+
+  /** 5. Frequentie en progressie: per spiergroep keer per week tegen de gemiddelde e1RM-groei van de oefeningen. */
+  function verbandFreq(c, uit) {
+    const { trainingen, metingen, vanaf, prog } = c;
+    const weken = perPeriode(trainingen, metingen, 'week', vanaf);
+    if (weken.length && prog.length) {
+      const oefs = oefeningen(trainingen);
+      const rij = SPIEREN.map(([g, naam]) => {
+        const ws = weken.filter(w => w.freq[g]);
+        if (!ws.length) return null;
+        const f = gem(weken.map(w => w.freq[g] || 0));
+        const ps = prog.filter(p => { const o = oefs.find(x => sleutel(x.naam) === sleutel(p.naam)); return o && o.spier === g; }).map(p => p.e1.pct);
+        return ps.length ? { g, naam, f, p: gem(ps) } : null;
+      }).filter(Boolean);
+      if (rij.length) {
+        const vaak = rij.filter(r => r.f >= 1.75), weinig = rij.filter(r => r.f < 1.75);
+        let tekst = rij.map(r => `${r.naam} ${fmt(r.f, 1)}× per week: ${pctTekst(r.p)}`).join('; ') + '.';
+        if (vaak.length && weinig.length) tekst += ` Spiergroepen die je ongeveer 2× per week of vaker trainde gingen gemiddeld ${pctTekst(gem(vaak.map(r => r.p)))}, de rest ${pctTekst(gem(weinig.map(r => r.p)))}.`;
+        uit.push({ id: 'freq', titel: 'Trainingsfrequentie en progressie', tekst, n: rij.length });
+      }
+    }
+  }
+
+  /** 6. Stagnatie: drie trainingen zonder hogere e1RM terwijl het volume gelijk bleef. */
+  function verbandStil(c, uit) {
+    const { trainingen, metingen } = c;
+    const stil = [];
+    oefeningen(trainingen).forEach(o => {
+      const h = historie(trainingen, metingen, o.naam).filter(x => x.telt && x.e1 != null);
+      if (h.length < 4) return;
+      const laatst = h.slice(-3), ervoor = h.slice(0, -3);
+      const bestVoor = Math.max(...ervoor.map(x => x.e1)), bestNu = Math.max(...laatst.map(x => x.e1));
+      if (bestNu > bestVoor * 1.01) return;
+      const vNu = gem(laatst.map(x => x.ton)), vVoor = gem(ervoor.slice(-3).map(x => x.ton));
+      const dv = pct(vVoor, vNu);
+      if (dv != null && Math.abs(dv) <= 15) stil.push(`${o.naam}: al 3 trainingen geen hogere e1RM (beste ${fmt(bestNu, 1)} kg, eerder ${fmt(bestVoor, 1)} kg) bij een gelijk volume (${pctTekst(dv, 0)})`);
+    });
+    uit.push({ id: 'stil', titel: 'Stagnatie', tekst: stil.length ? stil.join('. ') + '.' : 'Geen oefening staat stil: overal ging de geschatte 1RM de laatste 3 trainingen nog omhoog, of het volume veranderde.', stil, n: stil.length });
+  }
+  /** Alle verbanden in gewone taal (alleen als er trainingen in de periode zijn). */
   function verbanden(trainingen, metingen, vanaf, dagen) {
     const trs = trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0));
     const uit = [];
     if (!trs.length) return uit;
     const prog = alleProgressie(trainingen, metingen, vanaf).filter(p => p.n > 1 && p.e1.pct != null);
-
-    // 1. Lichaamsgewicht en kracht
-    const m = metingenOp(metingen).filter(x => x.datum >= (vanaf || 0));
-    if (m.length) {
-      const bwP = m.length > 1 ? pct(num(m[0].kg), num(m[m.length - 1].kg)) : null;
-      const kP = prog.length ? gem(prog.map(p => p.e1.pct)) : null;
-      const relP = prog.filter(p => p.rel.pct != null);
-      let tekst;
-      if (bwP == null || kP == null) tekst = `Nog te weinig om te vergelijken: ${n2(m.length, 'meting', 'metingen')} van je gewicht en ${n2(prog.length, 'oefening', 'oefeningen')} met minstens twee trainingen.`;
-      else {
-        tekst = `Je lichaamsgewicht ging ${pctTekst(bwP)} (${fmt(num(m[0].kg))} → ${fmt(num(m[m.length - 1].kg))} kg), je geschatte 1RM gemiddeld ${pctTekst(kP)} over ${n2(prog.length, 'oefening', 'oefeningen')}.`;
-        if (relP.length) tekst += ` Je relatieve kracht (kracht per kilo lichaamsgewicht) ging gemiddeld ${pctTekst(gem(relP.map(p => p.rel.pct)))}.`;
-        tekst += kP > bwP ? ' Je kracht groeide harder dan je gewicht.' : kP < bwP ? ' Je gewicht groeide harder dan je kracht.' : '';
-      }
-      uit.push({ id: 'gewicht', titel: 'Lichaamsgewicht en kracht', tekst, n: m.length + prog.length });
-    }
-
-    // 2. Volume en spierpijn: sets in een training tegen de spierpijn van die groep in de 3 dagen erna (dagcheck).
-    const st = dagStaten(trainingen, dagen);
-    {
-      const paren = [];
-      trainingenOp(trainingen).filter(t => t.start >= (vanaf || 0)).forEach(t => {
-        const s = sessie(t, 0), k0 = dagKey(t.start);
-        Object.entries(s.perSpier).forEach(([g, v]) => {
-          if (!v.sets) return;
-          let p = null;
-          for (let i = 1; i <= 3; i++) { const d = st[dagKey(dagMs(k0) + i * DAG)]; const x = d ? groepStand(d.pijn, g) : null; if (x != null) p = Math.max(p == null ? 0 : p, x); }
-          if (p != null) paren.push({ g, sets: v.sets + v.ind / 2, pijn: p });
-        });
-      });
-      if (paren.length) {
-        const md = mediaan(paren.map(p => p.sets));
-        const hoog = paren.filter(p => p.sets > md), laag = paren.filter(p => p.sets <= md);
-        let tekst;
-        if (!hoog.length || !laag.length) tekst = `Spierpijn in de 3 dagen na een training van een spiergroep: gemiddeld ${fmt(gem(paren.map(p => p.pijn)), 1)} op een schaal van 0 (geen) tot 2 (veel), ${n2(paren.length, 'keer', 'keer')} gemeten. Zodra je volume verschilt, vergelijkt de app meer en minder sets.`;
-        else {
-          const ph = gem(hoog.map(p => p.pijn)), pl = gem(laag.map(p => p.pijn));
-          tekst = `Na meer dan ${fmt(md, 1)} sets voor een spiergroep had je de 3 dagen erna gemiddeld ${fmt(ph, 1)} spierpijn (0 = geen, 2 = veel), na minder ${fmt(pl, 1)}` +
-            (pl > 0 ? ` (${pctTekst(pct(pl, ph), 0)}).` : '.') + ` ${hoog.length + laag.length} keer gemeten.`;
-        }
-        uit.push({ id: 'pijn', titel: 'Trainingsvolume en spierpijn', tekst, n: paren.length });
-      }
-    }
-
-    // 3. Vermoeidheid tegen prestatie: e1RM tegenover je beste stand tot dan toe, per stand van de dagcheck.
-    {
-      const best = {}, bak = [[], [], []];
-      trainingenOp(trainingen).forEach(t => {
-        const bw = gewichtOp(metingen, t.start), s = sessie(t, bw), d = st[dagKey(t.start)];
-        (t.oefeningen || []).forEach(o => {
-          const k = sleutel(o.naam), x = s.perOef[k];
-          if (!x || !x.telt || x.e1 == null) return;
-          let toestand = d ? groepStand(d.moe, o.spier) : null;
-          if (toestand == null && d) toestand = d.alg;
-          if (best[k] && t.start >= (vanaf || 0) && toestand != null) bak[toestand].push((x.e1 / best[k] - 1) * 100);
-          best[k] = Math.max(best[k] || 0, x.e1);
-        });
-      });
-      if (bak.some(b => b.length)) {
-        const g = bak.map(gem), naam = ['Niet vermoeid', 'Gemiddeld vermoeid', 'Erg vermoeid'];
-        let tekst = g.map((x, i) => x == null ? '' : `${naam[i]}: je geschatte 1RM lag gemiddeld ${pctTekst(x)} ten opzichte van je beste stand tot dan toe (${n2(bak[i].length, 'oefening', 'oefeningen')}).`).filter(Boolean).join(' ');
-        if (g[0] != null && g[2] != null) tekst += Math.abs(g[0] - g[2]) < 0.5 ? ' Weinig verschil tussen niet en erg vermoeid.' : ` Verschil tussen niet en erg vermoeid: ${fmt(Math.abs(g[0] - g[2]), 1)} procentpunt.`;
-        uit.push({ id: 'moe', titel: 'Vermoeidheid en prestatie', tekst, n: bak.reduce((a, b) => a + b.length, 0) });
-      }
-    }
-
-    // 4. Hersteltijd per spiergroep
-    {
-      const h = herstel(trainingen, dagen).filter(x => x.nU || x.nG || x.nM);
-      if (h.length) {
-        const regels = h.map(x => `${x.naam}: ` + [x.uitgerust != null ? `niet vermoeid na gemiddeld ${fmt(x.uitgerust, 1)} dagen` : '', x.gemiddeld != null ? `gemiddeld vermoeid na ${fmt(x.gemiddeld, 1)} dagen` : '', x.moe != null ? `erg vermoeid na ${fmt(x.moe, 1)} dagen` : ''].filter(Boolean).join(', '));
-        uit.push({ id: 'herstel', titel: 'Hoe lang herstel duurt', tekst: 'Dagen sinds de vorige training van die spiergroep, op de dag dat je vermoeidheid invulde. ' + regels.join('. ') + '.', regels, n: h.reduce((s, x) => s + x.nU + x.nG + x.nM, 0) });
-      }
-    }
-
-    // 5. Frequentie en progressie: per spiergroep keer per week tegen de gemiddelde e1RM-groei van de oefeningen.
-    {
-      const weken = perPeriode(trainingen, metingen, 'week', vanaf);
-      if (weken.length && prog.length) {
-        const oefs = oefeningen(trainingen);
-        const rij = SPIEREN.map(([g, naam]) => {
-          const ws = weken.filter(w => w.freq[g]);
-          if (!ws.length) return null;
-          const f = gem(weken.map(w => w.freq[g] || 0));
-          const ps = prog.filter(p => { const o = oefs.find(x => sleutel(x.naam) === sleutel(p.naam)); return o && o.spier === g; }).map(p => p.e1.pct);
-          return ps.length ? { g, naam, f, p: gem(ps) } : null;
-        }).filter(Boolean);
-        if (rij.length) {
-          const vaak = rij.filter(r => r.f >= 1.75), weinig = rij.filter(r => r.f < 1.75);
-          let tekst = rij.map(r => `${r.naam} ${fmt(r.f, 1)}× per week: ${pctTekst(r.p)}`).join('; ') + '.';
-          if (vaak.length && weinig.length) tekst += ` Spiergroepen die je ongeveer 2× per week of vaker trainde gingen gemiddeld ${pctTekst(gem(vaak.map(r => r.p)))}, de rest ${pctTekst(gem(weinig.map(r => r.p)))}.`;
-          uit.push({ id: 'freq', titel: 'Trainingsfrequentie en progressie', tekst, n: rij.length });
-        }
-      }
-    }
-
-    // 6. Stagnatie: drie trainingen zonder hogere e1RM terwijl het volume gelijk bleef.
-    {
-      const stil = [];
-      oefeningen(trainingen).forEach(o => {
-        const h = historie(trainingen, metingen, o.naam).filter(x => x.telt && x.e1 != null);
-        if (h.length < 4) return;
-        const laatst = h.slice(-3), ervoor = h.slice(0, -3);
-        const bestVoor = Math.max(...ervoor.map(x => x.e1)), bestNu = Math.max(...laatst.map(x => x.e1));
-        if (bestNu > bestVoor * 1.01) return;
-        const vNu = gem(laatst.map(x => x.ton)), vVoor = gem(ervoor.slice(-3).map(x => x.ton));
-        const dv = pct(vVoor, vNu);
-        if (dv != null && Math.abs(dv) <= 15) stil.push(`${o.naam}: al 3 trainingen geen hogere e1RM (beste ${fmt(bestNu, 1)} kg, eerder ${fmt(bestVoor, 1)} kg) bij een gelijk volume (${pctTekst(dv, 0)})`);
-      });
-      uit.push({ id: 'stil', titel: 'Stagnatie', tekst: stil.length ? stil.join('. ') + '.' : 'Geen oefening staat stil: overal ging de geschatte 1RM de laatste 3 trainingen nog omhoog, of het volume veranderde.', stil, n: stil.length });
-    }
+    const c = { trainingen, metingen, vanaf, dagen, prog, st: dagStaten(trainingen, dagen) };
+    [verbandGewicht, verbandPijn, verbandMoe, verbandHerstel, verbandFreq, verbandStil].forEach(f => f(c, uit));
     return uit;
   }
 
@@ -691,18 +725,22 @@
   function schemaUit(tr) {
     return { naam: tr.naam || 'Schema', oefeningen: (tr.oefeningen || []).map(o => Object.assign({ naam: o.naam, spier: o.spier || '', spier2: (o.spier2 || []).slice(), rom: o.rom || 'vol', lg: !!o.lg, sets: Math.max(1, (o.sets || []).length) }, o.sub ? { sub: o.sub } : {}, o.tijd ? { tijd: true } : {})) };
   }
+  /** Een aangepaste schema-oefening opschonen: naam ingevuld, geldige spiergroepen, 1–12 sets. */
+  function schemaOefNet(oud, nieuw) {
+    const o = Object.assign({}, oud, nieuw);
+    o.naam = String(o.naam || '').trim() || oud.naam;
+    o.spier2 = (o.spier2 || []).filter(g => g && g !== o.spier && SPIER[g]);
+    if (!o.sub || groepVan(o.sub) !== o.spier) delete o.sub;
+    if (!o.romNote) delete o.romNote;
+    o.sets = Math.min(12, Math.max(1, Math.round(num(o.sets)) || 3));
+    return o;
+  }
   /** Oefening i in een schema aanpassen (naam, spiergroep, subcategorie, indirect, ROM, sets). Geeft een nieuw schema;
       trainingen die al gedaan zijn houden wat ze hadden, de volgende training met dit schema krijgt het nieuwe mee. */
   function pasSchemaOefAan(schema, i, nieuw) {
     const os = ((schema && schema.oefeningen) || []).map(o => Object.assign({}, o, { spier2: (o.spier2 || []).slice() }));
     if (!os[i] || !nieuw) return Object.assign({}, schema, { oefeningen: os });
-    const o = Object.assign({}, os[i], nieuw);
-    o.naam = String(o.naam || '').trim() || os[i].naam;
-    o.spier2 = (o.spier2 || []).filter(g => g && g !== o.spier && SPIER[g]);
-    if (!o.sub || groepVan(o.sub) !== o.spier) delete o.sub;
-    if (!o.romNote) delete o.romNote;
-    o.sets = Math.min(12, Math.max(1, Math.round(num(o.sets)) || 3));
-    os[i] = o;
+    os[i] = schemaOefNet(os[i], nieuw);
     return Object.assign({}, schema, { oefeningen: os });
   }
   /** Laatste keer dat je deze oefening deed: sets als voorbeeld bij het invullen. */
@@ -717,22 +755,31 @@
   }
 
   // ---------------------------------------------------------------- export (rijen voor Excel)
+  const exportSpier = g => SPIER[g] || g || '';
+  const ROM_NAAM = { vol: 'Volledig', deel: 'Gedeeltelijk', aangepast: 'Aangepast' };
+  const leegOfGetal = v => (v === '' || v == null ? '' : num(v));
+  const halfTekst = x => (num(x.half) ? num(x.half) + (x.halfDeel ? ' (' + x.halfDeel + ')' : '') : '');
+  /** Eén rij op het blad Sets. */
+  function setExportRij(t, o, x, i, bw, metRir) {
+    const kg = last(o, x.kg, bw), e = telt(o) ? e1rm(kg, setReps(x), metRir ? x.rir : 0) : null;
+    return [new Date(t.start), t.naam || '', o.naam, exportSpier(o.spier), subNaam(o.sub), (o.spier2 || []).map(exportSpier).join(', '), ROM_NAAM[o.rom || 'vol'] + (o.romNote ? ' (' + o.romNote + ')' : ''), telt(o) ? 'ja' : 'nee', i + 1, kg, setReps(x)]
+      .concat(metRir ? [leegOfGetal(x.rir)] : [])
+      .concat([e ? r1(e) : '', Math.round(setTon(o, x, bw))], setExtra(o, x));
+  }
+  /** Tempo, drop-set, cheat/pause/half reps, notitie en tijd van een set. */
+  function setExtra(o, x) {
+    return [x.tempo || '', (x.drop || []).map(dd => fmt(num(dd.kg)) + '×' + num(dd.reps)).join(' → '), num(x.cheat) || '', num(x.pauze) || '', halfTekst(x), x.notitie || o.notitie || '', setSec(x) ? tijdTekst(setSec(x)) : ''];
+  }
   function exportRijen(trainingen, metingen, metRir, dagen) {
     const trs = trainingenOp(trainingen);
     const d = t => new Date(t);
     const tijd = t => t ? d(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
-    const sp = g => SPIER[g] || g || '';
     const trainingRij = [['Datum', 'Training', 'Start', 'Eind', 'Duur (min)', 'Oefeningen', 'Sets', 'Herhalingen', 'Volume (kg)', 'Lichaamsgewicht (kg)', 'Algemeen', 'Notitie']];
     const setRij = [['Datum', 'Training', 'Oefening', 'Spiergroep', 'Subcategorie', 'Indirect', 'ROM', 'Telt voor progressie', 'Set', 'Gewicht (kg)', 'Herhalingen'].concat(metRir ? ['RIR'] : []).concat(['Geschatte 1RM (kg)', 'Volume (kg)', 'Tempo', 'Drop-set', 'Cheat reps', 'Pause reps', 'Half reps', 'Notitie', 'Tijd (m:ss)'])];
     trs.forEach(t => {
       const bw = gewichtOp(metingen, t.start), s = sessie(t, bw);
       trainingRij.push([d(t.start), t.naam || '', tijd(t.start), tijd(t.eind), duur(t) ? Math.round(duur(t) / 60000) : '', s.oef, s.sets, s.reps, Math.round(s.ton), bw || '', t.alg || '', t.notitie || '']);
-      (t.oefeningen || []).forEach(o => (o.sets || []).filter(geldigeSet).forEach((x, i) => {
-        const kg = last(o, x.kg, bw), e = telt(o) ? e1rm(kg, setReps(x), metRir ? x.rir : 0) : null;
-        setRij.push([d(t.start), t.naam || '', o.naam, sp(o.spier), subNaam(o.sub), (o.spier2 || []).map(sp).join(', '), { vol: 'Volledig', deel: 'Gedeeltelijk', aangepast: 'Aangepast' }[o.rom || 'vol'] + (o.romNote ? ' (' + o.romNote + ')' : ''), telt(o) ? 'ja' : 'nee', i + 1, kg, setReps(x)]
-          .concat(metRir ? [x.rir === '' || x.rir == null ? '' : num(x.rir)] : [])
-          .concat([e ? r1(e) : '', Math.round(setTon(o, x, bw)), x.tempo || '', (x.drop || []).map(dd => fmt(num(dd.kg)) + '×' + num(dd.reps)).join(' → '), num(x.cheat) || '', num(x.pauze) || '', num(x.half) ? num(x.half) + (x.halfDeel ? ' (' + x.halfDeel + ')' : '') : '', x.notitie || o.notitie || '', setSec(x) ? tijdTekst(setSec(x)) : '']));
-      }));
+      (t.oefeningen || []).forEach(o => (o.sets || []).filter(geldigeSet).forEach((x, i) => setRij.push(setExportRij(t, o, x, i, bw, metRir))));
     });
     const lichaam = [['Datum', 'Tijd', 'Gewicht (kg)', 'Taille (cm)', 'Borst (cm)', 'Arm (cm)', 'Been (cm)', 'Heup (cm)']];
     metingenOp(metingen).forEach(m => lichaam.push([d(m.datum), tijd(m.datum), num(m.kg), num(m.taille) || '', num(m.borst) || '', num(m.arm) || '', num(m.been) || '', num(m.heup) || '']));

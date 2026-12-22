@@ -43,53 +43,69 @@
   const buren4 = (n, c) => { const x = c % n, y = (c / n) | 0, u = []; if (x) u.push(c - 1); if (x < n - 1) u.push(c + 1); if (y) u.push(c - n); if (y < n - 1) u.push(c + n); return u; };
 
   /** Klopt aanwijzing a bij posities pos (persoon-index → vakje, of -1 = nog niet)? null = nog niet te zeggen. */
+  const inHoek = (n, p) => { const x = p % n, y = (p / n) | 0; return (x === 0 || x === n - 1) && (y === 0 || y === n - 1); };
+  /** Aanwijzing over twee mensen: null zolang de tweede nog nergens staat. */
+  const paar = f => (P, a, p, q) => (q < 0 ? null : f(P, p, q));
+  const PAST = {
+    kamer: (P, a, p) => P.kamer[p] === a.k,
+    niet: (P, a, p) => P.kamer[p] !== a.k,
+    rij: (P, a, p) => ((p / P.n) | 0) === a.r,
+    kolom: (P, a, p) => p % P.n === a.r,
+    op: (P, a, p) => P.ding[p] === a.d,
+    naast: (P, a, p) => buren4(P.n, p).some(j => P.ding[j] === a.d),
+    hoek: (P, a, p) => inHoek(P.n, p),
+    samen: paar((P, p, q) => P.kamer[p] === P.kamer[q]),
+    links: paar((P, p, q) => p % P.n < q % P.n),
+    boven: paar((P, p, q) => ((p / P.n) | 0) < ((q / P.n) | 0)),
+    alleen: (P, a, p, q, pos) => (pos.some(x => x < 0) ? null : pos.every((x, i) => i === a.p || P.kamer[x] !== P.kamer[p])),
+  };
   function past(P, a, pos) {
-    const n = P.n, p = pos[a.p], q = a.q != null ? pos[a.q] : null;
+    const p = pos[a.p], q = a.q != null ? pos[a.q] : null;
     if (p < 0) return null;
-    switch (a.s) {
-      case 'kamer': return P.kamer[p] === a.k;
-      case 'niet': return P.kamer[p] !== a.k;
-      case 'rij': return ((p / n) | 0) === a.r;
-      case 'kolom': return p % n === a.r;
-      case 'op': return P.ding[p] === a.d;
-      case 'naast': return buren4(n, p).some(j => P.ding[j] === a.d);
-      case 'hoek': { const x = p % n, y = (p / n) | 0; return (x === 0 || x === n - 1) && (y === 0 || y === n - 1); }
-      case 'samen': if (q < 0) return null; return P.kamer[p] === P.kamer[q];
-      case 'links': if (q < 0) return null; return p % n < q % n;
-      case 'boven': if (q < 0) return null; return ((p / n) | 0) < ((q / n) | 0);
-      case 'alleen': { if (pos.some(x => x < 0)) return null; return pos.every((x, i) => i === a.p || P.kamer[x] !== P.kamer[p]); }
+    const f = Object.prototype.hasOwnProperty.call(PAST, a.s) ? PAST[a.s] : null;
+    return f ? f(P, a, p, q, pos) : false;
+  }
+  const geblokt = (P, c) => DINGEN[P.ding[c]] && DINGEN[P.ding[c]].blok;
+  /** De vakjes waar persoon i kan staan volgens de eigen aanwijzingen. */
+  function kandidaten(P, A, pos, i) {
+    const n = P.n, eigen = A.filter(a => a.p === i && a.q == null && a.s !== 'alleen'), l = [];
+    for (let c = 0; c < n * n; c++) {
+      if (geblokt(P, c)) continue;
+      pos[i] = c; if (eigen.every(a => past(P, a, pos))) l.push(c);
     }
-    return false;
+    pos[i] = -1;
+    return l;
   }
   /** Aantal oplossingen (tot max) voor puzzel P met aanwijzingen A. */
   function oplossingen(P, A, max, uit) {
     const n = P.n, m = P.mensen.length, pos = new Array(m).fill(-1), rijVol = new Array(n).fill(0), kolVol = new Array(n).fill(0);
-    // per persoon de vakjes die met de eigen aanwijzingen kunnen
     const kand = [];
-    for (let i = 0; i < m; i++) {
-      const eigen = A.filter(a => a.p === i && a.q == null && a.s !== 'alleen'), l = [];
-      for (let c = 0; c < n * n; c++) {
-        if (DINGEN[P.ding[c]] && DINGEN[P.ding[c]].blok) continue;
-        pos[i] = c; if (eigen.every(a => past(P, a, pos))) l.push(c);
-      }
-      pos[i] = -1; kand.push(l);
-    }
+    for (let i = 0; i < m; i++) kand.push(kandidaten(P, A, pos, i));
     const volgorde = Array.from({ length: m }, (_, i) => i).sort((a, b) => kand[a].length - kand[b].length);
-    let tel = 0;
-    (function zoek(d) {
-      if (tel >= max) return;
-      if (d === m) { if (A.every(a => past(P, a, pos) !== false)) { tel++; if (uit && tel === 1) uit.splice(0, m, ...pos); } return; }
-      const i = volgorde[d];
-      for (const c of kand[i]) {
-        const r = (c / n) | 0, k = c % n;
-        if (rijVol[r] || kolVol[k]) continue;
-        pos[i] = c; rijVol[r] = 1; kolVol[k] = 1;
-        if (A.every(a => past(P, a, pos) !== false)) zoek(d + 1);
-        pos[i] = -1; rijVol[r] = 0; kolVol[k] = 0;
-        if (tel >= max) return;
-      }
-    })(0);
-    return tel;
+    const z = { P, A, n, m, pos, rijVol, kolVol, kand, volgorde, max, uit, tel: 0 };
+    zoek(z, 0);
+    return z.tel;
+  }
+  const kloptNog = z => z.A.every(a => past(z.P, a, z.pos) !== false);
+  /** Iedereen geplaatst: telt als oplossing als alle aanwijzingen kloppen (de eerste gaat in z.uit). */
+  function gevonden(z) {
+    if (!kloptNog(z)) return;
+    z.tel++;
+    if (z.uit && z.tel === 1) z.uit.splice(0, z.m, ...z.pos);
+  }
+  /** Persoon nummer d (in volgorde) op elk mogelijk vakje proberen: één per rij en kolom. */
+  function zoek(z, d) {
+    if (z.tel >= z.max) return;
+    if (d === z.m) { gevonden(z); return; }
+    const i = z.volgorde[d];
+    for (const c of z.kand[i]) {
+      const r = (c / z.n) | 0, k = c % z.n;
+      if (z.rijVol[r] || z.kolVol[k]) continue;
+      z.pos[i] = c; z.rijVol[r] = 1; z.kolVol[k] = 1;
+      if (kloptNog(z)) zoek(z, d + 1);
+      z.pos[i] = -1; z.rijVol[r] = 0; z.kolVol[k] = 0;
+      if (z.tel >= z.max) return;
+    }
   }
   /** Wie was alleen met het slachtoffer in een kamer? (index, of -1) */
   function dader(P, pos) {
@@ -117,59 +133,75 @@
     });
     return uit;
   }
+  /** Dingen in de kamers: blokkades en stoelen/tapijten. */
+  function maakDingen(n, r) {
+    const ding = new Array(n * n).fill('');
+    const vakken = schud(Array.from({ length: n * n }, (_, i) => i), r);
+    const blokSoort = ['tafel', 'kast', 'plant', 'harnas'], opSoort = ['stoel', 'tapijt'];
+    vakken.slice(0, n - 1).forEach((c, i) => { ding[c] = blokSoort[i % blokSoort.length]; });
+    vakken.slice(n - 1, 2 * n).forEach((c, i) => { ding[c] = opSoort[i % 3 === 2 ? 1 : 0]; });
+    return ding;
+  }
+  /** Aanwijzingen: willekeurig uit de ware, tot er één oplossing is; daarna overbodige weg. null als het niet lukt. */
+  function kiesAanwijzingen(P, pool) {
+    const A = [];
+    let gelukt = false;
+    for (const a of pool) {
+      A.push(a);
+      if (A.length >= 3 && oplossingen(P, A, 2) === 1) { gelukt = true; break; }
+      if (A.length > 40) break;
+    }
+    if (!gelukt) return null;
+    for (let i = A.length - 1; i >= 0; i--) { const weg = A.splice(i, 1)[0]; if (oplossingen(P, A, 2) !== 1) A.splice(i, 0, weg); }
+    return A;
+  }
+  /** Eén poging om een puzzel te maken; null als het niet lukt. */
+  function poging(niveau, N, r, seed) {
+    const n = N.n;
+    const kamer = maakKamers(n, N.kamers, r);
+    if (!kamer) return null;
+    const ding = maakDingen(n, r);
+    // oplossing: één per rij en kolom, niet op een blokkade
+    const perm = schud(Array.from({ length: n }, (_, i) => i), r);
+    const pos = perm.map((x, y) => y * n + x);
+    if (pos.some(c => DINGEN[ding[c]] && DINGEN[ding[c]].blok)) return null;
+    const mensen = schud(MENSEN.slice(), r).slice(0, n);
+    const volgordeMensen = schud(Array.from({ length: n }, (_, i) => i), r);
+    const posP = new Array(n); volgordeMensen.forEach((m, i) => { posP[m] = pos[i]; });
+    const P = { n, kamer, ding, mensen, kamerNamen: schud(KAMERS.slice(), r).slice(0, N.kamers), slachtoffer: Math.floor(r() * n) };
+    if (dader(P, posP) < 0) return null;
+    const pool = schud(alleWaar(P, posP).filter(a => N.soorten.includes(a.s) && a.p !== P.slachtoffer || a.s === 'kamer' && a.p === P.slachtoffer && niveau === 'makkelijk'), r);
+    const A = kiesAanwijzingen(P, pool);
+    if (!A) return null;
+    // het slachtoffer zelf ook vinden moet kunnen: dat volgt uit de rest (één per rij/kolom)
+    return Object.assign(P, { niveau: NIVEAUS[niveau] ? niveau : 'makkelijk', aanw: A, oplossing: posP, dader: dader(P, posP), seed });
+  }
   function maak(niveau, seed) {
-    const N = NIVEAUS[niveau] || NIVEAUS.makkelijk, n = N.n, r = rng(seed || 1);
-    for (let poging = 0; poging < 200; poging++) {
-      const kamer = maakKamers(n, N.kamers, r);
-      if (!kamer) continue;
-      // dingen: blokkades en stoelen/tapijten
-      const ding = new Array(n * n).fill('');
-      const vakken = schud(Array.from({ length: n * n }, (_, i) => i), r);
-      const blokSoort = ['tafel', 'kast', 'plant', 'harnas'], opSoort = ['stoel', 'tapijt'];
-      vakken.slice(0, n - 1).forEach((c, i) => { ding[c] = blokSoort[i % blokSoort.length]; });
-      vakken.slice(n - 1, 2 * n).forEach((c, i) => { ding[c] = opSoort[i % 3 === 2 ? 1 : 0]; });
-      // oplossing: één per rij en kolom, niet op een blokkade
-      const perm = schud(Array.from({ length: n }, (_, i) => i), r);
-      const pos = perm.map((x, y) => y * n + x);
-      if (pos.some(c => DINGEN[ding[c]] && DINGEN[ding[c]].blok)) continue;
-      const mensen = schud(MENSEN.slice(), r).slice(0, n);
-      const volgordeMensen = schud(Array.from({ length: n }, (_, i) => i), r);
-      const posP = new Array(n); volgordeMensen.forEach((m, i) => { posP[m] = pos[i]; });
-      const P = { n, kamer, ding, mensen, kamerNamen: schud(KAMERS.slice(), r).slice(0, N.kamers), slachtoffer: Math.floor(r() * n) };
-      if (dader(P, posP) < 0) continue;
-      // aanwijzingen: willekeurig uit de ware, tot er één oplossing is; daarna overbodige weg
-      const pool = schud(alleWaar(P, posP).filter(a => N.soorten.includes(a.s) && a.p !== P.slachtoffer || a.s === 'kamer' && a.p === P.slachtoffer && niveau === 'makkelijk'), r);
-      const A = [];
-      let gelukt = false;
-      for (const a of pool) {
-        A.push(a);
-        if (A.length >= 3 && oplossingen(P, A, 2) === 1) { gelukt = true; break; }
-        if (A.length > 40) break;
-      }
-      if (!gelukt) continue;
-      for (let i = A.length - 1; i >= 0; i--) { const weg = A.splice(i, 1)[0]; if (oplossingen(P, A, 2) !== 1) A.splice(i, 0, weg); }
-      // het slachtoffer zelf ook vinden moet kunnen: dat volgt uit de rest (één per rij/kolom)
-      return Object.assign(P, { niveau: NIVEAUS[niveau] ? niveau : 'makkelijk', aanw: A, oplossing: posP, dader: dader(P, posP), seed });
+    const N = NIVEAUS[niveau] || NIVEAUS.makkelijk, r = rng(seed || 1);
+    for (let k = 0; k < 200; k++) {
+      const P = poging(niveau, N, r, seed);
+      if (P) return P;
     }
     return null;
   }
   /** Tekst van een aanwijzing. */
+  const TEKST = {
+    kamer: (a, naam, kn) => `${naam(a.p)} was in de ${kn(a.k)}.`,
+    niet: (a, naam, kn) => `${naam(a.p)} was niet in de ${kn(a.k)}.`,
+    rij: (a, naam) => `${naam(a.p)} stond in de ${rangtel[a.r]} rij van boven.`,
+    kolom: (a, naam) => `${naam(a.p)} stond in de ${rangtel[a.r]} kolom van links.`,
+    op: (a, naam) => `${naam(a.p)} ${DINGEN[a.d].zin}.`,
+    naast: (a, naam) => `${naam(a.p)} stond direct naast een ${a.d} (boven, onder, links of rechts).`,
+    hoek: (a, naam) => `${naam(a.p)} stond in een hoek van de plattegrond.`,
+    samen: (a, naam) => `${naam(a.p)} en ${naam(a.q)} waren in dezelfde kamer.`,
+    links: (a, naam) => `${naam(a.p)} stond ergens links van ${naam(a.q)}.`,
+    boven: (a, naam) => `${naam(a.p)} stond ergens boven ${naam(a.q)} (hoger op de plattegrond).`,
+    alleen: (a, naam) => `${naam(a.p)} was helemaal alleen in een kamer.`,
+  };
   function tekst(P, a) {
     const naam = i => P.mensen[i].naam, kn = k => P.kamerNamen[k];
-    switch (a.s) {
-      case 'kamer': return `${naam(a.p)} was in de ${kn(a.k)}.`;
-      case 'niet': return `${naam(a.p)} was niet in de ${kn(a.k)}.`;
-      case 'rij': return `${naam(a.p)} stond in de ${rangtel[a.r]} rij van boven.`;
-      case 'kolom': return `${naam(a.p)} stond in de ${rangtel[a.r]} kolom van links.`;
-      case 'op': return `${naam(a.p)} ${DINGEN[a.d].zin}.`;
-      case 'naast': return `${naam(a.p)} stond direct naast een ${a.d} (boven, onder, links of rechts).`;
-      case 'hoek': return `${naam(a.p)} stond in een hoek van de plattegrond.`;
-      case 'samen': return `${naam(a.p)} en ${naam(a.q)} waren in dezelfde kamer.`;
-      case 'links': return `${naam(a.p)} stond ergens links van ${naam(a.q)}.`;
-      case 'boven': return `${naam(a.p)} stond ergens boven ${naam(a.q)} (hoger op de plattegrond).`;
-      case 'alleen': return `${naam(a.p)} was helemaal alleen in een kamer.`;
-    }
-    return '';
+    const f = Object.prototype.hasOwnProperty.call(TEKST, a.s) ? TEKST[a.s] : null;
+    return f ? f(a, naam, kn) : '';
   }
   /** Fouten in een (deels) ingevulde plattegrond: persoon-indexen die niet op hun plek staan. */
   function controleer(P, pos) { return pos.map((c, i) => (c >= 0 && c !== P.oplossing[i] ? i : -1)).filter(i => i >= 0); }

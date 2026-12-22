@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feedback</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#7fd1ff;--acc-ink:#062233}
+.f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600;margin-top:14px}
+textarea.in{min-height:140px;resize:vertical;font-family:inherit;line-height:1.45}
+select.in{appearance:auto}
+.ondkeus{display:flex;flex-wrap:wrap;gap:6px}
+.ondkeus button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+.ondkeus button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.ondkeus .geen{font-weight:500;font-size:13px}
+.tel{text-align:right;font-size:12px;color:var(--muted);font-weight:500}
+.fb{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:8px}
+.fb .grow{flex:1;min-width:0}
+.fb b{display:block;font-weight:700}
+.fb p{margin:4px 0 0;white-space:pre-wrap;line-height:1.4;font-size:15px}
+.fb small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.fb .st{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--panel2);color:var(--muted)}
+.fb .st.ok{background:var(--ok);color:#06210f}
+h2{margin:26px 2px 4px;font-size:15px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html" aria-label="Terug"></a><h1>Feedback</h1></div>
+<main class="page">
+  <div class="card acc"><b>Een idee, iets dat niet werkt, of iets dat beter kan?</b>
+    <div class="muted small" style="margin-top:4px">Schrijf het hier. Het gaat versleuteld naar Wouter en wordt elke week doorgenomen; fouten en goede ideeën komen in een volgende versie. Zonder internet bewaart de app het en stuurt het later.</div></div>
+  <div class="f">Wat is het?<div class="seg" id="soort"></div></div>
+  <div class="f"><label for="onderdeel">Waarover?</label>
+    <input class="in" id="ondzoek" type="search" autocomplete="off" placeholder="Typ een paar letters, bv. v voor Voorraad" aria-label="Onderdeel zoeken">
+    <div class="ondkeus" id="ondkeus" hidden></div>
+    <select class="in" id="onderdeel"></select></div>
+  <label class="f">Vertel<textarea class="in" id="tekst" maxlength="4000" placeholder="Bv. bij Woordbord wordt het woord QI niet goedgekeurd. Of: handig als ik in Boodschappen ook een foto kan toevoegen."></textarea><span class="tel" id="tel"></span></label>
+  <div id="spreek"></div>
+  <label class="f">Je naam (mag leeg)<input class="in" id="naam" maxlength="30" autocomplete="given-name"></label>
+  <div class="err" id="err" hidden></div>
+  <button class="btn wide" id="stuur" type="button" style="margin-top:16px">Versturen</button>
+  <div id="eerder"></div>
+</main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="zegel.js"></script>
+<script src="post.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

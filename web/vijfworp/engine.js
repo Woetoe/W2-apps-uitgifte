@@ -33,19 +33,20 @@
     return rijen.some(r => r.every(x => s.has(x)));
   }
   /** Punten voor dit vak met deze stenen, zonder jokerregel. */
+  /** Punten voor de vakken onderaan (c = telling per oog, mx = hoogste telling). */
+  const BASIS = {
+    d3: (c, mx, d) => (mx >= 3 ? som(d) : 0),
+    d4: (c, mx, d) => (mx >= 4 ? som(d) : 0),
+    fh: c => (c.includes(3) && c.includes(2) ? 25 : 0),
+    ks: (c, mx, d) => (straat(d, 4) ? 30 : 0),
+    gs: (c, mx, d) => (straat(d, 5) ? 40 : 0),
+    vw: (c, mx) => (mx === 5 ? 50 : 0),
+    ka: (c, mx, d) => som(d),
+  };
   function basis(id, d) {
     const c = telling(d), mx = Math.max(...c);
-    switch (id) {
-      case 'e1': case 'e2': case 'e3': case 'e4': case 'e5': case 'e6': { const n = +id[1]; return c[n] * n; }
-      case 'd3': return mx >= 3 ? som(d) : 0;
-      case 'd4': return mx >= 4 ? som(d) : 0;
-      case 'fh': return c.includes(3) && c.includes(2) ? 25 : 0;
-      case 'ks': return straat(d, 4) ? 30 : 0;
-      case 'gs': return straat(d, 5) ? 40 : 0;
-      case 'vw': return mx === 5 ? 50 : 0;
-      case 'ka': return som(d);
-    }
-    return 0;
+    if (/^e[1-6]$/.test(id)) { const n = +id[1]; return c[n] * n; }
+    return Object.prototype.hasOwnProperty.call(BASIS, id) ? BASIS[id](c, mx, d) : 0;
   }
   /** Welke vakken mag je nu invullen en voor hoeveel? kaart = {id: punten} van één speler.
       Geeft {id: {p, joker}} voor alle vrije vakken die mogen. */
@@ -85,7 +86,7 @@
   // ------------------------------------------------------------------ de computer
   // Waarde van een vak invullen = punten + een beetje strategie (bonus boven, dure vakken niet verspillen).
   const VERWACHT = { e1: 2.1, e2: 4.2, e3: 6.3, e4: 8.4, e5: 10.5, e6: 12.6, d3: 15, d4: 6, fh: 9, ks: 18, gs: 12, vw: 8, ka: 22 };
-  function vakWaarde(kaart, id, p, d) {
+  function vakWaarde(kaart, id, p) {
     let w = p;
     if (BOVEN.includes(id)) {
       const n = +id[1], doel = n * 3;           // 3 per getal = precies 63
@@ -116,29 +117,39 @@
     return uit;
   }
   /** Kies welke stenen je vasthoudt (bitmasker over de 5 stenen). worpenOver = 1 of 2. */
+  /** Het oog dat het vaakst ligt (bij gelijk: het hoogste). */
+  function meesteOgen(d) {
+    const c = telling(d); let n = 6; for (let i = 6; i >= 1; i--) if (c[i] > c[n]) n = i;
+    return n;
+  }
+  /** Tweede worp: houd simpel vast wat het meest oplevert (snelle schatting). */
+  function tweedeWorp(cur, rnd) {
+    const n = meesteOgen(cur);
+    const s = straatHouden(cur);
+    const keep = s || cur.map(x => x === n);
+    return cur.map((x, i) => keep[i] ? x : 1 + Math.floor(rnd() * 6));
+  }
+  /** Gemiddelde opbrengst als je stenen m vasthoudt, geschat met proefworpen. */
+  function verwachting(kaart, d, m, worpenOver, proeven, rnd) {
+    let tot = 0;
+    for (let t = 0; t < proeven; t++) {
+      let cur = d.map((x, i) => (m & (1 << i)) ? x : 1 + Math.floor(rnd() * 6));
+      if (worpenOver === 2) cur = tweedeWorp(cur, rnd);
+      tot += besteVak(kaart, cur).w;
+    }
+    return tot / proeven;
+  }
   function kiesHouden(kaart, d, worpenOver, level, rnd) {
     rnd = rnd || Math.random;
     if (level === 'easy') {
       // houd de meest voorkomende ogen vast
-      const c = telling(d); let n = 6; for (let i = 6; i >= 1; i--) if (c[i] > c[n]) n = i;
+      const n = meesteOgen(d);
       return d.reduce((m, x, i) => x === n ? m | (1 << i) : m, 0);
     }
     const proeven = level === 'strong' ? 260 : 90;
     let best = 31, bw = -Infinity;
     for (const m of houdOpties(d)) {
-      let tot = 0;
-      for (let t = 0; t < proeven; t++) {
-        let cur = d.map((x, i) => (m & (1 << i)) ? x : 1 + Math.floor(rnd() * 6));
-        if (worpenOver === 2) {
-          // tweede worp: houd simpel vast wat het meest oplevert (snelle schatting)
-          const c = telling(cur); let n = 6; for (let i = 6; i >= 1; i--) if (c[i] > c[n]) n = i;
-          const s = straatHouden(cur);
-          const keep = s || cur.map(x => x === n);
-          cur = cur.map((x, i) => keep[i] ? x : 1 + Math.floor(rnd() * 6));
-        }
-        tot += besteVak(kaart, cur).w;
-      }
-      const w = tot / proeven;
+      const w = verwachting(kaart, d, m, worpenOver, proeven, rnd);
       if (w > bw) { bw = w; best = m; }
     }
     return best;

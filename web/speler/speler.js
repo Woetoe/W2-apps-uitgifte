@@ -13,6 +13,8 @@
    In node (tests): module.exports = { maak } met maak({ url, fetch, opslag }) → { speler, scores }. */
 (function (root) {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const SKEY = 'w2-speler', HKEY = 'w2-scores';
 
@@ -31,7 +33,7 @@
   function localOpslag() {
     return {
       get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { stil(e, 'opslaan'); } }
     };
   }
   function nieuwId() {
@@ -40,16 +42,58 @@
     return Array.from(a, b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   }
 
-  function maak(env) {
-    env = env || {};
-    const O = env.opslag || localOpslag();
-    const avx = () => env.avatar || root.W2AVATAR || null;
-    const url = () => String(env.url || root.W2_SAMEN_URL || DEFAULT_URL).replace(/\/+$/, '');
-    const F = (...a) => (env.fetch || root.fetch.bind(root))(...a);
+  const naamSchoon = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  const naamOk = n => naamSchoon(n).length >= 2;
+  /** Highscorelijst uit de database: alleen geldige regels, hoogste eerst (gelijk: wie eerst was), met plek. */
+  function lijstVan(data, mijnId, av) {
+    const lijst = Object.entries(data && typeof data === 'object' ? data : {})
+      .filter(([pid, v]) => /^[a-z0-9]{16}$/.test(pid) && v && typeof v.naam === 'string' && typeof v.s === 'number')
+      .map(([pid, v]) => ({ id: pid, naam: naamSchoon(v.naam) || '?', av: av ? av.uitCode(v.av) : v.av, s: v.s, x: typeof v.x === 'string' ? v.x : '', t: +v.t || 0, ik: pid === mijnId }))
+      .sort((a, b) => b.s - a.s || a.t - b.t);
+    let plek = 0, vorige = null;
+    lijst.forEach((m, i) => { if (m.s !== vorige) { plek = i + 1; vorige = m.s; } m.plek = plek; });
+    return lijst;
+  }
+  /** Eén uitslag (m, op dag d in spel) bij de totaalstand van die persoon optellen; de nieuwste naam en avatar winnen. */
+  function telMee(mensen, spel, d, m) {
+    const p = mensen[m.id] || (mensen[m.id] = { id: m.id, naam: m.naam, av: m.av, totaal: 0, per: {}, dagenSet: {}, gespeeld: 0, winst: 0, ik: m.ik, laatst: '', t: 0 });
+    p.totaal += m.s; p.per[spel] = (p.per[spel] || 0) + m.s; p.gespeeld++; p.dagenSet[d] = 1;
+    if (m.plek === 1) p.winst++;
+    if (d > p.laatst || (d === p.laatst && m.t > p.t)) { p.laatst = d; p.t = m.t; p.naam = m.naam; p.av = m.av; }
+  }
+  /** Totaalstand optellen uit de lijsten per challenge en dag (zie totaal hieronder). */
+  function telTotaal(spellen, per, van, tot) {
+    const mensen = {};
+    per.forEach((dagen, i) => {
+      const spel = spellen[i];
+      for (const [d, L] of Object.entries(dagen)) {
+        if (d > tot || (van && d < van)) continue;
+        for (const m of L) telMee(mensen, spel, d, m);
+      }
+    });
+    const lijst = Object.values(mensen).map(p => {
+      const rest = Object.assign({}, p);
+      delete rest.dagenSet; delete rest.t;
+      return Object.assign(rest, { dagen: Object.keys(p.dagenSet).length });
+    }).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst || a.naam.localeCompare(b.naam));
+    let plek = 0, vorige = null;
+    lijst.forEach((m, i) => { if (m.totaal !== vorige) { plek = i + 1; vorige = m.totaal; } m.plek = plek; });
+    return lijst;
+  }
+  /** Weekstand optellen uit de lijsten van zeven dagen (zie week hieronder). */
+  function telWeek(dagen, lijsten) {
+    const mensen = {};
+    lijsten.forEach((L, i) => L.forEach(m => {
+      const p = mensen[m.id] || (mensen[m.id] = { id: m.id, naam: m.naam, av: m.av, totaal: 0, dagen: 0, winst: 0, ik: m.ik, laatst: '' });
+      p.totaal += m.s; p.dagen++;
+      if (m.plek === 1) p.winst++;
+      if (dagen[i] > p.laatst) { p.laatst = dagen[i]; p.naam = m.naam; p.av = m.av; }
+    }));
+    return Object.values(mensen).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst);
+  }
 
-    // ---------------------------------------------------------------- speler
-    const naamSchoon = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-    const naamOk = n => naamSchoon(n).length >= 2;
+  // ---------------------------------------------------------------- speler
+  function maakSpeler(O, avx) {
     function ruw() { const s = O.get(SKEY, null); return s && typeof s === 'object' ? s : {}; }
     function id() {
       const s = ruw();
@@ -70,12 +114,15 @@
       s.id = /^[a-z0-9]{16}$/.test(s.id || '') ? s.id : nieuwId();
       s.sinds = s.sinds || Date.now();
       O.set(SKEY, s);
-      try { localStorage.setItem('w2-name', s.naam); } catch (e) {}   // zelfde naam als in de spellen
+      try { localStorage.setItem('w2-name', s.naam); } catch (e) { stil(e, 'opslaan'); }   // zelfde naam als in de spellen
       return get();
     }
-    const speler = { get, id, set, naamOk, naamSchoon };
+    return { get, id, set, naamOk, naamSchoon };
+  }
 
-    // ---------------------------------------------------------------- scores
+  // ---------------------------------------------------------------- scores
+  function maakScores(o) {
+    const { env, O, F, url, avx, speler } = o, { get, id } = speler;
     function st() { const s = O.get(HKEY, null) || {}; s.mijn = s.mijn || {}; return s; }
     /** Jouw uitslag van een dag: { s, x, gemeld } of null. */
     function mijn(spel, datum) { const s = st(); return (s.mijn[spel] || {})[datum || vandaag()] || null; }
@@ -89,39 +136,13 @@
         s.mijn[spel][datum] = { s: Math.max(0, Math.min(100000, Math.round(+score || 0))), x: String(uitleg || '').slice(0, 100), gemeld: false, op: Date.now() };
         O.set(HKEY, s);
       }
-      try { await inhalen(); } catch (e) {}
+      try { await inhalen(); } catch (e) { stil(e, 'gegevens'); }
       return true;
     }
 
     /** Alles wat nog niet in de highscorelijst staat alsnog versturen (alleen met een speler, alleen de laatste 7 dagen). */
-    async function inhalen() {
-      const ik = get();
-      if (!ik) return { verstuurd: 0, wacht: aantalWacht(), speler: false };
-      const s = st(), grens = plusDagen(vandaag(), -6);
-      let verstuurd = 0;
-      for (const spel of Object.keys(s.mijn)) {
-        for (const [datum, r] of Object.entries(s.mijn[spel])) {
-          if (r.gemeld || datum < grens) continue;
-          const pad = url() + '/h/' + spel + '/' + datum + '/' + ik.id + '.json';
-          const body = { naam: ik.naam, av: avx() ? avx().code(ik.av) : '', s: r.s, t: { '.sv': 'timestamp' } };
-          if (r.x) body.x = r.x;
-          let res;
-          try { res = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(pad) : pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-          catch (e) { O.set(HKEY, s); return { verstuurd, wacht: aantalWacht(), offline: true, speler: true }; }
-          if (res.ok) { r.gemeld = true; verstuurd++; s.regels = false; continue; }
-          // Stond er al iets (eerder verstuurd, alleen het antwoord kwam niet aan)? Dan is het goed.
-          try { const g = await F(pad); if (g.ok && await g.json()) { r.gemeld = true; continue; } } catch (e) {}
-          if (res.status === 401 || res.status === 403) s.regels = true;
-        }
-      }
-      O.set(HKEY, s);
-      return { verstuurd, wacht: aantalWacht(), speler: true, regels: !!s.regels };
-    }
-    function aantalWacht() {
-      const s = st(), grens = plusDagen(vandaag(), -6); let n = 0;
-      for (const spel of Object.keys(s.mijn)) for (const [d, r] of Object.entries(s.mijn[spel])) if (!r.gemeld && d >= grens) n++;
-      return n;
-    }
+    const inhalen = () => inhalenNaar({ O, F, url, avx, env, get, st, aantalWacht });
+    const aantalWacht = () => telWacht(st());
     const regelsOntbreken = () => !!st().regels;
 
     const cache = {};
@@ -136,16 +157,7 @@
       cache[k] = { op: Date.now(), lijst };
       return lijst;
     }
-    function maakLijst(data) {
-      const mijnId = id();
-      const lijst = Object.entries(data && typeof data === 'object' ? data : {})
-        .filter(([pid, v]) => /^[a-z0-9]{16}$/.test(pid) && v && typeof v.naam === 'string' && typeof v.s === 'number')
-        .map(([pid, v]) => ({ id: pid, naam: naamSchoon(v.naam) || '?', av: avx() ? avx().uitCode(v.av) : v.av, s: v.s, x: typeof v.x === 'string' ? v.x : '', t: +v.t || 0, ik: pid === mijnId }))
-        .sort((a, b) => b.s - a.s || a.t - b.t);
-      let plek = 0, vorige = null;
-      lijst.forEach((m, i) => { if (m.s !== vorige) { plek = i + 1; vorige = m.s; } m.plek = plek; });
-      return lijst;
-    }
+    const maakLijst = data => lijstVan(data, id(), avx());
 
     /** Alle dagen van één challenge in één keer: { datum: lijst }. Vult ook de cache van haal(). */
     async function alleDagen(spel, opts) {
@@ -173,26 +185,7 @@
       const per = await Promise.all(spellen.map(spel => (van === tot
         ? haal(spel, tot, opts).then(L => ({ [tot]: L }))
         : alleDagen(spel, opts))));
-      const mensen = {};
-      per.forEach((dagen, i) => {
-        const spel = spellen[i];
-        for (const [d, L] of Object.entries(dagen)) {
-          if (d > tot || (van && d < van)) continue;
-          for (const m of L) {
-            const p = mensen[m.id] || (mensen[m.id] = { id: m.id, naam: m.naam, av: m.av, totaal: 0, per: {}, dagenSet: {}, gespeeld: 0, winst: 0, ik: m.ik, laatst: '', t: 0 });
-            p.totaal += m.s; p.per[spel] = (p.per[spel] || 0) + m.s; p.gespeeld++; p.dagenSet[d] = 1;
-            if (m.plek === 1) p.winst++;
-            if (d > p.laatst || (d === p.laatst && m.t > p.t)) { p.laatst = d; p.t = m.t; p.naam = m.naam; p.av = m.av; }
-          }
-        }
-      });
-      const lijst = Object.values(mensen).map(p => {
-        const { dagenSet, t, ...rest } = p;
-        return Object.assign(rest, { dagen: Object.keys(dagenSet).length });
-      }).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst || a.naam.localeCompare(b.naam));
-      let plek = 0, vorige = null;
-      lijst.forEach((m, i) => { if (m.totaal !== vorige) { plek = i + 1; vorige = m.totaal; } m.plek = plek; });
-      return lijst;
+      return telTotaal(spellen, per, van, tot);
     }
 
     /** Stand over 7 dagen tot en met eind: [{ id, naam, av, totaal, dagen, winst, ik }], meeste punten eerst. */
@@ -200,17 +193,63 @@
       eind = eind || vandaag();
       const dagen = Array.from({ length: 7 }, (_, i) => plusDagen(eind, -i));
       const lijsten = await Promise.all(dagen.map(d => haal(spel, d, opts).catch(() => [])));
-      const mensen = {};
-      lijsten.forEach((L, i) => L.forEach(m => {
-        const p = mensen[m.id] || (mensen[m.id] = { id: m.id, naam: m.naam, av: m.av, totaal: 0, dagen: 0, winst: 0, ik: m.ik, laatst: '' });
-        p.totaal += m.s; p.dagen++;
-        if (m.plek === 1) p.winst++;
-        if (dagen[i] > p.laatst) { p.laatst = dagen[i]; p.naam = m.naam; p.av = m.av; }
-      }));
-      return Object.values(mensen).sort((a, b) => b.totaal - a.totaal || b.winst - a.winst);
+      return telWeek(dagen, lijsten);
     }
 
-    const scores = { SPELLEN, meld, inhalen, haal, week, totaal, alleDagen, mijn, regelsOntbreken, aantalWacht, vandaag, plusDagen };
+    return { SPELLEN, meld, inhalen, haal, week, totaal, alleDagen, mijn, regelsOntbreken, aantalWacht, vandaag, plusDagen };
+  }
+  /** inhalen: zie maakScores. c = { O, F, url, avx, env, get, st, aantalWacht } */
+  /** Het adres via het tussenstation van Wouter (als dat er is en er geen eigen adres is ingesteld). */
+  const eigenUrl = async (env, pad) => (root.W2Eigen && !env.url ? root.W2Eigen.url(pad) : pad);
+  /** Eén score versturen: 'ok', 'offline', 'stond' (stond er al), 'regels' (database weigert) of 'anders'. */
+  async function stuurScore(c, pad, ik, r) {
+    const { F, avx, env } = c;
+    const body = { naam: ik.naam, av: avx() ? avx().code(ik.av) : '', s: r.s, t: { '.sv': 'timestamp' } };
+    if (r.x) body.x = r.x;
+    let res;
+    try { res = await F(await eigenUrl(env, pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch (e) { return 'offline'; }
+    if (res.ok) { r.gemeld = true; return 'ok'; }
+    // Stond er al iets (eerder verstuurd, alleen het antwoord kwam niet aan)? Dan is het goed.
+    try { const g = await F(pad); if (g.ok && await g.json()) { r.gemeld = true; return 'stond'; } } catch (e) { stil(e, 'gegevens'); }
+    return res.status === 401 || res.status === 403 ? 'regels' : 'anders';
+  }
+  async function inhalenNaar(c) {
+    const { O, url, get, st, aantalWacht } = c;
+    const ik = get();
+    if (!ik) return { verstuurd: 0, wacht: aantalWacht(), speler: false };
+    const s = st(), grens = plusDagen(vandaag(), -6);
+    let verstuurd = 0;
+    for (const spel of Object.keys(s.mijn)) {
+      for (const [datum, r] of Object.entries(s.mijn[spel])) {
+        if (r.gemeld || datum < grens) continue;
+        const uit = await stuurScore(c, url() + '/h/' + spel + '/' + datum + '/' + ik.id + '.json', ik, r);
+        if (uit === 'offline') { O.set(HKEY, s); return { verstuurd, wacht: aantalWacht(), offline: true, speler: true }; }
+        if (uit === 'ok') { verstuurd++; s.regels = false; }
+        if (uit === 'regels') s.regels = true;
+      }
+    }
+    O.set(HKEY, s);
+    return { verstuurd, wacht: aantalWacht(), speler: true, regels: !!s.regels };
+  }
+  function telWacht(s) {
+    const grens = plusDagen(vandaag(), -6); let n = 0;
+    for (const spel of Object.keys(s.mijn)) for (const [d, r] of Object.entries(s.mijn[spel])) if (!r.gemeld && d >= grens) n++;
+    return n;
+  }
+
+  function maak(env) {
+    env = env || {};
+    const O = env.opslag || localOpslag();
+    const avx = () => env.avatar || root.W2AVATAR || null;
+    const url = () => String(env.url || root.W2_SAMEN_URL || DEFAULT_URL).replace(/\/+$/, '');
+    const F = (...a) => (env.fetch || root.fetch.bind(root))(...a);
+
+    const speler = maakSpeler(O, avx);
+    const scores = maakScores({ env, O, F, url, avx, speler });
+    // Meteen bij het openen claimen (als de inlog aan staat), niet pas bij het eerste opslaan: zo is je kasteel zo kort
+    // mogelijk 'vrij'. W2Eigen.q() vangt zelf alle fouten op en doet niets zolang de inlog uit staat.
+    if (root.W2Eigen && !env.url && !env.fetch && speler.get()) setTimeout(() => { root.W2Eigen.q(); }, 0);
     return { speler, scores };
   }
 

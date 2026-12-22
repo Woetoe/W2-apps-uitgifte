@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kroonschuiver</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Kroonschuiver in 3D: een echte kermiskast. Bovenin een pinnenbord achter glas, daaronder de schuif met de
+   bovenplaat, en een tafel van gepolijst metaal vol gouden munten (met W2-stempel). Fiches met punten (1, 2, 5)
+   vallen van bovenaf tussen de munten. Natuurkunde: motor.js (Rapier), beeld: three.js (beeld3d.js). */
+:root{
+  --bg:#140f22; --goud:#f2c230; --paars:#a77bff;
+  --panel:#ffffff10; --line:#ffffff24; --text:#f6f0ff; --muted:#bfb3d9; --acc:#ffd24a; --ink:#2a1f00; --rood:#ff5a5a;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 0%,#2c1f4d,var(--bg) 60%);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:8px;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(8px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top h1{flex:1;margin:0;font:800 21px/1 var(--f-display);text-align:center;letter-spacing:.01em}
+.iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none;font-size:19px;color:var(--text)}
+.stand{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.stand div{border-radius:14px;background:var(--panel);border:1px solid var(--line);padding:6px 8px;text-align:center;display:flex;flex-direction:column;gap:1px;min-width:0}
+.stand b{font:800 20px/1.1 var(--f-display);white-space:nowrap}
+.stand small{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stand .kr b{color:var(--goud)}
+.kastje{position:relative;border-radius:24px;padding:6px;background:linear-gradient(180deg,#3b2866,#1c1430);border:2px solid #6b4fa8;box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 0 2px rgba(242,194,48,.25)}
+.kastje.schud{animation:schud .28s linear}
+@keyframes schud{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,1px)}40%{transform:translate(4px,-1px)}60%{transform:translate(-3px,0)}80%{transform:translate(2px,1px)}}
+canvas{display:block;width:100%;border-radius:18px;touch-action:none;background:#0b0816}
+.laden{position:absolute;inset:6px;border-radius:18px;display:grid;place-items:center;text-align:center;background:#0b0816;color:var(--muted);font-weight:700;padding:20px}
+.laden .munt{width:54px;height:54px;border-radius:50%;margin:0 auto 12px;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c230 55%,#a8780a);box-shadow:0 0 0 3px #b8860b inset;animation:draai 1.1s linear infinite}
+@keyframes draai{0%{transform:scaleX(1)}50%{transform:scaleX(.08)}100%{transform:scaleX(1)}}
+.krachten{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:none}
+.krachten span{background:rgba(20,15,34,.82);border:1px solid var(--paars);border-radius:999px;padding:3px 9px;font-size:13px;font-weight:800}
+.krachten span.tilt{border-color:var(--rood);color:#ffd0d0}
+.tikknop{position:absolute;right:14px;bottom:14px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(20,15,34,.78);color:#fff;font-size:21px;display:grid;place-items:center}
+.tip{font-size:14px;color:var(--muted);text-align:center;line-height:1.4;margin:0}
+.tip b{color:var(--text)}
+.melding{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;z-index:20;text-align:center;
+  font:800 30px/1.1 var(--f-display);color:var(--goud);text-shadow:0 3px 14px rgba(0,0,0,.8);transition:opacity .25s,transform .25s;width:90vw}
+.melding.aan{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.melding.rood{color:var(--rood)}
+.melding small{display:block;font:700 15px var(--f-body);color:#fff}
+.leeg{display:flex;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;background:#3a2a17;border:1px solid #6b4f24;font-size:14px}
+.btn{border:0;border-radius:14px;padding:11px 16px;min-height:46px;font-weight:800;font-size:16px;background:var(--acc);color:var(--ink)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:560px;margin:0 auto;background:#221838;border-radius:22px 22px 0 0;border:1px solid var(--line);
+  padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:10px;max-height:86vh;overflow:auto}
+.sheet h2{margin:0;font:800 24px var(--f-display)}
+.sheet ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.sheet .btn{width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="iconbtn" id="terug" type="button" aria-label="Terug">‹</button><h1>👑 Kroonschuiver</h1><button class="iconbtn" id="geluid" type="button" aria-label="Geluid">🔊</button><button class="iconbtn" id="uitleg" type="button" aria-label="Uitleg">?</button></div>
+  <div class="stand">
+    <div><b id="munten">0</b><small id="muntsub">speelmunten</small></div>
+    <div class="kr"><b id="vandaag">0</b><small id="vandaagsub">punten vandaag</small></div>
+    <div><b id="totaal">0</b><small>🏰 kasteelpunten</small></div>
+  </div>
+  <div class="kastje" id="kastje">
+    <canvas id="cv" aria-label="De muntenschuiver. Tik op de plek waar je je munt in het pinnenbord wilt gooien; houd vast om door te gooien."></canvas>
+    <div class="krachten" id="krachten"></div>
+    <button class="tikknop" id="tik" type="button" aria-label="Tik tegen de kast" title="Tik tegen de kast (of schud je telefoon)">👊</button>
+    <div class="laden" id="laden"><div><div class="munt"></div>De kast gaat aan…</div></div>
+  </div>
+  <div id="leeg" hidden></div>
+  <p class="tip">Tik op de plek waar je je munt wilt gooien, <b>houd vast</b> om door te gooien. Raak het paarse <b>bonusgat</b>! Elke <b>fiche</b> die over de voorrand valt is <b>1, 2 of 5 kasteelpunten</b>. Schud je telefoon om tegen de kast te tikken, maar niet te vaak…</p>
+</div>
+<div class="melding" id="melding"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="natuur.js"></script>
+<script src="starttafel.js"></script>
+<script src="motor.js"></script>
+<script src="beeld3d.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

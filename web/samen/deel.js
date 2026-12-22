@@ -30,6 +30,67 @@
   }
   const copy = o => JSON.parse(JSON.stringify(o));
 
+  /** Bestanden van één onderdeel: delen wat hier staat en elders ontbreekt, binnenhalen wat hier ontbreekt,
+      opruimen wat niemand meer gebruikt. Geeft files(map, cleanup). */
+  function bestandenDeler(kind, opts) {
+    let bezig = false;
+    const tried = new Set();   // bestanden die deze sessie al geprobeerd zijn
+    /** Hier wel, in de ruimte nog niet: delen. */
+    async function deelBestand(f) {
+      let text = '';
+      try { text = await f.get(); } catch (e) { text = ''; }
+      if (!text) return;   // hier ook niet: wacht op het apparaat dat hem heeft
+      tried.add(f.id);
+      try { await S.uploadFile(f.id, { soort: kind, naam: f.naam || '', mime: f.mime || '' }, text); }
+      catch (e) { tried.delete(f.id); }
+    }
+    /** In de ruimte wel, hier nog niet: binnenhalen. */
+    async function haalBestand(f) {
+      let have = '';
+      try { have = await f.get(); } catch (e) { have = e && e.message === 'LOCKED' ? 'op slot' : ''; }   // op slot: later
+      if (have) return;
+      tried.add(f.id);
+      try {
+        const text = await S.downloadFile(f.id);
+        if (!text) { tried.delete(f.id); return; }
+        await f.put(text);
+        if (opts.bestandBinnen) opts.bestandBinnen(f.id);
+      } catch (e) { tried.delete(f.id); }
+    }
+    /** Opruimen: beschrijvingen van dit onderdeel die geen enkel item meer gebruikt. */
+    const ruimOp = need => Object.entries(S.data.bestanden).forEach(([id, m]) => { if (m && m.soort === kind && !need.has(id)) S.deleteFile(id); });
+    return async function files(map, cleanup) {
+      if (!opts.bestanden || bezig || !S.status.synced) return;
+      bezig = true;
+      try {
+        const need = new Map();
+        Object.values(map).forEach(o => (opts.bestanden(o) || []).forEach(f => need.set(f.id, f)));
+        for (const f of need.values()) {
+          if (tried.has(f.id)) continue;
+          if (S.data.bestanden[f.id]) await haalBestand(f); else await deelBestand(f);
+        }
+        if (cleanup) ruimOp(need);
+      } finally { bezig = false; }
+    };
+  }
+
+  /** De ids van dit onderdeel die op de vraag "bijna alles verdwenen" wachten (of al gekozen zijn). */
+  const verdwenenLijst = (vd, kind) => new Set((vd && vd.soorten && vd.soorten[kind]) || []);
+  /** Meer dan de helft in één keer weg (en niet maar een paar dingen)? */
+  const teVeelWeg = (nieuw, local) => nieuw.length >= 3 && nieuw.length * 2 > Object.keys(local).length;
+  /** Wat er met een elders verwijderd ding gebeurt: 'vraag' (laten staan), 'terug' of 'weg'. */
+  const keuzeVoor = (opLijst, vd, teVeel) => opLijst ? (vd.keuze || 'vraag') : teVeel ? 'vraag' : 'weg';
+  const wachtOpKeuze = () => !!(S.verdwenen && !S.verdwenen.keuze);
+  const STATUS_TEKST = { live: 'Gedeeld', offline: 'Offline', fout: 'Fout' };
+  const nietAlles = st => st.status === 'live' && (st.niet || []).length > 0;
+  /** De uitleg als je op het statuslabel tikt. */
+  function statusUitleg(st) {
+    if (nietAlles(st)) return nietTekst(st.niet);
+    if (st.status === 'fout') return st.msg;
+    if (st.status === 'live') return 'Gedeeld met ' + Object.values(S.data.leden).map(m => m.naam).join(' & ') + '. Wijzigingen gaan meteen naar de anderen.';
+    return st.status === 'offline' ? 'Geen internet. Wijzigingen gaan mee zodra je weer online bent.' : 'Bezig met verbinden…';
+  }
+
   function koppel(opts) {
     const kind = opts.kind;
     // Extra groep (Kosten delen met een maat): eigen boekhouding per groep (@<slot>), los van je eerste Samen.
@@ -42,8 +103,8 @@
     const saveSnap = () => { D.set(SNAP, snap); D.set(WACHT, wacht); D.set(GEZIEN, gezien); };
     const onServer = id => S.onServer ? S.onServer(kind, id) : true;
     const pendingHere = id => S.isPending ? S.isPending(kind, id) : false;
-    let chain = Promise.resolve(), timer = null, busyFiles = false, active = false;
-    const tried = new Set();   // bestanden die deze sessie al geprobeerd zijn
+    let chain = Promise.resolve(), timer = null, active = false;
+    const files = bestandenDeler(kind, opts);
 
     const remoteMap = () => {
       const out = {};
@@ -75,6 +136,61 @@
     }
     const pushSoon = () => { clearTimeout(timer); timer = setTimeout(push, 250); };
 
+    /** Bevestigd: Firebase heeft precies wat wij stuurden en er wacht niets meer. */
+    function bevestig(remote) {
+      for (const [id, r] of Object.entries(remote)) {
+        if (!onServer(id) || pendingHere(id)) continue;
+        if (wacht[id] && hash(r) === wacht[id]) delete wacht[id];
+        if (!wacht[id]) gezien[id] = true;
+      }
+    }
+    const hierWeg = (id, hr) => snap[id] === hr && !pendingHere(id);
+    const hierAnders = (id, hl) => snap[id] !== hl || !!wacht[id];
+    /** Wat in Firebase staat naast wat hier staat: gelijk, hier gewijzigd (wij winnen), of elders gewijzigd (zij winnen). */
+    function vanServer(remote, local, merged, out, changed) {
+      for (const [id, r] of Object.entries(remote)) {
+        const l = local[id];
+        const hl = l ? hash(l) : '', hr = hash(r);
+        // Hier verwijderd terwijl het in Firebase nog precies zo staat als bij de laatste synchronisatie
+        // (het verwijderen was nog niet verstuurd): niet terugzetten, maar alsnog verwijderen.
+        if (!l && hierWeg(id, hr)) { S.del(kind, id); delete snap[id]; delete wacht[id]; delete gezien[id]; continue; }
+        if (l && hl === hr) { merged[id] = l; snap[id] = hr; continue; }
+        // hier gewijzigd, of verstuurd maar nooit bevestigd (bv. app dicht zonder internet): de versie hier wint
+        if (l && hierAnders(id, hl)) { merged[id] = l; out.push(id); continue; }
+        merged[id] = r; snap[id] = hr; changed.push(id);
+      }
+    }
+    /** Wat hier staat maar niet (meer) in Firebase: nog onderweg, nieuw hier, of elders verwijderd. Geeft de elders verwijderde. */
+    function nietOpServer(remote, local, merged, out) {
+      const elders = [];   // stond in Firebase, nu weg: elders verwijderd
+      for (const [id, l] of Object.entries(local)) {
+        if (remote[id]) continue;
+        if (onServer(id)) { merged[id] = l; continue; }   // staat in Firebase maar is nog niet ontsleuteld: afwachten
+        if (gezien[id] && !wacht[id] && !pendingHere(id) && snap[id] === hash(l)) { elders.push(id); continue; }
+        merged[id] = l; out.push(id);   // nieuw hier, nooit aangekomen, of hier gewijzigd na verwijderen elders: (opnieuw) delen
+      }
+      return elders;
+    }
+    /** Elders verwijderd: weghalen, of eerst vragen als er in één keer te veel verdwijnt (bescherming tegen alles-wissen). */
+    function eldersWeg(elders, local, merged, out, changed) {
+      const vd = S.verdwenen || null, lijst = verdwenenLijst(vd, kind);
+      const nieuw = elders.filter(id => !lijst.has(id));
+      const teVeel = teVeelWeg(nieuw, local);
+      if (teVeel && S.meldVerdwenen) S.meldVerdwenen(kind, nieuw);
+      const klaar = [];
+      for (const id of elders) {
+        const keuze = keuzeVoor(lijst.has(id), vd, teVeel);
+        if (eldersKeuze(id, keuze, local, merged, out, changed) && lijst.has(id)) klaar.push(id);
+      }
+      if (klaar.length && S.verdwenenKlaar) S.verdwenenKlaar(kind, klaar);
+    }
+    /** Eén elders verwijderd ding: laten staan tot er gekozen is (false), terugzetten of ook hier weghalen. */
+    function eldersKeuze(id, keuze, local, merged, out, changed) {
+      if (keuze === 'vraag') { merged[id] = local[id]; return false; }
+      if (keuze === 'terug') { delete gezien[id]; merged[id] = local[id]; out.push(id); }
+      else { delete snap[id]; delete gezien[id]; changed.push(id); }
+      return true;
+    }
     /** Samenvoegen met wat er in de gedeelde ruimte staat. */
     function reconcile() {
       if (!active || !S.status.synced) return Promise.resolve();
@@ -83,83 +199,15 @@
         const remote = remoteMap();
         const merged = {}, out = [], changed = [];
         const me = S.cfg && S.cfg.me ? S.cfg.me.id : '';
-        // Bevestigd: Firebase heeft precies wat wij stuurden en er wacht niets meer.
-        for (const [id, r] of Object.entries(remote)) {
-          if (!onServer(id) || pendingHere(id)) continue;
-          if (wacht[id] && hash(r) === wacht[id]) delete wacht[id];
-          if (!wacht[id]) gezien[id] = true;
-        }
-        for (const [id, r] of Object.entries(remote)) {
-          const l = local[id];
-          const hl = l ? hash(l) : '', hr = hash(r);
-          // Hier verwijderd terwijl het in Firebase nog precies zo staat als bij de laatste synchronisatie
-          // (het verwijderen was nog niet verstuurd): niet terugzetten, maar alsnog verwijderen.
-          if (!l && snap[id] === hr && !pendingHere(id)) { S.del(kind, id); delete snap[id]; delete wacht[id]; delete gezien[id]; continue; }
-          if (l && hl === hr) { merged[id] = l; snap[id] = hr; continue; }
-          // hier gewijzigd, of verstuurd maar nooit bevestigd (bv. app dicht zonder internet): de versie hier wint
-          if (l && (snap[id] !== hl || wacht[id])) { merged[id] = l; out.push(id); continue; }
-          merged[id] = r; snap[id] = hr; changed.push(id);
-        }
-        const elders = [];   // stond in Firebase, nu weg: elders verwijderd
-        for (const [id, l] of Object.entries(local)) {
-          if (remote[id]) continue;
-          if (onServer(id)) { merged[id] = l; continue; }   // staat in Firebase maar is nog niet ontsleuteld: afwachten
-          if (gezien[id] && !wacht[id] && !pendingHere(id) && snap[id] === hash(l)) { elders.push(id); continue; }
-          merged[id] = l; out.push(id);   // nieuw hier, nooit aangekomen, of hier gewijzigd na verwijderen elders: (opnieuw) delen
-        }
-        // Bescherming tegen alles-wissen: verdwijnt meer dan de helft in één keer, dan eerst vragen (Samen).
-        const vd = S.verdwenen || null, lijst = new Set(vd && vd.soorten && vd.soorten[kind] || []);
-        const nieuw = elders.filter(id => !lijst.has(id));
-        const teVeel = nieuw.length >= 3 && nieuw.length * 2 > Object.keys(local).length;
-        if (teVeel && S.meldVerdwenen) S.meldVerdwenen(kind, nieuw);
-        const klaar = [];
-        for (const id of elders) {
-          const keuze = lijst.has(id) ? (vd.keuze || 'vraag') : teVeel ? 'vraag' : 'weg';
-          if (keuze === 'vraag') { merged[id] = local[id]; continue; }   // laten staan tot er gekozen is
-          if (keuze === 'terug') { delete gezien[id]; merged[id] = local[id]; out.push(id); }
-          else { delete snap[id]; delete gezien[id]; changed.push(id); }
-          if (lijst.has(id)) klaar.push(id);
-        }
-        if (klaar.length && S.verdwenenKlaar) S.verdwenenKlaar(kind, klaar);
+        bevestig(remote);
+        vanServer(remote, local, merged, out, changed);
+        const elders = nietOpServer(remote, local, merged, out);
+        eldersWeg(elders, local, merged, out, changed);
         out.forEach(id => { const h = hash(merged[id]); S.put(kind, id, { o: copy(merged[id]), door: me }); snap[id] = h; wacht[id] = h; });
         saveSnap();
         if (changed.length) await opts.schrijf(merged, changed);
         files(merged, true);
       });
-    }
-
-    /** Bestanden: delen wat hier staat en elders ontbreekt, binnenhalen wat hier ontbreekt, opruimen wat niemand meer gebruikt. */
-    async function files(map, cleanup) {
-      if (!opts.bestanden || busyFiles || !S.status.synced) return;
-      busyFiles = true;
-      try {
-        const need = new Map();
-        Object.values(map).forEach(o => (opts.bestanden(o) || []).forEach(f => need.set(f.id, f)));
-        for (const f of need.values()) {
-          const meta = S.data.bestanden[f.id];
-          if (tried.has(f.id)) continue;
-          if (!meta) {
-            let text = '';
-            try { text = await f.get(); } catch (e) { text = ''; }
-            if (!text) continue;   // hier ook niet: wacht op het apparaat dat hem heeft
-            tried.add(f.id);
-            try { await S.uploadFile(f.id, { soort: kind, naam: f.naam || '', mime: f.mime || '' }, text); }
-            catch (e) { tried.delete(f.id); }
-          } else {
-            let have = '';
-            try { have = await f.get(); } catch (e) { have = e && e.message === 'LOCKED' ? 'op slot' : ''; }   // op slot: later
-            if (have) continue;
-            tried.add(f.id);
-            try {
-              const text = await S.downloadFile(f.id);
-              if (text) { await f.put(text); if (opts.bestandBinnen) opts.bestandBinnen(f.id); }
-              else tried.delete(f.id);
-            } catch (e) { tried.delete(f.id); }
-          }
-        }
-        // Opruimen: beschrijvingen van dit onderdeel die geen enkel item meer gebruikt
-        if (cleanup) Object.entries(S.data.bestanden).forEach(([id, m]) => { if (m && m.soort === kind && !need.has(id)) S.deleteFile(id); });
-      } finally { busyFiles = false; }
     }
 
     const api = {
@@ -202,18 +250,16 @@
     const draw = () => {
       if (!S.cfg) { b.className = 'deelst'; b.innerHTML = '<i></i>Niet gedeeld'; b.title = 'Koppel Samen om dit met je partner te delen'; return; }
       const st = S.status;
-      if (S.verdwenen && !S.verdwenen.keuze) { b.className = 'deelst fout'; b.innerHTML = '<i></i>Let op'; b.title = 'Bijna alles is in één keer verdwenen. Kijk in Samen.'; return; }
-      const half = st.status === 'live' && (st.niet || []).length;
+      if (wachtOpKeuze()) { b.className = 'deelst fout'; b.innerHTML = '<i></i>Let op'; b.title = 'Bijna alles is in één keer verdwenen. Kijk in Samen.'; return; }
+      const half = nietAlles(st);
       b.className = 'deelst ' + (half ? 'half' : st.status);
-      b.innerHTML = '<i></i>' + (half ? 'Niet alles gedeeld' : st.status === 'live' ? 'Gedeeld' : st.status === 'offline' ? 'Offline' : st.status === 'fout' ? 'Fout' : 'Verbinden…');
+      b.innerHTML = '<i></i>' + (half ? 'Niet alles gedeeld' : STATUS_TEKST[st.status] || 'Verbinden…');
       b.title = st.msg || '';
     };
     b.addEventListener('click', e => {
-      if (!S.cfg || (S.verdwenen && !S.verdwenen.keuze)) return;   // naar Samen om te koppelen of te kiezen
+      if (!S.cfg || wachtOpKeuze()) return;   // naar Samen om te koppelen of te kiezen
       e.preventDefault();
-      const st = S.status;
-      const t = st.status === 'live' && (st.niet || []).length ? nietTekst(st.niet) : st.status === 'fout' ? st.msg : st.status === 'live' ? 'Gedeeld met ' + Object.values(S.data.leden).map(m => m.naam).join(' & ') + '. Wijzigingen gaan meteen naar de anderen.'
-        : st.status === 'offline' ? 'Geen internet. Wijzigingen gaan mee zodra je weer online bent.' : 'Bezig met verbinden…';
+      const t = statusUitleg(S.status);
       window.UI ? UI.toast(t, 4500) : alert(t);
     });
     S.on(w => { if (w === 'status' || w === 'sync' || w === 'verdwenen') draw(); });

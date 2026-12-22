@@ -57,6 +57,7 @@
     schuiver: { g: 'solo', s: [1, 1], m: '' },
     slangen: { g: 'solo', s: [1, 1], m: '' },
     legioen: { g: 'solo', s: [1, 1], m: 'p' },
+    hofkaarten: { g: 'kaart', s: [1, 1], m: 'p' },
     bolwerk: { g: 'solo', s: [1, 1], m: '' },
     artis: { g: 'solo', s: [1, 1], m: '' },
 
@@ -82,20 +83,21 @@
   ];
 
   /** Klopt dit label voor dit spel? app = in de Android-app (daar werken meer telefoons ook zonder internet). */
+  /** Wat elk label vraagt van een spel (min/max spelers en manieren: e = één telefoon, n = meer telefoons, p = computer). */
+  const LABEL_EIS = {
+    alleen: (min) => min === 1,
+    twee: (min, max) => min <= 2 && max >= 2,
+    groep: (min, max) => max >= 3,
+    een: (min, max, m) => m.includes('e'),
+    meer: (min, max, m) => m.includes('n'),
+    pc: (min, max, m) => m.includes('p'),
+    // Zonder internet: alleen spelen, tegen de computer of op één telefoon gaat overal; meer telefoons alleen in de app (dichtbij)
+    offline: (min, max, m, app) => min === 1 || m.includes('p') || m.includes('e') || Boolean(app && m.includes('n')),
+  };
   function heeft(sp, label, app) {
-    if (!sp) return false;
+    if (!sp || !Object.prototype.hasOwnProperty.call(LABEL_EIS, label)) return false;
     const [min, max] = sp.s, m = sp.m || '';
-    switch (label) {
-      case 'alleen': return min === 1;
-      case 'twee': return min <= 2 && max >= 2;
-      case 'groep': return max >= 3;
-      case 'een': return m.includes('e');
-      case 'meer': return m.includes('n');
-      case 'pc': return m.includes('p');
-      // Zonder internet: alleen spelen, tegen de computer of op één telefoon gaat overal; meer telefoons alleen in de app (dichtbij)
-      case 'offline': return min === 1 || m.includes('p') || m.includes('e') || (app && m.includes('n'));
-    }
-    return false;
+    return LABEL_EIS[label](min, max, m, app);
   }
   /** Alle aangetikte labels moeten kloppen. Zonder internet mét twee of een groep: dan moet samen spelen ook zonder
       internet gaan (op één telefoon, of in de app met meer telefoons dichtbij). */
@@ -152,7 +154,7 @@
   const doc = root.document;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const get = () => { try { return stand(root.W2D ? W2D.get(SLEUTEL, null) : JSON.parse(localStorage.getItem('w2d-' + SLEUTEL) || 'null')); } catch (e) { return stand(null); } };
-  const zet = v => { try { if (root.W2D) W2D.set(SLEUTEL, v); else localStorage.setItem('w2d-' + SLEUTEL, JSON.stringify(v)); } catch (e) {} };
+  const zet = v => { try { if (root.W2D) W2D.set(SLEUTEL, v); else localStorage.setItem('w2d-' + SLEUTEL, JSON.stringify(v)); } catch (e) { /* opslag vol of uit: niet erg */ } };
 
   const css = doc.createElement('style');
   css.textContent = `
@@ -274,34 +276,56 @@
       tekenBalk();
       telAf();
     }
+    /** Uitleg als er niets te zien is. */
+    function leegTekst() {
+      if (st.kies === 'fav' && !st.fav.length) return '<b>Nog geen favorieten</b>Tik op ☆ bij een spel, dan staat het hier.<br><button type="button" data-kies="alles">Alle spellen</button>';
+      if (st.kies === 'alles' && !st.labels.length) return '<b>Niets op dit scherm</b>Tik onderaan op + Toevoegen om te kiezen wat je hier wilt.';
+      return '<b>Geen spellen met deze keuze</b>Haal een filter weg of kijk bij Alles.<br><button type="button" data-reset>Alles tonen</button>';
+    }
+    function telTekstVoor(n) {
+      if (st.kies === 'alles' && !st.labels.length) return `${n} spellen`;
+      const filter = st.labels.length ? ' · ' + st.labels.map(l => LABELS.find(L => L.id === l).em).join(' ') : '';
+      return `${n} ${n === 1 ? 'spel' : 'spellen'} in ${naamVan(st.kies)}${filter}`;
+    }
     function telAf() {
       const n = tegels.filter(t => !t.classList.contains('si-uit') && !t.classList.contains('sk-uit')).length;
-      const filter = st.labels.length ? ' · ' + st.labels.map(l => LABELS.find(L => L.id === l).em).join(' ') : '';
-      telTekst.textContent = (st.kies === 'alles' && !st.labels.length) ? `${n} spellen` : `${n} ${n === 1 ? 'spel' : 'spellen'} in ${naamVan(st.kies)}${filter}`;
+      telTekst.textContent = telTekstVoor(n);
       if (n || p.classList.contains('sk-bewerk')) { leeg.hidden = true; return; }
       leeg.hidden = false;
-      leeg.innerHTML = st.kies === 'fav' && !st.fav.length
-        ? '<b>Nog geen favorieten</b>Tik op ☆ bij een spel, dan staat het hier.<br><button type="button" data-kies="alles">Alle spellen</button>'
-        : st.kies === 'alles' && !st.labels.length ? '<b>Niets op dit scherm</b>Tik onderaan op + Toevoegen om te kiezen wat je hier wilt.'
-        : '<b>Geen spellen met deze keuze</b>Haal een filter weg of kijk bij Alles.<br><button type="button" data-reset>Alles tonen</button>';
+      leeg.innerHTML = leegTekst();
     }
     const bewaar = () => { zet(st); teken(); };
 
+    /** Tik op het sterretje: favoriet aan of uit (niet tijdens bewerken). */
+    function sterTik(e, s) {
+      e.preventDefault(); e.stopPropagation();
+      if (p.classList.contains('sk-bewerk')) return;
+      st.fav = ster(st.fav, s.dataset.k);
+      if (root.W2 && W2.vibrate) W2.vibrate(12);
+      bewaar();
+    }
+    function kiesTik(c) {
+      st.kies = c.dataset.kies; bewaar();
+      if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+    function labelTik(l) {
+      const id = l.dataset.label;
+      st.labels = st.labels.includes(id) ? st.labels.filter(x => x !== id) : st.labels.concat(id);
+      bewaar();
+    }
+    /** Knoppen in de balk en het filterpaneel; true als er een geraakt is. */
+    function filterTik(e) {
+      const c = e.target.closest('[data-kies]');
+      if (c && (balk.contains(c) || leeg.contains(c))) { kiesTik(c); return true; }
+      if (e.target.closest('[data-filter]')) { labels.hidden = !labels.hidden; tekenBalk(); return true; }
+      const l = e.target.closest('[data-label]');
+      if (l) { labelTik(l); return true; }
+      return false;
+    }
     p.addEventListener('click', e => {
       const s = e.target.closest('.si-ster');
-      if (s && p.contains(s)) {
-        e.preventDefault(); e.stopPropagation();
-        if (p.classList.contains('sk-bewerk')) return;
-        st.fav = ster(st.fav, s.dataset.k);
-        if (root.W2 && W2.vibrate) W2.vibrate(12);
-        bewaar();
-        return;
-      }
-      const c = e.target.closest('[data-kies]');
-      if (c && (balk.contains(c) || leeg.contains(c))) { st.kies = c.dataset.kies; bewaar(); c.scrollIntoView && c.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
-      if (e.target.closest('[data-filter]')) { labels.hidden = !labels.hidden; tekenBalk(); return; }
-      const l = e.target.closest('[data-label]');
-      if (l) { const id = l.dataset.label; st.labels = st.labels.includes(id) ? st.labels.filter(x => x !== id) : st.labels.concat(id); bewaar(); return; }
+      if (s && p.contains(s)) { sterTik(e, s); return; }
+      if (filterTik(e)) return;
       if (e.target.closest('.si-wis')) { st.labels = []; bewaar(); return; }
       if (e.target.closest('[data-reset]')) { st.kies = 'alles'; st.labels = []; bewaar(); }
     }, true);

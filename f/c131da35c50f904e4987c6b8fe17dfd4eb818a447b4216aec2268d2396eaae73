@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Delen naar W2</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#4d8dff;--acc-ink:#06142e}
+.prev{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.prev .sub{color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.prev .tx{white-space:pre-wrap;word-break:break-word;max-height:9.5em;overflow:hidden;user-select:text;-webkit-user-select:text}
+.prev .host{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-weight:700}
+.prev .host svg{width:16px;height:16px}
+.fl{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.fl:first-of-type{border-top:0}
+.fl svg{width:20px;height:20px;color:var(--muted);flex:none}
+.fl b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.fl span{color:var(--muted);font-size:13px;flex:none}
+.fl .bad{color:var(--danger)}
+.dest .ico{font-size:22px;background:var(--panel2)}
+h2.q{font:800 15px var(--f-display);color:var(--muted);margin:14px 2px 0}
+.spin{width:28px;height:28px;border-radius:14px;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html" aria-label="Terug"></a><h1>Delen naar W2</h1></div>
+<main class="page" id="app"></main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="../recepten/web.js"></script>
+<script src="../reizen/xlsx.js"></script>
+<script src="../taken/logica.js"></script>
+<script src="regels.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

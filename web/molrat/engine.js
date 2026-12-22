@@ -48,27 +48,32 @@
     const m = new Uint8Array(W * H), waterY = H - (L.water || 30);
     const golf = [0, 1, 2, 3].map(i => ({ a: [70, 35, 18, 8][i] * (0.6 + r()), f: [0.006, 0.013, 0.031, 0.07][i] * (0.7 + r() * 0.6), p: r() * 7 }));
     const basis = H * (L.grot ? 0.62 : 0.55);
-    for (let x = 0; x < W; x++) {
-      let h = basis; for (const g of golf) h += g.a * Math.sin(g.f * x + g.p);
-      // de randen wat lager, zodat je er niet zomaar af loopt
-      const rand = Math.min(x, W - 1 - x); if (rand < 60) h += (60 - rand) * 1.2;
-      h = Math.max(120, Math.min(waterY + 10, h));
-      for (let y = Math.floor(h); y < H; y++) m[y * W + x] = 1;
-      if (L.grot) { const p = 60 + 30 * Math.sin(x * 0.02 + golf[0].p) + 14 * Math.sin(x * 0.07); for (let y = 0; y < p; y++) m[y * W + x] = 1; }
-    }
+    for (let x = 0; x < W; x++) landKolom(m, x, L, golf, basis, waterY);
     // grotten en gaten
     for (let i = 0; i < (L.grot ? 9 : 4); i++) gat(m, 80 + r() * (W - 160), H * 0.6 + r() * H * 0.25, 18 + r() * 26, 0);
     // drijvende eilandjes
-    for (let i = 0; i < 2 + Math.floor(r() * 2); i++) {
-      const cx = 150 + r() * (W - 300), cy = 140 + r() * 120, b = 40 + r() * 50;
-      for (let x = -b; x <= b; x++) for (let y = 0; y < 14 + (b - Math.abs(x)) * 0.25; y++) zet(m, cx + x, cy + y, 1);
-    }
-    if (L.torens) for (const tx of [W * 0.3, W * 0.7]) {
-      const x0 = Math.floor(tx + (r() - 0.5) * 80); let top = 0; while (top < H && !m[top * W + x0]) top++;
-      for (let x = x0 - 22; x < x0 + 22; x++) for (let y = top - 110; y < top + 5; y++) zet(m, x, y, 1);
-      for (let x = x0 - 26; x < x0 + 26; x += 12) for (let y = top - 124; y < top - 110; y++) for (let k = 0; k < 7; k++) zet(m, x + k, y, 1);
-    }
+    for (let i = 0; i < 2 + Math.floor(r() * 2); i++) eilandje(m, r);
+    if (L.torens) for (const tx of [W * 0.3, W * 0.7]) toren(m, tx, r);
     return { m, waterY };
+  }
+  /** Eén kolom grond (golvend, randen lager), met in een grot ook een plafond. */
+  function landKolom(m, x, L, golf, basis, waterY) {
+    let h = basis; for (const g of golf) h += g.a * Math.sin(g.f * x + g.p);
+    // de randen wat lager, zodat je er niet zomaar af loopt
+    const rand = Math.min(x, W - 1 - x); if (rand < 60) h += (60 - rand) * 1.2;
+    h = Math.max(120, Math.min(waterY + 10, h));
+    for (let y = Math.floor(h); y < H; y++) m[y * W + x] = 1;
+    if (L.grot) { const p = 60 + 30 * Math.sin(x * 0.02 + golf[0].p) + 14 * Math.sin(x * 0.07); for (let y = 0; y < p; y++) m[y * W + x] = 1; }
+  }
+  function eilandje(m, r) {
+    const cx = 150 + r() * (W - 300), cy = 140 + r() * 120, b = 40 + r() * 50;
+    for (let x = -b; x <= b; x++) for (let y = 0; y < 14 + (b - Math.abs(x)) * 0.25; y++) zet(m, cx + x, cy + y, 1);
+  }
+  /** Een kasteeltoren met kantelen op de grond bij tx. */
+  function toren(m, tx, r) {
+    const x0 = Math.floor(tx + (r() - 0.5) * 80); let top = 0; while (top < H && !m[top * W + x0]) top++;
+    for (let x = x0 - 22; x < x0 + 22; x++) for (let y = top - 110; y < top + 5; y++) zet(m, x, y, 1);
+    for (let x = x0 - 26; x < x0 + 26; x += 12) for (let y = top - 124; y < top - 110; y++) for (let k = 0; k < 7; k++) zet(m, x + k, y, 1);
   }
   function zet(m, x, y, v) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = v; }
   function gat(m, cx, cy, r, v) {
@@ -90,20 +95,30 @@
       mens: [true, !!opts.tweeMensen], volgende: [0, 0], log: [], gegraven: 0, t: 0, uitslag: null };
     const aantal = [L.jij, L.zij], plekken = [];
     for (let team = 0; team < 2; team++) for (let i = 0; i < aantal[team]; i++) {
-      let x = 0, y = -1;
-      for (let p = 0; p < 200 && y < 0; p++) {
-        x = team === 0 ? 40 + r() * (W * 0.42) : W * 0.55 + r() * (W * 0.42 - 40);
-        if (plekken.some(q => Math.abs(q - x) < 40)) continue;
-        y = oppervlak(s, Math.round(x));
-      }
-      if (y < 0) { x = team ? W - 80 - i * 40 : 80 + i * 40; y = oppervlak(s, x); if (y < 0) y = 100; }
+      const [x, y] = startPlek(s, team, i, plekken);
       plekken.push(x);
-      const baas = team === 1 && i === 0 && L.baas;
-      s.ratten.push({ id: s.ratten.length, team, naam: baas ? 'Koning Mol' : (opts.tweeMensen && team === 1 ? NAMEN.zij : NAMEN[team ? 'zij' : 'jij'])[i % 5], x: Math.round(x), y, vx: 0, vy: 0, hp: baas || L.hp, max: baas || L.hp, kijk: team ? -1 : 1, dood: false, grond: true, baas: !!baas });
+      s.ratten.push(nieuweRat(s, team, i, x, y, opts));
     }
     s.wind = nieuweWind(s);
     s.actief = s.ratten.findIndex(q => q.team === 0);
     return s;
+  }
+  /** Een plek op de grond aan de eigen kant, niet te dicht bij een ander (lukt het niet: een vaste plek). */
+  function startPlek(s, team, i, plekken) {
+    const r = s.r;
+    let x = 0, y = -1;
+    for (let p = 0; p < 200 && y < 0; p++) {
+      x = team === 0 ? 40 + r() * (W * 0.42) : W * 0.55 + r() * (W * 0.42 - 40);
+      if (plekken.some(q => Math.abs(q - x) < 40)) continue;
+      y = oppervlak(s, Math.round(x));
+    }
+    if (y < 0) { x = team ? W - 80 - i * 40 : 80 + i * 40; y = oppervlak(s, x); if (y < 0) y = 100; }
+    return [x, y];
+  }
+  function nieuweRat(s, team, i, x, y, opts) {
+    const L = s.L, baas = team === 1 && i === 0 && L.baas;
+    const namen = opts.tweeMensen && team === 1 ? NAMEN.zij : NAMEN[team ? 'zij' : 'jij'];
+    return { id: s.ratten.length, team, naam: baas ? 'Koning Mol' : namen[i % 5], x: Math.round(x), y, vx: 0, vy: 0, hp: baas || L.hp, max: baas || L.hp, kijk: team ? -1 : 1, dood: false, grond: true, baas: !!baas };
   }
   function nieuweWind(s) { return s.L.wind ? Math.round((s.r() * 2 - 1) * s.L.wind * 10) / 10 : 0; }
 
@@ -118,6 +133,29 @@
   function staatOpGrond(s, rat) { return vast(s, rat.x, rat.y + R + 1) || vast(s, rat.x - 4, rat.y + R + 1) || vast(s, rat.x + 4, rat.y + R + 1); }
 
   // ------------------------------------------------------------------ schieten
+  /** Wapens die niet vliegen: graven, zwiepen, een kaasval, een gang en de uil (eieren uit de lucht). */
+  const BIJZONDER = ['graaf', 'zwiep', 'mijn', 'tele', 'doel'];
+  const VUUR = {
+    graaf(s, rat, W_, dx, dy) {
+      const x0 = rat.x, y0 = rat.y;
+      for (let i = 1; i <= 9; i++) s.gaten.push(gat(s.m, x0 + dx * i * 9, y0 + dy * i * 9, 12, 0));
+      s.log.push({ e: 'graaf', x: x0, y: y0 }); s.gegraven++;
+    },
+    zwiep(s, rat, W_) {
+      for (const q of s.ratten) if (q !== rat && !q.dood && Math.abs(q.y - rat.y) < 20 && (q.x - rat.x) * rat.kijk > -4 && (q.x - rat.x) * rat.kijk < 26) {
+        raak(s, q, W_.dmg); q.vx = rat.kijk * 330; q.vy = -260; q.grond = false;
+      }
+      s.log.push({ e: 'zwiep', x: rat.x, y: rat.y });
+    },
+    mijn(s, rat) { s.mijnen.push({ x: rat.x + rat.kijk * 14, y: rat.y, team: rat.team, scherp: 0, tik: -1 }); },
+    tele(s, rat, W_, dx, dy, doel) {
+      if (doel && doel.x > 8 && doel.x < W - 8 && doel.y < s.waterY - 10 && lijfVrij(s, doel.x, doel.y)) { rat.x = doel.x; rat.y = doel.y; rat.grond = false; rat.vy = 0; s.log.push({ e: 'gang' }); }
+    },
+    doel(s, rat, W_, dx, dy, doel) {
+      const x = doel ? doel.x : rat.x;
+      for (let i = 0; i < 4; i++) s.proj.push({ w: 'ei', x: x - 36 + i * 24, y: -20 - i * 30, vx: 0, vy: 120, t: 0, van: rat.id, r: W_.r, dmg: W_.dmg });
+    }
+  };
   /** hoek in radialen (0 = rechts, -π/2 = recht omhoog), kracht 0..1, doel {x,y} voor uil en gang. */
   function vuur(s, wapen, hoek, kracht, doel) {
     const rat = s.ratten[s.actief], W_ = WAPENS[wapen];
@@ -127,29 +165,8 @@
     const dx = Math.cos(hoek), dy = Math.sin(hoek);
     rat.kijk = dx < 0 ? -1 : 1;
     s.fase = 'vlucht'; s.na = 0;
-    if (W_.graaf) {
-      const x0 = rat.x, y0 = rat.y;
-      for (let i = 1; i <= 9; i++) s.gaten.push(gat(s.m, x0 + dx * i * 9, y0 + dy * i * 9, 12, 0));
-      s.log.push({ e: 'graaf', x: x0, y: y0 }); s.gegraven++;
-      return true;
-    }
-    if (W_.zwiep) {
-      for (const q of s.ratten) if (q !== rat && !q.dood && Math.abs(q.y - rat.y) < 20 && (q.x - rat.x) * rat.kijk > -4 && (q.x - rat.x) * rat.kijk < 26) {
-        raak(s, q, W_.dmg); q.vx = rat.kijk * 330; q.vy = -260; q.grond = false;
-      }
-      s.log.push({ e: 'zwiep', x: rat.x, y: rat.y });
-      return true;
-    }
-    if (W_.mijn) { s.mijnen.push({ x: rat.x + rat.kijk * 14, y: rat.y, team: rat.team, scherp: 0, tik: -1 }); return true; }
-    if (W_.tele) {
-      if (doel && doel.x > 8 && doel.x < W - 8 && doel.y < s.waterY - 10 && lijfVrij(s, doel.x, doel.y)) { rat.x = doel.x; rat.y = doel.y; rat.grond = false; rat.vy = 0; s.log.push({ e: 'gang' }); }
-      return true;
-    }
-    if (W_.doel) {
-      const x = doel ? doel.x : rat.x;
-      for (let i = 0; i < 4; i++) s.proj.push({ w: 'ei', x: x - 36 + i * 24, y: -20 - i * 30, vx: 0, vy: 120, t: 0, van: rat.id, r: W_.r, dmg: W_.dmg });
-      return true;
-    }
+    const soort = BIJZONDER.find(k => W_[k]);
+    if (soort) { VUUR[soort](s, rat, W_, dx, dy, doel); return true; }
     const v = 160 + 620 * Math.max(0.05, Math.min(1, kracht));
     s.proj.push({ w: wapen, x: rat.x + dx * (R + 6), y: rat.y - 2 + dy * (R + 6), vx: dx * v, vy: dy * v, t: 0, van: rat.id, r: W_.r, dmg: W_.dmg, lont: W_.lont, stuit: W_.stuit, wind: W_.wind, split: W_.split });
     return true;
@@ -176,37 +193,60 @@
   }
 
   // ------------------------------------------------------------------ één tijdstap
+  /** Terugstuiteren: kijk welke richting vrij is. */
+  function stuiter(s, p, nx, ny) {
+    if (vast(s, nx, p.y)) p.vx = -p.vx * 0.45; else p.x = nx;
+    if (vast(s, p.x, ny)) p.vy = -p.vy * 0.45; else p.y = ny;
+    p.vx *= 0.85;
+  }
   /** droog = alleen simuleren (voor de computer): geen gaten, geen schade; geeft de eerste klap terug. */
-  function vlieg(s, p, dt, droog) {
+  function vlieg(s, p, dt) {
     const stappen = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vy) * dt / 2));
     const h = dt / stappen;
     for (let i = 0; i < stappen; i++) {
-      p.vy += s.g * h; if (p.wind) p.vx += s.wind * 55 * h;
-      const nx = p.x + p.vx * h, ny = p.y + p.vy * h;
-      p.t += h;
-      if (nx < -50 || nx > W + 50 || ny > H + 30) return { weg: true, x: nx, y: ny };
-      if (ny >= s.waterY && p.w !== 'ei') return { weg: true, water: true, x: nx, y: s.waterY };
-      let raakRat = null;
-      if (!p.lont) for (const q of s.ratten) if (!q.dood && (q.id !== p.van || p.t > 0.25) && Math.hypot(q.x - nx, q.y - ny) < R + 3) { raakRat = q; break; }
-      if (vast(s, nx, ny) || raakRat) {
-        if (p.stuit && !raakRat) {
-          // terugstuiteren: kijk welke richting vrij is
-          if (vast(s, nx, p.y)) p.vx = -p.vx * 0.45; else p.x = nx;
-          if (vast(s, p.x, ny)) p.vy = -p.vy * 0.45; else p.y = ny;
-          p.vx *= 0.85;
-          continue;
-        }
-        return { boem: true, x: nx, y: ny };
-      }
-      p.x = nx; p.y = ny;
-      if (p.lont && p.t >= p.lont) return { boem: true, x: p.x, y: p.y };
+      const u = vliegStapje(s, p, h);
+      if (u) return u;
     }
+    return null;
+  }
+  /** Van de kaart af of in het water (eieren van de uil zinken niet)? */
+  function uitBeeld(s, p, nx, ny) {
+    if (nx < -50 || nx > W + 50 || ny > H + 30) return { weg: true, x: nx, y: ny };
+    if (ny >= s.waterY && p.w !== 'ei') return { weg: true, water: true, x: nx, y: s.waterY };
+    return null;
+  }
+  /** Een molrat die de kogel raakt (de schutter zelf pas na een kwart seconde). */
+  const geraakteRat = (s, p, nx, ny) => s.ratten.find(q => !q.dood && (q.id !== p.van || p.t > 0.25) && Math.hypot(q.x - nx, q.y - ny) < R + 3) || null;
+  /** Eén klein stukje vliegen. Geeft de uitkomst als de kogel weg is of ontploft, anders null. */
+  function vliegStapje(s, p, h) {
+    p.vy += s.g * h; if (p.wind) p.vx += s.wind * 55 * h;
+    const nx = p.x + p.vx * h, ny = p.y + p.vy * h;
+    p.t += h;
+    const weg = uitBeeld(s, p, nx, ny);
+    if (weg) return weg;
+    const raakRat = p.lont ? null : geraakteRat(s, p, nx, ny);
+    if (vast(s, nx, ny) || raakRat) {
+      if (p.stuit && !raakRat) { stuiter(s, p, nx, ny); return null; }
+      return { boem: true, x: nx, y: ny };
+    }
+    p.x = nx; p.y = ny;
+    if (p.lont && p.t >= p.lont) return { boem: true, x: p.x, y: p.y };
     return null;
   }
   function stap(s, dt) {
     s.t += dt;
     if (s.fase === 'beweeg') { s.tijd -= dt; if (s.tijd <= 0) { s.fase = 'vlucht'; s.na = 0; } }
-    // kogels
+    stapKogels(s, dt);
+    stapKaas(s, dt);
+    for (const q of s.ratten) if (!q.dood) stapRat(s, q, dt);
+    // beurt voorbij?
+    if (s.fase === 'vlucht') {
+      const rust = !s.proj.length && s.ratten.every(q => q.dood || q.grond) && s.mijnen.every(mi => mi.tik < 0);
+      s.na = rust ? s.na + dt : 0;
+      if (s.na > 0.8) volgende(s);
+    }
+  }
+  function stapKogels(s, dt) {
     for (let i = s.proj.length - 1; i >= 0; i--) {
       const p = s.proj[i], u = vlieg(s, p, dt);
       if (!u) continue;
@@ -217,7 +257,9 @@
         if (p.split) for (let k = 0; k < p.split; k++) s.proj.push({ w: 'erwtje', x: u.x, y: u.y - 4, vx: (s.r() * 2 - 1) * 200, vy: -150 - s.r() * 220, t: 0.3, van: -1, r: 18, dmg: 18 });
       }
     }
-    // kaasvallen
+  }
+  /** Kaasvallen zakken, worden scherp en gaan af. */
+  function stapKaas(s, dt) {
     for (let i = s.mijnen.length - 1; i >= 0; i--) {
       const mi = s.mijnen[i];
       if (!vast(s, mi.x, mi.y + R + 1)) mi.y = Math.min(H, mi.y + 120 * dt);
@@ -226,32 +268,29 @@
       if (mi.tik < 0 && mi.scherp > 1.5 && s.ratten.some(q => !q.dood && q.team !== mi.team && Math.hypot(q.x - mi.x, q.y - mi.y) < 24)) mi.tik = 0.9;
       if (mi.tik >= 0) { mi.tik -= dt; if (mi.tik <= 0) { s.mijnen.splice(i, 1); ontplof(s, mi.x, mi.y, WAPENS.kaas.r, WAPENS.kaas.dmg); } }
     }
-    // molratten
-    for (const q of s.ratten) {
-      if (q.dood) continue;
-      if (q.grond && !staatOpGrond(s, q)) q.grond = false;
-      if (!q.grond) {
-        q.vy += s.g * dt;
-        const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
-        if (lijfVrij(s, nx, q.y)) q.x = nx; else q.vx = -q.vx * 0.3;
-        if (q.vy > 0 && vast(s, q.x, ny + R + 1)) {
-          if (q.vy > 520) raak(s, q, (q.vy - 520) / 12);
-          q.vy = 0; q.vx = 0; q.grond = true;
-          // op het oppervlak zetten
-          let k = 0; while (k < 12 && vast(s, q.x, q.y + R)) { q.y--; k++; }
-        } else if (q.vy < 0 && vast(s, q.x, ny - R)) q.vy = 0;
-        else q.y = ny;
-        if (q.x < -10 || q.x > W + 10) { q.hp = 0; }
-      }
-      if (q.y >= s.waterY - 2) { q.hp = 0; s.log.push({ e: 'plons', x: q.x, y: s.waterY }); }
-      if (q.hp <= 0 && !q.dood) { q.dood = true; q.hp = 0; s.log.push({ e: 'dood', id: q.id, x: q.x, y: q.y }); if (q.y < s.waterY - 2) ontplof(s, q.x, q.y, 16, 10); }
-    }
-    // beurt voorbij?
-    if (s.fase === 'vlucht') {
-      const rust = !s.proj.length && s.ratten.every(q => q.dood || q.grond) && s.mijnen.every(mi => mi.tik < 0);
-      s.na = rust ? s.na + dt : 0;
-      if (s.na > 0.8) volgende(s);
-    }
+  }
+  /** Neerkomen: hard landen doet pijn; daarna precies op het oppervlak. */
+  function land(s, q) {
+    if (q.vy > 520) raak(s, q, (q.vy - 520) / 12);
+    q.vy = 0; q.vx = 0; q.grond = true;
+    let k = 0; while (k < 12 && vast(s, q.x, q.y + R)) { q.y--; k++; }
+  }
+  /** Vallen en landen (van de kaart af is dood). */
+  function valRat(s, q, dt) {
+    q.vy += s.g * dt;
+    const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
+    if (lijfVrij(s, nx, q.y)) q.x = nx; else q.vx = -q.vx * 0.3;
+    if (q.vy > 0 && vast(s, q.x, ny + R + 1)) land(s, q);
+    else if (q.vy < 0 && vast(s, q.x, ny - R)) q.vy = 0;
+    else q.y = ny;
+    if (q.x < -10 || q.x > W + 10) { q.hp = 0; }
+  }
+  /** Een levende molrat valt, landt of verdrinkt. */
+  function stapRat(s, q, dt) {
+    if (q.grond && !staatOpGrond(s, q)) q.grond = false;
+    if (!q.grond) valRat(s, q, dt);
+    if (q.y >= s.waterY - 2) { q.hp = 0; s.log.push({ e: 'plons', x: q.x, y: s.waterY }); }
+    if (q.hp <= 0 && !q.dood) { q.dood = true; q.hp = 0; s.log.push({ e: 'dood', id: q.id, x: q.x, y: q.y }); if (q.y < s.waterY - 2) ontplof(s, q.x, q.y, 16, 10); }
   }
   function levend(s, team) { return s.ratten.filter(q => q.team === team && !q.dood); }
   function volgende(s) {
@@ -271,6 +310,25 @@
     for (let i = 0; i < 400; i++) { const u = vlieg(s, p, 1 / 60, true); if (u) return u; }
     return { weg: true, x: p.x, y: p.y };
   }
+  /** Alle wapens, hoeken en krachten proberen: het schot dat het dichtst bij een vijand landt (en niet bij een vriend). */
+  function besteSchot(s, a, vijand, vriend) {
+    let best = null;
+    const kandidaten = ['wortel', 'knol'].concat(a.erwt ? ['erwt'] : []).filter(w => a[w]);
+    for (const w of kandidaten) for (let gr = -170; gr <= -10; gr += 5) for (let k = 0.25; k <= 1.001; k += 0.05) {
+      const hoek = gr * Math.PI / 180, u = simuleer(s, w, hoek, k);
+      if (u.weg) continue;
+      const score = schotScore(w, u, vijand, vriend);
+      if (!best || score < best.score) best = { wapen: w, hoek, kracht: k, score };
+    }
+    return best;
+  }
+  const WAPEN_VOORKEUR = { knol: 6, erwt: -4 };
+  function schotScore(w, u, vijand, vriend) {
+    let score = Infinity;
+    for (const q of vijand) score = Math.min(score, Math.hypot(q.x - u.x, q.y - u.y));
+    for (const q of vriend) if (Math.hypot(q.x - u.x, q.y - u.y) < (WAPENS[w].r + 14)) score += 200;
+    return score + (WAPEN_VOORKEUR[w] || 0);
+  }
   /** Wat de computer doet: { wapen, hoek, kracht, doel? }. fout = hoeveel graden hij ernaast kan zitten. */
   function computer(s) {
     const rat = s.ratten[s.actief], a = s.ammo[rat.team], vijand = s.ratten.filter(q => !q.dood && q.team !== rat.team), r = s.r;
@@ -278,17 +336,7 @@
     const dichtst = vijand.slice().sort((p, q) => Math.abs(p.x - rat.x) - Math.abs(q.x - rat.x))[0];
     if (a.zwiep && dichtst && Math.abs(dichtst.x - rat.x) < 22 && Math.abs(dichtst.y - rat.y) < 16) return { wapen: 'zwiep', hoek: dichtst.x < rat.x ? Math.PI : 0, kracht: 0 };
     if (a.uil && r() < 0.3) { const d = vijand[Math.floor(r() * vijand.length)]; return { wapen: 'uil', hoek: -Math.PI / 2, kracht: 0, doel: { x: d.x, y: d.y } }; }
-    let best = null;
-    const kandidaten = ['wortel', 'knol'].concat(a.erwt ? ['erwt'] : []).filter(w => a[w]);
-    for (const w of kandidaten) for (let gr = -170; gr <= -10; gr += 5) for (let k = 0.25; k <= 1.001; k += 0.05) {
-      const hoek = gr * Math.PI / 180, u = simuleer(s, w, hoek, k);
-      if (u.weg) continue;
-      let score = Infinity;
-      for (const q of vijand) score = Math.min(score, Math.hypot(q.x - u.x, q.y - u.y));
-      for (const q of vriend) if (Math.hypot(q.x - u.x, q.y - u.y) < (WAPENS[w].r + 14)) score += 200;
-      if (w === 'knol') score += 6; if (w === 'erwt') score -= 4;
-      if (!best || score < best.score) best = { wapen: w, hoek, kracht: k, score };
-    }
+    const best = besteSchot(s, a, vijand, vriend);
     if (!best) return { wapen: 'wortel', hoek: rat.kijk > 0 ? -Math.PI / 4 : -3 * Math.PI / 4, kracht: 0.7 };
     // niet perfect: een beetje ernaast, minder naarmate het level hoger is
     best.hoek += (r() * 2 - 1) * s.L.fout * Math.PI / 180 * 0.5;

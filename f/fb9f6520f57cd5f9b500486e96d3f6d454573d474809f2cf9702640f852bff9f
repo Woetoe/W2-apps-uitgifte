@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smaakmatrix</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff9f6b;--acc-ink:#2a1200;--groen:#5ee07a;--geel:#ffd166;--rood:#ff6b5b}
+body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;min-height:38px;cursor:pointer}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.chip .x{margin-left:6px;opacity:.7}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ing{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;color:var(--text);min-height:82px}
+.ing span{display:block;font-size:28px;line-height:1.1}
+.ing b{display:block;font-size:13px;line-height:1.2;margin-top:4px}
+.ing.heb{border-color:color-mix(in srgb,var(--groen) 55%,var(--line))}
+.kop{display:flex;align-items:center;gap:12px}
+.kop .e{font-size:46px;line-height:1}
+.kop h2{margin:0;font-size:26px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font-weight:700;border-radius:11px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--acc-ink)}
+.paar{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;width:100%;text-align:left;color:var(--text)}
+.paar .e{font-size:26px;width:34px;text-align:center;flex:none}
+.paar .grow{flex:1;min-width:0}
+.paar b{display:flex;align-items:center;gap:6px;font-size:16px}
+.paar .w{display:block;font-size:13px;color:var(--muted);line-height:1.3;margin-top:2px}
+.paar .pct{font:800 18px var(--f-display);width:52px;text-align:right;flex:none}
+.balk{height:6px;border-radius:3px;background:var(--panel2);margin-top:6px;overflow:hidden}
+.balk i{display:block;height:100%;border-radius:3px}
+.tag{font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.tag.k{background:#2b4a2e;color:#b7f0bd}.tag.v{background:#4a3a12;color:#ffe08a}.tag.n{background:#4a1e1e;color:#ffb3a8}.tag.h{background:#1e3a4a;color:#a8e0ff}
+.mind{width:100%;aspect-ratio:1;max-height:520px;display:block;touch-action:manipulation}
+.mind text{font-family:var(--f-body);font-weight:700;fill:var(--text)}
+.mind .n{cursor:pointer}
+.uitleg{font-size:14px;color:var(--muted)}
+.score{font:800 40px var(--f-display);color:var(--acc);line-height:1}
+.recept{display:flex;gap:10px;align-items:center}
+details summary{cursor:pointer;font-weight:700}
+.niv{display:inline-flex;gap:2px;flex:none}.niv i{width:7px;height:7px;border-radius:50%;background:var(--line)}.niv i.on{background:var(--acc)}.niv.n4 i.on{background:var(--geel)}
+.tag.eg{background:#3a2466;color:#dcc8ff}.tag.t{background:#4a3a12;color:#ffd166}
+.maanden{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.maanden span{font-size:10px;text-align:center;border-radius:6px;padding:5px 0;background:var(--panel2);color:var(--muted);font-weight:700}
+.maanden span.in{background:#2b4a2e;color:#b7f0bd}.maanden span.nu{outline:2px solid var(--acc);outline-offset:-2px}
+.feiten{display:flex;flex-wrap:wrap;gap:6px}.feiten span{background:var(--panel2);border-radius:999px;padding:4px 10px;font-size:13px}
+.ing{position:relative}.ing .sz{position:absolute;top:4px;right:6px;font-size:12px}
+.sectie{display:flex;align-items:center;gap:8px;margin:18px 0 6px}.sectie h2{margin:0}
+.kies{display:flex;flex-direction:column;gap:6px;max-height:32vh;overflow:auto}
+.nivkeus{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.nivkeus button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:8px 2px;font-size:12px;font-weight:700;min-height:52px;cursor:pointer}
+.nivkeus button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Smaakmatrix</h1></div>
+<main class="page" id="page"></main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="../voorraad/kennis.js"></script>
+<script src="../voorraad/kast-claude.js"></script>
+<script src="../voorraad/kast-lijst.js"></script>
+<script src="../voorraad/kast.js"></script>
+<script src="../voorraad/kast-app.js"></script>
+<script src="data.js"></script>
+<script src="matrix.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

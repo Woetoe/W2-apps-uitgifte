@@ -76,11 +76,14 @@
   const PEG_USD = { ANG: 1.79, AWG: 1.79, XCG: 1.79 };   // Antilliaanse/Caribische gulden en florin: vast aan de dollar
 
   /** Koers voor een munt in deze groep: eigen/dagkoers, anders de noodkoers. */
+  function echteKoers(groep, v, k) {
+    return k !== 1 || (groep.eigenKoers || {})[v] || !START_KOERS[v];
+  }
   function koers(groep, v) {
     if (!v || v === (groep.valuta || 'EUR')) return 1;
     const k = (groep.koersen || {})[v];
     // koers 1 voor een vreemde munt kwam uit de oude versie (niet ingevuld), tenzij je hem zelf zo zette
-    if (k > 0 && (k !== 1 || (groep.eigenKoers || {})[v] || !START_KOERS[v])) return k;
+    if (k > 0 && echteKoers(groep, v, k)) return k;
     return START_KOERS[v] || 1;
   }
 

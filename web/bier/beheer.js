@@ -68,6 +68,15 @@
   }
 
   // ---------------------------------------------------------------- kennis = het nieuwste besluit per onderwerp
+  // Per soort besluit: wat een goedkeuring (ok) of afwijzing met de kennis doet.
+  const KENNIS = {
+    g(k, d, sl, ok) { if (ok && d.d) k.g[sl] = { gerecht: sl, basis: d.basis || '', d: d.d, kenPlus: d.kp || [], kenMin: d.km || [], tekst: d.tekst || '' }; else delete k.g[sl]; },
+    e(k, d, sl, ok) { if (ok && (d.o === 1 || d.o === -1)) k.e[sl] = { bier: d.bier, stijl: d.stijl || '', gerecht: d.gerecht, gerechtNaam: d.gnaam || '', basis: d.basis || '', oordeel: d.o, w: 3, tessa: true }; else delete k.e[sl]; },
+    bier(k, d, sl, ok) { if (ok && d.profiel) k.bier[sl] = { naam: d.naam, stijl: d.stijl, bierId: d.bierId || '', profiel: d.profiel }; else delete k.bier[sl]; },
+    stijl(k, d, sl, ok) { if (ok && d.profiel) k.stijl[sl] = d.profiel; else delete k.stijl[sl]; },
+    scoring(k, d, sl, ok) { if (sl === 'officieel') k.scoring = ok && d.inst ? d.inst : null; },
+  };
+
   function kennis(besluiten) {
     const k = { langs: Object.assign({}, STANDAARD_LANGS), g: {}, e: {}, bier: {}, stijl: {}, scoring: null, besluit: {}, aantal: 0, laatst: 0 };
     (besluiten || []).forEach(d => {
@@ -75,12 +84,8 @@
       k.besluit[d.soort + ':' + sl] = { besluit: d.besluit, voor: +d.voor || 0, tt: d.tt };
       k.laatst = Math.max(k.laatst, d.tt);
       if (d.soort === 'regels' && d.langs) { Object.keys(STANDAARD_LANGS).forEach(x => { if (typeof d.langs[x] === 'boolean') k.langs[x] = d.langs[x]; }); return; }
-      const ok = d.besluit === 'ok';
-      if (d.soort === 'g') { if (ok && d.d) k.g[sl] = { gerecht: sl, basis: d.basis || '', d: d.d, kenPlus: d.kp || [], kenMin: d.km || [], tekst: d.tekst || '' }; else delete k.g[sl]; }
-      else if (d.soort === 'e') { if (ok && (d.o === 1 || d.o === -1)) k.e[sl] = { bier: d.bier, stijl: d.stijl || '', gerecht: d.gerecht, gerechtNaam: d.gnaam || '', basis: d.basis || '', oordeel: d.o, w: 3, tessa: true }; else delete k.e[sl]; }
-      else if (d.soort === 'bier') { if (ok && d.profiel) k.bier[sl] = { naam: d.naam, stijl: d.stijl, bierId: d.bierId || '', profiel: d.profiel }; else delete k.bier[sl]; }
-      else if (d.soort === 'stijl') { if (ok && d.profiel) k.stijl[sl] = d.profiel; else delete k.stijl[sl]; }
-      else if (d.soort === 'scoring' && sl === 'officieel') { k.scoring = ok && d.inst ? d.inst : null; }
+      const zet = Object.prototype.hasOwnProperty.call(KENNIS, d.soort) && KENNIS[d.soort];
+      if (zet) zet(k, d, sl, d.besluit === 'ok');
     });
     k.aantal = Object.keys(k.g).length + Object.keys(k.e).length + Object.keys(k.bier).length + Object.keys(k.stijl).length + (k.scoring ? 1 : 0);
     return k;
@@ -168,15 +173,18 @@
   }
 
   /** Besluit (nog niet ondertekend). extra = wat er goedgekeurd wordt (profiel, d, inst…). */
+  /** Wat er per soort voorstel in een goedkeuring komt. */
+  const BESLUIT_VELDEN = new Map([
+    ['g', item => ({ d: item.d, kp: item.kp || [], km: item.km || [], basis: item.basis || '', tekst: item.tekst || '' })],
+    ['e', item => ({ bier: item.bier, stijl: item.stijl, gerecht: item.gerecht, gnaam: item.gnaam, basis: item.basis, o: item.plus >= item.min ? 1 : -1 })],
+    ['bier', item => ({ naam: item.naam, stijl: item.stijl, bierId: item.bierId || '', profiel: item.profiel })],
+    ['scoring', item => ({ inst: item.inst })]
+  ]);
   function besluit(item, ok, extra, nu) {
     const d = { v: 1, tt: nu || Date.now(), soort: item.soort, sleutel: item.sleutel, besluit: ok ? 'ok' : 'af', voor: item.t || 0 };
     if (!ok) return d;
-    if (item.soort === 'g') Object.assign(d, { d: item.d, kp: item.kp || [], km: item.km || [], basis: item.basis || '', tekst: item.tekst || '' }, extra || {});
-    else if (item.soort === 'e') Object.assign(d, { bier: item.bier, stijl: item.stijl, gerecht: item.gerecht, gnaam: item.gnaam, basis: item.basis, o: item.plus >= item.min ? 1 : -1 }, extra || {});
-    else if (item.soort === 'bier') Object.assign(d, { naam: item.naam, stijl: item.stijl, bierId: item.bierId || '', profiel: item.profiel }, extra || {});
-    else if (item.soort === 'scoring') Object.assign(d, { inst: item.inst }, extra || {});
-    else Object.assign(d, extra || {});
-    return d;
+    const velden = BESLUIT_VELDEN.get(item.soort);
+    return Object.assign(d, velden ? velden(item) : {}, extra || {});
   }
   /** Scoring goedkeuren = officieel voor iedereen (sleutel 'officieel'), en het voorstel afvinken. */
   const scoringOfficieel = (inst, nu) => ({ v: 1, tt: nu || Date.now(), soort: 'scoring', sleutel: 'officieel', besluit: 'ok', voor: 0, inst });

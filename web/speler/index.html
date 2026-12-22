@@ -38,6 +38,7 @@
 </main>
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
 <script src="avatar.js"></script>
@@ -64,7 +65,7 @@ document.getElementById('bewaar').onclick = async () => {
   err.hidden = true;
   if (!SP.naamOk(naam.value)) { err.textContent = 'Kies een naam van minstens 2 tekens.'; err.hidden = false; naam.focus(); return; }
   SP.set({ naam: naam.value, av });
-  try { if (window.UI && UI.toast) UI.toast(ik ? 'Bewaard' : 'Je doet mee! 🎉'); } catch (e) {}
+  try { if (window.UI && UI.toast) UI.toast(ik ? 'Bewaard' : 'Je doet mee! 🎉'); } catch (e) { /* melding tonen kan niet: niet erg */ }
   SC.inhalen().catch(() => {}).finally(() => setTimeout(() => { location.href = terug; }, 450));
 };
 </script>

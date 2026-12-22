@@ -29,34 +29,55 @@
   const buren = i => BUREN[i];
   function mogelijk(g, i) { let m = 0x3fe; for (const j of BUREN[i]) if (g[j]) m &= ~(1 << g[j]); return m; }
   const bits = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+  /** Het lege vak met de minste mogelijkheden (stopt bij 0 of 1). */
+  function minsteKeuze(g) {
+    let best = -1, bm = 0, bc = 10;
+    for (let i = 0; i < 81; i++) if (!g[i]) { const m = mogelijk(g, i), c = bits(m); if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; } }
+    return { best, bm, bc };
+  }
+  /** De cijfers in bitmasker bm, met r door elkaar geschud. */
+  function cijfersVan(bm, r) {
+    const cijfers = []; for (let d = 1; d <= 9; d++) if (bm & (1 << d)) cijfers.push(d);
+    if (r) for (let i = cijfers.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cijfers[i], cijfers[j]] = [cijfers[j], cijfers[i]]; }
+    return cijfers;
+  }
   /** Aantal oplossingen (tot 'max'); vult 'uit' met de eerste. */
   function oplossingen(g, max, uit, r) {
     g = g.slice(); let n = 0;
     (function zoek() {
       if (n >= max) return;
-      let best = -1, bm = 0, bc = 10;
-      for (let i = 0; i < 81; i++) if (!g[i]) { const m = mogelijk(g, i), c = bits(m); if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; } }
+      const { best, bm, bc } = minsteKeuze(g);
       if (best < 0) { n++; if (uit && n === 1) uit.splice(0, 81, ...g); return; }
       if (!bc) return;
-      const cijfers = []; for (let d = 1; d <= 9; d++) if (bm & (1 << d)) cijfers.push(d);
-      if (r) for (let i = cijfers.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cijfers[i], cijfers[j]] = [cijfers[j], cijfers[i]]; }
-      for (const d of cijfers) { g[best] = d; zoek(); if (n >= max) return; }
+      for (const d of cijfersVan(bm, r)) { g[best] = d; zoek(); if (n >= max) return; }
       g[best] = 0;
     })();
     return n;
   }
   function los(g) { const uit = []; return oplossingen(g, 1, uit) ? uit : null; }
   /** Op te lossen met alleen enkelvoudige stappen? */
+  /** Vakjes met nog één mogelijkheid invullen. null = een vakje kan niets meer (tegenspraak). */
+  function enkeleStap(g) {
+    let iets = false;
+    for (let i = 0; i < 81; i++) if (!g[i]) { const m = mogelijk(g, i); if (!m) return null; if (bits(m) === 1) { g[i] = Math.log2(m); iets = true; } }
+    return iets;
+  }
+  /** Een cijfer dat in een rij, kolom of blok maar op één plek kan. */
+  function verborgenStap(g) {
+    let iets = false;
+    for (const E of EENHEDEN) for (let d = 1; d <= 9; d++) {
+      if (E.some(i => g[i] === d)) continue;
+      const plek = E.filter(i => !g[i] && (mogelijk(g, i) & (1 << d)));
+      if (plek.length === 1) { g[plek[0]] = d; iets = true; }
+    }
+    return iets;
+  }
   function logisch(g) {
     g = g.slice();
     for (;;) {
-      let iets = false;
-      for (let i = 0; i < 81; i++) if (!g[i]) { const m = mogelijk(g, i); if (!m) return false; if (bits(m) === 1) { g[i] = Math.log2(m); iets = true; } }
-      if (!iets) for (const E of EENHEDEN) for (let d = 1; d <= 9; d++) {
-        if (E.some(i => g[i] === d)) continue;
-        const plek = E.filter(i => !g[i] && (mogelijk(g, i) & (1 << d)));
-        if (plek.length === 1) { g[plek[0]] = d; iets = true; }
-      }
+      const enkel = enkeleStap(g);
+      if (enkel === null) return false;
+      const iets = enkel || verborgenStap(g);
       if (g.every(Boolean)) return true;
       if (!iets) return false;
     }

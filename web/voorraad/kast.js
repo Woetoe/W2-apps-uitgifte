@@ -43,10 +43,6 @@
   }
   const subVoor = (naam, plek, cat) => K.subVoor(naam, plek, cat);
   const subVan = it => SUB[(it.plek || 'kast') + '/' + it.sub] || SUB[(it.plek || 'kast') + '/overig'] || (SUBS[it.plek] || SUBS.kast)[0];
-  const MODELLEN = [
-    { id: 'claude-sonnet-5-5', naam: 'Nauwkeurig (Sonnet)', uitleg: 'Leest ook de afkortingen op een kassabon goed. ± 1–2 cent per foto.' },
-    { id: 'claude-haiku-5-5', naam: 'Snel en goedkoop (Haiku)', uitleg: 'Minder dan een tiende cent per foto, maar mist vaker iets op een bon.' }
-  ];
 
   // ---------------------------------------------------------------- tekst
   const N = K.N;
@@ -91,30 +87,35 @@
     if (!a.length || !b.length) return 0;
     if (da.kenmerk.length && db.kenmerk.length && !da.kenmerk.some(k => db.kenmerk.includes(k))) return 0;
     let best = 0;
-    for (const x of a) for (const y of b) {
-      let s = 0;
-      if (x === y) s = x.length + 2;
-      else if (x.length >= 4 && y.length >= 4 && (x.endsWith(y) || y.endsWith(x))) s = Math.min(x.length, y.length);   // rundergehakt ~ gehakt
-      else if (x.length >= 5 && y.length >= 5 && (x.startsWith(y) || y.startsWith(x)) && !DRAGER_ACHTER.test(x.length > y.length ? x : y)) s = Math.min(x.length, y.length) - 1;   // kipfilet ~ kipfiletreepjes (niet: tomaten ~ tomatensoep)
-      else if (KORT[x] && KORT[x].test(y) || KORT[y] && KORT[y].test(x)) s = 4;   // kip ~ kipfilet, ui ~ uien
-      if (s > best) best = s;
-    }
+    for (const x of a) for (const y of b) best = Math.max(best, woordScore(x, y));
     return best >= 4 ? best : 0;
   }
+  /** Hoe goed twee kernwoorden op elkaar lijken (0 = niet). */
+  function woordScore(x, y) {
+    if (x === y) return x.length + 2;
+    const kort = Math.min(x.length, y.length);
+    if (kort >= 4 && (x.endsWith(y) || y.endsWith(x))) return kort;   // rundergehakt ~ gehakt
+    if (kort >= 5 && beginGelijk(x, y)) return kort - 1;   // kipfilet ~ kipfiletreepjes (niet: tomaten ~ tomatensoep)
+    return kortPast(x, y) || kortPast(y, x) ? 4 : 0;   // kip ~ kipfilet, ui ~ uien
+  }
+  const beginGelijk = (x, y) => (x.startsWith(y) || y.startsWith(x)) && !DRAGER_ACHTER.test(x.length > y.length ? x : y);
+  const kortPast = (x, y) => !!(KORT[x] && KORT[x].test(y));
   /** Het product in de kast dat het best bij de tekst past (ingrediënt, boodschap), of null. */
   function zoek(items, tekst, opts) {
     opts = opts || {};
     let best = null, bs = 0;
     for (const it of items || []) {
-      if (!opts.ookOp && !(it.aantal > 0)) continue;
-      if (opts.zonderBier && it.cat === 'bier') continue;
+      if (teltNiet(it, opts) || (opts.zonderBier && it.cat === 'bier')) continue;
       const s = past(it.naam, tekst);
-      // Bij gelijke stand: eerst wat het eerst over de datum gaat.
-      if (s > bs || (s && s === bs && tht(it) < tht(best))) { best = it; bs = s; }
+      if (beter(s, bs, it, best)) { best = it; bs = s; }
     }
     return best;
   }
+  /** Past dit product (score s) beter dan het beste tot nu toe? Bij gelijke stand: eerst wat het eerst over de datum gaat. */
+  const beter = (s, bs, it, best) => s > bs || (!!s && s === bs && tht(it) < tht(best));
   const tht = it => (it && it.tht) || '9999-12-31';
+  /** Doet dit product niet mee bij het zoeken (op, of weggefilterd)? */
+  const teltNiet = (it, opts) => (!opts.ookOp && !(it.aantal > 0)) || !!(opts.zonder && opts.zonder(it));
 
   // ---------------------------------------------------------------- slimmer zoeken: synoniemen, vervangers, typfouten
   /** De productgroep waar een tekst het duidelijkst bij hoort (index in K.GROEPEN), of -1. Bij twijfel (gelijke stand) geen. */
@@ -146,8 +147,7 @@
     opts = opts || {};
     let best = null, bs = 0;
     for (const it of items || []) {
-      if (!opts.ookOp && !(it.aantal > 0)) continue;
-      if (opts.zonder && opts.zonder(it)) continue;
+      if (teltNiet(it, opts)) continue;
       const s = zelfdeProduct(it.naam, tekst);
       if (s > bs || (s && s === bs && tht(it) < tht(best))) { best = it; bs = s; }
     }
@@ -182,6 +182,10 @@
     if (!n) return '';
     const e = eigen || eigenSoorten() || {};
     if (Object.prototype.hasOwnProperty.call(e, n)) return e[n] === '-' ? '' : (K.SOORT[e[n]] ? e[n] : '');
+    return eersteSoort(n);
+  }
+  /** De soort waarvan het woord het eerst in de (genormaliseerde) naam staat; bij gelijke plek het langste woord. */
+  function eersteSoort(n) {
     let best = '', pos = 1e9, len = 0;
     for (const s of K.SOORTEN) {
       const m = s.re.exec(n);
@@ -198,11 +202,16 @@
     const uit = [];
     for (const w of N(naam).split(' ')) {
       if (w.length < 4 || K.WOORDEN.includes(w) || LEEG.has(w) || KENMERK.has(w)) continue;
-      let best = '', bd = 9;
-      for (const k of K.WOORDEN) { if (Math.abs(k.length - w.length) > 2) continue; const d = afstand(w, k); if (d < bd) { bd = d; best = k; } }
-      if (best && bd <= (w.length >= 8 ? 2 : 1)) uit.push({ woord: w, bedoel: best });
+      const best = bijnaWoord(w);
+      if (best) uit.push({ woord: w, bedoel: best });
     }
     return uit;
+  }
+  /** Het bekende woord dat met een typfout of twee op w lijkt ('' = geen). */
+  function bijnaWoord(w) {
+    let best = '', bd = 9;
+    for (const k of K.WOORDEN) { if (Math.abs(k.length - w.length) > 2) continue; const d = afstand(w, k); if (d < bd) { bd = d; best = k; } }
+    return best && bd <= (w.length >= 8 ? 2 : 1) ? best : '';
   }
 
   /** Een ingrediënt naast de voorraad leggen: aanwezig, synoniem, vervanger (ook: zelfde soort) of ontbreekt. */
@@ -216,17 +225,18 @@
     const v = vervangersVoor(items, tekst, opts)[0];
     if (v) return { status: 'vervanger', item: v.item, gelijk: v.soort === 'gelijk', tip: v.tip };
     // Niets bekends: een product van dezelfde soort (rode kool voor chinese kool, fusilli voor tagliatelle).
+    return zelfdeSoort(items, tekst, opts) || { status: 'ontbreekt', item: null, gelijk: false, tip: '' };
+  }
+  /** Een product van dezelfde soort (vroegste datum eerst) als vervanger, of null. */
+  function zelfdeSoort(items, tekst, opts) {
     const sv = soortVan(tekst, opts.soorten);
-    if (sv) {
-      let best = null;
-      for (const it of items || []) {
-        if (!opts.ookOp && !(it.aantal > 0)) continue;
-        if (opts.zonder && opts.zonder(it)) continue;
-        if (soortVanItem(it, opts.soorten) === sv && (!best || tht(it) < tht(best))) best = it;
-      }
-      if (best) return { status: 'vervanger', item: best, gelijk: false, soort: sv, tip: `Zelfde soort (${K.SOORT[sv].naam.toLowerCase()}): smaak of bereiding kan iets anders zijn.` };
+    if (!sv) return null;
+    let best = null;
+    for (const it of items || []) {
+      if (teltNiet(it, opts)) continue;
+      if (soortVanItem(it, opts.soorten) === sv && (!best || tht(it) < tht(best))) best = it;
     }
-    return { status: 'ontbreekt', item: null, gelijk: false, tip: '' };
+    return best ? { status: 'vervanger', item: best, gelijk: false, soort: sv, tip: `Zelfde soort (${K.SOORT[sv].naam.toLowerCase()}): smaak of bereiding kan iets anders zijn.` } : null;
   }
   /** Afstand tussen twee woorden (met omgedraaide letters als één fout: "mlek" ~ "melk"). */
   function afstand(a, b) {
@@ -234,12 +244,14 @@
     const d = [];
     for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
     for (let j = 0; j <= b.length; j++) d[0][j] = j;
-    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
-      const c = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-    }
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = cel(d, a, b, i, j);
     return d[a.length][b.length];
+  }
+  /** Eén vakje van de afstandstabel: weglaten, toevoegen, vervangen of twee letters omdraaien. */
+  function cel(d, a, b, i, j) {
+    const c = a[i - 1] === b[j - 1] ? 0 : 1;
+    const v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+    return i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? Math.min(v, d[i - 2][j - 2] + 1) : v;
   }
   const mag = w => w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0;
   /** Lijkt de zoekopdracht op de naam, met een typfout per woord? */
@@ -253,22 +265,25 @@
   function zoekAlles(items, q) {
     const qn = N(q);
     if (!qn) return { exact: [], vergelijkbaar: [] };
-    const sc = [];
-    for (const it of items || []) {
-      const hooi = N([it.naam, it.merk || '', it.notitie || ''].join(' '));
-      let s = 0;
-      if (hooi.includes(qn)) s = 10;
-      else if (past(it.naam, q)) s = 8;
-      else if (groepVan(q) >= 0 && groepVan(q) === groepVan(it.naam)) s = 7;
-      if (s) sc.push({ it, s });
-    }
-    // Typfouten alleen als er niets beters is ("brood" is geen "Spa rood")
-    if (!sc.length) for (const it of items || []) if (typfout(it.naam + ' ' + (it.merk || ''), q)) sc.push({ it, s: 6 });
+    const sc = scores(items || [], q, qn);
     sc.sort((a, b) => (b.it.aantal > 0) - (a.it.aantal > 0) || b.s - a.s || a.it.naam.localeCompare(b.it.naam, 'nl'));
     const exact = sc.map(x => x.it);
     if (exact.some(it => it.aantal > 0)) return { exact, vergelijkbaar: [] };
     const verg = vervangersVoor(items, q).map(v => ({ item: v.item, tip: v.tip, soort: v.soort }));
     return { exact, vergelijkbaar: verg.slice(0, 5) };
+  }
+
+  /** De producten die bij de zoekvraag passen, met hun score. Typfouten alleen als er niets beters is ("brood" is geen "Spa rood"). */
+  function scores(items, q, qn) {
+    const sc = items.map(it => ({ it, s: zoekScore(it, q, qn) })).filter(x => x.s);
+    return sc.length ? sc : items.filter(it => typfout(it.naam + ' ' + (it.merk || ''), q)).map(it => ({ it, s: 6 }));
+  }
+  /** Hoe goed een product bij een zoekvraag past: in naam/merk/notitie (10), zelfde product (8), zelfde groep (7). */
+  function zoekScore(it, q, qn) {
+    const hooi = N([it.naam, it.merk || '', it.notitie || ''].join(' '));
+    if (hooi.includes(qn)) return 10;
+    if (past(it.naam, q)) return 8;
+    return groepVan(q) >= 0 && groepVan(q) === groepVan(it.naam) ? 7 : 0;
   }
 
   // ---------------------------------------------------------------- datums
@@ -289,22 +304,27 @@
   function leesDatum(s, vandaag) {
     s = String(s || '').trim();
     if (!s) return '';
-    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
-    let y, mo, d;
-    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
-    else if ((m = /^(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{2,4}))?$/.exec(s))) {
-      d = +m[1]; mo = +m[2]; y = m[3] ? +m[3] : null;
-      if (y != null && y < 100) y += 2000;
-      if (y == null) {   // zonder jaar: het eerstvolgende
-        const t = parse(vandaag); y = t.getFullYear();
-        const kand = new Date(y, mo - 1, d);
-        if ((kand - t) / 864e5 < -60) y++;
-      }
-    } else return '';
+    const delen = datumDelen(s, vandaag);
+    if (!delen) return '';
+    const [y, mo, d] = delen;
     if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
     const dt = new Date(y, mo - 1, d);
     if (dt.getMonth() !== mo - 1) return '';
     return isoVan(dt);
+  }
+
+  /** [jaar, maand, dag] uit '2026-12-24', '24-12-2026', '24/12/26' of '24.12' (zonder jaar: het eerstvolgende), of null. */
+  function datumDelen(s, vandaag) {
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return [+m[1], +m[2], +m[3]];
+    m = /^(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{2,4}))?$/.exec(s);
+    if (!m) return null;
+    const d = +m[1], mo = +m[2];
+    if (m[3]) return [+m[3] < 100 ? +m[3] + 2000 : +m[3], mo, d];
+    const t = parse(vandaag);
+    let y = t.getFullYear();
+    if ((new Date(y, mo - 1, d) - t) / 864e5 < -60) y++;
+    return [y, mo, d];
   }
 
   // ---------------------------------------------------------------- regels per categorie
@@ -329,22 +349,38 @@
       prio: 1 vandaag over de datum · 2 morgen · 3 al over de datum · 4 gebruiksregels (vriezer, half jaar) · 5 onder minimum · 6 binnenkort · 9 niets. */
   function toestand(it, vandaag) {
     if (!(it.aantal > 0)) return { kleur: 'grijs', soort: 'op', tekst: 'Op', prio: 99 };
-    if (it.tht) {
-      const d = dagenTot(it.tht, vandaag), tgt = datumSoort(it) === 'tgt';
-      if (d < 0) {
-        if (!tgt && it.nagekeken && dagenTot(it.nagekeken, vandaag) > -7) return { kleur: 'oranje', soort: 'nagekeken', tekst: 'Over de THT, nagekeken', prio: 8, dagen: d };
-        return { kleur: 'rood', soort: 'over', tekst: tgt ? (d === -1 ? 'Gisteren verlopen: niet meer eten' : `${-d} dagen verlopen: niet meer eten`) : (d === -1 ? 'Sinds gisteren over de THT' : `${-d} dagen over de THT`), prio: 3, dagen: d, tgt };
-      }
-      if (d === 0) return { kleur: 'rood', soort: 'vandaag', tekst: it.open ? 'Geopend: vandaag opmaken' : 'Vandaag gebruiken', prio: 1, dagen: d, tgt };
-      if (d === 1) return { kleur: 'rood', soort: 'morgen', tekst: 'Morgen over de datum', prio: 2, dagen: d, tgt };
-    }
+    const opDatum = it.tht ? datumToestand(it, vandaag) : null;
+    if (opDatum) return opDatum;
     if (it.plek === 'vriezer') {
-      const h = vriesHerinner(it);
-      if (h && dagenTot(h, vandaag) <= 0) {
-        const d = it.in ? -dagenTot(it.in, vandaag) : 0;
-        return { kleur: 'rood', soort: 'vriezer', tekst: `Al ${maandenTekst(d)} ingevroren`, prio: 4, dagen: d };
-      }
+      const lang = vriesToestand(it, vandaag);
+      if (lang) return lang;
     }
+    return regelToestand(it, vandaag);
+  }
+  /** Over de datum, vandaag of morgen (null = nog niet zo dichtbij). */
+  function datumToestand(it, vandaag) {
+    const d = dagenTot(it.tht, vandaag), tgt = datumSoort(it) === 'tgt';
+    if (d < 0) {
+      if (!tgt && it.nagekeken && dagenTot(it.nagekeken, vandaag) > -7) return { kleur: 'oranje', soort: 'nagekeken', tekst: 'Over de THT, nagekeken', prio: 8, dagen: d };
+      return { kleur: 'rood', soort: 'over', tekst: overTekst(d, tgt), prio: 3, dagen: d, tgt };
+    }
+    if (d === 0) return { kleur: 'rood', soort: 'vandaag', tekst: it.open ? 'Geopend: vandaag opmaken' : 'Vandaag gebruiken', prio: 1, dagen: d, tgt };
+    if (d === 1) return { kleur: 'rood', soort: 'morgen', tekst: 'Morgen over de datum', prio: 2, dagen: d, tgt };
+    return null;
+  }
+  function overTekst(d, tgt) {
+    if (tgt) return d === -1 ? 'Gisteren verlopen: niet meer eten' : `${-d} dagen verlopen: niet meer eten`;
+    return d === -1 ? 'Sinds gisteren over de THT' : `${-d} dagen over de THT`;
+  }
+  /** Ligt al lang in de vriezer (null = nog niet). */
+  function vriesToestand(it, vandaag) {
+    const h = vriesHerinner(it);
+    if (!h || dagenTot(h, vandaag) > 0) return null;
+    const d = it.in ? -dagenTot(it.in, vandaag) : 0;
+    return { kleur: 'rood', soort: 'vriezer', tekst: `Al ${maandenTekst(d)} ingevroren`, prio: 4, dagen: d };
+  }
+  /** Lang niet gebruikt, onder het minimum, binnenkort over de datum, of alles goed. */
+  function regelToestand(it, vandaag) {
     const stil = langStil(it, vandaag);
     if (stil) return { kleur: 'rood', soort: 'lang', tekst: `Al ${maandenTekst(stil)} niet gebruikt`, prio: 4, dagen: stil };
     if (+it.min > 0 && it.aantal < +it.min) return { kleur: 'oranje', soort: 'min', tekst: `Bijna op (minimaal ${it.min})`, prio: 5 };
@@ -371,15 +407,17 @@
   function lijstVoorstellen(items, vandaag) {
     const out = [], gezien = new Set();
     for (const it of items || []) {
-      if (versBrood(it) && it.aantal > 0 && it.tht && dagenTot(it.tht, vandaag) <= 0) {
-        const key = 'brood:' + N(it.naam) + ':' + it.tht;
-        if (!gezien.has(key)) { gezien.add(key); out.push({ key, tekst: it.naam, status: 'potentieel', reden: 'Vers brood is na 4 dagen aan vervanging toe' }); }
-      } else if (+it.min > 0 && it.aantal < +it.min) {
-        const key = 'min:' + N(it.naam);
-        if (!gezien.has(key)) { gezien.add(key); out.push({ key, tekst: it.naam, status: it.aantal > 0 ? 'bijna' : 'potentieel', reden: it.aantal > 0 ? `Nog ${it.aantal}, minimaal ${it.min}` : `Op (minimaal ${it.min})` }); }
-      }
+      const v = voorstel(it, vandaag);
+      if (v && !gezien.has(v.key)) { gezien.add(v.key); out.push(v); }
     }
     return out;
+  }
+  /** Het voorstel voor één product: oud vers brood of onder het minimum (null = niets). */
+  function voorstel(it, vandaag) {
+    if (versBrood(it) && it.aantal > 0 && it.tht && dagenTot(it.tht, vandaag) <= 0) return { key: 'brood:' + N(it.naam) + ':' + it.tht, tekst: it.naam, status: 'potentieel', reden: 'Vers brood is na 4 dagen aan vervanging toe' };
+    if (!(+it.min > 0 && it.aantal < +it.min)) return null;
+    const nog = it.aantal > 0;
+    return { key: 'min:' + N(it.naam), tekst: it.naam, status: nog ? 'bijna' : 'potentieel', reden: nog ? `Nog ${it.aantal}, minimaal ${it.min}` : `Op (minimaal ${it.min})` };
   }
   /** Vaste id voor een voorstel op de boodschappenlijst: dezelfde op elke telefoon, dus nooit dubbel. */
   function voorstelId(key) {
@@ -390,20 +428,24 @@
 
   // ---------------------------------------------------------------- de kast veranderen (alles op een kopie)
   const kopie = o => JSON.parse(JSON.stringify(o));
-  const zelfde = (a, b) => N(a.naam) === N(b.naam) && (a.plek || 'kast') === (b.plek || 'kast') && !a.open && !b.open &&
-    (a.plek !== 'vriezer' || ((a.in || '') === (b.in || '') && !!a.zelf === !!b.zelf));
+  const zelfde = (a, b) => N(a.naam) === N(b.naam) && (a.plek || 'kast') === (b.plek || 'kast') && !a.open && !b.open && zelfdeVries(a, b);
+  /** In de vriezer telt ook de invriesdatum en of het zelfgemaakt is. */
+  const zelfdeVries = (a, b) => a.plek !== 'vriezer' || ((a.in || '') === (b.in || '') && !!a.zelf === !!b.zelf);
 
   /** Een item van vóór december 2026 (of van een andere telefoon) netjes maken: plek, subcategorie, invoerdatum. */
   function normaal(it, vandaag) {
     const x = Object.assign({}, it);
-    if (!PLEK[x.plek]) x.plek = plekVoor(x.cat, x.naam);
-    // Vroeger was er één "kast": drank en huishoudspullen hebben nu een eigen berging.
-    if (x.plek === 'kast' && (x.cat === 'bier' || x.cat === 'drinken')) x.plek = 'drank';
-    if (x.plek === 'kast' && (x.cat === 'huishouden' || x.cat === 'verzorging')) x.plek = 'overig';
+    x.plek = goedePlek(x);
     if (!x.sub || !SUB[x.plek + '/' + x.sub]) x.sub = subVoor(x.naam, x.plek, x.cat);
     if (!x.in) x.in = x.t ? isoVan(new Date(x.t)) : vandaag;
     if (typeof x.aantal !== 'number' || !(x.aantal >= 0)) x.aantal = Math.max(0, Math.round(+x.aantal || 0));
     return x;
+  }
+  /** De plek van een oud item. Vroeger was er één "kast": drank en huishoudspullen hebben nu een eigen berging. */
+  const NAAR_BERGING = { bier: 'drank', drinken: 'drank', huishouden: 'overig', verzorging: 'overig' };
+  function goedePlek(x) {
+    const plek = PLEK[x.plek] ? x.plek : plekVoor(x.cat, x.naam);
+    return plek === 'kast' && NAAR_BERGING[x.cat] ? NAAR_BERGING[x.cat] : plek;
   }
   const isNormaal = it => !!(PLEK[it.plek] && it.sub && SUB[it.plek + '/' + it.sub] && it.in && typeof it.aantal === 'number' &&
     !(it.plek === 'kast' && ['bier', 'drinken', 'huishouden', 'verzorging'].includes(it.cat)));
@@ -418,27 +460,36 @@
     for (const raw of nieuwe || []) {
       const n = schoon(raw, vandaag);
       if (!n) continue;
-      if (!n.in) n.in = vandaag;
-      const al = out.find(x => zelfde(x, n));
-      if (al) {
-        const wasOp = !(al.aantal > 0);
-        al.aantal = Math.min(999, (wasOp ? 0 : al.aantal || 0) + n.aantal);
-        if (wasOp) { delete al.tht; delete al.nagekeken; al.in = n.in; delete al.opOp; }
-        if (n.tht && (!al.tht || n.tht < al.tht)) al.tht = n.tht;
-        if (!al.hoeveelheid && n.hoeveelheid) al.hoeveelheid = n.hoeveelheid;
-        if (n.bier && !al.bier) al.bier = n.bier;
-        if (n.vast) al.vast = true;
-        if (n.min && !al.min) al.min = n.min;
-        al.gebruikt = vandaag;
-        al.t = opts.t || Date.now(); if (opts.door) al.door = opts.door;
-        bij++;
-      } else {
-        out.push(Object.assign(n, { id: n.id || (opts.uid ? opts.uid() : 'v' + Math.random().toString(36).slice(2, 10)), t: opts.t || Date.now() }, opts.door ? { door: opts.door } : {}));
-        nieuw++;
-      }
+      if (zetErbij(out, n, vandaag, opts)) bij++; else nieuw++;
       log.push({ a: 'erbij', n: n.naam, x: n.aantal, p: n.plek });
     }
     return { items: out, nieuw, bij, log };
+  }
+  /** Eén schoon product in de kast: optellen bij hetzelfde product (true) of als nieuw product (false). */
+  function zetErbij(out, n, vandaag, opts) {
+    if (!n.in) n.in = vandaag;
+    const al = out.find(x => zelfde(x, n));
+    if (al) { voegBij(al, n, vandaag, opts); return true; }
+    out.push(Object.assign(n, { id: n.id || nieuweId(opts), t: opts.t || Date.now() }, opts.door ? { door: opts.door } : {}));
+    return false;
+  }
+  const nieuweId = opts => (opts.uid ? opts.uid() : 'v' + Math.random().toString(36).slice(2, 10));
+  /** Product n telt op bij wat er al staat (al); de vroegste houdbaarheid blijft. Was het op, dan begint het opnieuw. */
+  function voegBij(al, n, vandaag, opts) {
+    const wasOp = !(al.aantal > 0);
+    al.aantal = Math.min(999, (wasOp ? 0 : al.aantal || 0) + n.aantal);
+    if (wasOp) { delete al.tht; delete al.nagekeken; al.in = n.in; delete al.opOp; }
+    if (n.tht && (!al.tht || n.tht < al.tht)) al.tht = n.tht;
+    vulAan(al, n);
+    al.gebruikt = vandaag;
+    al.t = opts.t || Date.now(); if (opts.door) al.door = opts.door;
+  }
+  /** Wat het bestaande product nog niet had, overnemen van het nieuwe. */
+  function vulAan(al, n) {
+    if (!al.hoeveelheid && n.hoeveelheid) al.hoeveelheid = n.hoeveelheid;
+    if (n.bier && !al.bier) al.bier = n.bier;
+    if (n.vast) al.vast = true;
+    if (n.min && !al.min) al.min = n.min;
   }
   /** Eén product netjes maken (van Claude, van de bon, getypt). Geeft null als er geen naam is. */
   function schoon(p, vandaag) {
@@ -449,27 +500,56 @@
     const plek = PLEK[p.plek] ? p.plek : plekVoor(cat, naam);
     const out = { naam, cat, plek, aantal: Math.max(1, Math.min(99, Math.round(+p.aantal || 1))) };
     out.sub = p.sub && SUB[plek + '/' + p.sub] ? p.sub : subVoor(naam, plek, cat);
+    schoonTekst(p, out);
+    schoonDatum(p, vandaag, out, plek);
+    schoonExtra(p, out, cat, plek);
+    return out;
+  }
+  /** Id, hoeveelheid en merk van een product (deel van schoon). */
+  function schoonTekst(p, out) {
     if (p.id) out.id = String(p.id);
     if (p.hoeveelheid) out.hoeveelheid = String(p.hoeveelheid).slice(0, 20);
     if (p.merk) out.merk = String(p.merk).slice(0, 40);
-    let t = p.tht ? leesDatum(p.tht, vandaag || isoVan(new Date())) : '';
-    // Een datum die al lang voorbij is of absurd ver weg: liever geen datum.
-    if (t && vandaag) { const d = dagenTot(t, vandaag); if (d < -30 || d > 3 * 366) t = ''; }
-    if (!t && vandaag && +p.houdbaar_dagen > 0 && +p.houdbaar_dagen <= 400) t = plusDagen(vandaag, Math.round(+p.houdbaar_dagen));
-    if (p.in && leesDatum(p.in, vandaag || isoVan(new Date()))) out.in = leesDatum(p.in, vandaag || isoVan(new Date()));
+  }
+  /** Houdbaarheid en invoerdatum van een product (deel van schoon). */
+  function schoonDatum(p, vandaag, out, plek) {
+    let t = opgegevenTht(p, vandaag);
+    const inDag = p.in ? leesDatum(p.in, vandaag || isoVan(new Date())) : '';
+    if (inDag) out.in = inDag;
     // Vers brood: 4 dagen vanaf de invoer, als er niets op staat.
     if (!t && vandaag && versBrood(out)) t = plusDagen(out.in || vandaag, BROOD_DAGEN);
     // In de vriezer telt de invriesdatum, niet de datum op de verpakking.
     if (t && plek !== 'vriezer') out.tht = t;
+  }
+  /** De houdbaarheid zoals opgegeven (datum, of een aantal dagen); een datum die al lang voorbij is of absurd ver weg telt niet. */
+  function opgegevenTht(p, vandaag) {
+    const t = gelezenTht(p, vandaag);
+    const dagen = +p.houdbaar_dagen;
+    if (!t && vandaag && dagen > 0 && dagen <= 400) return plusDagen(vandaag, Math.round(dagen));
+    return t;
+  }
+  /** De datum die op het product staat, als die te geloven is ('' = geen). */
+  function gelezenTht(p, vandaag) {
+    const t = p.tht ? leesDatum(p.tht, vandaag || isoVan(new Date())) : '';
+    if (!t || !vandaag) return t;
+    const d = dagenTot(t, vandaag);
+    return d < -30 || d > 3 * 366 ? '' : t;
+  }
+  /** De overige velden van een product (deel van schoon). */
+  function schoonExtra(p, out, cat, plek) {
     if (p.ds === 'tgt' || p.ds === 'tht') out.ds = p.ds;
     if (plek === 'vriezer' && p.zelf) out.zelf = true;
     if (+p.min > 0) out.min = Math.min(99, Math.round(+p.min));
     if (p.notitie) out.notitie = String(p.notitie).slice(0, 200);
     if (p.vast) out.vast = true;
+    schoonBier(p, out, cat);
+  }
+  /** Bierkaart, bierstijl en alcohol (alleen bij bier). */
+  function schoonBier(p, out, cat) {
     if (p.bier && typeof p.bier === 'object') out.bier = kopie(p.bier);
-    if (cat === 'bier' && BIERSTIJLEN.includes(p.bierstijl)) out.bierstijl = p.bierstijl;
-    if (cat === 'bier' && +p.alcohol >= 0 && +p.alcohol <= 20 && p.alcohol !== '' && p.alcohol != null) out.alcohol = Math.round(+p.alcohol * 10) / 10;
-    return out;
+    if (cat !== 'bier') return;
+    if (BIERSTIJLEN.includes(p.bierstijl)) out.bierstijl = p.bierstijl;
+    if (+p.alcohol >= 0 && +p.alcohol <= 20 && p.alcohol !== '' && p.alcohol != null) out.alcohol = Math.round(+p.alcohol * 10) / 10;
   }
   /** Aantal veranderen (−1, +1). Op = grijs (aantal 0), tot je hem weghaalt. Geeft {items, item, op}. */
   function tel(items, id, d, vandaag) {
@@ -496,20 +576,26 @@
     const out = kopie(items || []);
     const it = out.find(x => x.id === id);
     if (!it || !(it.aantal > 0)) return { items: out, item: null };
-    let doel = it;
-    if (it.aantal > 1 && !it.open) {
-      it.aantal -= 1; it.t = Date.now();
-      doel = Object.assign(kopie(it), { id: opts.uid ? opts.uid() : 'v' + Math.random().toString(36).slice(2, 10), aantal: 1 });
-      delete doel.vast; delete doel.min;
-      out.push(doel);
-    }
+    const doel = it.aantal > 1 && !it.open ? losStuk(out, it, opts) : it;
+    maakOpen(doel, vandaag, opts);
+    return { items: out, item: doel };
+  }
+  /** Het stuk dat open gaat: datum van openen, nieuwe houdbaarheid en eventueel een andere plek. */
+  function maakOpen(doel, vandaag, opts) {
     doel.open = vandaag;
     if (!doel.thtDicht && doel.tht) doel.thtDicht = doel.tht;
     if (opts.dagen != null && opts.dagen >= 0) doel.tht = vroegste(doel.thtDicht || '', plusDagen(vandaag, Math.round(opts.dagen)));
     if (opts.plek && PLEK[opts.plek] && opts.plek !== doel.plek) { doel.plek = opts.plek; doel.sub = subVoor(doel.naam, doel.plek, doel.cat); }
     doel.gebruikt = vandaag; doel.t = Date.now();
     if (opts.door) doel.door = opts.door;
-    return { items: out, item: doel };
+  }
+  /** Eén stuk van een product apart zetten (zonder 'altijd in huis' en minimum). */
+  function losStuk(out, it, opts) {
+    it.aantal -= 1; it.t = Date.now();
+    const doel = Object.assign(kopie(it), { id: nieuweId(opts), aantal: 1 });
+    delete doel.vast; delete doel.min;
+    out.push(doel);
+    return doel;
   }
   /** Invriezen (wat bijna over de datum gaat, of een restje): naar de vriezer met vandaag als invriesdatum. */
   function invriezen(items, id, opts) {
@@ -590,11 +676,14 @@
       const it = out.find(x => x.id === id);
       if (!it || !(it.aantal > 0)) continue;
       if (claimAnder(it, opts.vandaag, wie.door) && !opts.overnemen) { bezet.push(it); continue; }
-      it.claim = { door: wie.door || '', naam: String(wie.naam || '').slice(0, 30), gerecht: String(opts.gerecht || '').slice(0, 80), dag: opts.dag, aantal: Math.max(1, Math.min(it.aantal, +((opts.aantal || {})[id]) || 1)) };
+      it.claim = nieuweClaim(it, wie, opts);
       it.t = Date.now();
       gepakt.push(it);
     }
     return { items: out, gepakt, bezet };
+  }
+  function nieuweClaim(it, wie, opts) {
+    return { door: wie.door || '', naam: String(wie.naam || '').slice(0, 30), gerecht: String(opts.gerecht || '').slice(0, 80), dag: opts.dag, aantal: Math.max(1, Math.min(it.aantal, +((opts.aantal || {})[it.id]) || 1)) };
   }
   /** Claims van één gerecht (of van één item) weghalen. */
   function ontclaimen(items, filter) {
@@ -608,213 +697,14 @@
   const voorWeekmenu = (items, vandaag, termen, ik) => (items || []).filter(it => it.aantal > 0 && !claimAnder(it, vandaag, ik) && it.cat !== 'bier' && it.cat !== 'huishouden' && it.cat !== 'verzorging' && it.plek !== 'drank' && it.plek !== 'overig')
     .map(it => ({ n: it.naam, termen: termen(it.naam), dagen: it.tht ? dagenTot(it.tht, vandaag) : null })).filter(x => x.termen.length);
 
-  // ---------------------------------------------------------------- eenmalig overzetten: gewone Samen-lijsten "Vriezer" / "Voorraadkast"
-  /** Welke Samen-lijst zet je over, en naar welke plek ('' = de plek die bij het product past)? null = niet overzetten. */
-  function lijstNaarPlek(naam) {
-    const n = N(naam);
-    if (/^(de )?(vriezer|diepvries|vriezer inhoud|in de vriezer)$/.test(n)) return 'vriezer';
-    if (/^(de )?(voorraadkast|voorraad|voorraadlijst)$/.test(n)) return '';
-    return null;
-  }
-  /** Items van zo'n lijst → voorraaditems met een vaste id ('sl' + id van het lijstitem): op twee telefoons tegelijk komt er nooit iets dubbel.
-      Alleen wat open staat (niet afgevinkt), en niet wat al in de voorraad staat. Invoerdatum = de dag dat het op de lijst kwam. */
-  function uitSamenLijst(lijstItems, bestaande, plek, vandaag) {
-    const al = new Set((bestaande || []).filter(it => it.aantal > 0).map(it => N(it.naam)));
-    const ids = new Set((bestaande || []).map(it => it.id));
-    const uit = [];
-    for (const i of lijstItems || []) {
-      if (!i || i.ok || i.status === 'nietnodig' || !String(i.tekst || '').trim()) continue;
-      const id = 'sl' + String(i.id).replace(/[^A-Za-z0-9_-]/g, '');
-      const naam = cap(String(i.tekst).trim().replace(/\s+/g, ' ').slice(0, 60));
-      if (ids.has(id) || al.has(N(naam))) continue;
-      const a = String(i.aantal || '').trim(), getal = /^\d+\s*x?$/i.test(a) ? parseInt(a, 10) : null;
-      const cat0 = CATS.includes(i.cat) ? i.cat : 'overig';
-      const waar = plek || plekVoor(cat0, naam);
-      const cat = waar === 'vriezer' ? 'diepvries' : cat0;
-      const inDag = i.gemaakt ? isoVan(new Date(i.gemaakt)) : vandaag;
-      const it = { id, naam, cat, plek: waar, sub: subVoor(naam, waar, cat0), aantal: getal > 0 ? Math.min(999, getal) : 1, in: inDag > vandaag ? vandaag : inDag, gebruikt: vandaag, t: Date.now() };
-      if (a && !getal) it.hoeveelheid = a.slice(0, 20);
-      if (i.notitie) it.notitie = String(i.notitie).slice(0, 200);
-      if (waar === 'vriezer' && it.sub === 'maaltijd') it.zelf = true;
-      al.add(N(naam)); ids.add(id);
-      uit.push(it);
-    }
-    return uit;
-  }
-
-  // ---------------------------------------------------------------- geschiedenis (wat raakt op, wat wordt vergeten)
-  /** logs = {apparaat: [{d, a: 'erbij'|'op'|'weg'|'open', n, x, p}]}. Geeft inzicht voor de pagina Inzicht. */
-  function inzicht(logs, items, vandaag) {
-    const alle = [].concat(...Object.values(logs || {}).map(l => Array.isArray(l) ? l : [])).filter(e => e && e.d && e.n && dagenTot(e.d, vandaag) >= -365);
-    const per = new Map();
-    for (const e of alle) {
-      const k = N(e.n);
-      if (!per.has(k)) per.set(k, { naam: e.n, erbij: [], op: 0, weg: 0, open: 0 });
-      const p = per.get(k);
-      if (e.a === 'erbij') p.erbij.push(e.d); else if (e.a === 'op') p.op++; else if (e.a === 'weg') p.weg++; else if (e.a === 'open') p.open++;
-    }
-    const rij = [...per.values()];
-    rij.forEach(p => {
-      p.erbij.sort();
-      const dagen = [...new Set(p.erbij)];
-      p.keer = dagen.length;
-      p.interval = dagen.length >= 2 ? Math.max(1, Math.round(dagenTot(dagen[dagen.length - 1], dagen[0]) / (dagen.length - 1))) : null;
-      p.laatst = dagen[dagen.length - 1] || '';
-      p.volgende = p.interval && p.laatst ? plusDagen(p.laatst, p.interval) : '';
-    });
-    const nu = new Set((items || []).filter(it => it.aantal > 0).map(it => N(it.naam)));
-    const totOp = rij.reduce((s, p) => s + p.op, 0), totWeg = rij.reduce((s, p) => s + p.weg, 0);
-    return {
-      vaakOp: rij.filter(p => p.op >= 2).sort((a, b) => b.op - a.op).slice(0, 8),
-      vergeten: rij.filter(p => p.weg >= 1).sort((a, b) => b.weg - a.weg).slice(0, 8),
-      vast: rij.filter(p => p.keer >= 3).sort((a, b) => b.keer - a.keer).slice(0, 10),
-      binnenkort: rij.filter(p => p.volgende && p.keer >= 3 && !nu.has(N(p.naam)) && dagenTot(p.volgende, vandaag) <= 3).sort((a, b) => a.volgende < b.volgende ? -1 : 1).slice(0, 8),
-      zelden: (items || []).filter(it => it.aantal > 0 && it.plek !== 'overig' && it.plek !== 'drank').map(it => ({ item: it, dagen: -dagenTot(it.gebruikt || it.in || vandaag, vandaag) }))
-        .filter(x => x.dagen >= 60).sort((a, b) => b.dagen - a.dagen).slice(0, 8),
-      opgemaakt: totOp, weggegooid: totWeg, events: alle.length
-    };
-  }
-
-  // ---------------------------------------------------------------- streepjescode → product (Open Food Facts)
-  const offUrl = ean => 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(ean) + '.json?fields=product_name,product_name_nl,generic_name_nl,brands,quantity,categories_tags';
-  const eanGoed = s => /^\d{8}$|^\d{12,14}$/.test(String(s || '').trim());
-  /** Antwoord van Open Food Facts → {naam, merk, hoeveelheid, cat, plek} of null. */
-  function offProduct(body) {
-    let j = body;
-    if (typeof body === 'string') { try { j = JSON.parse(body); } catch (e) { return null; } }
-    if (!j || j.status === 0 || !j.product) return null;
-    const p = j.product;
-    const naam = String(p.product_name_nl || p.generic_name_nl || p.product_name || '').trim();
-    if (!naam) return null;
-    const tags = (p.categories_tags || []).join(' ');
-    const has = re => re.test(tags);
-    let cat = 'overig';
-    if (has(/beers?\b|bieren/)) cat = 'bier';
-    else if (has(/wines|spirits|liqueurs|alcoholic|beverages|drinks|waters|sodas|juices/)) cat = 'drinken';
-    else if (has(/frozen/)) cat = 'diepvries';
-    else if (has(/dairies|dairy|cheeses|milks|yogurts|eggs|butters|creams/)) cat = 'zuivel';
-    else if (has(/meats|fishes|seafood|poultry|sausages|hams/)) cat = 'vlees';
-    else if (has(/breads|viennoiseries/)) cat = 'brood';
-    else if (has(/snacks|chips|biscuits|chocolates|candies|confectioneries|sweets/)) cat = 'snacks';
-    else if (has(/fruits|vegetables|fresh/)) cat = 'groente';
-    else if (has(/cleaning|household|detergents/)) cat = 'huishouden';
-    else if (has(/hygiene|cosmetics|toiletries/)) cat = 'verzorging';
-    else if (has(/pastas|rices|cereals|canned|sauces|condiments|spices|oils|groceries|coffees|teas|plant-based-foods/)) cat = 'voorraad';
-    const merk = String(p.brands || '').split(',')[0].trim();
-    return { naam: cap(naam).slice(0, 60), merk: merk.slice(0, 40), hoeveelheid: String(p.quantity || '').slice(0, 20), cat, plek: plekVoor(cat, naam) };
-  }
+  const { lijstNaarPlek, uitSamenLijst, inzicht } =
+    (typeof module === 'object' && module.exports ? require('./kast-lijst.js') : root.W2VoorraadLijst)({ N, cap, CATS, plekVoor, subVoor, isoVan, dagenTot, plusDagen });
 
   // ---------------------------------------------------------------- Claude: foto → producten
   // Bierstijlen van Bierkeuze (bier/data.js, STIJLEN); een test bewaakt dat ze gelijk blijven.
   const BIERSTIJLEN = ['pils', 'helles', 'lichtlager', 'witbier', 'weizen', 'dunkelweizen', 'blond', 'tripel', 'goudenstrong', 'dubbel', 'quadrupel', 'bok', 'saison', 'ipa', 'neipa', 'sessionipa', 'dipa', 'paleale', 'amber', 'brownale', 'marzen', 'dunkel', 'schwarzbier', 'altbier', 'rauchbier', 'porter', 'stout', 'milkstout', 'oatmealstout', 'imperialstout', 'barleywine', 'scotchale', 'winterbier', 'kriek', 'oudekriek', 'framboise', 'fruitbier', 'geuze', 'vlaamsrood', 'gose', 'berliner', 'sour', 'radler', 'alcoholvrij', 'alcoholvrijweizen', 'honingbier', 'chili', 'mexlager'];
-  const TOOL = {
-    name: 'voorraad',
-    description: 'De producten op de foto, om in de voorraadkast te zetten.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        soort: { type: 'string', enum: ['kast', 'koelkast', 'vriezer', 'bon', 'product', 'anders'], description: 'Wat staat er op de foto: een kast, koelkast of vriezer, een kassabon, een paar losse producten, of iets anders.' },
-        winkel: { type: 'string', description: 'Bij een kassabon: de winkel.' },
-        producten: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              naam: { type: 'string', description: 'Gewone Nederlandse productnaam zoals op een boodschappenlijst: soort zonder merk ("Halfvolle melk", "Penne", "Kipfilet", "Gepelde tomaten"). Bij bier juist de biernaam ("Duvel", "Hertog Jan Pilsener").' },
-              merk: { type: 'string' },
-              aantal: { type: 'integer', description: 'Aantal verpakkingen of losse stuks (minstens 1).' },
-              hoeveelheid: { type: 'string', description: 'Inhoud per stuk als die te zien is: "1 l", "500 g", "6 x 33 cl".' },
-              cat: { type: 'string', enum: CATS, description: 'Afdeling: groente (ook fruit en verse kruiden), brood, zuivel (ook eieren), vlees (ook vis, vleeswaren, tofu), voorraad (houdbaar: pasta, rijst, blik, potten, sauzen, kruiden), snacks, diepvries, drinken (geen bier), bier, huishouden, verzorging, overig.' },
-              plek: { type: 'string', enum: ['kast', 'koelkast', 'vriezer', 'drank', 'overig'], description: 'Waar het hoort: koelkast, vriezer, kast (houdbaar eten: voorraadkast), drank (bier, wijn, sterke drank, fris buiten de koelkast) of overig (schoonmaak, hygiëne, huishouden).' },
-              tht: { type: 'string', description: 'Houdbaarheidsdatum als die echt leesbaar is, als JJJJ-MM-DD. Niet raden.' },
-              houdbaar_dagen: { type: 'integer', description: 'Alleen als er geen datum te lezen is én het bederfelijk is (vers, gekoeld): hoeveel dagen vanaf vandaag het ongeveer goed blijft op die plek. Weglaten voor houdbare producten.' },
-              bonregel: { type: 'string', description: 'Bij een kassabon: de regel precies zoals hij op de bon staat.' },
-              bierstijl: { type: 'string', enum: BIERSTIJLEN, description: 'Alleen bij bier: de bierstijl die het best past (pils, witbier, weizen, blond, tripel, dubbel, quadrupel, ipa, stout, kriek…).' },
-              alcohol: { type: 'number', description: 'Alleen bij bier: het alcoholpercentage als dat op het etiket staat of je het zeker weet.' },
-              zeker: { type: 'number', description: 'Hoe zeker je bent dat dit klopt, 0 tot 1.' }
-            },
-            required: ['naam', 'aantal', 'cat', 'plek']
-          }
-        }
-      },
-      required: ['soort', 'producten']
-    }
-  };
-  const HINT = {
-    kast: 'een foto van een kast of plank met voorraad', koelkast: 'een foto van (een deel van) de koelkast', vriezer: 'een foto van de vriezer of een vriezerla',
-    bon: 'een foto van een kassabon (meestal van de Vomar)', product: 'een foto van een of een paar losse producten'
-  };
-  /** De vraag aan Claude (body voor POST /v1/messages). b64 = jpeg zonder "data:"-kop. */
-  function verzoek(b64, opts) {
-    opts = opts || {};
-    const soort = HINT[opts.soort] ? `Het is ${HINT[opts.soort]}.` : 'Bepaal zelf wat voor foto het is.';
-    const tekst = [
-      `Vandaag is het ${opts.vandaag}. ${soort}`,
-      'Zet alle producten die je herkent in de voorraadkast met de tool "voorraad". Regels:',
-      '- Kassabon: elke gekochte regel is een product; vertaal afkortingen naar een gewone naam (bv. "VOM HALFV MELK 1L" → Halfvolle melk, 1 l). "2 x" of een aantal vooraan = aantal. Sla over: statiegeld, tasjes, kortingen, bonus/spaaracties, totalen, betaalregels. Bij gewogen producten is het aantal 1 met het gewicht als hoeveelheid.',
-      '- Kast, koelkast of vriezer: alleen wat je echt ziet; tel zichtbare verpakkingen van hetzelfde product bij elkaar op. Raad niet naar wat er achter staat. Half opgemaakt telt als 1.',
-      '- Houdbaarheid: een datum alleen als je hem echt kunt lezen. Anders bij verse/gekoelde producten een schatting in houdbaar_dagen (ongeopend), bij houdbare producten niets.',
-      '- Bier: cat "bier", naam = de biernaam van het etiket, bierstijl = de stijl die het best past, alcohol als het op het etiket staat.',
-      '- Plek: wat gekoeld moet in de koelkast, diepvries in de vriezer, houdbaar eten in de kast, bier/wijn/sterke drank/fris in drank (behalve als het in de koelkast staat), schoonmaak en verzorging in overig.',
-      '- Namen in het Nederlands, kort, met hoofdletter, zonder merk (behalve bier).',
-      'Staat er niets op dat in een voorraadkast hoort, geef dan een lege lijst.'
-    ].join('\n');
-    return {
-      model: opts.model || MODELLEN[0].id,
-      max_tokens: 4096,
-      tools: [TOOL],
-      tool_choice: { type: 'tool', name: 'voorraad' },
-      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: tekst }] }]
-    };
-  }
-  /** De vraag aan Claude voor wat iemand insprak ("zes Hertog Jan in de koelkast en twee pakken melk"). */
-  function verzoekTekst(tekst, opts) {
-    opts = opts || {};
-    const t = [
-      `Vandaag is het ${opts.vandaag}. Iemand sprak dit in voor de voorraadkast (spraakherkenning, dus soms een woord verkeerd verstaan):`,
-      '«' + String(tekst || '').slice(0, 2000) + '»',
-      'Zet alles wat erbij komt in de voorraadkast met de tool "voorraad" (soort "anders"). Regels:',
-      '- Aantallen uit de tekst ("zes", "een paar" = 2, "een krat" bier = 24 flesjes, "een sixpack" = 6). Geen aantal = 1.',
-      '- Zegt iemand waar het staat (koelkast, vriezer, kast, drank, overig), gebruik dat als plek; anders waar het normaal hoort.',
-      '- Verbeter duidelijke verspreekfouten van de spraakherkenning in productnamen (bv. "hartog jan" → Hertog Jan Pilsener).',
-      '- Wat op is of weg moet hoort er niet in. Namen in het Nederlands, kort, met hoofdletter, zonder merk (behalve bier, met bierstijl).',
-      '- Houdbaarheid: alleen een datum als die genoemd wordt; anders bij verse producten houdbaar_dagen.'
-    ].join('\n');
-    return {
-      model: opts.model || MODELLEN[0].id, max_tokens: 2048, tools: [TOOL], tool_choice: { type: 'tool', name: 'voorraad' },
-      messages: [{ role: 'user', content: [{ type: 'text', text: t }] }]
-    };
-  }
-  /** Antwoord van Claude → {soort, winkel, producten (schoon), ruw}. Gooit een Error met een Nederlandse uitleg als het misging. */
-  function antwoord(status, body, vandaag) {
-    let j = body;
-    if (typeof body === 'string') { try { j = JSON.parse(body); } catch (e) { j = null; } }
-    if (status !== 200 || !j || j.type === 'error') throw new Error(foutTekst(status, j));
-    const blok = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'voorraad');
-    if (!blok || !blok.input) throw new Error('Claude gaf geen lijst terug. Probeer het nog eens.');
-    const inp = blok.input;
-    const producten = (Array.isArray(inp.producten) ? inp.producten : []).map(p => {
-      const s = schoon(p, vandaag);
-      if (!s) return null;
-      if (p.merk) s.merk = String(p.merk).slice(0, 40);
-      if (p.bonregel) s.bonregel = String(p.bonregel).slice(0, 80);
-      s.zeker = Math.max(0, Math.min(1, p.zeker == null ? 0.8 : +p.zeker || 0));
-      return s;
-    }).filter(Boolean);
-    return { soort: String(inp.soort || ''), winkel: String(inp.winkel || ''), producten, onvolledig: j.stop_reason === 'max_tokens', tokens: j.usage || null };
-  }
-  function foutTekst(status, j) {
-    const e = (j && j.error) || {}, msg = String(e.message || '');
-    if (status === 0) return 'Geen verbinding met Claude. Heb je internet?';
-    if (status === 401 || e.type === 'authentication_error') return 'De API-sleutel klopt niet. Kijk hem na in de instellingen (tandwiel).';
-    if (/credit balance|billing|purchase credits/i.test(msg)) return 'Er staat geen tegoed meer op je Claude-account. Vul het aan op console.anthropic.com › Billing.';
-    if (status === 403 || e.type === 'permission_error') return 'Deze sleutel mag dit model niet gebruiken. Kies een ander model of maak een nieuwe sleutel.';
-    if (status === 413 || e.type === 'request_too_large') return 'De foto is te groot. Probeer het met een kleinere foto.';
-    if (status === 429 || e.type === 'rate_limit_error') return 'Even te veel tegelijk (of je maandlimiet is bereikt). Probeer het zo opnieuw.';
-    if (status === 529 || e.type === 'overloaded_error') return 'Claude is even erg druk. Probeer het over een minuutje opnieuw.';
-    if (status === 404 || e.type === 'not_found_error') return 'Dat model bestaat niet (meer). Kies een ander model in de instellingen.';
-    return 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
-  }
+  const { MODELLEN, TOOL, verzoek, verzoekTekst, offUrl, eanGoed, offProduct, antwoord, foutTekst } =
+    (typeof module === 'object' && module.exports ? require('./kast-claude.js') : root.W2VoorraadClaude)({ CATS, BIERSTIJLEN, schoon, cap, plekVoor });
 
   /** Een soort onthouden voor een naam (voor het hele huishouden): nieuwe inst. soort '' = weer vanzelf, '-' = geen soort. */
   function soortLeren(inst, naam, soort) {
@@ -826,8 +716,11 @@
     return uit;
   }
 
+  /** Controlescherm na een foto of inspreken: − mag tot 0 (dan doet de regel niet mee), + tot 99. */
+  function stapHerkend(aantal, d) { return Math.max(0, Math.min(99, (Math.round(+aantal) || 0) + (+d || 0))); }
+
   const api = {
-    K, BIERSTIJLEN, verzoekTekst, PLEKKEN, PLEK, SUBS, SUB, subVan, subVoor, CATS, CAT_EMOJI, CAT_NAAM, MODELLEN, plekVoor, N, woorden, past, zoek, status, leesDatum,
+    K, BIERSTIJLEN, stapHerkend, verzoekTekst, PLEKKEN, PLEK, SUBS, SUB, subVan, subVoor, CATS, CAT_EMOJI, CAT_NAAM, MODELLEN, plekVoor, N, woorden, past, zoek, status, leesDatum,
     dagenTot, plusDagen, plusMaanden, isoVan, erbij, schoon, tel, openen, invriezen, normaal, isNormaal, afboekVoorstel, teAfboeken, bijnaOp, herinneringen, voorWeekmenu, claimVan, claimAnder, claimen, ontclaimen,
     TOOL, verzoek, antwoord, foutTekst, RESTJE, toestand, aandacht, samenvatting, lijstVoorstellen, voorstelId, versBrood, vriesHerinner, datumSoort, langStil,
     VRIES_MAANDEN, BROOD_DAGEN, LANG_DAGEN, groepVan, zelfdeProduct, zoekSlim, vervangersVoor, vergelijk, afstand, typfout, zoekAlles, inzicht,
@@ -837,162 +730,7 @@
 
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
-  // ================================================================ in de app / browser
-  const D = root.W2D;
-  const KEY = 'voorraad';
-  const vandaag = () => D.date.today();
-  function lees() {
-    const d = Object.assign({ items: [], inst: {}, logs: {} }, D.get(KEY, null) || {});
-    d.logs = d.logs || {};
-    if (!d.items.every(isNormaal)) d.items = d.items.map(it => normaal(it, vandaag()));
-    return d;
-  }
-  let data = lees(), deel = null;
-  eigenSoorten = () => (data.inst && data.inst.soorten) || {};
-  const luisteraars = new Set();
-  const meldt = () => luisteraars.forEach(f => { try { f(data); } catch (e) { console.error(e); } });
-  const door = () => (root.Samen && Samen.cfg && Samen.cfg.me ? Samen.cfg.me.id : '');
-  // Eigen naam voor de geschiedenis van dit apparaat (elk apparaat schrijft alleen zijn eigen stukje: nooit ruzie).
-  const apparaat = (() => { let a = D.get('voorraad-apparaat', ''); if (!a) { a = D.uid(); D.set('voorraad-apparaat', a); } return a; })();
-
-  function bewaar(items, inst) {
-    if (items) data.items = items.map(it => isNormaal(it) ? it : normaal(it, vandaag()));
-    if (inst) data.inst = inst;
-    D.set(KEY, data);
-    if (deel) deel.push();
-    publiceer();
-    meldt();
-  }
-  /** Iets in de geschiedenis zetten (a: 'erbij' | 'op' | 'weg' | 'open'). */
-  function logboek(regels) {
-    if (!regels || !regels.length) return;
-    const l = (data.logs[apparaat] || []).concat(regels.map(r => Object.assign({ d: vandaag() }, r))).slice(-400);
-    data.logs[apparaat] = l;
-  }
-  function publiceer() {
-    if (root.W2 && W2.publish) {
-      const h = herinneringen(data.items, vandaag()), sig = JSON.stringify(h);
-      if (sig !== publiceer.laatst) { publiceer.laatst = sig; W2.publish('herinneringen-voorraad', h); }
-    }
-    try { D.set('dash-voorraad', samenvatting(data.items, vandaag())); } catch (e) {}
-  }
-
-  /** Delen via Samen aanzetten (één keer per pagina). onChange(data) bij elke verandering, ook van de ander. */
-  function koppel(onChange) {
-    if (onChange) luisteraars.add(onChange);
-    if (deel || !root.W2Deel) return;
-    deel = W2Deel.koppel({
-      kind: 'voorraad',
-      lees: async () => Object.fromEntries([...data.items.map(it => ['i:' + it.id, it]), ['inst', Object.assign({ id: 'inst' }, data.inst)],
-        ...Object.entries(data.logs).map(([a, l]) => ['g:' + a, { id: 'g:' + a, l }])]),
-      schrijf: async map => {
-        const items = Object.entries(map).filter(([k]) => k.startsWith('i:')).map(([, v]) => kopie(v));
-        const inst = map.inst ? kopie(map.inst) : {}; delete inst.id;
-        const logs = {};
-        Object.entries(map).filter(([k]) => k.startsWith('g:')).forEach(([k, v]) => { if (v && Array.isArray(v.l)) logs[k.slice(2)] = v.l; });
-        if (data.logs[apparaat] && !logs[apparaat]) logs[apparaat] = data.logs[apparaat];
-        const schoon = items.map(it => isNormaal(it) ? it : normaal(it, vandaag()));
-        const anders = schoon.some((it, i) => it !== items[i]);
-        data.items = schoon; data.inst = inst; data.logs = logs;
-        D.set(KEY, data);
-        if (anders && deel) setTimeout(() => deel.push(), 0);   // oude items (van een telefoon die nog niet bijgewerkt is) netjes terugsturen
-        publiceer();
-        meldt();
-      }
-    });
-  }
-
-  /** Bieren uit de oude voorraad van Bierkeuze (van voor november 2026) erin zetten, met hetzelfde id:
-      zo komt niets dubbel als beide telefoons dit doen. Geeft true als er oude voorraad was. */
-  function verhuisBier(oud) {
-    if (!oud || !oud.length) return false;
-    const al = new Set(data.items.map(it => it.id));
-    const nieuw = oud.filter(k => k && k.id && !al.has(k.id) && (k.aantal || 0) > 0).map(k => ({
-      id: k.id, naam: k.naam, cat: 'bier', plek: 'drank', aantal: k.aantal,
-      bier: Object.assign({ stijl: k.stijl || '', profiel: k.profiel || null }, k.bierId ? { bierId: k.bierId } : {}), t: Date.now()
-    }));
-    if (nieuw.length) bewaar(data.items.concat(nieuw));
-    return true;
-  }
-  (function () {   // meteen bij het laden, op welke pagina ook
-    const b = D.get('bier', null);
-    if (b && b.kast && b.kast.length && verhuisBier(b.kast)) { b.kast = []; D.set('bier', b); }
-  })();
-
-  // Claude via W2AI (ai.js): code van Wouter of eigen sleutel.
-  const W = () => root.W2AI;
-  async function vraag(body) {
-    if (!W()) throw new Error('Claude is op deze pagina niet beschikbaar.');
-    const r = await W().post(body);
-    if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) {} throw new Error(W().foutTekst(r.status, j, r.viaCode)); }
-    return antwoord(r.status, r.txt, vandaag());
-  }
-  const ai = {
-    get: () => W() ? W().get() : { key: '', model: MODELLEN[0].id, code: '' },
-    set: v => W() && W().set(v),
-    klaar: () => !!(W() && W().klaar()),
-    instellen: uitleg => W() ? W().instellen(uitleg) : false,
-    /** Foto (data-URL, jpeg) laten lezen. Geeft {soort, winkel, producten, …}; gooit een Error met uitleg. */
-    herken: (dataUrl, soort) => vraag(verzoek(String(dataUrl).replace(/^data:[^,]*,/, ''), { soort, vandaag: vandaag(), model: ai.get().model })),
-    /** Ingesproken tekst laten omzetten in producten. */
-    herkenTekst: tekst => vraag(verzoekTekst(tekst, { vandaag: vandaag(), model: ai.get().model }))
-  };
-
-  // Let op: getters met defineProperties, niet in Object.assign (dat zou ze één keer uitlezen en vastzetten).
-  const VO = Object.defineProperties({}, {
-    data: { get: () => data, enumerable: true },
-    items: { get: () => data.items, enumerable: true },
-    inst: { get: () => data.inst, enumerable: true },
-    logs: { get: () => data.logs, enumerable: true }
-  });
-  root.Voorraad = Object.assign(VO, api, {
-    vandaag, door, bewaar, koppel, publiceer, ai, verhuisBier, logboek, apparaat,
-    /** Nieuwe producten erbij en bewaren. */
-    voegToe(nieuwe) { const r = erbij(data.items, nieuwe, { vandaag: vandaag(), uid: D.uid, door: door() }); logboek(r.log); bewaar(r.items); return r; },
-    /** −1/+1 en bewaren. Geeft {item, op}. */
-    tel(id, d) {
-      const r = tel(data.items, id, d, vandaag());
-      if (r.item) { if (d < 0) logboek([{ a: r.op ? 'op' : 'min', n: r.item.naam, x: -d, p: r.item.plek }]); bewaar(r.items); }
-      return r;
-    },
-    /** Eén stuk openen (met het aantal dagen dat het daarna goed blijft, of null). */
-    open(id, dagen, plek) { const r = openen(data.items, id, { vandaag: vandaag(), dagen, plek, uid: D.uid, door: door() }); if (r.item) { logboek([{ a: 'open', n: r.item.naam, x: 1, p: r.item.plek }]); bewaar(r.items); } return r; },
-    /** Naar de vriezer. */
-    vries(id, aantal) { const r = invriezen(data.items, id, { vandaag: vandaag(), aantal, uid: D.uid }); if (r.item) bewaar(r.items); return r; },
-    /** Weggooien (telt als vergeten in de geschiedenis) of helemaal weghalen. */
-    weg(id, gegooid) {
-      const it = data.items.find(x => x.id === id);
-      if (!it) return;
-      if (gegooid && it.aantal > 0) logboek([{ a: 'weg', n: it.naam, x: it.aantal, p: it.plek }]);
-      bewaar(data.items.filter(x => x.id !== id));
-    },
-    /** Eén item vervangen (bewerken) of weghalen (null). */
-    zet(id, item) {
-      const items = data.items.filter(x => x.id !== id);
-      if (item) items.push(Object.assign(kopie(item), { id, t: Date.now(), door: door() }));
-      bewaar(items);
-    },
-    /** Een paar velden van een item veranderen. */
-    pas(id, velden) {
-      const it = data.items.find(x => x.id === id);
-      if (!it) return null;
-      const nieuw = Object.assign(kopie(it), velden, { t: Date.now(), door: door() });
-      Object.keys(velden).forEach(k => { if (velden[k] === undefined || velden[k] === null || velden[k] === '') delete nieuw[k]; });
-      bewaar(data.items.map(x => x.id === id ? nieuw : x));
-      return nieuw;
-    },
-    zoek: (tekst, opts) => zoek(data.items, tekst, opts),
-    /** Mijn Samen-lid (id en naam), voor claims. */
-    ik() { const me = root.Samen && Samen.cfg && Samen.cfg.me; return { door: me ? me.id : '', naam: me ? me.naam || '' : '' }; },
-    /** Ingrediënten pakken voor een gerecht (zie claimen). */
-    claim(ids, opts) { const r = claimen(data.items, ids, root.Voorraad.ik(), Object.assign({ vandaag: vandaag() }, opts)); if (r.gepakt.length) bewaar(r.items); return r; },
-    /** Claims weghalen: van een gerecht ({ gerecht, dag }) of van één item ({ id }). */
-    ontclaim(w) {
-      const r = ontclaimen(data.items, (c, it) => (w.id ? it.id === w.id : c.gerecht === w.gerecht && c.dag === w.dag && (c.door || '') === root.Voorraad.ik().door));
-      if (r.n) bewaar(r.items);
-      return r.n;
-    },
-    /** Opnieuw van de opslag lezen (een andere pagina kan de kast veranderd hebben). */
-    herlaad() { data = lees(); return data; }
-  });
+  // In de app / browser: de opslag op dit apparaat, het delen via Samen en Claude staan in kast-app.js
+  // (laden direct na dit bestand). Dat bestand krijgt hier de kern mee.
+  root.W2VoorraadKern = { api, kopie, zetEigenSoorten: f => { eigenSoorten = f; } };
 })(typeof window !== 'undefined' ? window : this);

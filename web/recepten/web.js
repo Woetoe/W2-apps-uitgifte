@@ -18,25 +18,33 @@
     return decode(String(s == null ? '' : s)
       .replace(/<\s*(br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi, '\n')
       .replace(/<[^>]+>/g, ''))
-      .replace(/ /g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+      .replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
   }
   const clean = s => text(s).replace(/\s+/g, ' ').trim();
   const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
 
   /** ISO 8601-duur (PT1H30M, P0DT45M) → minuten. Ook "45 min" of een getal. */
-  function minutes(d) {
-    if (d == null || d === '') return null;
-    if (typeof d === 'number') return d > 0 ? Math.round(d) : null;
-    const s = String(d).trim();
+  /** ISO-duur (P…DT…H…M…S) → minuten; undefined als het geen ISO-duur is. */
+  function isoMinuten(s) {
     const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i.exec(s);
-    if (m && (m[1] || m[2] || m[3] || m[4])) {
-      const t = (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) + (+m[4] || 0) / 60;
-      return t > 0 ? Math.round(t) : null;
-    }
+    if (!(m && m.slice(1, 5).some(Boolean))) return undefined;
+    const [d, h, mi, se] = m.slice(1, 5).map(x => +x || 0);
+    const t = d * 1440 + h * 60 + mi + se / 60;
+    return t > 0 ? Math.round(t) : null;
+  }
+  /** "1 uur 15 min", "45 min" of een los getal → minuten. */
+  function tekstMinuten(s) {
     const u = /(\d+)\s*(?:uur|u\b|h\b|hours?)(?:\s*(\d+)\s*(?:min|m\b))?/i.exec(s);
     if (u) return +u[1] * 60 + (+u[2] || 0);
     const n = /(\d+)/.exec(s);
     return n ? +n[1] : null;
+  }
+  function minutes(d) {
+    if (d == null || d === '') return null;
+    if (typeof d === 'number') return d > 0 ? Math.round(d) : null;
+    const s = String(d).trim();
+    const iso = isoMinuten(s);
+    return iso === undefined ? tekstMinuten(s) : iso;
   }
 
   /** "4 personen", ["4", "4 servings"], 4 → 4. */
@@ -48,6 +56,9 @@
     return null;
   }
 
+  const isSectie = x => /HowToSection/i.test(arr(x['@type']).join(' ')) || (x.itemListElement && !x.text);
+  /** De tekst van een stap: text, anders name, anders description (of null). */
+  const stapTekst = x => [x.text, x.name, x.description].find(v => v != null);
   /** Bereiding: tekst, lijst met teksten, HowToStep, HowToSection (met kopje) – alles plat als losse stappen. */
   function steps(ins) {
     const out = [];
@@ -57,23 +68,27 @@
       if (typeof x === 'string') return add(x);
       if (Array.isArray(x)) return x.forEach(walk);
       if (typeof x !== 'object') return;
-      const t = arr(x['@type']).join(' ');
-      if (/HowToSection/i.test(t) || (x.itemListElement && !x.text)) {
+      if (isSectie(x)) {
         if (x.name && arr(x.itemListElement).length) out.push(clean(x.name).replace(/:?$/, ':'));
         return walk(x.itemListElement);
       }
-      if (x.text != null) return add(x.text);
-      if (x.name != null) return add(x.name);
-      if (x.description != null) return add(x.description);
+      const tekst = stapTekst(x);
+      if (tekst != null) add(tekst);
     };
     walk(ins);
     // Kopje zonder stappen erachter weghalen
     return out.filter((s, i) => !(/:$/.test(s) && (i === out.length - 1 || /:$/.test(out[i + 1]))));
   }
 
+  /** Adres van één foto-item (tekst, of object met url, contentUrl of een @id dat een link is). */
+  function fotoAdres(x) {
+    if (typeof x === 'string') return x;
+    if (!x) return x;
+    return x.url || x.contentUrl || (x['@id'] && /^https?:/.test(x['@id']) ? x['@id'] : '');
+  }
   function imageUrl(im, base) {
     for (const x of arr(im)) {
-      const u = typeof x === 'string' ? x : x && (x.url || x.contentUrl || (x['@id'] && /^https?:/.test(x['@id']) ? x['@id'] : ''));
+      const u = fotoAdres(x);
       if (u) { try { return new URL(decode(u), base || undefined).href; } catch (e) { /* volgende */ } }
     }
     return '';
@@ -190,40 +205,49 @@
     return { '@type': 'Recipe', name: h1 ? clean(h1[1]) : '', recipeIngredient: lijst.slice(0, 60), recipeInstructions: stappen };
   }
 
+  /** Het recept uit de pagina: JSON-LD, anders microdata, anders koppen. null als er geen is. */
+  function vindRecept(html) {
+    for (const j of jsonLd(html)) { const r = findRecipe(j, 0); if (r) return r; }
+    return microdata(html) || koppen(html) || null;
+  }
+  const ingredienten = r => arr(r.recipeIngredient || r.ingredients).flatMap(x => text(typeof x === 'object' && x ? (x.text || x.name || '') : x).split(/\n+/)).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const fotoVan = (r, html, url) => imageUrl(r.image || r.thumbnailUrl, url) || (meta(html, 'og:image') ? imageUrl(meta(html, 'og:image'), url) : '');
+
   function parse(html, url) {
     html = String(html || '');
-    let r = null;
-    for (const j of jsonLd(html)) { r = findRecipe(j, 0); if (r) break; }
-    if (!r) r = microdata(html);
-    if (!r) r = koppen(html);
+    const r = vindRecept(html);
     if (!r) {
       const err = new Error('Op deze pagina staat geen recept dat de app kan lezen. Je kunt het recept zelf typen of de tekst plakken.');
       err.code = 'geen-recept';
       throw err;
     }
-    const ingr = arr(r.recipeIngredient || r.ingredients).flatMap(x => text(typeof x === 'object' && x ? (x.text || x.name || '') : x).split(/\n+/)).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const ingr = ingredienten(r);
     const stappen = steps(r.recipeInstructions);
-    const titel = clean(r.name || r.headline || '') || clean(meta(html, 'og:title')).replace(/\s+\|\s+[^|]{1,40}$/, '') || 'Recept';
-    const tijd = minutes(r.totalTime) || ((minutes(r.prepTime) || 0) + (minutes(r.cookTime) || 0)) || null;
-    const desc = clean(r.description || '');
-    const tips = [];
-    if (r.notes || r.recipeNotes) tips.push(...text(r.notes || r.recipeNotes).split(/\n+/).filter(Boolean));
     if (!ingr.length && !stappen.length) {
       const err = new Error('Het recept op deze pagina is leeg of afgeschermd. Je kunt het zelf typen.');
       err.code = 'leeg';
       throw err;
     }
+    const tijd = receptTijd(r);
     return {
-      titel: titel.slice(0, 140),
+      titel: receptTitel(r, html).slice(0, 140),
       personen: persons(r.recipeYield || r.yield),
       tijd: tijd && tijd <= 72 * 60 ? tijd : null,
       ingr,
       stappen,
-      tips,
-      intro: desc ? [desc.length > 600 ? desc.slice(0, 600).replace(/\s+\S*$/, '') + '…' : desc] : [],
+      tips: receptTips(r),
+      intro: receptIntro(r),
       bron: url || '',
-      fotoUrl: imageUrl(r.image || r.thumbnailUrl, url) || (meta(html, 'og:image') ? imageUrl(meta(html, 'og:image'), url) : '')
+      fotoUrl: fotoVan(r, html, url)
     };
+  }
+  const receptTitel = (r, html) => clean(r.name || r.headline || '') || clean(meta(html, 'og:title')).replace(/\s+\|\s+[^|]{1,40}$/, '') || 'Recept';
+  /** Totale tijd, anders voorbereiden + koken. */
+  const receptTijd = r => minutes(r.totalTime) || ((minutes(r.prepTime) || 0) + (minutes(r.cookTime) || 0)) || null;
+  const receptTips = r => (r.notes || r.recipeNotes ? text(r.notes || r.recipeNotes).split(/\n+/).filter(Boolean) : []);
+  function receptIntro(r) {
+    const desc = clean(r.description || '');
+    return desc ? [desc.length > 600 ? desc.slice(0, 600).replace(/\s+\S*$/, '') + '…' : desc] : [];
   }
 
   /** Eerste http(s)-link uit een stuk tekst (bv. "Lekker! https://www.ah.nl/allerhande/recept/R-R1192?x=1"). */

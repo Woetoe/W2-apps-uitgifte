@@ -140,8 +140,10 @@
   // Staat er een tekstveld in focus en kan deze telefoon inspreken (W2.spraak), dan verschijnt rechts in het veld een 🎤.
   // Tik erop, spreek, en de tekst komt op de plek van de cursor. Niet bij wachtwoorden, codes, getallen
   // en velden met data-geen-spraak (of spellcheck="false").
+  /** Veld waar inspreken niet bij hoort: alleen-lezen, uit, of zelf zo gemarkeerd. */
+  const spraakUit = el => !el || el.readOnly || el.disabled || el.closest('[data-geen-spraak]') || el.getAttribute('spellcheck') === 'false';
   const spraakOk = el => {
-    if (!el || el.readOnly || el.disabled || el.closest('[data-geen-spraak]') || el.getAttribute('spellcheck') === 'false') return false;
+    if (spraakUit(el)) return false;
     if (el.tagName === 'TEXTAREA') return true;
     if (el.tagName !== 'INPUT') return false;
     const t = (el.getAttribute('type') || 'text').toLowerCase(), im = (el.getAttribute('inputmode') || '').toLowerCase();
@@ -153,7 +155,7 @@
     const voor = v.slice(0, a), na = v.slice(b);
     const t = (voor && !/\s$/.test(voor) ? ' ' : '') + tekst + (na && !/^\s/.test(na) ? ' ' : '');
     el.value = voor + t + na;
-    try { el.focus(); el.setSelectionRange(voor.length + t.length, voor.length + t.length); } catch (e) {}
+    try { el.focus(); el.setSelectionRange(voor.length + t.length, voor.length + t.length); } catch (e) { /* oude WebView: niet erg */ }
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }

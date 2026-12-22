@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
   const F = typeof module === 'object' && module.exports ? require('./logica.js') : root.Fit;
-  const { num, sleutel, fmt, gem, dagKey, weekKey, maandKey, DAG } = F;
+  const { sleutel, fmt, gem, dagKey, weekKey, maandKey, DAG } = F;
 
   // ---------------------------------------------------------------- krachtstandaarden
   const STD_TAB = {
@@ -170,6 +170,40 @@
   m('fun', 'dagboek', '📓', 'Dagboekschrijver', '10 trainingen met een notitie', 10, c => c.notities, 1);
   m('fun', 'precies100', '💯', 'Rond getal', 'Een set met precies 100 kg', 1, c => c.honderd, 1);
 
+  /** Het langste aantal weken op rij (van de eerste tot de laatste week in wkn) waarin ok(weeksleutel) klopt. */
+  function weekenOpRij(wkn, ok) {
+    let reeks = 0;
+    if (!wkn.length) return 0;
+    let cur = 0, w = F.dagMs(wkn[0]);
+    const laatste = F.dagMs(wkn[wkn.length - 1]);
+    while (w <= laatste + DAG) { cur = ok(weekKey(w)) ? cur + 1 : 0; reeks = Math.max(reeks, cur); w += 7 * DAG; }
+    return reeks;
+  }
+  /** Het langste aantal maanden op rij met minstens 8 trainingen. */
+  function maandenOpRij(perMaand) {
+    const mnd = Object.keys(perMaand).sort();
+    let maandReeks = 0;
+    if (!mnd.length) return 0;
+    let cur = 0, [y, mm] = mnd[0].split('-').map(Number);
+    const eind = mnd[mnd.length - 1];
+    for (let i = 0; i < 1200; i++) {
+      const k = y + '-' + String(mm).padStart(2, '0');
+      cur = (perMaand[k] || 0) >= 8 ? cur + 1 : 0; maandReeks = Math.max(maandReeks, cur);
+      if (k >= eind) break;
+      mm++; if (mm > 12) { mm = 1; y++; }
+    }
+    return maandReeks;
+  }
+  /** Getraind op vrijdag de 13e, en een heel weekend (zaterdag én zondag)? */
+  function bijzondereDagen(dagSet) {
+    let vrijdag13 = 0, weekend = 0;
+    dagSet.forEach(k => {
+      const d = new Date(F.dagMs(k));
+      if (d.getDay() === 5 && d.getDate() === 13) vrijdag13 = 1;
+      if (d.getDay() === 6 && dagSet.includes(dagKey(F.dagMs(k) + DAG))) weekend = 1;
+    });
+    return { vrijdag13, weekend };
+  }
   /** Alles wat de medailles tellen, in één keer uitgerekend. */
   function teller(trainingen, metingen, dagen, opties) {
     opties = opties || {};
@@ -179,24 +213,8 @@
     dagSet.forEach(k => { const t = F.dagMs(k); perWeek[weekKey(t)] = (perWeek[weekKey(t)] || 0) + 1; perMaand[maandKey(t)] = (perMaand[maandKey(t)] || 0) + 1; });
     // weken op rij met minstens 2 trainingen
     const wkn = Object.keys(perWeek).sort();
-    let reeks = 0;
-    if (wkn.length) {
-      let cur = 0, w = F.dagMs(wkn[0]);
-      const laatste = F.dagMs(wkn[wkn.length - 1]);
-      while (w <= laatste + DAG) { const k = weekKey(w); cur = (perWeek[k] || 0) >= 2 ? cur + 1 : 0; reeks = Math.max(reeks, cur); w += 7 * DAG; }
-    }
-    const mnd = Object.keys(perMaand).sort();
-    let maandReeks = 0;
-    if (mnd.length) {
-      let cur = 0, [y, mm] = mnd[0].split('-').map(Number);
-      const eind = mnd[mnd.length - 1];
-      for (let i = 0; i < 1200; i++) {
-        const k = y + '-' + String(mm).padStart(2, '0');
-        cur = (perMaand[k] || 0) >= 8 ? cur + 1 : 0; maandReeks = Math.max(maandReeks, cur);
-        if (k >= eind) break;
-        mm++; if (mm > 12) { mm = 1; y++; }
-      }
-    }
+    const reeks = weekenOpRij(wkn, k => (perWeek[k] || 0) >= 2);
+    const maandReeks = maandenOpRij(perMaand);
     let comeback = 0;
     for (let i = 1; i < dagSet.length; i++) if (F.dagMs(dagSet[i]) - F.dagMs(dagSet[i - 1]) >= 21 * DAG) comeback = 1;
     // dagcheck op rij (alleen echte dagchecks)
@@ -238,14 +256,8 @@
     });
     const maxSpierWeek = Math.max(0, ...Object.values(perWeekSpier).flatMap(w => Object.values(w)));
     const allround = Object.values(perWeekGroepen).some(g => ['borst', 'rug', 'schouders', 'quadriceps', 'hamstrings', 'buik'].every(x => g.has(x)) && (g.has('biceps') || g.has('triceps'))) ? 1 : 0;
-    let benenReeks = 0; cur = 0;
-    if (wkn.length) { let w = F.dagMs(wkn[0]); const eind = F.dagMs(wkn[wkn.length - 1]); while (w <= eind + DAG) { cur = benenWeek.has(weekKey(w)) ? cur + 1 : 0; benenReeks = Math.max(benenReeks, cur); w += 7 * DAG; } }
-    let vrijdag13 = 0, weekend = 0;
-    dagSet.forEach(k => {
-      const d = new Date(F.dagMs(k));
-      if (d.getDay() === 5 && d.getDate() === 13) vrijdag13 = 1;
-      if (d.getDay() === 6 && dagSet.includes(dagKey(F.dagMs(k) + DAG))) weekend = 1;
-    });
+    const benenReeks = weekenOpRij(wkn, k => benenWeek.has(k));
+    const { vrijdag13, weekend } = bijzondereDagen(dagSet);
     return {
       nDagen: dagSet.length, maxWeek: Math.max(0, ...Object.values(perWeek)), maxMaand: Math.max(0, ...Object.values(perMaand)), reeks, maandReeks, comeback, checkReeks,
       nMetingen: F.metingenOp(metingen).length, nPr: rec.events.length, prDag: Math.max(0, ...Object.values(prPer)), prReeks, nMax1, lift, bw,
@@ -276,6 +288,85 @@
     'buik.schuin': 'pallof press of side plank', 'heup.adductoren': 'de adductormachine of een copenhagen plank'
   };
   const GROOT = ['borst', 'rug', 'schouders', 'quadriceps', 'hamstrings', 'billen'];
+  /** Tips over je schema: pauze, sets per spiergroep, balans en rust. */
+  function tipsSchema(c) {
+    const { trainingen, trs, dagen, nu, eerste, laatste, SP, tip } = c;
+    const vier = trs.filter(t => t.start >= nu - 28 * DAG);
+    const genoeg = nu - eerste >= 14 * DAG;
+    if (nu - laatste > 10 * DAG) tip('schema', 'pauze', '⏰', 'Al even niet getraind', `Je laatste training was ${Math.floor((nu - laatste) / DAG)} dagen geleden. Na een pauze is een iets lichtere eerste training slim.`, 2);
+    if (!genoeg) tip('schema', 'wacht', '🌱', 'Tips over je schema komen eraan', 'Na twee weken trainen kijkt de app naar je frequentie, sets per spiergroep en balans.', 1);
+    else if (vier.length) tipsSets(c, vier);
+    // rust: dagen op rij en trainen met veel spierpijn of vermoeidheid
+    const td = [...new Set(trs.filter(t => t.start >= nu - 7 * DAG).map(t => dagKey(t.start)))];
+    if (td.length >= 7) tip('schema', 'rustdag', '🛌', 'Neem een rustdag', '7 dagen op rij getraind. Spieren groeien tijdens herstel; plan minstens één rustdag per week.', 3);
+    const st = F.dagStaten(trainingen, dagen), recent = trs.filter(t => t.start >= nu - 14 * DAG);
+    const zwaar = new Set(), opRij = new Set();
+    recent.forEach(t => {
+      const k = dagKey(t.start), d = st[k], s = F.sessie(t, 0);
+      Object.entries(s.perSpier).forEach(([g, v]) => {
+        if (!v.sets) return;
+        if (d && (F.groepStand(d.pijn, g) === 2 || F.groepStand(d.moe, g) === 2)) zwaar.add(g);
+        const gisteren = trs.find(x => dagKey(x.start) === dagKey(F.dagMs(k) - DAG));
+        if (gisteren && v.sets >= 5) { const sv = F.sessie(gisteren, 0).perSpier[g]; if (sv && sv.sets >= 5) opRij.add(g); }
+      });
+    });
+    if (zwaar.size) tip('schema', 'zwaar', '🔋', 'Getraind terwijl je moe was', `${[...zwaar].map(g => SP[g]).join(', ')}: getraind op een dag met veel spierpijn of vermoeidheid. Een dag later of een andere spiergroep geeft vaak een betere training.`, 2);
+    if (opRij.size) tip('schema', 'oprij', '📆', 'Twee dagen achter elkaar', `${[...opRij].map(g => SP[g]).join(', ')}: twee dagen op rij met 5+ sets. Meestal is 48 uur tussen zware trainingen van dezelfde spiergroep beter voor herstel.`, 1);
+  }
+  /** Sets, frequentie en balans per spiergroep over de laatste 4 weken. */
+  function tipsSets(c, vier) {
+    const { nu, eerste, SP, tip } = c;
+    const sets = {}, dagenPer = {}, sub = {};
+    vier.forEach(t => {
+      const s = F.sessie(t, 0), k = dagKey(t.start);
+      Object.entries(s.perSpier).forEach(([g, v]) => { sets[g] = (sets[g] || 0) + v.sets + v.ind / 2; if (v.sets) (dagenPer[g] = dagenPer[g] || new Set()).add(k); });
+      Object.entries(s.perSub).forEach(([k2, v]) => { sub[k2] = (sub[k2] || 0) + v.sets; });
+    });
+    const weken = Math.min(4, Math.max(1, (nu - Math.max(eerste, nu - 28 * DAG)) / (7 * DAG)));
+    const perWk = g => (sets[g] || 0) / weken, freq = g => (dagenPer[g] ? dagenPer[g].size : 0) / weken;
+    const nooit = GROOT.filter(g => !sets[g]);
+    if (nooit.length) tip('schema', 'nooit', '🕳️', 'Spiergroepen die je overslaat', `${nooit.map(g => SP[g]).join(', ')}: de afgelopen 4 weken niet getraind.`, 2);
+    const weinigF = Object.keys(dagenPer).filter(g => GROOT.includes(g) && freq(g) < 1.5);
+    if (weinigF.length) tip('schema', 'freq', '🔁', 'Vaker per week', `${weinigF.map(g => `${SP[g]} ${fmt(freq(g), 1)}×`).join(', ')} per week. Onderzoek laat zien dat een spiergroep ongeveer 2× per week trainen meer groei geeft dan 1×, bij hetzelfde aantal sets. Verdeel je sets over twee dagen.`, 2);
+    const weinig = Object.keys(sets).filter(g => GROOT.includes(g) && perWk(g) < 6), veel = Object.keys(sets).filter(g => perWk(g) > 20);
+    if (weinig.length) tip('schema', 'weinig', '📉', 'Weinig sets', `${weinig.map(g => `${SP[g]} ${fmt(perWk(g), 1)}`).join(', ')} sets per week. Rond de 10 harde sets per week per spiergroep is een goed doel; tot falen telt elke set zwaar, dus 6–10 is voor jou al een flinke stap.`, 1);
+    if (veel.length) tip('schema', 'veel', '📈', 'Erg veel sets', `${veel.map(g => `${SP[g]} ${fmt(perWk(g), 1)}`).join(', ')} sets per week. Boven de 20 harde sets levert weinig extra groei op en kan je herstel eronder lijden, zeker als elke set tot falen gaat.`, 2);
+    const push = (sets.borst || 0) + (sets.schouders || 0) * 0.5, pull = sets.rug || 0;
+    if (push > 4 && pull > 0 && push / pull > 1.5) tip('schema', 'balans', '⚖️', 'Meer trekken dan duwen', `Je doet ${fmt(push / pull, 1)}× zoveel duwwerk (borst, schouders) als trekwerk (rug). Ongeveer gelijk houden is beter voor je houding en schouders: voeg rows of pulldowns toe.`, 2);
+    else if (push > 4 && !pull) tip('schema', 'balans', '⚖️', 'Geen rugtraining', 'Je traint wel borst en schouders, maar geen rug. Voeg rows of pulldowns toe voor je houding en schouders.', 3);
+    const q = sets.quadriceps || 0, h = sets.hamstrings || 0;
+    if (q > 4 && h / q < 0.5) tip('schema', 'benen', '🦵', 'Achterkant benen', `Je doet ${fmt(q, 0)} sets voorkant benen en ${fmt(h, 0)} achterkant. Meer hamstrings (bv. leg curls of Romanian deadlifts) houdt je knieën en benen in balans.`, 1);
+    // subcategorieën die je overslaat (alleen in groepen waar je subcategorieën gebruikt)
+    const mist = Object.entries(SUB_TIP).filter(([k]) => { const g = F.groepVan(k); return (sets[g] || 0) >= 8 && Object.keys(sub).some(x => F.groepVan(x) === g) && !sub[k]; });
+    if (mist.length) tip('schema', 'sub', '🔍', 'Vergeten hoekjes', mist.slice(0, 3).map(([k, vb]) => `${F.subNaam(k)} (${SP[F.groepVan(k)].toLowerCase()}): de afgelopen 4 weken niet direct getraind, bv. met ${vb}`).join('. ') + '.', 1);
+  }
+  /** Tips over vooruitgang: gewicht omhoog, daling, stilstand, sprong in volume. */
+  function tipsProg(c) {
+    const { trs, metingen, dagen, nu, tip } = c;
+    F.oefeningen(trs).forEach(o => {
+      const h = F.historie(trs, metingen, o.naam).filter(x => x.telt);
+      if (!h.length || h[h.length - 1].t < nu - 42 * DAG) return;
+      // tijd om te verhogen: de laatste 2 keer 12+ herhalingen op je zwaarste gewicht
+      const laatst = h.slice(-2);
+      const top = laatst.map(x => { const kg = x.topKg; return { kg, reps: x.repsBij[String(Math.round(kg * 10) / 10)] || 0 }; });
+      if (laatst.length === 2 && top[1].kg >= top[0].kg && top.every(x => x.kg > 0 && x.reps >= 12)) {
+        const kg = top[1].kg, naar = kg < 20 ? Math.max(kg + 1, Math.round(kg * 1.05)) : Math.max(kg + 2.5, Math.round(kg * 1.05 / 2.5) * 2.5);
+        tip('prog', 'omhoog-' + sleutel(o.naam), '⬆️', `${o.naam}: gewicht omhoog`, `Twee keer op rij 12 of meer herhalingen met ${fmt(kg)} kg. Tijd om te verhogen naar ongeveer ${fmt(naar)} kg (2,5–5% erbij); dan zak je weer naar zo'n 8 herhalingen.`, 2);
+      }
+      const e = h.filter(x => x.e1);
+      if (e.length >= 6) {
+        const nuB = Math.max(...e.slice(-2).map(x => x.e1)), eerder = Math.max(...e.slice(-6, -2).map(x => x.e1));
+        if (nuB < eerder * 0.95) tip('prog', 'daling-' + sleutel(o.naam), '📉', `${o.naam}: daling`, `Je geschatte 1RM is ${fmt((1 - nuB / eerder) * 100, 0)}% lager dan een paar trainingen terug (${fmt(nuB, 1)} tegen ${fmt(eerder, 1)} kg). Vaak is dat vermoeidheid: een lichtere week of een extra rustdag helpt meestal.`, 3);
+      }
+    });
+    const st = F.verbanden(trs, metingen, 0, dagen).find(x => x.id === 'stil');
+    if (st && st.stil.length) tip('prog', 'stil', '🧱', 'Stilstand doorbreken', st.stil.slice(0, 3).join('. ') + '. Probeer een andere herhalingsrange (bv. 6–8 als je nu 10–12 doet), een variant van de oefening, of een week lichter trainen.', 2);
+    const wk = F.perPeriode(trs, metingen, 'week', nu - 35 * DAG);
+    if (wk.length >= 4) {
+      const l = wk[wk.length - 1], v = wk.slice(-4, -1), g = gem(v.map(x => x.ton));
+      if (g > 0 && l.ton > g * 1.3 && weekKey(nu) === l.k) tip('prog', 'sprong', '🚧', 'Grote sprong in volume', `Deze week al ${fmt(l.ton / g * 100 - 100, 0)}% meer volume dan gemiddeld de weken ervoor. Rustig opbouwen (±10% per week) verkleint de kans op blessures.`, 2);
+    }
+  }
   function tips(trainingen, metingen, dagen, opties) {
     opties = Object.assign({ schema: true, prog: true, nu: Date.now() }, opties || {});
     const nu = opties.nu, trs = F.trainingenOp(trainingen).filter(t => (t.oefeningen || []).some(o => (o.sets || []).some(F.geldigeSet)));
@@ -285,79 +376,9 @@
     const eerste = trs[0].start, laatste = trs[trs.length - 1].start;
     const SP = F.SPIER;
 
-    if (opties.schema) {
-      const vier = trs.filter(t => t.start >= nu - 28 * DAG);
-      const genoeg = nu - eerste >= 14 * DAG;
-      if (nu - laatste > 10 * DAG) tip('schema', 'pauze', '⏰', 'Al even niet getraind', `Je laatste training was ${Math.floor((nu - laatste) / DAG)} dagen geleden. Na een pauze is een iets lichtere eerste training slim.`, 2);
-      if (!genoeg) tip('schema', 'wacht', '🌱', 'Tips over je schema komen eraan', 'Na twee weken trainen kijkt de app naar je frequentie, sets per spiergroep en balans.', 1);
-      else if (vier.length) {
-        const sets = {}, dagenPer = {}, sub = {};
-        vier.forEach(t => {
-          const s = F.sessie(t, 0), k = dagKey(t.start);
-          Object.entries(s.perSpier).forEach(([g, v]) => { sets[g] = (sets[g] || 0) + v.sets + v.ind / 2; if (v.sets) (dagenPer[g] = dagenPer[g] || new Set()).add(k); });
-          Object.entries(s.perSub).forEach(([k2, v]) => { sub[k2] = (sub[k2] || 0) + v.sets; });
-        });
-        const weken = Math.min(4, Math.max(1, (nu - Math.max(eerste, nu - 28 * DAG)) / (7 * DAG)));
-        const perWk = g => (sets[g] || 0) / weken, freq = g => (dagenPer[g] ? dagenPer[g].size : 0) / weken;
-        const nooit = GROOT.filter(g => !sets[g]);
-        if (nooit.length) tip('schema', 'nooit', '🕳️', 'Spiergroepen die je overslaat', `${nooit.map(g => SP[g]).join(', ')}: de afgelopen 4 weken niet getraind.`, 2);
-        const weinigF = Object.keys(dagenPer).filter(g => GROOT.includes(g) && freq(g) < 1.5);
-        if (weinigF.length) tip('schema', 'freq', '🔁', 'Vaker per week', `${weinigF.map(g => `${SP[g]} ${fmt(freq(g), 1)}×`).join(', ')} per week. Onderzoek laat zien dat een spiergroep ongeveer 2× per week trainen meer groei geeft dan 1×, bij hetzelfde aantal sets. Verdeel je sets over twee dagen.`, 2);
-        const weinig = Object.keys(sets).filter(g => GROOT.includes(g) && perWk(g) < 6), veel = Object.keys(sets).filter(g => perWk(g) > 20);
-        if (weinig.length) tip('schema', 'weinig', '📉', 'Weinig sets', `${weinig.map(g => `${SP[g]} ${fmt(perWk(g), 1)}`).join(', ')} sets per week. Rond de 10 harde sets per week per spiergroep is een goed doel; tot falen telt elke set zwaar, dus 6–10 is voor jou al een flinke stap.`, 1);
-        if (veel.length) tip('schema', 'veel', '📈', 'Erg veel sets', `${veel.map(g => `${SP[g]} ${fmt(perWk(g), 1)}`).join(', ')} sets per week. Boven de 20 harde sets levert weinig extra groei op en kan je herstel eronder lijden, zeker als elke set tot falen gaat.`, 2);
-        const push = (sets.borst || 0) + (sets.schouders || 0) * 0.5, pull = sets.rug || 0;
-        if (push > 4 && pull > 0 && push / pull > 1.5) tip('schema', 'balans', '⚖️', 'Meer trekken dan duwen', `Je doet ${fmt(push / pull, 1)}× zoveel duwwerk (borst, schouders) als trekwerk (rug). Ongeveer gelijk houden is beter voor je houding en schouders: voeg rows of pulldowns toe.`, 2);
-        else if (push > 4 && !pull) tip('schema', 'balans', '⚖️', 'Geen rugtraining', 'Je traint wel borst en schouders, maar geen rug. Voeg rows of pulldowns toe voor je houding en schouders.', 3);
-        const q = sets.quadriceps || 0, h = sets.hamstrings || 0;
-        if (q > 4 && h / q < 0.5) tip('schema', 'benen', '🦵', 'Achterkant benen', `Je doet ${fmt(q, 0)} sets voorkant benen en ${fmt(h, 0)} achterkant. Meer hamstrings (bv. leg curls of Romanian deadlifts) houdt je knieën en benen in balans.`, 1);
-        // subcategorieën die je overslaat (alleen in groepen waar je subcategorieën gebruikt)
-        const mist = Object.entries(SUB_TIP).filter(([k]) => { const g = F.groepVan(k); return (sets[g] || 0) >= 8 && Object.keys(sub).some(x => F.groepVan(x) === g) && !sub[k]; });
-        if (mist.length) tip('schema', 'sub', '🔍', 'Vergeten hoekjes', mist.slice(0, 3).map(([k, vb]) => `${F.subNaam(k)} (${SP[F.groepVan(k)].toLowerCase()}): de afgelopen 4 weken niet direct getraind, bv. met ${vb}`).join('. ') + '.', 1);
-      }
-      // rust: dagen op rij en trainen met veel spierpijn of vermoeidheid
-      const td = [...new Set(trs.filter(t => t.start >= nu - 7 * DAG).map(t => dagKey(t.start)))];
-      if (td.length >= 7) tip('schema', 'rustdag', '🛌', 'Neem een rustdag', '7 dagen op rij getraind. Spieren groeien tijdens herstel; plan minstens één rustdag per week.', 3);
-      const st = F.dagStaten(trainingen, dagen), recent = trs.filter(t => t.start >= nu - 14 * DAG);
-      const zwaar = new Set(), opRij = new Set();
-      recent.forEach(t => {
-        const k = dagKey(t.start), d = st[k], s = F.sessie(t, 0);
-        Object.entries(s.perSpier).forEach(([g, v]) => {
-          if (!v.sets) return;
-          if (d && (F.groepStand(d.pijn, g) === 2 || F.groepStand(d.moe, g) === 2)) zwaar.add(g);
-          const gisteren = trs.find(x => dagKey(x.start) === dagKey(F.dagMs(k) - DAG));
-          if (gisteren && v.sets >= 5) { const sv = F.sessie(gisteren, 0).perSpier[g]; if (sv && sv.sets >= 5) opRij.add(g); }
-        });
-      });
-      if (zwaar.size) tip('schema', 'zwaar', '🔋', 'Getraind terwijl je moe was', `${[...zwaar].map(g => SP[g]).join(', ')}: getraind op een dag met veel spierpijn of vermoeidheid. Een dag later of een andere spiergroep geeft vaak een betere training.`, 2);
-      if (opRij.size) tip('schema', 'oprij', '📆', 'Twee dagen achter elkaar', `${[...opRij].map(g => SP[g]).join(', ')}: twee dagen op rij met 5+ sets. Meestal is 48 uur tussen zware trainingen van dezelfde spiergroep beter voor herstel.`, 1);
-    }
-
-    if (opties.prog) {
-      F.oefeningen(trs).forEach(o => {
-        const h = F.historie(trs, metingen, o.naam).filter(x => x.telt);
-        if (!h.length || h[h.length - 1].t < nu - 42 * DAG) return;
-        // tijd om te verhogen: de laatste 2 keer 12+ herhalingen op je zwaarste gewicht
-        const laatst = h.slice(-2);
-        const top = laatst.map(x => { const kg = x.topKg; return { kg, reps: x.repsBij[String(Math.round(kg * 10) / 10)] || 0 }; });
-        if (laatst.length === 2 && top[1].kg >= top[0].kg && top.every(x => x.kg > 0 && x.reps >= 12)) {
-          const kg = top[1].kg, naar = kg < 20 ? Math.max(kg + 1, Math.round(kg * 1.05)) : Math.max(kg + 2.5, Math.round(kg * 1.05 / 2.5) * 2.5);
-          tip('prog', 'omhoog-' + sleutel(o.naam), '⬆️', `${o.naam}: gewicht omhoog`, `Twee keer op rij 12 of meer herhalingen met ${fmt(kg)} kg. Tijd om te verhogen naar ongeveer ${fmt(naar)} kg (2,5–5% erbij); dan zak je weer naar zo'n 8 herhalingen.`, 2);
-        }
-        const e = h.filter(x => x.e1);
-        if (e.length >= 6) {
-          const nuB = Math.max(...e.slice(-2).map(x => x.e1)), eerder = Math.max(...e.slice(-6, -2).map(x => x.e1));
-          if (nuB < eerder * 0.95) tip('prog', 'daling-' + sleutel(o.naam), '📉', `${o.naam}: daling`, `Je geschatte 1RM is ${fmt((1 - nuB / eerder) * 100, 0)}% lager dan een paar trainingen terug (${fmt(nuB, 1)} tegen ${fmt(eerder, 1)} kg). Vaak is dat vermoeidheid: een lichtere week of een extra rustdag helpt meestal.`, 3);
-        }
-      });
-      const st = F.verbanden(trs, metingen, 0, dagen).find(x => x.id === 'stil');
-      if (st && st.stil.length) tip('prog', 'stil', '🧱', 'Stilstand doorbreken', st.stil.slice(0, 3).join('. ') + '. Probeer een andere herhalingsrange (bv. 6–8 als je nu 10–12 doet), een variant van de oefening, of een week lichter trainen.', 2);
-      const wk = F.perPeriode(trs, metingen, 'week', nu - 35 * DAG);
-      if (wk.length >= 4) {
-        const l = wk[wk.length - 1], v = wk.slice(-4, -1), g = gem(v.map(x => x.ton));
-        if (g > 0 && l.ton > g * 1.3 && weekKey(nu) === l.k) tip('prog', 'sprong', '🚧', 'Grote sprong in volume', `Deze week al ${fmt(l.ton / g * 100 - 100, 0)}% meer volume dan gemiddeld de weken ervoor. Rustig opbouwen (±10% per week) verkleint de kans op blessures.`, 2);
-      }
-    }
+    const c = { trainingen, trs, metingen, dagen, nu, eerste, laatste, SP, tip };
+    if (opties.schema) tipsSchema(c);
+    if (opties.prog) tipsProg(c);
     return uit.sort((a, b) => b.ernst - a.ernst);
   }
 

@@ -209,30 +209,37 @@
       Geeft lijst van gebeurtenissen of null als het niet mag. */
   function doe(M, p, a) {
     if (M.over || M.fase !== 'kiezen' || !a) return null;
-    const I = I_(M), b = M.bladen[p], gebeurd = [];
-    if (M.versnel) {
-      if (M.versnel.p !== p) return null;
-      if (a.k === 'stop') { M.versnel = null; return volgende(M, gebeurd); }
-      if (a.k !== 'versnel') return null;
-      const c = a.c | 0;
-      if (c < 0 || c >= PADEN || !kanVersnellen(b, c)) return null;
-      const L = b.pad[c].length;
-      const v = L === 0 ? (I.omlaag ? 10 : 1) : b.pad[c][L - 1];
-      gebeurd.push({ k: 'versneld', c, v });
-      const extra = schrijf(M, p, c, v, gebeurd);
-      M.versnel.n = M.versnel.n - 1 + extra;
-      if (M.versnel.n <= 0 || !b.pad.some((_, i) => kanVersnellen(b, i))) { M.versnel = null; return volgende(M, gebeurd); }
-      M.seq++;
-      return gebeurd;
-    }
+    if (M.versnel) return M.versnel.p === p ? doeVersnel(M, p, a) : null;
     if (M.rij[0] !== p) return null;
-    if (a.k === 'weiger') {
-      if (p === M.actief) M.keuzeActief = null;
-      if (b.weiger < VAKKEN) { b.weiger++; gebeurd.push({ k: 'weiger' }); if (b.weiger === BRUG_VAK + 1) brugGepasseerd(M, p, 'weiger', gebeurd); if (b.weiger === VAKKEN) gebeurd.push({ k: 'uitgeput' }); }
-      else gebeurd.push({ k: 'weiger' });
-      return volgende(M, gebeurd);
-    }
-    if (a.k !== 'kies') return null;
+    if (a.k === 'weiger') return doeWeiger(M, p);
+    return a.k === 'kies' ? doeKies(M, p, a) : null;
+  }
+  const nogVersnellen = b => b.pad.some((_, i) => kanVersnellen(b, i));
+  /** Tijdens een versnelling: nog een vak schrijven op pad a.c, of stoppen. */
+  function doeVersnel(M, p, a) {
+    const I = I_(M), b = M.bladen[p], gebeurd = [];
+    if (a.k === 'stop') { M.versnel = null; return volgende(M, gebeurd); }
+    if (a.k !== 'versnel') return null;
+    const c = a.c | 0;
+    if (c < 0 || c >= PADEN || !kanVersnellen(b, c)) return null;
+    const L = b.pad[c].length;
+    const v = L === 0 ? (I.omlaag ? 10 : 1) : b.pad[c][L - 1];
+    gebeurd.push({ k: 'versneld', c, v });
+    const extra = schrijf(M, p, c, v, gebeurd);
+    M.versnel.n = M.versnel.n - 1 + extra;
+    if (M.versnel.n <= 0 || !nogVersnellen(b)) { M.versnel = null; return volgende(M, gebeurd); }
+    M.seq++;
+    return gebeurd;
+  }
+  function doeWeiger(M, p) {
+    const b = M.bladen[p], gebeurd = [];
+    if (p === M.actief) M.keuzeActief = null;
+    if (b.weiger < VAKKEN) { b.weiger++; gebeurd.push({ k: 'weiger' }); if (b.weiger === BRUG_VAK + 1) brugGepasseerd(M, p, 'weiger', gebeurd); if (b.weiger === VAKKEN) gebeurd.push({ k: 'uitgeput' }); }
+    else gebeurd.push({ k: 'weiger' });
+    return volgende(M, gebeurd);
+  }
+  function doeKies(M, p, a) {
+    const I = I_(M), b = M.bladen[p], gebeurd = [];
     const vrij = vrijeStenen(M, p);
     if (!vrij.kleur.includes(a.ks) || !vrij.getal.includes(a.gs)) return null;
     const c = M.stenen.kleur[a.ks], n = M.stenen.getal[a.gs];
@@ -242,7 +249,7 @@
     if (a.doel === 'inzet') { b.inzet[c] = 'x'; gebeurd.push({ k: 'inzet', c }); }
     else versnel = schrijf(M, p, c, waarde(n), gebeurd);
     gebeurd.unshift({ k: 'gekozen', c, n, doel: a.doel });
-    if (versnel > 0 && b.pad.some((_, i) => kanVersnellen(b, i))) { M.versnel = { p, n: versnel }; M.seq++; return gebeurd; }
+    if (versnel > 0 && nogVersnellen(b)) { M.versnel = { p, n: versnel }; M.seq++; return gebeurd; }
     return volgende(M, gebeurd);
   }
   /** Volgende in de rij, of de beurt afsluiten. */
@@ -297,50 +304,69 @@
     const open = BRUGGEN.filter(k => M.geclaimd[k] == null).length;
     return Math.max(1, Math.min(34, open * 3.6 + 3 - M.beurt * 0.12));
   }
-  function waardeer(I, b, rest, lvl, geclaimd) {
-    const T = TUNE[lvl] || TUNE.normal;
-    const q = T.q;                                     // deel van de beurten waarin je echt iets nuttigs kunt schrijven
-    let aanbod = rest * q;
-    const L = b.pad.map(p => p.length), x = b.inzet.map(v => v === 'x' ? I.inzet : 1);
-    const cap = b.pad.map((p, c) => {
+  /** Hoeveel vakken er op elk pad nog bij kunnen (geschat). */
+  function padRuimte(I, b, T) {
+    return b.pad.map(p => {
       if (!p.length) return 0;
       const last = p[p.length - 1], ruimte = I.omlaag ? last - 1 : 10 - last;
       return Math.min(VAKKEN - p.length, ruimte * T.r + (ruimte > 0 ? T.r0 : 0.5));
     });
+  }
+  /** Het pad waar een stapje erbij nu het meest oplevert (of -1). */
+  function besteStap(I, L, x, cap, extra) {
+    let beste = -1, bw = 0;
+    for (let c = 0; c < PADEN; c++) {
+      if (cap[c] - extra[c] <= 0.01) continue;
+      const nu = L[c] + extra[c], lo = Math.min(VAKKEN - 1, Math.floor(nu));
+      const w = (I.pad[lo + 1] - I.pad[lo]) * x[c];
+      if (w > bw) { bw = w; beste = c; }
+    }
+    return beste;
+  }
+  /** Gulzig verdelen: de verwachte nuttige beurten steeds een stapje naar het pad waar dat het meest oplevert. */
+  function verdeelAanbod(I, L, x, cap, aanbod) {
     const extra = Array(PADEN).fill(0);
-    // gulzig verdelen: steeds een stapje naar het pad waar dat het meest oplevert
     while (aanbod > 0.01) {
-      let beste = -1, bw = 0;
-      for (let c = 0; c < PADEN; c++) {
-        const ruim = cap[c] - extra[c];
-        if (ruim <= 0.01) continue;
-        const nu = L[c] + extra[c], lo = Math.min(VAKKEN - 1, Math.floor(nu));
-        const w = (I.pad[lo + 1] - I.pad[lo]) * x[c];
-        if (w > bw) { bw = w; beste = c; }
-      }
+      const beste = besteStap(I, L, x, cap, extra);
       if (beste < 0) break;
       const stap = Math.min(1, aanbod, cap[beste] - extra[beste]);
       extra[beste] += stap; aanbod -= stap;
     }
-    let tot = 0, schatKans = 0;
-    for (let c = 0; c < PADEN; c++) {
-      if (!L[c]) {
-        if (b.inzet[c] === 'x') { const t = Math.max(0, Math.min(1, (rest - 6) / 16)); tot += x[c] * (I.pad[1] * (1 - t) + 10 * t); }
-        continue;
-      }
-      const e = Math.min(VAKKEN, L[c] + extra[c]), lo = Math.floor(e), f = e - lo;
-      tot += (I.pad[lo] * (1 - f) + I.pad[Math.min(VAKKEN, lo + 1)] * f) * x[c];
-      for (let i = L[c]; i < Math.floor(e); i++) { const s = I.bord[c][i]; if (s === 'S') schatKans += 0.6; if (s === 'A') tot += 4; }
-      if (!b.brug['p' + c] && !(geclaimd && geclaimd['p' + c] != null) && L[c] <= BRUG_VAK && e >= BRUG_VAK + 1) tot += I.brug * (L[c] >= 5 ? 0.55 : 0.3);
-      if (L[c] === VAKKEN && !b.top[c]) schatKans += 0.4;
+    return extra;
+  }
+  /** Waarde van één pad (in o.tot) en de kans op schatten (in o.schatKans). */
+  function padWaarde(o, c) {
+    const { I, b, L, x, extra, rest, geclaimd } = o;
+    if (!L[c]) {
+      if (b.inzet[c] === 'x') { const t = Math.max(0, Math.min(1, (rest - 6) / 16)); o.tot += x[c] * (I.pad[1] * (1 - t) + 10 * t); }
+      return;
     }
-    const s = Math.min(VAKKEN, b.schat + schatKans);
-    tot += SCHAT_PUNTEN[Math.floor(s)] + (s < VAKKEN ? (SCHAT_PUNTEN[Math.floor(s) + 1] - SCHAT_PUNTEN[Math.floor(s)]) * (s % 1) : 0);
-    // weigerkolom: wat erin staat, tenzij je waarschijnlijk uitgeput raakt
+    const e = Math.min(VAKKEN, L[c] + extra[c]), lo = Math.floor(e), f = e - lo;
+    o.tot += (I.pad[lo] * (1 - f) + I.pad[Math.min(VAKKEN, lo + 1)] * f) * x[c];
+    for (let i = L[c]; i < Math.floor(e); i++) { const s = I.bord[c][i]; if (s === 'S') o.schatKans += 0.6; if (s === 'A') o.tot += 4; }
+    if (brugHaalbaar(b, geclaimd, c, L[c], e)) o.tot += I.brug * (L[c] >= 5 ? 0.55 : 0.3);
+    if (L[c] === VAKKEN && !b.top[c]) o.schatKans += 0.4;
+  }
+  /** Kan de brug van pad c (nog niet van jou, en door niemand geclaimd) met deze verwachting gehaald worden? */
+  const brugHaalbaar = (b, geclaimd, c, L, e) => !b.brug['p' + c] && !(geclaimd && geclaimd['p' + c] != null) && L <= BRUG_VAK && e >= BRUG_VAK + 1;
+  /** Weigerkolom: wat erin staat, tenzij je waarschijnlijk uitgeput raakt. */
+  function weigerWaarde(b, rest, T) {
     const w = Math.min(9, b.weiger), verwachtWeiger = w + rest * T.wr;
-    if (w >= 9) tot += 0;
-    else if (verwachtWeiger >= 9) tot += WEIGER_PUNTEN[w] * 0.2 - (w === 8 ? 15 : 0);
-    else tot += WEIGER_PUNTEN[w];
+    if (w >= 9) return 0;
+    if (verwachtWeiger >= 9) return WEIGER_PUNTEN[w] * 0.2 - (w === 8 ? 15 : 0);
+    return WEIGER_PUNTEN[w];
+  }
+  function waardeer(I, b, rest, lvl, geclaimd) {
+    const T = TUNE[lvl] || TUNE.normal;
+    const aanbod = rest * T.q;                         // q: deel van de beurten waarin je echt iets nuttigs kunt schrijven
+    const L = b.pad.map(p => p.length), x = b.inzet.map(v => v === 'x' ? I.inzet : 1);
+    const extra = verdeelAanbod(I, L, x, padRuimte(I, b, T), aanbod);
+    const o = { I, b, L, x, extra, rest, geclaimd, tot: 0, schatKans: 0 };
+    for (let c = 0; c < PADEN; c++) padWaarde(o, c);
+    let tot = o.tot;
+    const s = Math.min(VAKKEN, b.schat + o.schatKans);
+    tot += SCHAT_PUNTEN[Math.floor(s)] + (s < VAKKEN ? (SCHAT_PUNTEN[Math.floor(s) + 1] - SCHAT_PUNTEN[Math.floor(s)]) * (s % 1) : 0);
+    tot += weigerWaarde(b, rest, T);
     tot += Object.values(b.brug).filter(v => v === 'ja').length * I.brug;
     return tot;
   }
@@ -358,33 +384,49 @@
     }
     return beste;
   }
+  const RUIS = { easy: 14, strong: 0 };
+  function weigerKandidaat(M, p, lvl, I, rest) {
+    const T = kloon(M); doe(T, p, { k: 'weiger' });
+    let w = waardeer(I, T.bladen[p], rest, lvl, T.geclaimd);
+    const b = M.bladen[p];
+    if (b.weiger >= 8 && b.weiger < 9) w -= 25;
+    return { a: { k: 'weiger' }, w };
+  }
+  /** Versnellingen meteen gulzig afhandelen. */
+  function versnelGulzig(T, p, lvl) {
+    let n = 0;
+    while (T.versnel && T.versnel.p === p && n++ < 12) { const c = kiesVersnelling(T, p, lvl); doe(T, p, c < 0 ? { k: 'stop' } : { k: 'versnel', c }); }
+  }
+  /** Sterk: laat als actieve speler liever geen mooie stenen liggen voor de rest (klein effect). */
+  function mooieSteenBonus(M, p, lvl, o, I) {
+    if (!(lvl === 'strong' && p === M.actief && o.doel === 'pad')) return 0;
+    const v = waarde(o.n);
+    return (I.omlaag ? v >= 8 : v <= 3) ? 0.5 : 0;
+  }
+  /** Een keuze (twee stenen en een doel) uitproberen en waarderen; null als hij niet mag. */
+  function kiesKandidaat(M, p, lvl, o, { I, rest }) {
+    const T = kloon(M);
+    const a = { k: 'kies', ks: o.ks, gs: o.gs, doel: o.doel };
+    if (!doe(T, p, a)) return null;
+    versnelGulzig(T, p, lvl);
+    let w = waardeer(I, T.bladen[p], rest, lvl, T.geclaimd);
+    w += mooieSteenBonus(M, p, lvl, o, I);
+    return { a: { k: 'kies', ks: o.ks, gs: o.gs, doel: o.doel }, w };
+  }
   /** Keuze van de computer voor speler p. Geeft een actie voor doe(). */
   function computer(M, p, lvl, rnd) {
     rnd = rnd || Math.random; lvl = lvl || 'normal';
     if (M.versnel && M.versnel.p === p) { const c = kiesVersnelling(M, p, lvl); return c < 0 ? { k: 'stop' } : { k: 'versnel', c }; }
-    const I = I_(M), rest = verwachting(M), b = M.bladen[p];
-    const ruis = lvl === 'easy' ? 14 : lvl === 'strong' ? 0 : 4;
-    const kandidaten = [];
-    // weigeren
-    {
-      const T = kloon(M); doe(T, p, { k: 'weiger' });
-      let w = waardeer(I, T.bladen[p], rest, lvl, T.geclaimd);
-      if (b.weiger >= 8 && b.weiger < 9) w -= 25;
-      kandidaten.push({ a: { k: 'weiger' }, w });
-    }
+    const I = I_(M), rest = verwachting(M);
+    const kandidaten = [weigerKandidaat(M, p, lvl, I, rest)];
     for (const o of opties(M, p)) {
-      const T = kloon(M);
-      if (!doe(T, p, { k: 'kies', ks: o.ks, gs: o.gs, doel: o.doel })) continue;
-      // versnellingen meteen gulzig afhandelen
-      let n = 0;
-      while (T.versnel && T.versnel.p === p && n++ < 12) { const c = kiesVersnelling(T, p, lvl); doe(T, p, c < 0 ? { k: 'stop' } : { k: 'versnel', c }); }
-      let w = waardeer(I, T.bladen[p], rest, lvl, T.geclaimd);
-      // sterk: laat als actieve speler liever geen mooie stenen liggen voor de rest (klein effect)
-      if (lvl === 'strong' && p === M.actief && o.doel === 'pad') {
-        const v = waarde(o.n); if ((I.omlaag ? v >= 8 : v <= 3)) w += 0.5;
-      }
-      kandidaten.push({ a: { k: 'kies', ks: o.ks, gs: o.gs, doel: o.doel }, w });
+      const k = kiesKandidaat(M, p, lvl, o, { I, rest });
+      if (k) kandidaten.push(k);
     }
+    return metRuis(kandidaten, RUIS[lvl] == null ? 4 : RUIS[lvl], rnd);
+  }
+  /** De beste kandidaat, met wat ruis op de waardering. */
+  function metRuis(kandidaten, ruis, rnd) {
     let beste = null, bw = -Infinity;
     for (const k of kandidaten) { const w = k.w + (ruis ? (rnd() - 0.5) * 2 * ruis : 0); if (w > bw) { bw = w; beste = k.a; } }
     return beste;

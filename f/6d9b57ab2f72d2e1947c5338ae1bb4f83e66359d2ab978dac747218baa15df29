@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bolwerk</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Bolwerk: torenverdediging rond je kasteel. Steen, groen en goud. */
+:root{
+  --room:#141a14; --room-2:#1d261d; --panel:#26322a; --line:#3c4d40;
+  --goud:#f0c24a; --accent:#f0c24a; --accent-ink:#2a1e00; --text:#f2f5ec; --muted:#b4c2b0; --good:#7fd66a; --bad:#ef5a46; --ijs:#8fd3ff;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 0,#28402a,var(--room) 65%);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:12px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.blok{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.choice{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;min-height:58px;width:100%}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.sterren{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sterren b{font-size:18px}
+/* kaarten in het menu */
+.kaarten{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kaart{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 6px 8px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative}
+.kaart svg{width:100%;height:auto;border-radius:9px;display:block}
+.kaart b{font-size:15px;line-height:1.2;padding:0 4px}
+.kaart small{color:var(--muted);font-size:12px;padding:0 4px;display:flex;justify-content:space-between;gap:4px}
+.kaart .med{letter-spacing:1px;font-size:15px}
+.kaart .med i{font-style:normal;filter:grayscale(1) brightness(.5);opacity:.6}
+.kaart:disabled{opacity:.45}
+.kaart .slot{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font-size:34px}
+.kaart .twist{position:absolute;top:10px;right:10px;font-size:18px;background:rgba(0,0,0,.45);border-radius:999px;width:30px;height:30px;display:grid;place-items:center}
+.winkel button.nee{opacity:.42}
+.winkel button.nee em{color:var(--muted)}
+/* spelscherm: het veld vult het hele scherm; de rest zweeft eroverheen */
+.spel{position:fixed;inset:0;background:#0d120d;overflow:hidden}
+.spel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud.links{left:calc(env(safe-area-inset-left,0px) + 8px)}
+.hud.rechts{right:calc(env(safe-area-inset-right,0px) + 8px)}
+.pil{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:rgba(14,20,14,.72);border:1px solid rgba(255,255,255,.12);font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pil.goud{color:var(--goud)}
+.pil.knop{min-width:42px;min-height:38px;justify-content:center;padding:0 10px;border:1px solid rgba(255,255,255,.16);color:var(--text)}
+.pil.knop.aan{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pil.terug{padding:0 8px;min-height:38px}
+.pil.tik{animation:pil-pop .35s ease}
+@keyframes pil-pop{40%{transform:scale(1.18)}}
+.golfknop{position:absolute;z-index:5;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);border:0;border-radius:18px;background:linear-gradient(#ffd866,#e7a92e);color:var(--accent-ink);font-weight:800;font-size:17px;padding:12px 20px;min-height:54px;box-shadow:0 6px 0 #9a6a10,0 10px 24px rgba(0,0,0,.5)}
+.golfknop:active{transform:translateY(3px);box-shadow:0 3px 0 #9a6a10,0 6px 14px rgba(0,0,0,.5)}
+.golfknop.puls{animation:puls 1.6s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 6px 0 #9a6a10,0 0 0 8px rgba(240,194,74,.25),0 10px 24px rgba(0,0,0,.5)}}
+.melding{position:absolute;z-index:6;left:50%;top:calc(env(safe-area-inset-top,0px) + 56px);transform:translateX(-50%);background:rgba(10,14,10,.82);border:1px solid rgba(255,255,255,.12);padding:7px 16px;border-radius:14px;font-weight:700;font-size:14px;pointer-events:none;text-align:center;max-width:80%}
+/* torenbalk (lade): liggend rechts en in te klappen, staand onderaan */
+.la{position:absolute;z-index:4;display:flex;flex-direction:column;gap:6px;background:rgba(18,26,18,.78);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(0,0,0,.45);transition:transform .25s ease}
+.la .la-kop{display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:var(--f-display);font-weight:800;font-size:14px}
+.la .la-kop .la-tab.bouwen{flex:1;min-height:44px;font-size:15px}
+.la-tab{border:0;background:var(--accent);color:var(--accent-ink);font-weight:800;border-radius:12px;min-height:40px;padding:0 12px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.winkel{display:grid;gap:6px}
+.winkel button{position:relative;border:1px solid rgba(255,255,255,.12);background:linear-gradient(#2e3b30,#222c24);border-radius:12px;padding:5px 3px;font-size:11px;font-weight:700;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;color:var(--text)}
+.winkel button span{font-size:24px;line-height:1.1}
+.winkel button em{font-style:normal;color:var(--goud);font-size:12px}
+.winkel button.duur em{color:var(--bad)}
+.winkel button.dicht{opacity:.45}
+.winkel button.gekozen{background:linear-gradient(#ffd866,#e7a92e);color:var(--accent-ink);border-color:#ffe9a0}
+.winkel button.gekozen em{color:var(--accent-ink)}
+@media (orientation:landscape){
+  .la{top:calc(env(safe-area-inset-top,0px) + 54px);right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 76px);width:176px;border-radius:16px;padding:8px;overflow-y:auto}
+  .la .winkel{grid-template-columns:1fr 1fr}
+  .la.dicht{transform:translateX(calc(100% + 24px))}
+  .la-open{position:absolute;z-index:4;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 54px)}
+  .la-tip{display:none}
+}
+@media (orientation:portrait){
+  .la{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+  .la .winkel{grid-template-columns:repeat(4,1fr)}
+  .la.dicht .winkel,.la.dicht .la-tip{display:none}
+  .la-open{display:none}
+  .hud{gap:4px}
+  .pil{font-size:12.5px;padding:4px 7px;gap:2px}
+  .pil.knop{min-width:34px;min-height:32px;padding:0 5px}
+  .pil.terug{min-height:32px;padding:0 5px}
+}
+.la-tip{font-size:12px;color:var(--muted);text-align:center}
+.balk{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin:6px 0 3px;overflow:hidden}
+.balk i{display:block;height:100%;background:linear-gradient(90deg,#e7a92e,#ffd866);border-radius:4px}
+.pad.meester .kop span:first-child{color:#ffd866}
+/* pop-up: bouwen of een toren sterker maken */
+.pop{position:absolute;z-index:8;background:rgba(24,33,25,.94);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.6);padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:pop-in .18s ease-out}
+@keyframes pop-in{from{opacity:0;transform:scale(.94)}}
+@media (orientation:landscape){
+  .pop{top:calc(env(safe-area-inset-top,0px) + 50px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:340px;gap:6px;padding:8px 10px}
+  .pop h3{font-size:16px}
+  .pop .winkel button{min-height:50px}
+  .pop .keuze{padding:6px 8px}
+  .pop .keuze .e{font-size:28px;width:36px}
+  .pop .hint{display:none}
+  .pop.l{left:calc(env(safe-area-inset-left,0px) + 8px)}
+  .pop.r{right:calc(env(safe-area-inset-right,0px) + 8px)}
+}
+@media (orientation:portrait){
+  .pop{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;max-height:62vh;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 12px);animation:pop-op .2s ease-out}
+  @keyframes pop-op{from{transform:translateY(40px);opacity:0}}
+}
+.pop h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pop .winkel{grid-template-columns:repeat(4,1fr)}
+.pop .winkel button{min-height:56px;overflow:hidden}
+.pop .winkel button,.la .winkel button{font-size:10.5px}
+.winkel button>*{max-width:100%}
+.winkel button{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.keuze{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border-radius:14px;padding:8px 10px}
+.keuze .e{font-size:34px;width:44px;text-align:center;flex:none}
+.keuze b{display:block;font-size:15px}
+.keuze div{font-size:12.5px;color:var(--muted);line-height:1.35}
+.bouwknop{position:sticky;bottom:0;flex:none;border:0;border-radius:14px;min-height:52px;font-weight:800;font-size:17px;background:linear-gradient(#8ee07a,#58b54a);color:#0f2a0a;box-shadow:0 5px 0 #2f7a2a}
+.bouwknop:active{transform:translateY(3px);box-shadow:0 2px 0 #2f7a2a}
+.bouwknop:disabled{background:#3a463c;color:var(--muted);box-shadow:none}
+.pad{border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.22);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.pad .kop{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:8px;border-radius:3px;background:#0006}.pips i.ja{background:var(--good)}
+.pad button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:13px;padding:7px 8px;text-align:left;min-height:40px;line-height:1.2}
+.pad button small{display:block;font-weight:600;font-size:11px;opacity:.85}
+.pad button:disabled{background:#0004;color:var(--muted)}
+.klein{font-size:12px;color:var(--muted)}
+.rij{display:flex;gap:6px}.rij>*{flex:1}
+.kn2{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:40px;font-weight:800;font-size:13px;padding:4px 8px;color:var(--text)}
+.kn2.rood{background:#5a2420;border-color:#7a3430}
+.scrim{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.blad{background:var(--room-2);border-radius:20px 20px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 16px);width:100%;max-width:620px;max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.lijst{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 10px}
+.item .e{font-size:30px;width:40px;text-align:center;flex:none}
+.item div{flex:1;font-size:13px;color:var(--muted)}
+.item div b{display:block;color:var(--text);font-size:15px}
+.item button{flex:none}
+.uitslag{text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="kaarten.js"></script>
+<script src="torens.js"></script>
+<script src="treffer.js"></script>
+<script src="engine.js"></script>
+<script src="tekenen.js"></script>
+<script src="figuren.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

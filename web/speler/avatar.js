@@ -171,36 +171,30 @@
     monster: { d: '<path d="M22 40l-6-12 12 6c6-4 14-6 22-6s16 2 22 6l12-6-6 12c4 6 7 13 7 21 0 15-14 25-35 25S15 76 15 61c0-8 3-15 7-21z"/>', top: 0 }
   };
 
-  function svg(av, size, extraAttr) {
-    const a = fix(av);
-    const u = 'w2a' + (++teller).toString(36) + '-';
-    const s = size || 40;
-    let defs = '';
-    const rb = () => { if (!defs.includes(u + 'rb')) defs += `<linearGradient id="${u}rb" x1="0" y1="0" x2="0" y2="1">${RB.map((c, i) => `<stop offset="${i / (RB.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`; return `url(#${u}rb)`; };
-    const verf = c => (c === 'regenboog' ? rb() : c);
-    const hc = verf(a.hc), bc = verf(a.bc), hk = verf(a.hk), kk = verf(a.kk), gc = verf(a.gc), sk = a.skin, ec = a.ec;
-    const H = HOOFD[a.hoofd] || HOOFD.rond, dy = H.top;
-    const op = (y, inner) => (y ? `<g transform="translate(0 ${y})">${inner}</g>` : inner);
-    const shade = 'rgba(0,0,0,.13)';
-
     // ---------- achtergrond
+  function svgAchtergrond(z) {
+    const { a, u } = z;
     let bg = `<rect width="100" height="100" fill="${a.bg}"/>`;
     const W = 'rgba(255,255,255,.18)';
     const PAT = {
       effen: '',
       strepen: `<g stroke="${W}" stroke-width="7">${[-60, -36, -12, 12, 36, 60, 84, 108].map(x => `<path d="M${x} 0l60 100"/>`).join('')}</g>`,
-      stippen: `<g fill="${W}">${[10, 30, 50, 70, 90].map((x, i) => [10, 30, 50, 70, 90].map(y => `<circle cx="${x + (y / 20 % 2 ? 10 : 0)}" cy="${y}" r="4"/>`).join('')).join('')}</g>`,
+      stippen: `<g fill="${W}">${[10, 30, 50, 70, 90].map(x => [10, 30, 50, 70, 90].map(y => `<circle cx="${x + (y / 20 % 2 ? 10 : 0)}" cy="${y}" r="4"/>`).join('')).join('')}</g>`,
       sterren: `<g fill="rgba(255,255,255,.35)">${[[12, 14], [86, 12], [8, 48], [92, 46], [16, 84], [84, 86], [50, 8]].map(([x, y]) => `<path d="M${x} ${y - 5}l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z"/>`).join('')}</g>`,
       ruit: `<g fill="${W}">${[0, 1, 2, 3, 4].map(i => [0, 1, 2, 3, 4].map(j => ((i + j) % 2 ? `<rect x="${i * 20}" y="${j * 20}" width="20" height="20"/>` : '')).join('')).join('')}</g>`,
       stralen: `<g fill="${W}">${Array.from({ length: 12 }, (_, i) => `<path d="M50 57L${50 + 90 * Math.cos(i * Math.PI / 6)} ${57 + 90 * Math.sin(i * Math.PI / 6)}L${50 + 90 * Math.cos((i + 0.5) * Math.PI / 6)} ${57 + 90 * Math.sin((i + 0.5) * Math.PI / 6)}z"/>`).join('')}</g>`,
       golven: `<g fill="none" stroke="${W}" stroke-width="5">${[14, 34, 54, 74, 94].map(y => `<path d="M-5 ${y}q12.5-10 25 0t25 0 25 0 25 0 25 0"/>`).join('')}</g>`,
       ruimte: `<rect width="100" height="100" fill="#0b0f1a" opacity=".72"/><g fill="#fff">${[[8, 10, 1], [22, 30, 0.7], [90, 8, 1.2], [78, 30, 0.6], [6, 64, 0.8], [94, 60, 1], [14, 92, 0.7], [88, 92, 0.9], [40, 6, 0.6], [62, 12, 0.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><circle cx="84" cy="18" r="7" fill="#ffb703" opacity=".9"/><ellipse cx="84" cy="18" rx="12" ry="3" fill="none" stroke="#ffe8a3" stroke-width="1.5" opacity=".8"/>`,
-      verloop: (() => { defs += `<linearGradient id="${u}vl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>`; return `<rect width="100" height="100" fill="url(#${u}vl)"/>`; })
+      verloop: (() => { z.defs += `<linearGradient id="${u}vl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>`; return `<rect width="100" height="100" fill="url(#${u}vl)"/>`; })
     };
     const pat = PAT[a.patroon];
     bg += typeof pat === 'function' ? pat() : pat || '';
+    return { bg };
+  }
 
     // ---------- effecten achter het hoofd
+  function svgEffectenAchterHet(z) {
+    const { a } = z;
     let fxAchter = '', fxVoor = '';
     if (a.fx === 'vlammen') fxAchter = `<path d="M14 92c-6-18 2-30 6-42 2 8 6 10 8 12 0-14 6-26 14-34-1 10 3 16 8 20 2-12 8-20 16-24-3 10 0 18 5 22 3-6 4-12 3-18 9 10 12 24 10 36 4-2 6-6 7-10 6 14 4 28-3 38z" fill="#ff6b1a"/><path d="M24 92c-4-12 2-20 6-28 1 6 4 8 6 8 0-10 4-18 10-24 0 8 2 12 6 14 2-8 6-14 12-16-2 8 0 13 4 16 2-4 3-8 3-12 6 8 7 18 5 26 3-1 4-4 5-7 3 10 1 18-4 23z" fill="#ffd23f"/>`;
     if (a.fx === 'aura') fxAchter = `<circle cx="50" cy="56" r="40" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10"/><circle cx="50" cy="56" r="36" fill="none" stroke="#ffe86b" stroke-opacity=".55" stroke-width="3"/>`;
@@ -217,8 +211,21 @@
       stinkwolk: `<g fill="#a8d46f" opacity=".85"><circle cx="12" cy="86" r="8"/><circle cx="22" cy="92" r="7"/><circle cx="8" cy="76" r="5"/></g><g fill="none" stroke="#7aa63a" stroke-width="2.2" stroke-linecap="round"><path d="M10 70q-4-4 0-8t0-8"/><path d="M20 76q-4-4 0-8t0-8"/></g>`
     };
     fxVoor = FXV[a.fx] || '';
+    return { fxAchter, fxVoor };
+  }
 
     // ---------- kleding
+  /** Capuchon van de hoodie, achter het hoofd. */
+  function hoodieKap(a, kk) {
+    if (a.kleding !== 'hoodie') return '';
+    return `<path d="M16 66c0-26 15-42 34-42s34 16 34 42c0 12-6 18-10 20H26c-4-2-10-8-10-20z" fill="${kk}"/><path d="M16 66c0-26 15-42 34-42s34 16 34 42" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`;
+  }
+  /** Hals onder het hoofd (niet zonder kleding of bij een spook). */
+  function nekVan(a, sk, shade) {
+    return a.kleding !== 'geen' && a.hoofd !== 'spook' ? `<rect x="43" y="76" width="14" height="10" fill="${sk}"/><rect x="43" y="76" width="14" height="10" fill="${shade}"/>` : '';
+  }
+  function svgKleding(z) {
+    const { a, kk, shade, sk } = z;
     const schouders = 'M10 104c0-16 16-24 40-24s40 8 40 24z';
     const KLD = {
       tshirt: `<path d="${schouders}" fill="${kk}"/><path d="M40 80q10 9 20 0" fill="${sk}"/><path d="M40 80q10 9 20 0" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="2"/>`,
@@ -235,11 +242,15 @@
       regenjas: `<path d="${schouders}" fill="${a.kk === '#3a86ff' ? kk : '#ffd23f'}"/><path d="M50 82v22" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><g fill="rgba(0,0,0,.3)"><circle cx="54" cy="90" r="1.3"/><circle cx="54" cy="98" r="1.3"/></g><path d="M40 80q10 7 20 0" fill="${sk}"/>`
     };
     const kleding = KLD[a.kleding] || '';
-    const nek = a.kleding !== 'geen' && a.hoofd !== 'spook' ? `<rect x="43" y="76" width="14" height="10" fill="${sk}"/><rect x="43" y="76" width="14" height="10" fill="${shade}"/>` : '';
+    const nek = nekVan(a, sk, shade);
     // capuchon van de hoodie achter het hoofd
-    const kap = a.kleding === 'hoodie' ? `<path d="M16 66c0-26 15-42 34-42s34 16 34 42c0 12-6 18-10 20H26c-4-2-10-8-10-20z" fill="${kk}"/><path d="M16 66c0-26 15-42 34-42s34 16 34 42" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/>` : '';
+    const kap = hoodieKap(a, kk);
+    return { kap, kleding, nek };
+  }
 
     // ---------- haar achter het hoofd
+  function svgHaarAchterHet(z) {
+    const { a, hc } = z;
     const HA = {
       long: `<path d="M18 58c0-26 14-38 32-38s32 12 32 38v34H18z" fill="${hc}"/>`,
       bun: `<circle cx="50" cy="18" r="10" fill="${hc}"/>`,
@@ -251,8 +262,12 @@
       vlammen: ''
     };
     const haarAchter = HA[a.hair] || '';
+    return { haarAchter };
+  }
 
     // ---------- hoofd
+  function svgHoofd(z) {
+    const { a, H, shade, sk } = z;
     let hoofd;
     if (a.hoofd === 'robot') hoofd = `<rect x="22" y="28" width="56" height="54" rx="14" fill="${sk}"/><rect x="22" y="70" width="56" height="12" rx="6" fill="${shade}"/><g fill="#8d99ae"><rect x="16" y="48" width="6" height="16" rx="2"/><rect x="78" y="48" width="6" height="16" rx="2"/></g>`;
     // Geen schaduw onderaan het gezicht: die leek op een baard (19 dec). Wie een baard wil, kiest er een bij Baard.
@@ -264,8 +279,12 @@
       if (a.hoofd === 'monster') hoofd += `<path d="M30 80l4 6 4-6M62 80l4 6 4-6" fill="#fff"/>`;
       if (a.hoofd === 'aardappel') hoofd += `<g fill="${shade}"><circle cx="30" cy="40" r="1.6"/><circle cx="70" cy="44" r="1.4"/><circle cx="66" cy="78" r="1.5"/></g>`;
     }
+    return { hoofd };
+  }
 
     // ---------- extra's op het gezicht
+  function svgExtraSOp(z) {
+    const { a } = z;
     const ACC = {
       blush: `<ellipse cx="33" cy="63" rx="5" ry="3" fill="#ff6f91" opacity=".55"/><ellipse cx="67" cy="63" rx="5" ry="3" fill="#ff6f91" opacity=".55"/>`,
       freckles: `<g fill="#8a4b2a" opacity=".7"><circle cx="34" cy="62" r="1.2"/><circle cx="38" cy="64" r="1.2"/><circle cx="33" cy="66" r="1.2"/><circle cx="66" cy="62" r="1.2"/><circle cx="62" cy="64" r="1.2"/><circle cx="67" cy="66" r="1.2"/></g>`,
@@ -281,8 +300,12 @@
       bloem: `<g transform="translate(76 42)">${[0, 72, 144, 216, 288].map(r => `<ellipse cx="0" cy="-5" rx="3.4" ry="5" fill="#ff7eb6" transform="rotate(${r})"/>`).join('')}<circle r="3" fill="#ffd23f"/></g>`
     };
     const acc = ACC[a.acc] || '';
+    return { acc };
+  }
 
     // ---------- ogen
+  function svgOgen(z) {
+    const { a, ec, sk } = z;
     const iris = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x}" cy="${y + 0.5}" r="${r * 0.62}" fill="${ec}"/><circle cx="${x}" cy="${y + 0.5}" r="${r * 0.3}" fill="${INK}"/><circle cx="${x + r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.2}" fill="#fff"/>`;
     const ster = (x, y, k, f) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-6l1.8 3.8 4.2.5-3.1 2.9.8 4.1L0 3.3l-3.7 2 .8-4.1-3.1-2.9 4.2-.5z" fill="${f}"/>`;
     const hartje = (x, y, k, f) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 5c-7-4-8-8-6-11 2-2 4-1 6 1 2-2 4-3 6-1 2 3 1 7-6 11z" fill="${f}"/>`;
@@ -311,8 +334,12 @@
       lui: `<circle cx="40" cy="56" r="5" fill="#fff"/><circle cx="60" cy="56" r="5" fill="#fff"/><circle cx="40" cy="57.5" r="2.6" fill="${INK}"/><circle cx="60" cy="57.5" r="2.6" fill="${INK}"/><path d="M34.5 55.5h11v-3a5.5 5.5 0 0 0-11 0zM54.5 55.5h11v-3a5.5 5.5 0 0 0-11 0z" fill="${sk}" stroke="${INK}" stroke-width="1.4"/>`
     };
     const ogen = E[a.eyes] || E.dots;
+    return { hartje, ogen, ster };
+  }
 
     // ---------- wenkbrauwen (in de haarkleur)
+  function svgWenkbrauwenInDe(z) {
+    const { a, hc } = z;
     const BR = {
       normaal: `<path d="M34 46q6-4 12 0M54 46q6-4 12 0" fill="none" stroke="${hc}" stroke-width="2.6" stroke-linecap="round"/>`,
       boos: `<path d="M33 44l13 5M67 44l-13 5" stroke="${hc}" stroke-width="3.4" stroke-linecap="round"/>`,
@@ -322,8 +349,12 @@
       schuin: `<path d="M34 44l12 3M54 49l12-6" stroke="${hc}" stroke-width="3" stroke-linecap="round"/>`
     };
     const brauw = a.eyes === 'boos' ? '' : BR[a.brauw] || '';
+    return { brauw };
+  }
 
     // ---------- neus
+  function svgNeus(z) {
+    const { a, shade, sk } = z;
     const NS = {
       stip: `<circle cx="50" cy="62" r="1.8" fill="${shade}"/>`,
       knop: `<ellipse cx="50" cy="61" rx="3.6" ry="2.8" fill="${shade}"/>`,
@@ -336,9 +367,12 @@
       haak: `<path d="M49 50c4 4 8 10 6 14-2 3-6 2-8 0" fill="${shade}" stroke="rgba(0,0,0,.2)" stroke-width="1.2"/>`
     };
     const neus = NS[a.neus] || '';
+    return { neus };
+  }
 
     // ---------- mond
-    const tanden = '#fff';
+  function svgMond(z) {
+    const { a, hc } = z;
     const M = {
       smile: `<path d="M41 67q9 8 18 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
       grin: `<path d="M39 65q11 13 22 0z" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`,
@@ -361,8 +395,12 @@
       vuur: `<ellipse cx="50" cy="69" rx="4" ry="4.6" fill="${INK}"/><path d="M50 70c8 2 16 8 20 18-4-2-8-2-10 0 0-4-3-7-6-8 2 4 1 8-2 12-1-6-5-10-8-12-1 4-3 6-6 8 0-8 4-16 12-18z" fill="#ff6b1a"/><path d="M50 72c4 2 8 6 9 12-3-2-5-2-6 0-1-3-2-5-3-6 0 3-1 5-3 7 0-6 1-10 3-13z" fill="#ffd23f"/>`
     };
     const mond = M[a.mouth] || M.smile;
+    return { mond };
+  }
 
     // ---------- baard: kin-deel (onder de mond) en snor-deel (over de mond)
+  function svgBaardKinDeel(z) {
+    const { a, bc } = z;
     const BD = {
       stoppels: [`<g fill="${bc}" opacity=".55">${[[34, 70], [38, 75], [44, 79], [50, 80], [56, 79], [62, 75], [66, 70], [40, 71], [60, 71], [46, 75], [54, 75], [36, 64], [64, 64], [44, 64], [56, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join('')}</g>`, ''],
       sik: [`<path d="M44 75c1 7 3 12 6 14 3-2 5-7 6-14-4 2-8 2-12 0z" fill="${bc}"/>`, ''],
@@ -378,8 +416,12 @@
       walrus: ['', `<path d="M36 64c4-4 10-4 14-1 4-3 10-3 14 1v9c-3-2-5-2-7-1-2-2-4-2-7-2s-5 0-7 2c-2-1-4-1-7 1z" fill="${bc}"/><path d="M40 66v6M45 65v6M55 65v6M60 66v6" stroke="rgba(0,0,0,.15)" stroke-width="1.2"/>`]
     };
     const [kin, snor] = BD[a.baard] || ['', ''];
+    return { kin, snor };
+  }
 
     // ---------- bril
+  function svgBril(z) {
+    const { a, gc, hartje, ster } = z;
     const BRL = {
       rond: `<g fill="none" stroke="${gc}" stroke-width="2.4"><circle cx="40" cy="55" r="8"/><circle cx="60" cy="55" r="8"/><path d="M48 55h4M32 54l-6-2M68 54l6-2"/></g>`,
       nerd: `<g fill="rgba(255,255,255,.12)" stroke="${gc}" stroke-width="3.4"><rect x="30" y="48" width="18" height="14" rx="3"/><rect x="52" y="48" width="18" height="14" rx="3"/></g><path d="M48 54h4" stroke="${gc}" stroke-width="3"/><rect x="47.5" y="51.5" width="5" height="6" fill="#fff" opacity=".9"/><path d="M30 53l-6-2M70 53l6-2" stroke="${gc}" stroke-width="2.4"/>`,
@@ -396,8 +438,12 @@
       vizier: `<rect x="26" y="49" width="48" height="11" rx="5.5" fill="#e63946"/><rect x="28" y="51" width="44" height="3" rx="1.5" fill="#ffb3b3"/><path d="M20 54h6M74 54h6" stroke="${gc}" stroke-width="4"/>`
     };
     const bril = BRL[a.bril] || '';
+    return { bril };
+  }
 
     // ---------- haar boven
+  function svgHaarBoven(z) {
+    const { a, hc, op } = z;
     const HV = {
       none: '',
       short: `<path d="M21 56c0-22 13-34 29-34s29 12 29 34c-5-11-15-17-29-17s-24 6-29 17z" fill="${hc}"/>`,
@@ -420,8 +466,13 @@
     };
     let haarVoor = HV[a.hair] || '';
     if (a.hoofd === 'robot' && a.hair !== 'none') haarVoor = op(-2, haarVoor);
+    return { haarVoor };
+  }
 
     // ---------- hoed
+  function svgHoed(z) {
+    const { a, dy, haarAchter, hk, op, ster } = z;
+    let { haarVoor } = z;
     const HD = {
       cap: `<path d="M21 48c0-18 13-28 29-28s29 10 29 28z" fill="${hk}"/><path d="M50 48h38c0 4-3 6-8 6H50z" fill="${hk}"/><path d="M21 48h58" stroke="rgba(0,0,0,.25)" stroke-width="2"/><circle cx="50" cy="20" r="3" fill="rgba(0,0,0,.25)"/>`,
       beanie: `<path d="M22 50c0-19 12-30 28-30s28 11 28 30z" fill="${hk}"/><rect x="20" y="44" width="60" height="10" rx="5" fill="${hk}"/><rect x="20" y="44" width="60" height="10" rx="5" fill="rgba(0,0,0,.18)"/><circle cx="50" cy="18" r="6" fill="${hk}"/>`,
@@ -455,6 +506,64 @@
     if (hoed && dy) hoed = op(dy, hoed);
     if (haarVoor && dy && a.hoofd !== 'robot') haarVoor = op(dy, haarVoor);
     const haarA = dy ? op(dy, haarAchter) : haarAchter;
+    return { haarA, haarVoor, hoed };
+  }
+
+  function svg(av, size, extraAttr) {
+    const a = fix(av);
+    const u = 'w2a' + (++teller).toString(36) + '-';
+    const s = size || 40;
+    let defs = '';
+    const rb = () => { if (!defs.includes(u + 'rb')) defs += `<linearGradient id="${u}rb" x1="0" y1="0" x2="0" y2="1">${RB.map((c, i) => `<stop offset="${i / (RB.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`; return `url(#${u}rb)`; };
+    const verf = c => (c === 'regenboog' ? rb() : c);
+    const hc = verf(a.hc), bc = verf(a.bc), hk = verf(a.hk), kk = verf(a.kk), gc = verf(a.gc), sk = a.skin, ec = a.ec;
+    const H = HOOFD[a.hoofd] || HOOFD.rond, dy = H.top;
+    const op = (y, inner) => (y ? `<g transform="translate(0 ${y})">${inner}</g>` : inner);
+    const shade = 'rgba(0,0,0,.13)';
+
+    // ---------- achtergrond
+    const { bg } = svgAchtergrond({ a, u, get defs() { return defs; }, set defs(v) { defs = v; } });
+
+    // ---------- effecten achter het hoofd
+    const { fxAchter, fxVoor } = svgEffectenAchterHet({ a });
+
+    // ---------- kleding
+    const { kap, kleding, nek } = svgKleding({ a, kk, shade, sk });
+
+    // ---------- haar achter het hoofd
+    const { haarAchter } = svgHaarAchterHet({ a, hc });
+
+    // ---------- hoofd
+    const { hoofd } = svgHoofd({ a, H, shade, sk, u, get defs() { return defs; }, set defs(v) { defs = v; } });
+
+    // ---------- extra's op het gezicht
+    const { acc } = svgExtraSOp({ a });
+
+    // ---------- ogen
+    const { hartje, ogen, ster } = svgOgen({ a, ec, sk });
+
+    // ---------- wenkbrauwen (in de haarkleur)
+    const { brauw } = svgWenkbrauwenInDe({ a, hc });
+
+    // ---------- neus
+    const { neus } = svgNeus({ a, shade, sk });
+
+    // ---------- mond
+    const { mond } = svgMond({ a, hc });
+
+    // ---------- baard: kin-deel (onder de mond) en snor-deel (over de mond)
+    const { kin, snor } = svgBaardKinDeel({ a, bc });
+
+    // ---------- bril
+    const { bril } = svgBril({ a, gc, hartje, ster });
+
+    // ---------- haar boven
+    let { haarVoor } = svgHaarBoven({ a, hc, op });
+
+    // ---------- hoed
+    const svgHoedUit = svgHoed({ a, dy, haarAchter, hk, op, ster, haarVoor });
+    const { haarA, hoed } = svgHoedUit;
+    haarVoor = svgHoedUit.haarVoor;
 
     // ---------- maatje (rechtsonder)
     const MT = {
@@ -531,7 +640,7 @@
         <div class="w2am-tabs" role="tablist">${GROEPEN.map((x, i) => `<button type="button" data-t="${i}" aria-pressed="${i === tab}">${esc(x.t)}</button>`).join('')}</div>
         <div class="w2am-grid">${vormen}</div>${kleuren}</div>`;
       const act = el.querySelector('.w2am-tabs [aria-pressed=true]');
-      if (act && act.scrollIntoView) try { act.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {}
+      if (act && act.scrollIntoView) try { act.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* oude WebView: niet erg */ }
     }
     const tabsScroll = () => { const t = el.querySelector('.w2am-tabs'); return t ? t.scrollLeft : 0; };
     el.addEventListener('click', e => {

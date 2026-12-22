@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drankkast</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#d9a441;--acc-ink:#2a1a04}
+.top .ib.r{margin-left:auto}
+h3{font:800 16px var(--f-display);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.chip i{width:10px;height:10px;border-radius:5px;flex:none}
+.add .kop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.add .kop .grow{flex:1;min-width:0}
+.add .kop b{display:block;font:800 18px var(--f-display)}
+.add .kop span{display:block;color:var(--muted);font-size:14px}
+.add .big{font-size:34px;flex:none}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted)}
+.stat b{color:var(--text)}
+.zoekbalk{display:flex;gap:8px}
+.zoekbalk .in{flex:1;min-width:0}
+.zoekbalk select{flex:none;width:auto}
+.row .ico.glas{background:#0f1118;overflow:hidden;padding:0}
+.row .ico img{width:100%;height:100%;object-fit:cover}
+.row .end{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sc{font:800 17px var(--f-display);color:#ffc83d;white-space:nowrap}
+.sc.leeg{color:var(--muted);font-weight:600;font-size:14px}
+.end small{font-size:12px;white-space:nowrap}
+.hero{display:flex;flex-direction:column;gap:10px}
+.hero .foto{width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#0f1118}
+.hero h2{margin:0;font:800 23px var(--f-display);line-height:1.15}
+.hero .prod{color:var(--muted);font-size:15px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.beo{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.beo:first-of-type{border-top:0;padding-top:0}
+.beo .hd{display:flex;align-items:baseline;gap:10px}
+.beo .hd .wie{font-weight:800;flex:1}
+.beo .groot{font:800 26px var(--f-display);color:#ffc83d}
+.fbar{display:grid;grid-template-columns:96px 1fr 30px;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.fbar .b{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.fbar .b i{display:block;height:100%;background:#ffc83d;border-radius:4px}
+.prof{display:grid;grid-template-columns:62px 1fr 62px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.prof .r{text-align:right}
+.prof .sl{position:relative;height:8px;border-radius:4px;background:var(--panel2)}
+.prof .sl i{position:absolute;top:-3px;width:14px;height:14px;border-radius:7px;background:var(--acc);margin-left:-7px}
+.prof .sl i.ander{background:#7fd1ff;opacity:.85}
+.rat{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);cursor:pointer;color:inherit;text-decoration:none}
+.rat .s{font:800 21px var(--f-display);min-width:62px}
+.rat .s small{font:600 12px var(--f-body);color:var(--muted)}
+.rat .grow{flex:1;min-width:0}
+.rat .grow b{display:block}
+.rat .grow span{display:block;color:var(--muted);font-size:13px}
+.rat svg{width:18px;height:18px;color:var(--muted);flex:none}
+.rats{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.bronnen{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.bronnen button{border:0;background:none;color:var(--muted);text-align:left;padding:3px 0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tekst{font-size:15px;line-height:1.5}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0;font:inherit;font-weight:700;text-align:left}
+.kel{display:flex;align-items:center;gap:12px}
+.kel .grow{flex:1;min-width:0}
+.n{display:flex;align-items:center;gap:6px;flex:none}
+.n button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
+.n b{min-width:24px;text-align:center;font-size:18px}
+.wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
+.wacht img{max-width:100%;max-height:30vh;border-radius:14px;opacity:.85}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
+.spin.k{width:20px;height:20px;border-width:3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bezig{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+/* beoordelen */
+.fr{display:flex;flex-direction:column;gap:4px;padding:6px 0}
+.fr .t{display:flex;align-items:baseline;gap:8px}
+.fr .t b{flex:1}
+.fr .t span{color:var(--muted);font-size:13px}
+.str{display:flex;gap:4px}
+.str button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:#5a5d70;font-size:22px;cursor:pointer;padding:0;position:relative;overflow:hidden}
+.str button.on{color:#ffc83d;border-color:#6b5520}
+.str button.half{color:#5a5d70}
+.str button.half::after{content:'★';position:absolute;inset:0;display:grid;place-items:center;color:#ffc83d;clip-path:inset(0 50% 0 0)}
+.pk{display:flex;gap:4px}
+.pk button{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;color:var(--muted);font-size:13px;padding:0}
+.pk button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:800}
+.tot{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:14px;padding:12px}
+.tot .groot{font:800 30px var(--f-display);color:#ffc83d}
+.tot .grow{flex:1;font-size:14px;color:var(--muted)}
+.sub2{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}
+.seg.k button{font-size:14px}
+#lijsten button{font-size:14px;white-space:nowrap;padding-left:4px;padding-right:4px}
+.zoekbalk select{max-width:42%}
+.warn{background:#3a2a10;color:#ffd77a;border-radius:12px;padding:10px 12px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Drankkast</h1><button class="ib r" id="inst" type="button" aria-label="Instellingen"></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Fles toevoegen"></button>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="../ai.js"></script>
+<script src="../wijn/kelder-rekenen.js"></script>
+<script src="drank.js"></script>
+<script src="../wijn/kelder-ui.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

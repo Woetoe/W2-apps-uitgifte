@@ -116,6 +116,45 @@
     const left = FLEET.filter(f => !sunk.some(s => s.id === f.id)).map(f => f.l);
     return { k, left };
   }
+  /** Makkelijk: vaak naast een treffer schieten, anders zomaar ergens. */
+  function makkelijkSchot(hits, pool, rnd) {
+    if (hits.length && rnd() < .6) {
+      const nb = hits.flatMap(h => [h - 10, h + 10, c(h) > 0 ? h - 1 : -1, c(h) < 9 ? h + 1 : -1]).filter(i => i >= 0 && i < N && pool.includes(i));
+      if (nb.length) return nb[Math.floor(rnd() * nb.length)];
+    }
+    return pool[Math.floor(rnd() * pool.length)];
+  }
+  /** Gewicht van een mogelijke plek voor een schip (0 = kan niet of telt niet mee). */
+  function plaatsGewicht(cells, k, blocked, hits, level) {
+    if (!cells || cells.some(x => k[x] === 'mis' || k[x] === 'zonk' || blocked.has(x))) return 0;
+    if (!hits.length) return 1;
+    const nh = cells.filter(x => k[x] === 'raak').length;
+    if (nh) return 1 + nh * 40;
+    return level === 'strong' ? 0 : 1;
+  }
+  /** Kansdichtheid: tel hoeveel nog drijvende schepen over elk veld passen. */
+  function dichtheid(left, k, blocked, hits, level) {
+    const score = Array(N).fill(0);
+    for (const L of left) for (const dir of ['h', 'v']) for (let s = 0; s < N; s++) {
+      const cells = cellsOf(s, L, dir);
+      const w = plaatsGewicht(cells, k, blocked, hits, level);
+      if (w) cells.forEach(x => { if (!k[x]) score[x] += w; });
+    }
+    return score;
+  }
+  /** Normaal zonder treffer: wat losser, zonder dambordpatroon. */
+  function losSchot(pool, score, rnd) {
+    const cand = pool.filter(i => score[i] > 0);
+    const best = Math.max(...cand.map(i => score[i]));
+    const top = cand.filter(i => score[i] >= best * .6);
+    return top[Math.floor(rnd() * top.length)];
+  }
+  /** Een van de velden met de hoogste score. */
+  function besteVeld(velden, score, rnd) {
+    const best = Math.max(...velden.map(i => score[i]));
+    const top = velden.filter(i => score[i] === best);
+    return top[Math.floor(rnd() * top.length)];
+  }
   function chooseShot(ships, shots, level, touch, rnd) {
     rnd = rnd || Math.random;
     const { k, left } = knowledge(ships, shots);
@@ -127,39 +166,14 @@
     const open = free.filter(i => !blocked.has(i));
     const pool = open.length ? open : free;
     const hits = k.map((v, i) => v === 'raak' ? i : -1).filter(i => i >= 0);
-    if (level === 'easy') {
-      if (hits.length && rnd() < .6) {
-        const nb = hits.flatMap(h => [h - 10, h + 10, c(h) > 0 ? h - 1 : -1, c(h) < 9 ? h + 1 : -1]).filter(i => i >= 0 && i < N && pool.includes(i));
-        if (nb.length) return nb[Math.floor(rnd() * nb.length)];
-      }
-      return pool[Math.floor(rnd() * pool.length)];
-    }
-    // kansdichtheid: tel hoeveel nog drijvende schepen over elk veld passen
-    const score = Array(N).fill(0);
-    for (const L of left) for (const dir of ['h', 'v']) for (let s = 0; s < N; s++) {
-      const cells = cellsOf(s, L, dir);
-      if (!cells || cells.some(x => k[x] === 'mis' || k[x] === 'zonk' || blocked.has(x))) continue;
-      const nh = cells.filter(x => k[x] === 'raak').length;
-      if (hits.length && !nh) { if (level === 'strong') continue; }
-      const w = hits.length ? (nh ? 1 + nh * 40 : 1) : 1;
-      cells.forEach(x => { if (!k[x]) score[x] += w; });
-    }
-    if (level === 'normal' && !hits.length) {
-      // normaal: wat losser, zonder dambordpatroon
-      const cand = pool.filter(i => score[i] > 0);
-      const best = Math.max(...cand.map(i => score[i]));
-      const top = cand.filter(i => score[i] >= best * .6);
-      return top[Math.floor(rnd() * top.length)];
-    }
-    if (!hits.length) {
-      // sterk: alleen een dambordpatroon (de kleinste boot is minstens 2 lang)
-      const minL = Math.min(...left);
-      const par = pool.filter(i => (r(i) + c(i)) % minL === 0 && score[i] > 0);
-      if (par.length) { const b = Math.max(...par.map(i => score[i])); const top = par.filter(i => score[i] === b); return top[Math.floor(rnd() * top.length)]; }
-    }
-    const best = Math.max(...pool.map(i => score[i]));
-    const top = pool.filter(i => score[i] === best);
-    return top[Math.floor(rnd() * top.length)];
+    if (level === 'easy') return makkelijkSchot(hits, pool, rnd);
+    const score = dichtheid(left, k, blocked, hits, level);
+    if (hits.length) return besteVeld(pool, score, rnd);
+    if (level === 'normal') return losSchot(pool, score, rnd);
+    // sterk: alleen een dambordpatroon (de kleinste boot is minstens 2 lang)
+    const minL = Math.min(...left);
+    const par = pool.filter(i => (r(i) + c(i)) % minL === 0 && score[i] > 0);
+    return besteVeld(par.length ? par : pool, score, rnd);
   }
 
   const label = i => 'ABCDEFGHIJ'[c(i)] + (r(i) + 1);

@@ -31,7 +31,7 @@
     try {
       const c = (root.crypto || (typeof require === 'function' && require('crypto').webcrypto));
       if (c && c.getRandomValues) { const a = new Uint32Array(1); c.getRandomValues(a); return a[0] % n; }
-    } catch (e) {}
+    } catch (e) { /* geen crypto: Math.random gebruiken */ }
     return Math.floor(Math.random() * n);
   }
   function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = rnd(i + 1); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
@@ -67,6 +67,20 @@
 
   // Vereniging van twee woordenboeken als één DAWG (Nederlands + Engels). Wordt op de telefoon gebouwd
   // (~0,15 s) in plaats van een apart bestand van 1,6 MB mee te sturen. Knopen = paren (knoop A, knoop B).
+  /** Volgende rand in dezelfde lijst, of 0 aan het eind van de lijst. */
+  const volgendeRand = (e, i) => (e[i] & 64 ? 0 : i + 1);
+  /** Randen van knoop A (vanaf la) en knoop B (vanaf lb) samen, op lettervolgorde: telkens [letter, eind, kind A, kind B]. */
+  function samenRanden(a, b, la, lb) {
+    const ed = [];
+    let i = la, j = lb;
+    while (i || j) {
+      const va = i ? a[i] : 0, vb = j ? b[j] : 0, ca = i ? va & 31 : 99, cb = j ? vb & 31 : 99;
+      if (ca === cb) { ed.push(ca, (va | vb) & 32, va >>> 7, vb >>> 7); i = volgendeRand(a, i); j = volgendeRand(b, j); }
+      else if (ca < cb) { ed.push(ca, va & 32, va >>> 7, 0); i = volgendeRand(a, i); }
+      else { ed.push(cb, vb & 32, 0, vb >>> 7); j = volgendeRand(b, j); }
+    }
+    return ed;
+  }
   Dict.union = function (A, B) {
     const a = A.e, b = B.e, memo = new Map();
     let out = new Uint32Array(1 << 19), n = 2;
@@ -74,14 +88,7 @@
       const key = la * 33554432 + lb;
       const got = memo.get(key);
       if (got !== undefined) return got;
-      const ed = [];
-      let i = la, j = lb;
-      while (i || j) {
-        const va = i ? a[i] : 0, vb = j ? b[j] : 0, ca = i ? va & 31 : 99, cb = j ? vb & 31 : 99;
-        if (ca === cb) { ed.push(ca, (va | vb) & 32, va >>> 7, vb >>> 7); i = va & 64 ? 0 : i + 1; j = vb & 64 ? 0 : j + 1; }
-        else if (ca < cb) { ed.push(ca, va & 32, va >>> 7, 0); i = va & 64 ? 0 : i + 1; }
-        else { ed.push(cb, vb & 32, 0, vb >>> 7); j = vb & 64 ? 0 : j + 1; }
-      }
+      const ed = samenRanden(a, b, la, lb);
       const cnt = ed.length / 4, base = n;
       n += cnt;
       while (n > out.length) { const o = new Uint32Array(out.length * 2); o.set(out); out = o; }
@@ -111,38 +118,44 @@
     return p.join('');
   }
   // willekeurige bonusvakken, wel symmetrisch zodat het bord rustig oogt
-  function randomPremiums() {
-    for (let attempt = 0; attempt < 50; attempt++) {
-      const p = new Array(SIZE).fill('.');
-      p[CENTER] = '*';
-      const orbit = (r, c) => {
-        const s = new Set();
-        for (const [a, b] of [[r, c], [c, r]]) for (const [x, y] of [[a, b], [14 - a, b], [a, 14 - b], [14 - a, 14 - b]]) s.add(x * N + y);
-        return [...s];
-      };
-      const near = (i, t) => {
-        const [r, c] = rc(i);
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          const rr = r + dr, cc = c + dc;
-          if (rr < 0 || cc < 0 || rr >= N || cc >= N) continue;
-          const q = p[rr * N + cc];
-          if (q !== '.' && (Math.abs(dr) + Math.abs(dc) === 1 || q === t)) return true;
-        }
-        return false;
-      };
-      const target = { T: 8, D: 16, t: 12, d: 24 }, have = { T: 0, D: 0, t: 0, d: 0 };
-      for (const t of ['T', 'D', 't', 'd']) {
-        for (let tries = 0; tries < 600 && have[t] < target[t]; tries++) {
-          const r = rnd(8), c = rnd(r + 1);
-          const o = orbit(r, c);
-          if (o.some(i => p[i] !== '.' || near(i, t))) continue;
-          if (have[t] + o.length > target[t] + 2) continue;
-          o.forEach(i => { p[i] = t; }); have[t] += o.length;
-        }
-      }
-      if (have.T >= 4 && have.D >= 12 && have.t >= 8 && have.d >= 16) return p.join('');
+  /** De vakjes die bij (r, c) horen als je het bord spiegelt (langs beide assen en de diagonaal). */
+  function spiegelVakjes(r, c) {
+    const s = new Set();
+    for (const [a, b] of [[r, c], [c, r]]) for (const [x, y] of [[a, b], [14 - a, b], [a, 14 - b], [14 - a, 14 - b]]) s.add(x * N + y);
+    return [...s];
+  }
+  /** Ligt op buurvakje (r + dr, c + dc) een bonus die te dichtbij is (recht ernaast, of schuin van dezelfde soort)? */
+  function buurBonus(p, r, c, dr, dc, t) {
+    const rr = r + dr, cc = c + dc;
+    if ((!dr && !dc) || rr < 0 || cc < 0 || rr >= N || cc >= N) return false;
+    const q = p[rr * N + cc];
+    return q !== '.' && (Math.abs(dr) + Math.abs(dc) === 1 || q === t);
+  }
+  function bonusErnaast(p, i, t) {
+    const [r, c] = rc(i);
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (buurBonus(p, r, c, dr, dc, t)) return true;
+    return false;
+  }
+  /** Bonusvakken van één soort neerleggen, tot het doel (of na 600 pogingen). */
+  function bonusVullen(p, t, doel, have) {
+    for (let tries = 0; tries < 600 && have[t] < doel; tries++) {
+      const r = rnd(8), c = rnd(r + 1);
+      const o = spiegelVakjes(r, c);
+      if (o.some(i => p[i] !== '.' || bonusErnaast(p, i, t))) continue;
+      if (have[t] + o.length > doel + 2) continue;
+      o.forEach(i => { p[i] = t; }); have[t] += o.length;
     }
+  }
+  /** Eén poging voor een willekeurig bord; null als er te weinig bonusvakken op kwamen. */
+  function bonusPoging() {
+    const p = new Array(SIZE).fill('.');
+    p[CENTER] = '*';
+    const target = { T: 8, D: 16, t: 12, d: 24 }, have = { T: 0, D: 0, t: 0, d: 0 };
+    for (const t of ['T', 'D', 't', 'd']) bonusVullen(p, t, target[t], have);
+    return have.T >= 4 && have.D >= 12 && have.t >= 8 && have.d >= 16 ? p.join('') : null;
+  }
+  function randomPremiums() {
+    for (let attempt = 0; attempt < 50; attempt++) { const p = bonusPoging(); if (p) return p; }
     return classicPremiums();
   }
 
@@ -152,45 +165,81 @@
   function boardEmpty(B) { for (let i = 0; i < SIZE; i++) if (B[i] !== '.') return false; return true; }
 
   /* ---------------- zet controleren en scoren ---------------- */
+  /** Ligt er een nieuwe letter buiten het bord, op een bezet vakje of twee keer op hetzelfde vakje? Vult placed. */
+  function bezetFout(B, tiles, placed) {
+    for (const [i, ch] of tiles) {
+      if (i < 0 || i >= SIZE || !isEmpty(B[i]) || placed.has(i)) return true;
+      placed.set(i, ch);
+    }
+    return false;
+  }
   // tiles: [[index, teken]], teken hoofdletter = blanco
   function evaluate(ctx, board, tiles) {
-    const B = Array.from(board), P = ctx.prem, vals = ctx.values;
+    const B = Array.from(board);
     const res = { ok: false, err: '', words: [], bad: [], score: 0, bingo: false, horiz: true };
     if (!tiles.length) { res.err = 'Leg eerst letters op het bord.'; return res; }
     const placed = new Map();
-    for (const [i, ch] of tiles) {
-      if (i < 0 || i >= SIZE || !isEmpty(B[i]) || placed.has(i)) { res.err = 'Dat vakje is al bezet.'; return res; }
-      placed.set(i, ch);
-    }
+    if (bezetFout(B, tiles, placed)) { res.err = 'Dat vakje is al bezet.'; return res; }
     const first = boardEmpty(B);
-    const rows = new Set(tiles.map(t => Math.floor(t[0] / N))), cols = new Set(tiles.map(t => t[0] % N));
-    let horiz;
-    if (tiles.length === 1) {
-      const [r, c] = rc(tiles[0][0]);
-      const hn = (c > 0 && !isEmpty(B[tiles[0][0] - 1])) || (c < 14 && !isEmpty(B[tiles[0][0] + 1]));
-      const vn = (r > 0 && !isEmpty(B[tiles[0][0] - N])) || (r < 14 && !isEmpty(B[tiles[0][0] + N]));
-      horiz = hn || !vn;
-    } else if (rows.size === 1) horiz = true;
-    else if (cols.size === 1) horiz = false;
-    else { res.err = 'Leg alle letters op één rij of één kolom.'; return res; }
+    const horiz = richting(B, tiles);
+    if (horiz == null) { res.err = 'Leg alle letters op één rij of één kolom.'; return res; }
     res.horiz = horiz;
-    const step = horiz ? 1 : N, perp = horiz ? N : 1;
+    const step = horiz ? 1 : N;
     tiles.forEach(([i, ch]) => { B[i] = ch; });
-    // aaneengesloten?
     const idxs = tiles.map(t => t[0]).sort((a, b) => a - b);
-    for (let i = idxs[0]; i <= idxs[idxs.length - 1]; i += step) if (isEmpty(B[i])) { res.err = 'Er mag geen gat tussen je letters zitten.'; return res; }
-    if (first) {
-      if (!placed.has(CENTER)) { res.err = 'Het eerste woord moet over het middelste vakje.'; return res; }
-      if (tiles.length < 2) { res.err = 'Het eerste woord heeft minstens twee letters.'; return res; }
-    } else {
-      let touches = false;
-      for (const [i] of tiles) {
-        const [r, c] = rc(i);
-        const nb = [r > 0 ? i - N : -1, r < 14 ? i + N : -1, c > 0 ? i - 1 : -1, c < 14 ? i + 1 : -1];
-        if (nb.some(j => j >= 0 && !placed.has(j) && !isEmpty(B[j]))) { touches = true; break; }
-      }
-      if (!touches) { res.err = 'Je woord moet aansluiten op letters die al liggen.'; return res; }
+    res.err = liggingFout(B, tiles, placed, idxs, step, first);
+    if (res.err) return res;
+    woordenBij(ctx, B, tiles, placed, idxs, horiz, res);
+    return woordenNakijken(ctx, res, tiles);
+  }
+  /** Score optellen (met bingo) en de woorden in het woordenboek opzoeken. */
+  function woordenNakijken(ctx, res, tiles) {
+    if (!res.words.length) { res.err = 'Een woord heeft minstens twee letters.'; return res; }
+    res.score = res.words.reduce((a, w) => a + w.score, 0);
+    if (tiles.length === RACK) { res.bingo = true; res.score += BINGO; }
+    res.bad = res.words.filter(w => !ctx.dict.has(w.w)).map(w => w.w);
+    if (res.bad.length) { res.err = (res.bad.length === 1 ? 'Geen geldig woord: ' : 'Geen geldige woorden: ') + res.bad.map(w => w.toUpperCase()).join(', '); return res; }
+    res.ok = true;
+    return res;
+  }
+  /** Eén losse letter: horizontaal als hij links of rechts aansluit, of als hij boven en onder niets heeft. */
+  function eenLetterHoriz(B, i) {
+    const [r, c] = rc(i);
+    const hn = (c > 0 && !isEmpty(B[i - 1])) || (c < 14 && !isEmpty(B[i + 1]));
+    const vn = (r > 0 && !isEmpty(B[i - N])) || (r < 14 && !isEmpty(B[i + N]));
+    return hn || !vn;
+  }
+  /** Horizontaal (true), verticaal (false) of niet op één lijn (null). Eén letter: kijk naar de buren. */
+  function richting(B, tiles) {
+    const rows = new Set(tiles.map(t => Math.floor(t[0] / N))), cols = new Set(tiles.map(t => t[0] % N));
+    if (tiles.length === 1) return eenLetterHoriz(B, tiles[0][0]);
+    if (rows.size === 1) return true;
+    if (cols.size === 1) return false;
+    return null;
+  }
+  /** Ligt een van de nieuwe letters naast een letter die er al lag? */
+  function sluitAan(B, tiles, placed) {
+    for (const [i] of tiles) {
+      const [r, c] = rc(i);
+      const nb = [r > 0 ? i - N : -1, r < 14 ? i + N : -1, c > 0 ? i - 1 : -1, c < 14 ? i + 1 : -1];
+      if (nb.some(j => j >= 0 && !placed.has(j) && !isEmpty(B[j]))) return true;
     }
+    return false;
+  }
+  function eersteWoordFout(tiles, placed) {
+    if (!placed.has(CENTER)) return 'Het eerste woord moet over het middelste vakje.';
+    if (tiles.length < 2) return 'Het eerste woord heeft minstens twee letters.';
+    return '';
+  }
+  /** Aaneengesloten, eerste woord over het midden, anders aansluiten: geeft de fout of ''. */
+  function liggingFout(B, tiles, placed, idxs, step, first) {
+    for (let i = idxs[0]; i <= idxs[idxs.length - 1]; i += step) if (isEmpty(B[i])) return 'Er mag geen gat tussen je letters zitten.';
+    if (first) return eersteWoordFout(tiles, placed);
+    return sluitAan(B, tiles, placed) ? '' : 'Je woord moet aansluiten op letters die al liggen.';
+  }
+  /** Het hoofdwoord en alle dwarswoorden met hun score in res.words. */
+  function woordenBij(ctx, B, tiles, placed, idxs, horiz, res) {
+    const P = ctx.prem, vals = ctx.values, step = horiz ? 1 : N, perp = horiz ? N : 1;
     const lineStart = (i, s) => { while (true) { const j = i - s; if (j < 0 || (s === 1 && Math.floor(j / N) !== Math.floor(i / N)) || isEmpty(B[j])) return i; i = j; } };
     function wordAt(i, s) {
       const start = lineStart(i, s), cells = [];
@@ -210,171 +259,201 @@
       }
       return sum * mult;
     }
-    const main = wordAt(idxs[0], step);
-    if (main.length >= 2) res.words.push({ w: main.map(j => lower(B[j])).join(''), cells: main, score: scoreCells(main) });
-    for (const [i] of tiles) {
-      const cw = wordAt(i, perp);
-      if (cw.length >= 2) res.words.push({ w: cw.map(j => lower(B[j])).join(''), cells: cw, score: scoreCells(cw) });
-    }
-    if (!res.words.length) { res.err = 'Een woord heeft minstens twee letters.'; return res; }
-    res.score = res.words.reduce((a, w) => a + w.score, 0);
-    if (tiles.length === RACK) { res.bingo = true; res.score += BINGO; }
-    res.bad = res.words.filter(w => !ctx.dict.has(w.w)).map(w => w.w);
-    if (res.bad.length) { res.err = (res.bad.length === 1 ? 'Geen geldig woord: ' : 'Geen geldige woorden: ') + res.bad.map(w => w.toUpperCase()).join(', '); return res; }
-    res.ok = true;
-    return res;
+    const voeg = cells => { if (cells.length >= 2) res.words.push({ w: cells.map(j => lower(B[j])).join(''), cells, score: scoreCells(cells) }); };
+    voeg(wordAt(idxs[0], step));
+    for (const [i] of tiles) voeg(wordAt(i, perp));
   }
 
   /* ---------------- zetten zoeken (Appel-Jacobson) ---------------- */
-  function crossChecks(ctx, B, perp) {
-    const D = ctx.dict, vals = ctx.values;
-    const mask = new Int32Array(SIZE), sc = new Int32Array(SIZE), has = new Uint8Array(SIZE);
-    for (let i = 0; i < SIZE; i++) {
-      if (!isEmpty(B[i])) continue;
-      const r = Math.floor(i / N);
-      const ok = j => j >= 0 && j < SIZE && (perp !== 1 || Math.floor(j / N) === r) && !isEmpty(B[j]);
-      let s = i; while (ok(s - perp)) s -= perp;
-      let e = i; while (ok(e + perp)) e += perp;
-      if (s === i && e === i) { mask[i] = ALL; continue; }
-      has[i] = 1;
-      let list = 1, score = 0, alive = true;
-      for (let j = s; j < i; j += perp) { score += tileValue(B[j], vals); const v = D.edge(list, lower(B[j]).charCodeAt(0) - 96); if (!v) { alive = false; break; } list = v >>> 7; }
-      for (let j = i + perp; j <= e; j += perp) score += tileValue(B[j], vals);
-      sc[i] = score;
-      if (!alive) continue;
-      let m = 0;
-      for (let k = list; list; k++) {
-        const v = D.e[k], code = v & 31;
-        let l2 = v >>> 7, end = !!(v & 32), good = true;
-        for (let j = i + perp; j <= e; j += perp) {
-          const w = D.edge(l2, lower(B[j]).charCodeAt(0) - 96);
-          if (!w) { good = false; break; }
-          l2 = w >>> 7; end = !!(w & 32);
-        }
-        if (good && end) m |= 1 << (code - 1);
-        if (v & 64) break;
-      }
-      mask[i] = m;
+  /** Past de rest van het dwarswoord (na vakje i t/m e) achter rand v, en eindigt het dan als woord? */
+  function staartKlopt(D, B, v, i, e, perp) {
+    let l2 = v >>> 7, end = !!(v & 32);
+    for (let j = i + perp; j <= e; j += perp) {
+      const w = D.edge(l2, lower(B[j]).charCodeAt(0) - 96);
+      if (!w) return false;
+      l2 = w >>> 7; end = !!(w & 32);
     }
-    return { mask, sc, has };
+    return end;
+  }
+  /** Welke letters op vakje i een geldig dwarswoord maken (bit per letter), na woordenboekplek list. */
+  function kruisMasker(D, B, list, i, e, perp) {
+    let m = 0;
+    for (let k = list; list; k++) {
+      const v = D.e[k], code = v & 31;
+      if (staartKlopt(D, B, v, i, e, perp)) m |= 1 << (code - 1);
+      if (v & 64) break;
+    }
+    return m;
+  }
+  /** Eén leeg vakje: welke letters passen in het dwarswoord, en wat de rest van dat dwarswoord waard is. */
+  function kruisCel(ctx, B, i, perp, uit) {
+    const D = ctx.dict, vals = ctx.values;
+    const r = Math.floor(i / N);
+    const ok = j => j >= 0 && j < SIZE && (perp !== 1 || Math.floor(j / N) === r) && !isEmpty(B[j]);
+    let s = i; while (ok(s - perp)) s -= perp;
+    let e = i; while (ok(e + perp)) e += perp;
+    if (s === i && e === i) { uit.mask[i] = ALL; return; }
+    uit.has[i] = 1;
+    let list = 1, score = 0, alive = true;
+    for (let j = s; j < i; j += perp) { score += tileValue(B[j], vals); const v = D.edge(list, lower(B[j]).charCodeAt(0) - 96); if (!v) { alive = false; break; } list = v >>> 7; }
+    for (let j = i + perp; j <= e; j += perp) score += tileValue(B[j], vals);
+    uit.sc[i] = score;
+    if (alive) uit.mask[i] = kruisMasker(D, B, list, i, e, perp);
+  }
+  function crossChecks(ctx, B, perp) {
+    const uit = { mask: new Int32Array(SIZE), sc: new Int32Array(SIZE), has: new Uint8Array(SIZE) };
+    for (let i = 0; i < SIZE; i++) if (isEmpty(B[i])) kruisCel(ctx, B, i, perp, uit);
+    return uit;
   }
 
-  function generate(ctx, board, rack, opts) {
-    opts = opts || {};
-    const B = Array.from(board), D = ctx.dict, E = D.e, P = ctx.prem, vals = ctx.values;
+  /** Ligt er een letter recht naast vakje i? */
+  const naastLetter = (B, i) => { const [r, c] = rc(i); return (r > 0 && !isEmpty(B[i - N])) || (r < 14 && !isEmpty(B[i + N])) || (c > 0 && !isEmpty(B[i - 1])) || (c < 14 && !isEmpty(B[i + 1])); };
+  /** Ankers op een lijn: lege vakjes naast een letter (of het midden op een leeg bord). */
+  function ankers(B, cells, empty) {
+    const anchor = new Uint8Array(N);
+    for (let k = 0; k < N; k++) {
+      const i = cells[k];
+      if (!isEmpty(B[i])) continue;
+      if (empty) { anchor[k] = i === CENTER ? 1 : 0; continue; }
+      if (naastLetter(B, i)) anchor[k] = 1;
+    }
+    return anchor;
+  }
+  /** Woordenboekplek na de letters die al vóór het anker liggen (vakje s t/m k-1), of 0 als dat geen begin van een woord is. */
+  function voorstuk(D, B, cells, s, k) {
+    let list = 1;
+    for (let j = s; j < k; j++) { const v = D.edge(list, lower(B[cells[j]]).charCodeAt(0) - 96); if (!v) return 0; list = v >>> 7; }
+    return list;
+  }
+  /** Hoeveel van elke letter op je rek (index 26 = blanco). */
+  function rekTellen(rack) {
     const counts = new Int8Array(27);
     for (const ch of rack) { if (ch === '?') counts[26]++; else counts[ch.charCodeAt(0) - 97]++; }
-    const rackSize = rack.length;
-    const empty = boardEmpty(B);
-    const out = [], seen = new Set();
-    const maxMoves = opts.maxMoves || 400000;
-
+    return counts;
+  }
+  // z = de zoektoestand: bord, woordenboek, rek (counts), gevonden zetten (out) en per lijn cells, anchor, cur
+  // (nieuw gelegde letters op deze lijn), anchorK en startK (het woord loopt van startK tot het einde).
+  function generate(ctx, board, rack, opts) {
+    opts = opts || {};
+    const B = Array.from(board);
+    const z = { B, D: ctx.dict, E: ctx.dict.e, P: ctx.prem, vals: ctx.values, counts: rekTellen(rack), rackSize: rack.length,
+      empty: boardEmpty(B), out: [], seen: new Set(), maxMoves: opts.maxMoves || 400000 };
     for (const horiz of [true, false]) {
-      const cross = crossChecks(ctx, B, horiz ? N : 1);
-      for (let line = 0; line < N; line++) {
-        const cells = new Array(N);
-        for (let k = 0; k < N; k++) cells[k] = horiz ? line * N + k : k * N + line;
-        const anchor = new Uint8Array(N);
-        for (let k = 0; k < N; k++) {
-          const i = cells[k];
-          if (!isEmpty(B[i])) continue;
-          if (empty) { anchor[k] = i === CENTER ? 1 : 0; continue; }
-          const [r, c] = rc(i);
-          if ((r > 0 && !isEmpty(B[i - N])) || (r < 14 && !isEmpty(B[i + N])) || (c > 0 && !isEmpty(B[i - 1])) || (c < 14 && !isEmpty(B[i + 1]))) anchor[k] = 1;
-        }
-        const cur = new Array(N).fill(null); // nieuw gelegde letters op deze lijn
-        let anchorK = 0, startK = 0;
-
-        const record = endK => {
-          // woord loopt van startK t/m endK-1
-          if (endK - startK < 2) return;
-          const tiles = [];
-          let sum = 0, mult = 1, extra = 0;
-          for (let k = startK; k < endK; k++) {
-            const i = cells[k];
-            if (cur[k] !== null) {
-              const ch = cur[k];
-              tiles.push([i, ch]);
-              let v = tileValue(ch, vals), lm = 1, wm = 1;
-              const p = P[i];
-              if (p === 'd') lm = 2; else if (p === 't') lm = 3; else if (p === 'D' || p === '*') wm = 2; else if (p === 'T') wm = 3;
-              sum += v * lm; mult *= wm;
-              if (cross.has[i]) extra += (cross.sc[i] + v * lm) * wm;
-            } else sum += tileValue(B[i], vals);
-          }
-          if (!tiles.length) return;
-          if (tiles.length === 1) { const key = tiles[0][0] + tiles[0][1]; if (seen.has(key)) return; seen.add(key); }
-          let score = sum * mult + extra;
-          if (tiles.length === RACK) score += BINGO;
-          if (out.length < maxMoves) out.push({ t: tiles, s: score, h: horiz, len: endK - startK });
-        };
-
-        const extendRight = (k, list, end, placedAny) => {
-          if (k >= N || isEmpty(B[cells[k]])) {
-            if (end && placedAny && k > anchorK) record(k);
-            if (k >= N || !list) return;
-            const i = cells[k], m = cross.mask[i];
-            for (let x = list; ; x++) {
-              const v = E[x], code = v & 31, bit = 1 << (code - 1);
-              if (m & bit) {
-                if (counts[code - 1] > 0) {
-                  counts[code - 1]--; cur[k] = A[code - 1];
-                  extendRight(k + 1, v >>> 7, !!(v & 32), true);
-                  counts[code - 1]++; cur[k] = null;
-                }
-                if (counts[26] > 0) {
-                  counts[26]--; cur[k] = A[code - 1].toUpperCase();
-                  extendRight(k + 1, v >>> 7, !!(v & 32), true);
-                  counts[26]++; cur[k] = null;
-                }
-              }
-              if (v & 64) break;
-            }
-          } else {
-            const v = D.edge(list, lower(B[cells[k]]).charCodeAt(0) - 96);
-            if (v) extendRight(k + 1, v >>> 7, !!(v & 32), placedAny);
-          }
-        };
-
-        const leftPart = (list, len, limit) => {
-          startK = anchorK - len;
-          extendRight(anchorK, list, false, false);
-          if (limit <= 0 || !list) return;
-          // linkerdeel groeit: verschuif de bestaande letters één vakje naar links
-          for (let x = list; ; x++) {
-            const v = E[x], code = v & 31;
-            const tryCh = ch => {
-              for (let k = anchorK - len - 1; k < anchorK - 1; k++) cur[k] = cur[k + 1];
-              cur[anchorK - 1] = ch;
-              leftPart(v >>> 7, len + 1, limit - 1);
-              for (let k = anchorK - 1; k > anchorK - len - 1; k--) cur[k] = cur[k - 1];
-              cur[anchorK - len - 1] = null;
-            };
-            if (counts[code - 1] > 0) { counts[code - 1]--; tryCh(A[code - 1]); counts[code - 1]++; }
-            if (counts[26] > 0) { counts[26]--; tryCh(A[code - 1].toUpperCase()); counts[26]++; }
-            if (v & 64) break;
-          }
-        };
-
-        for (let k = 0; k < N; k++) {
-          if (!anchor[k]) continue;
-          anchorK = k;
-          if (k > 0 && !isEmpty(B[cells[k - 1]])) {
-            let s = k - 1; while (s > 0 && !isEmpty(B[cells[s - 1]])) s--;
-            let list = 1, ok = true;
-            for (let j = s; j < k; j++) { const v = D.edge(list, lower(B[cells[j]]).charCodeAt(0) - 96); if (!v) { ok = false; break; } list = v >>> 7; }
-            if (!ok) continue;
-            startK = s;
-            extendRight(k, list, false, false);
-          } else {
-            let lim = 0;
-            for (let j = k - 1; j >= 0 && isEmpty(B[cells[j]]) && !anchor[j]; j--) lim++;
-            leftPart(1, 0, Math.min(lim, rackSize - 1));
-          }
-        }
-      }
+      z.horiz = horiz;
+      z.cross = crossChecks(ctx, B, horiz ? N : 1);
+      for (let line = 0; line < N; line++) zoekLijn(z, line);
     }
-    return out;
+    return z.out;
+  }
+  function zoekLijn(z, line) {
+    const cells = new Array(N);
+    for (let k = 0; k < N; k++) cells[k] = z.horiz ? line * N + k : k * N + line;
+    z.cells = cells;
+    z.anchor = ankers(z.B, cells, z.empty);
+    z.cur = new Array(N).fill(null);
+    z.anchorK = 0; z.startK = 0;
+    for (let k = 0; k < N; k++) if (z.anchor[k]) vanAnker(z, k);
+  }
+  /** Alle woorden door anker k: liggen er al letters vóór, dan die als begin; anders een linkerdeel van het rek. */
+  function vanAnker(z, k) {
+    const { B, cells } = z;
+    z.anchorK = k;
+    if (k > 0 && !isEmpty(B[cells[k - 1]])) {
+      let s = k - 1; while (s > 0 && !isEmpty(B[cells[s - 1]])) s--;
+      const list = voorstuk(z.D, B, cells, s, k);
+      if (!list) return;
+      z.startK = s;
+      extendRight(z, k, list, false, false);
+    } else {
+      let lim = 0;
+      for (let j = k - 1; j >= 0 && isEmpty(B[cells[j]]) && !z.anchor[j]; j--) lim++;
+      leftPart(z, 1, 0, Math.min(lim, z.rackSize - 1));
+    }
+  }
+  const BONUS_LETTER = { d: 2, t: 3 }, BONUS_WOORD = { D: 2, '*': 2, T: 3 };
+  /** Een nieuw gelegde letter in de score: letterbonus, woordbonus en het dwarswoord dat hij maakt. */
+  function nieuweLetter(z, i, ch, sc) {
+    const v = tileValue(ch, z.vals), p = z.P[i], lm = BONUS_LETTER[p] || 1, wm = BONUS_WOORD[p] || 1;
+    sc.sum += v * lm; sc.mult *= wm;
+    if (z.cross.has[i]) sc.extra += (z.cross.sc[i] + v * lm) * wm;
+  }
+  /** Eén letter vind je horizontaal én verticaal: tel die zet maar één keer. */
+  function alGezien(z, tiles) {
+    if (tiles.length !== 1) return false;
+    const key = tiles[0][0] + tiles[0][1];
+    if (z.seen.has(key)) return true;
+    z.seen.add(key);
+    return false;
+  }
+  /** Het woord van startK t/m endK-1 als zet bewaren (met score). */
+  function record(z, endK) {
+    if (endK - z.startK < 2) return;
+    const tiles = [], sc = { sum: 0, mult: 1, extra: 0 };
+    for (let k = z.startK; k < endK; k++) {
+      const i = z.cells[k];
+      if (z.cur[k] !== null) { tiles.push([i, z.cur[k]]); nieuweLetter(z, i, z.cur[k], sc); }
+      else sc.sum += tileValue(z.B[i], z.vals);
+    }
+    if (!tiles.length || alGezien(z, tiles)) return;
+    let score = sc.sum * sc.mult + sc.extra;
+    if (tiles.length === RACK) score += BINGO;
+    if (z.out.length < z.maxMoves) z.out.push({ t: tiles, s: score, h: z.horiz, len: endK - z.startK });
+  }
+  /** Woord naar rechts verlengen vanaf vakje k (list = plek in het woordenboek, end = wat er nu ligt is een woord). */
+  function extendRight(z, k, list, end, placedAny) {
+    if (k < N && !isEmpty(z.B[z.cells[k]])) { overLetter(z, k, list, placedAny); return; }
+    if (end && placedAny && k > z.anchorK) record(z, k);
+    if (k >= N || !list) return;
+    probeerLetters(z, k, list);
+  }
+  /** Er ligt al een letter op vakje k: die moet in het woord passen. */
+  function overLetter(z, k, list, placedAny) {
+    const v = z.D.edge(list, lower(z.B[z.cells[k]]).charCodeAt(0) - 96);
+    if (v) extendRight(z, k + 1, v >>> 7, !!(v & 32), placedAny);
+  }
+  /** Leeg vakje k: elke letter van het rek (of de blanco) proberen die het dwarswoord toelaat. */
+  function probeerLetters(z, k, list) {
+    const m = z.cross.mask[z.cells[k]];
+    for (let x = list; ; x++) {
+      const v = z.E[x], code = v & 31;
+      if (m & (1 << (code - 1))) legEnVerder(z, k, v, code);
+      if (v & 64) break;
+    }
+  }
+  function legEnVerder(z, k, v, code) {
+    const { counts, cur } = z;
+    if (counts[code - 1] > 0) {
+      counts[code - 1]--; cur[k] = A[code - 1];
+      extendRight(z, k + 1, v >>> 7, !!(v & 32), true);
+      counts[code - 1]++; cur[k] = null;
+    }
+    if (counts[26] > 0) {
+      counts[26]--; cur[k] = A[code - 1].toUpperCase();
+      extendRight(z, k + 1, v >>> 7, !!(v & 32), true);
+      counts[26]++; cur[k] = null;
+    }
+  }
+  /** Linkerdeel van len letters vóór het anker proberen, en dan naar rechts verlengen. */
+  function leftPart(z, list, len, limit) {
+    z.startK = z.anchorK - len;
+    extendRight(z, z.anchorK, list, false, false);
+    if (limit <= 0 || !list) return;
+    const { counts } = z;
+    for (let x = list; ; x++) {
+      const v = z.E[x], code = v & 31;
+      if (counts[code - 1] > 0) { counts[code - 1]--; linksErbij(z, A[code - 1], v, len, limit); counts[code - 1]++; }
+      if (counts[26] > 0) { counts[26]--; linksErbij(z, A[code - 1].toUpperCase(), v, len, limit); counts[26]++; }
+      if (v & 64) break;
+    }
+  }
+  /** Linkerdeel groeit: verschuif de bestaande letters één vakje naar links en zet ch vlak voor het anker. */
+  function linksErbij(z, ch, v, len, limit) {
+    const { cur, anchorK } = z;
+    for (let k = anchorK - len - 1; k < anchorK - 1; k++) cur[k] = cur[k + 1];
+    cur[anchorK - 1] = ch;
+    leftPart(z, v >>> 7, len + 1, limit - 1);
+    for (let k = anchorK - 1; k > anchorK - len - 1; k--) cur[k] = cur[k - 1];
+    cur[anchorK - len - 1] = null;
   }
 
   /* ---------------- computerspeler ---------------- */
@@ -383,6 +462,8 @@
     nl: { '?': 22, s: 6, e: 4, n: 3, r: 2, t: 2, d: 1.5, a: 1, i: 1, o: 1, l: 1, q: -8, x: -2, y: -3, c: -3, w: -2, u: -1, v: -2 },
     en: { '?': 25, s: 8, e: 4, r: 2, a: 1, n: 1, t: 1, l: 1, i: 0, d: 1, q: -8, v: -4, w: -3, u: -2, j: -2, x: 2, z: 2 }
   };
+  /** Strafpunten voor een letter die je dubbel houdt (niet voor de blanco). */
+  const dubbelStraf = (ch, n) => (n > 1 && ch !== '?' ? (n === 2 ? 3 : 5) : 0);
   function leaveValue(setId, left) {
     const tab = LEAVE[setId] || LEAVE.nl;
     let v = 0, vow = 0, con = 0;
@@ -390,7 +471,7 @@
     for (const ch of left) {
       v += tab[ch] || 0;
       seen[ch] = (seen[ch] || 0) + 1;
-      if (seen[ch] > 1 && ch !== '?') v -= seen[ch] === 2 ? 3 : 5;
+      v -= dubbelStraf(ch, seen[ch]);
       if (ch === '?') continue;
       if (VOWELS.has(ch)) vow++; else con++;
     }
@@ -407,32 +488,44 @@
   function choose(ctx, board, rack, level, bagCount, setId) {
     const moves = generate(ctx, board, rack);
     const canSwap = bagCount >= RACK;
-    if (!moves.length) {
-      if (!canSwap) return { type: 'pass' };
-      if (level === 'strong') return { type: 'swap', letters: worstLetters(setId, rack) };
-      return { type: 'swap', letters: rack };
-    }
+    if (!moves.length) return geenZet(canSwap, level, setId, rack);
     moves.sort((a, b) => b.s - a.s);
-    let pick;
-    if (level === 'easy') {
-      let pool = moves.filter(m => m.t.length <= 4 && m.len <= 6);
-      if (!pool.length) pool = moves;
-      const lo = Math.floor(pool.length * 0.35), hi = Math.max(lo + 1, Math.floor(pool.length * 0.75));
-      pick = pool[lo + rnd(hi - lo)];
-    } else if (level === 'normal') {
-      const r = rnd(100);
-      if (r < 50) pick = moves[0];
-      else { const top = Math.max(1, Math.min(moves.length, Math.max(4, Math.floor(moves.length * 0.04)))); pick = moves[rnd(top)]; }
-    } else {
-      let best = null, bestEq = -1e9;
-      for (const m of moves.slice(0, 600)) {
-        const eq = m.s + (bagCount > 0 ? leaveValue(setId, rackAfter(rack, m.t)) : (m.t.length === rack.length ? 12 : 0));
-        if (eq > bestEq) { bestEq = eq; best = m; }
-      }
-      if (canSwap && bestEq < 8 && best.s < 14) return { type: 'swap', letters: worstLetters(setId, rack) };
-      pick = best;
+    if (level === 'easy') return speel(makkelijkeZet(moves));
+    if (level === 'normal') return speel(gewoneZet(moves));
+    return sterkeZet(moves, rack, bagCount, setId, canSwap);
+  }
+  const speel = pick => ({ type: 'play', tiles: pick.t, score: pick.s });
+  /** Geen zet gevonden: ruilen als dat kan (sterk: alleen de slechte letters), anders passen. */
+  function geenZet(canSwap, level, setId, rack) {
+    if (!canSwap) return { type: 'pass' };
+    if (level === 'strong') return { type: 'swap', letters: worstLetters(setId, rack) };
+    return { type: 'swap', letters: rack };
+  }
+  /** Makkelijk: een middelmatige, korte zet. */
+  function makkelijkeZet(moves) {
+    let pool = moves.filter(m => m.t.length <= 4 && m.len <= 6);
+    if (!pool.length) pool = moves;
+    const lo = Math.floor(pool.length * 0.35), hi = Math.max(lo + 1, Math.floor(pool.length * 0.75));
+    return pool[lo + rnd(hi - lo)];
+  }
+  /** Normaal: de helft van de keren de beste zet, anders een van de betere. */
+  function gewoneZet(moves) {
+    const r = rnd(100);
+    if (r < 50) return moves[0];
+    const top = Math.max(1, Math.min(moves.length, Math.max(4, Math.floor(moves.length * 0.04))));
+    return moves[rnd(top)];
+  }
+  /** Wat de letters die je overhoudt waard zijn (aan het eind: een bonus als je rek leeg raakt). */
+  const restWaarde = (m, rack, bagCount, setId) => (bagCount > 0 ? leaveValue(setId, rackAfter(rack, m.t)) : (m.t.length === rack.length ? 12 : 0));
+  /** Sterk: score plus wat je overhoudt; is alles mager, dan ruilen. */
+  function sterkeZet(moves, rack, bagCount, setId, canSwap) {
+    let best = null, bestEq = -1e9;
+    for (const m of moves.slice(0, 600)) {
+      const eq = m.s + restWaarde(m, rack, bagCount, setId);
+      if (eq > bestEq) { bestEq = eq; best = m; }
     }
-    return { type: 'play', tiles: pick.t, score: pick.s };
+    if (canSwap && bestEq < 8 && best.s < 14) return { type: 'swap', letters: worstLetters(setId, rack) };
+    return speel(best);
   }
   function worstLetters(setId, rack) {
     // houd de beste combinatie van hooguit 3 letters, ruil de rest

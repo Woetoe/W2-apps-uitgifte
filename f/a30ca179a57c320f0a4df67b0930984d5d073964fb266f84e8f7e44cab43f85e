@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ontwikkeling</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ffc83d;--acc-ink:#2b1f00}
+.check{align-items:flex-start}
+.check .box{margin-top:1px}
+.check .t b{display:block;font-weight:700}
+.check .t small{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.4}
+.check.on .t small{text-decoration:none}
+.check .go{flex:none;color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;padding:4px 2px}
+.check button.go{background:none;border:0;font-family:inherit;cursor:pointer;min-height:44px}
+.voortgang{display:flex;align-items:center;gap:12px}
+.voortgang .bar{flex:1;height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.voortgang .bar i{display:block;height:100%;background:var(--acc)}
+.voortgang b{font:800 20px/1 var(--f-display)}
+details.klaar summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 2px}
+.idee{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;width:100%;text-align:left;color:inherit}
+.idee .grow{flex:1;min-width:0}
+.idee b{display:block;font-weight:700;white-space:pre-wrap}
+.idee small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.idee .st{flex:none;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;background:var(--panel2);color:var(--muted)}
+.idee .st.goed{background:var(--acc);color:var(--acc-ink)}
+.idee .st.gedaan{background:var(--ok);color:#06210f}
+.ov{white-space:pre-wrap;line-height:1.5;font-size:15px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html" aria-label="Terug"></a><h1>Ontwikkeling</h1></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="taken" class="on">Te doen</button><button type="button" data-v="ideeen">Ideeën</button><button type="button" data-v="app">Wat zit erin</button><button type="button" data-v="beheer">Beheer</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="taken.dicht.js"></script>
+<script src="slot.js"></script>
+<script src="../ai.js"></script>
+<script src="beheer.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

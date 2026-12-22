@@ -30,10 +30,14 @@
   const latin1 = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
   const leesbaar = u => { for (const c of u) if (c < 32 || c > 126) return false; return true; };
 
+  /** Alleen tekens tot en met 255 (past in latin1)? */
+  const alleLatin1 = s => { for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 255) return false; return true; };
+  /** Stuurtekens (behalve tab, regeleinde e.d.): dan is het binaire inhoud. */
+  const heeftStuurteken = s => { for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c <= 8 || (c >= 14 && c <= 31)) return true; } return false; };
   /** De bytes die in de code moeten (precies zoals gescand). */
   function bytesOf(t) {
     if (t.b64) return b64ToBytes(t.b64);
-    if (t.enc === 'latin1' && !/[^\u0000-\u00ff]/.test(t.data || '')) return latin1(t.data || '');
+    if (t.enc === 'latin1' && alleLatin1(t.data || '')) return latin1(t.data || '');
     return utf8(t.data || '');
   }
   /** Tekst voor bwip: gewone tekens zo, de rest als ^NNN (met parse). */
@@ -149,25 +153,33 @@
   const sleutel = t => (t.fmt || '') + '|' + (t.b64 || t.data || '');
 
   /** Uit een gevonden code ({f, v, b64, crop, page}) een ticket. ctx: {titel, soort, ref (datum van de reis), doc}. */
+  /** De bytes als UTF-8-tekst, of null als het geen geldige UTF-8 is. */
+  function alsTekst(raw) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch (e) { return null; }
+  }
+  /** Tekst als de bytes gewone tekst zijn (en overeenkomen met wat ML Kit las), anders de bytes bewaren. */
+  function scanInhoud(it) {
+    const raw = it.b64 ? b64ToBytes(it.b64) : null;
+    const v = it.v || '';
+    if (!raw || !raw.length) return { data: v, b64: '' };
+    const txt = alsTekst(raw);
+    if (txt !== null && txt === v && !heeftStuurteken(txt)) return { data: v, b64: '' };
+    return { data: txt !== null && !heeftStuurteken(txt) ? txt : '', b64: it.b64 };
+  }
+  /** Titel, datum en velden van een instapkaart (BCBP-code). */
+  function vluchtVelden(bp, ctx) {
+    return {
+      titel: `${bp.van} → ${bp.naar}`, soort: 'Vlucht', wanneer: juliaans(bp.jd, ctx.ref),
+      sub: [bp.vlucht, bp.stoel && 'stoel ' + bp.stoel, bp.naam].filter(Boolean).join(' · '),
+      velden: [['Van', plek(bp.van)], ['Naar', plek(bp.naar)], ['Vlucht', bp.vlucht], ['Stoel', bp.stoel], ['Passagier', bp.naam], ['Boekingscode', bp.pnr], ['Volgnummer', bp.seq]].filter(x => x[1])
+    };
+  }
   function fromScan(it, ctx) {
     ctx = ctx || {};
-    const raw = it.b64 ? b64ToBytes(it.b64) : null;
-    // tekst als de bytes gewone tekst zijn (en overeenkomen met wat ML Kit las), anders de bytes bewaren
-    let data = it.v || '', b64 = '';
-    if (raw && raw.length) {
-      let txt = null;
-      try { txt = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch (e) { txt = null; }
-      if (txt === null || txt !== data || /[\u0000-\u0008\u000e-\u001f]/.test(txt)) { b64 = it.b64; data = txt !== null && !/[\u0000-\u0008\u000e-\u001f]/.test(txt) ? txt : ''; }
-    }
+    const { data, b64 } = scanInhoud(it);
     const t = { id: uid(), titel: ctx.titel || 'Ticket', sub: '', soort: ctx.soort || 'Ticket', wanneer: '', fmt: it.f || 'qr', data, b64, tekst: '', velden: [], crop: it.crop || '', doc: ctx.doc || '', bron: 'scan', made: Date.now() };
     const bp = bcbp(data);
-    if (bp) {
-      Object.assign(t, {
-        titel: `${bp.van} → ${bp.naar}`, soort: 'Vlucht', wanneer: juliaans(bp.jd, ctx.ref),
-        sub: [bp.vlucht, bp.stoel && 'stoel ' + bp.stoel, bp.naam].filter(Boolean).join(' · '),
-        velden: [['Van', plek(bp.van)], ['Naar', plek(bp.naar)], ['Vlucht', bp.vlucht], ['Stoel', bp.stoel], ['Passagier', bp.naam], ['Boekingscode', bp.pnr], ['Volgnummer', bp.seq]].filter(x => x[1])
-      });
-    }
+    if (bp) Object.assign(t, vluchtVelden(bp, ctx));
     if (!FMT[t.fmt] && !t.crop) return null; // niet te tekenen en geen plaatje: niets aan
     return t;
   }
@@ -191,34 +203,63 @@
     return v;
   }
 
+  /** Soort ticket uit een wallet-pas. */
+  function passSoort(kind, tt) {
+    if (kind === 'boardingPass') return { PKTransitTypeAir: 'Vlucht', PKTransitTypeTrain: 'Trein', PKTransitTypeBus: 'Bus', PKTransitTypeBoat: 'Boot' }[tt] || 'Ticket';
+    return kind === 'eventTicket' ? 'Evenement' : 'Ticket';
+  }
+  /** Titel uit de hoofdvelden: "AMS → LIS" bij een instapkaart, anders het eerste veld ('' als er geen is). */
+  function passTitel(kind, prim) {
+    if (kind === 'boardingPass' && prim.length >= 2) return `${veldWaarde(prim[0])} → ${veldWaarde(prim[1])}`;
+    return prim.length ? veldWaarde(prim[0]) : '';
+  }
+  /** Wanneer: de relevante datum, anders het eerste veld met een datum. */
+  function passWanneer(p, alle) {
+    let wanneer = lokaal(p.relevantDate);
+    if (!wanneer && Array.isArray(p.relevantDates) && p.relevantDates[0]) wanneer = lokaal(p.relevantDates[0].startDate || p.relevantDates[0].relevantDate || p.relevantDates[0].date);
+    if (!wanneer) { const d = alle.find(x => (x.dateStyle || x.timeStyle) && typeof x.value === 'string' && !isNaN(new Date(x.value))); if (d) wanneer = lokaal(d.value); }
+    return wanneer;
+  }
   /** Uit pass.json (Apple Wallet). */
+  /** De (eerste) streepjescode uit een wallet-bestand, of null als die geen inhoud heeft. */
+  function passBarcode(p) {
+    const bc = (Array.isArray(p.barcodes) && p.barcodes[0]) || p.barcode;
+    return bc && bc.message ? bc : null;
+  }
+  const PASS_FMT = { PKBarcodeFormatQR: 'qr', PKBarcodeFormatPDF417: 'pdf417', PKBarcodeFormatAztec: 'aztec', PKBarcodeFormatCode128: 'code128' };
+  /** Soort code, inhoud, tekenset en de tekst eronder. */
+  function passCode(bc) {
+    const enc = String(bc.messageEncoding || 'iso-8859-1').toLowerCase();
+    return { fmt: PASS_FMT[bc.format] || 'qr', data: String(bc.message), enc: /utf-?8/.test(enc) ? '' : 'latin1', tekst: bc.altText || '' };
+  }
+  /** Soort, titel en onderregel van een wallet-bestand. */
+  function passKop(p, kind, st, prim) {
+    const soort = passSoort(kind, st.transitType || '');
+    const naam = p.logoText || p.organizationName || '';
+    const titel = passTitel(kind, prim) || naam || p.description || 'Ticket';
+    const subs = [naam, p.description].filter((x, i, a) => x && x !== titel && a.indexOf(x) === i);
+    return { soort, titel, subs };
+  }
+  /** De velden (hooguit 10), zonder van/naar van een instapkaart (die staan al in de titel). */
+  function passVelden(alle, kind, prim) {
+    return alle.filter(x => !(kind === 'boardingPass' && prim.slice(0, 2).includes(x)))
+      .map(x => [String(x.label || x.key || '').trim(), veldWaarde(x)]).filter(x => x[0] && x[1]).slice(0, 10);
+  }
   function fromPass(p, ctx) {
     ctx = ctx || {};
-    const bc = (Array.isArray(p.barcodes) && p.barcodes[0]) || p.barcode;
-    if (!bc || !bc.message) return null;
+    const bc = passBarcode(p);
+    if (!bc) return null;
     const kind = ['boardingPass', 'eventTicket', 'coupon', 'storeCard', 'generic'].find(k => p[k]) || 'generic';
     const st = p[kind] || {};
     const f = k => Array.isArray(st[k]) ? st[k] : [];
     const prim = f('primaryFields');
-    const fmt = { PKBarcodeFormatQR: 'qr', PKBarcodeFormatPDF417: 'pdf417', PKBarcodeFormatAztec: 'aztec', PKBarcodeFormatCode128: 'code128' }[bc.format] || 'qr';
-    const tt = st.transitType || '';
-    const soort = kind === 'boardingPass' ? ({ PKTransitTypeAir: 'Vlucht', PKTransitTypeTrain: 'Trein', PKTransitTypeBus: 'Bus', PKTransitTypeBoat: 'Boot' }[tt] || 'Ticket')
-      : kind === 'eventTicket' ? 'Evenement' : 'Ticket';
-    const naam = p.logoText || p.organizationName || '';
-    let titel = '';
-    if (kind === 'boardingPass' && prim.length >= 2) titel = `${veldWaarde(prim[0])} → ${veldWaarde(prim[1])}`;
-    else if (prim.length) titel = veldWaarde(prim[0]);
-    titel = titel || naam || p.description || 'Ticket';
-    const subs = [naam, p.description].filter((x, i, a) => x && x !== titel && a.indexOf(x) === i);
-    let wanneer = lokaal(p.relevantDate);
-    if (!wanneer && Array.isArray(p.relevantDates) && p.relevantDates[0]) wanneer = lokaal(p.relevantDates[0].startDate || p.relevantDates[0].relevantDate || p.relevantDates[0].date);
+    const { soort, titel, subs } = passKop(p, kind, st, prim);
     const alle = [].concat(f('headerFields'), prim, f('secondaryFields'), f('auxiliaryFields'));
-    if (!wanneer) { const d = alle.find(x => (x.dateStyle || x.timeStyle) && typeof x.value === 'string' && !isNaN(new Date(x.value))); if (d) wanneer = lokaal(d.value); }
-    const velden = alle.filter(x => !(kind === 'boardingPass' && prim.slice(0, 2).includes(x)))
-      .map(x => [String(x.label || x.key || '').trim(), veldWaarde(x)]).filter(x => x[0] && x[1]).slice(0, 10);
-    const enc = String(bc.messageEncoding || 'iso-8859-1').toLowerCase();
-    const t = { id: uid(), titel, sub: subs.join(' · '), soort, wanneer, fmt, data: String(bc.message), b64: '', enc: /utf-?8/.test(enc) ? '' : 'latin1',
-      tekst: bc.altText || '', velden, crop: '', doc: ctx.doc || '', bron: 'pkpass', kleur: kleur(p.backgroundColor), made: Date.now() };
+    const wanneer = passWanneer(p, alle);
+    const velden = passVelden(alle, kind, prim);
+    const c = passCode(bc);
+    const t = { id: uid(), titel, sub: subs.join(' · '), soort, wanneer, fmt: c.fmt, data: c.data, b64: '', enc: c.enc,
+      tekst: c.tekst, velden, crop: '', doc: ctx.doc || '', bron: 'pkpass', kleur: kleur(p.backgroundColor), made: Date.now() };
     // instapkaart in een wallet-bestand: datum en stoel ook uit de code halen als die ontbreken
     const bp = bcbp(t.data);
     if (bp && !t.wanneer) t.wanneer = juliaans(bp.jd, ctx.ref);
@@ -258,14 +299,17 @@
   function sorteer(list, trip) { return list.slice().sort((a, b) => volgKey(a, trip) < volgKey(b, trip) ? -1 : 1); }
 
   /** Wat de widget krijgt (zonder plaatje; dat zet de pagina erbij). */
+  const widgetDag = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+  const widgetTekst = t => t.tekst || (LINEAIR[t.fmt] && t.data && t.data.length <= 40 ? t.data : '');
+  const widgetEmoji = (t, trip) => SOORT_EMOJI[t.soort] || (trip && trip.emoji) || '🎫';
   function widgetItem(t, trip) {
     const w = t.wanneer || '';
     const d = dagVan(w);
     return {
       id: t.id, titel: t.titel, sub: t.sub || '', wanneer: w, tot: (trip && (trip.tot || trip.van)) || '',
-      dag: d ? new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }) : '',
-      reis: trip ? trip.naam : '', emoji: SOORT_EMOJI[t.soort] || (trip && trip.emoji) || '🎫',
-      tekst: t.tekst || (LINEAIR[t.fmt] && t.data && t.data.length <= 40 ? t.data : ''),
+      dag: widgetDag(d),
+      reis: trip ? trip.naam : '', emoji: widgetEmoji(t, trip),
+      tekst: widgetTekst(t),
       velden: (t.velden || []).slice(0, 6)
     };
   }

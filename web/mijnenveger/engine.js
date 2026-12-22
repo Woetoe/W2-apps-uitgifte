@@ -58,8 +58,8 @@
       }
       return true;
     };
-    doeOpen(eerste);
-    for (let ronde = 0; ronde < 4000 && nOpen < doel; ronde++) {
+    // zeker: een getal met evenveel vlaggen (rest open) of evenveel dichte vakjes (allemaal mijn)
+    const zekerStap = () => {
       let iets = false;
       const grens = [];
       for (let i = 0; i < t; i++) {
@@ -71,41 +71,61 @@
         else if (rest === dicht.length) { dicht.forEach(j => { vlag[j] = 1; }); iets = true; }
         else grens.push({ c: new Set(dicht), r: rest });
       }
+      return { iets, grens };
+    };
+    // deelverzamelingen: A ⊂ B → B∖A bevat (rB − rA) mijnen
+    const deelPaar = (A, C) => {
+      if (A.c.size >= C.c.size) return false;
+      for (const x of A.c) if (!C.c.has(x)) return false;
+      const verschil = [...C.c].filter(x => !A.c.has(x)), r = C.r - A.r;
+      if (r === 0) { verschil.forEach(doeOpen); return true; }
+      if (r === verschil.length) { verschil.forEach(j => { vlag[j] = 1; }); return true; }
+      return false;
+    };
+    const deelStap = grens => {
+      for (let a = 0; a < grens.length; a++) for (let c = 0; c < grens.length; c++) if (a !== c && deelPaar(grens[a], grens[c])) return true;
+      return false;
+    };
+    // tellen: als alle mijnen gevonden zijn, is de rest veilig
+    const telStap = () => {
+      if (vlag.reduce((x, v) => x + v, 0) !== t - doel) return false;
+      for (let i = 0; i < t; i++) if (!open[i] && !vlag[i]) doeOpen(i);
+      return true;
+    };
+    doeOpen(eerste);
+    for (let ronde = 0; ronde < 4000 && nOpen < doel; ronde++) {
+      const { iets, grens } = zekerStap();
       if (iets) continue;
-      // deelverzamelingen: A ⊂ B → B∖A bevat (rB − rA) mijnen
-      for (let a = 0; a < grens.length && !iets; a++) for (let c = 0; c < grens.length && !iets; c++) {
-        if (a === c) continue;
-        const A = grens[a], C = grens[c];
-        if (A.c.size >= C.c.size) continue;
-        let deel = true; for (const x of A.c) if (!C.c.has(x)) { deel = false; break; }
-        if (!deel) continue;
-        const verschil = [...C.c].filter(x => !A.c.has(x)), r = C.r - A.r;
-        if (r === 0) { verschil.forEach(doeOpen); iets = true; }
-        else if (r === verschil.length) { verschil.forEach(j => { vlag[j] = 1; }); iets = true; }
-      }
-      // tellen: als alle mijnen gevonden zijn, is de rest veilig
-      if (!iets && vlag.reduce((x, v) => x + v, 0) === t - doel) { for (let i = 0; i < t; i++) if (!open[i] && !vlag[i]) doeOpen(i); iets = true; }
-      if (!iets) return false;
+      if (!deelStap(grens) && !telStap()) return false;
     }
     return nOpen === doel;
   }
 
-  function start(s, eerste) {
-    const r = rng(s.seed || 1);
-    let mijn = null;
+  /** Mijnen leggen; liefst (300 pogingen) zo dat je nooit hoeft te gokken. */
+  function mijnenLeggen(s, eerste, r) {
     for (let p = 0; p < 300; p++) {
       const m = legMijnen(s, eerste, r);
-      if (oplosbaar(s.b, s.h, m, eerste)) { mijn = m; s.nooitGokken = true; break; }
+      if (oplosbaar(s.b, s.h, m, eerste)) { s.nooitGokken = true; return m; }
     }
-    if (!mijn) mijn = legMijnen(s, eerste, r);
+    return legMijnen(s, eerste, r);
+  }
+  /** Veilige vakjes met een getal, niet bij de eerste tik: daar kan een kroon onder. */
+  function kroonPlekken(s, mijn, eerste) {
+    const kand = [], weg = buren(s.b, s.h, eerste);
+    for (let i = 0; i < mijn.length; i++) if (!mijn[i] && s.getal[i] > 0 && i !== eerste && !weg.includes(i)) kand.push(i);
+    return kand;
+  }
+  function start(s, eerste) {
+    const r = rng(s.seed || 1);
+    const mijn = mijnenLeggen(s, eerste, r);
     s.mijn = mijn; s.getal = getallen(s.b, s.h, mijn);
     // drie kronen onder veilige vakjes met een getal (niet bij de eerste tik)
-    const kand = []; for (let i = 0; i < mijn.length; i++) if (!mijn[i] && s.getal[i] > 0 && i !== eerste && !buren(s.b, s.h, eerste).includes(i)) kand.push(i);
+    const kand = kroonPlekken(s, mijn, eerste);
     for (let k = 0; k < 3 && kand.length; k++) s.kroon[kand.splice(Math.floor(r() * kand.length), 1)[0]] = 1;
     s.status = 'bezig';
   }
   function klaarCheck(s) {
-    const dicht = s.open.reduce((a, o, i) => a + (o ? 0 : 1), 0);
+    const dicht = s.open.reduce((a, o) => a + (o ? 0 : 1), 0);
     if (dicht === s.n && s.status === 'bezig') { s.status = 'gewonnen'; s.mijn.forEach((m, i) => { if (m) s.vlag[i] = 1; }); }
   }
   function openEen(s, i) {

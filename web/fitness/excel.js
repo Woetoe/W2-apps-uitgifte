@@ -25,7 +25,9 @@
     return cat(parts.concat([cd, cat([le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(cd.length, 4), le(off, 4), le(0, 2)])]));
   }
 
-  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  /** Stuurtekens horen niet in een Excel-bestand (tab, regeleinde en return mogen wel). */
+  const magInExcel = ch => { const c = ch.charCodeAt(0); return !(c <= 8 || c === 11 || c === 12 || (c >= 14 && c <= 31)); };
+  const x = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).split('').filter(magInExcel).join('');
   function kolom(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   // Excel-datum: dagen sinds 30-12-1899, in lokale tijd (zoals je hem op de telefoon zag).
   const serial = d => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) - Date.UTC(1899, 11, 30)) / 864e5;

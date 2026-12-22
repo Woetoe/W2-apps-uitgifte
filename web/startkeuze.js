@@ -7,6 +7,8 @@
    Werkt in de app (index.html) en in de webversie (tools/web/index.html). In node te testen (tests/startkeuze.test.js). */
 (function (root) {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const SLEUTEL = 'start-verborgen';
 
   /** Wat je ziet: alles behalve wat je weghaalde (in de volgorde van alle). */
@@ -26,7 +28,7 @@
   const D = root.W2D;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const get = (k, d) => { try { return D ? D.get(k, d) : JSON.parse(localStorage.getItem('w2d-' + k) || 'null') ?? d; } catch (e) { return d; } };
-  const set = (k, v) => { try { if (D) D.set(k, v); else localStorage.setItem('w2d-' + k, JSON.stringify(v)); } catch (e) {} };
+  const set = (k, v) => { try { if (D) D.set(k, v); else localStorage.setItem('w2d-' + k, JSON.stringify(v)); } catch (e) { stil(e, 'gegevens'); } };
 
   const css = doc.createElement('style');
   css.textContent = `

@@ -88,42 +88,23 @@
     // reserve: kleiner kan altijd
     return probeer(Object.assign({}, I, { vul: 0.4, prooi: 0, soorten: false }), rng(n + 99), true);
   }
-  function probeer(I, r, reserve) {
-    const L = { n: I.n, w: I.w, h: I.h, vorm: I.vorm, thema: I.thema.id, m: masker(I.w, I.h, I.vorm), slangen: [], eten: [] };
-    const vrijeCellen = L.m.reduce((a, v) => a + v, 0);
-    const bezet = new Int16Array(L.w * L.h).fill(-1);
-    const doel = Math.floor(vrijeCellen * I.vul);
+  /** Slangen leggen tot het bord vol genoeg is (of het te vaak mislukt). Geeft het aantal gevulde vakjes. */
+  /** Liefst beginnen op de uitweg van een slang die er al ligt: dan blokkeert de nieuwe hem (moeilijker). */
+  function beginPlekken(L, I, r, bezet, vrij) {
+    if (!(r() < I.blok)) return vrij;
+    const op = new Set();
+    L.slangen.forEach(s => uitweg(L, s).forEach(j => { if (L.m[j] && bezet[j] < 0) op.add(j); }));
+    return op.size ? [...op] : vrij;
+  }
+  function legSlangen(L, I, r, bezet, doel) {
     let gevuld = 0, mis = 0;
     while (gevuld < doel && mis < 2500) {
       const vrij = [];
       for (let i = 0; i < bezet.length; i++) if (L.m[i] && bezet[i] < 0) vrij.push(i);
       if (!vrij.length) break;
       const lengte = I.lengte[0] + Math.floor(r() * (I.lengte[1] - I.lengte[0] + 1));
-      // liefst beginnen op de uitweg van een slang die er al ligt: dan blokkeert de nieuwe hem (moeilijker)
-      let bron = vrij;
-      if (r() < I.blok) {
-        const op = new Set();
-        L.slangen.forEach(s => uitweg(L, s).forEach(j => { if (L.m[j] && bezet[j] < 0) op.add(j); }));
-        if (op.size) bron = [...op];
-      }
-      // staart → kop als wandeling
-      let cur = bron[Math.floor(r() * bron.length)];
-      const pad = [cur], in_ = new Set(pad);
-      let d = Math.floor(r() * 4);
-      while (pad.length < lengte) {
-        const opties = [];
-        for (let k = 0; k < 4; k++) {
-          const R = RICHTING[k], x = cur % L.w + R[0], y = Math.floor(cur / L.w) + R[1];
-          if (!binnen(L, x, y)) continue;
-          const j = idx(L, x, y);
-          if (!L.m[j] || bezet[j] >= 0 || in_.has(j)) continue;
-          opties.push([k, j]);
-        }
-        if (!opties.length) break;
-        let keus = opties.find(o => o[0] === d);
-        if (!keus || r() < I.draai) keus = opties[Math.floor(r() * opties.length)];
-        d = keus[0]; cur = keus[1]; pad.push(cur); in_.add(cur);
-      }
+      const bron = beginPlekken(L, I, r, bezet, vrij);
+      const { pad, in_ } = wandel(L, I, r, bezet, bron[Math.floor(r() * bron.length)], lengte);
       if (pad.length < 2) { mis++; continue; }
       const s = { c: pad.slice().reverse() };
       const uit = uitweg(L, s);
@@ -133,6 +114,55 @@
       pad.forEach(j => { bezet[j] = s.id; });
       gevuld += pad.length; mis = 0;
     }
+    return gevuld;
+  }
+  /** Staart → kop als wandeling over vrije vakjes, vanaf cur. */
+  function wandel(L, I, r, bezet, cur, lengte) {
+    const pad = [cur], in_ = new Set(pad);
+    let d = Math.floor(r() * 4);
+    while (pad.length < lengte) {
+      const opties = [];
+      for (let k = 0; k < 4; k++) {
+        const R = RICHTING[k], x = cur % L.w + R[0], y = Math.floor(cur / L.w) + R[1];
+        if (!binnen(L, x, y)) continue;
+        const j = idx(L, x, y);
+        if (!L.m[j] || bezet[j] >= 0 || in_.has(j)) continue;
+        opties.push([k, j]);
+      }
+      if (!opties.length) break;
+      let keus = opties.find(o => o[0] === d);
+      if (!keus || r() < I.draai) keus = opties[Math.floor(r() * opties.length)];
+      d = keus[0]; cur = keus[1]; pad.push(cur); in_.add(cur);
+    }
+    return { pad, in_ };
+  }
+  /** Prooi (muis/kikker): liefst op de weg van een eter én van een latere slang die het niet lust → volgorde telt. */
+  function legProoi(L, I, r, opPad, plek, vrijeEtenPlek) {
+    const volgordeVan = new Map(L.oplossing.map((id, k) => [id, k]));
+    let gelegd = 0;
+    const kandidaten = [];
+    for (const j of plek) {
+      for (const e of opPad.get(j)) {
+        const eter = L.slangen[e];
+        const later = opPad.get(j).filter(o => o !== e && L.slangen[o].eet !== eter.eet && volgordeVan.get(o) > volgordeVan.get(e));
+        kandidaten.push({ j, t: eter.eet, waarde: later.length ? 2 : 1 });
+      }
+    }
+    kandidaten.sort((a, b) => b.waarde - a.waarde || r() - 0.5);
+    for (const k of kandidaten) {
+      if (gelegd >= I.prooi) break;
+      if (!vrijeEtenPlek(k.j)) continue;
+      L.eten.push({ i: k.j, t: k.t });
+      if (!oplosbaarMet(L, L.oplossing)) { L.eten.pop(); continue; }
+      gelegd++;
+    }
+  }
+  function probeer(I, r, reserve) {
+    const L = { n: I.n, w: I.w, h: I.h, vorm: I.vorm, thema: I.thema.id, m: masker(I.w, I.h, I.vorm), slangen: [], eten: [] };
+    const vrijeCellen = L.m.reduce((a, v) => a + v, 0);
+    const bezet = new Int16Array(L.w * L.h).fill(-1);
+    const doel = Math.floor(vrijeCellen * I.vul);
+    const gevuld = legSlangen(L, I, r, bezet, doel);
     if (L.slangen.length < 2) return null;
     if (!reserve && gevuld < doel * 0.85) return null;
     // de oplossing: laatst gelegd gaat er als eerste uit
@@ -144,27 +174,7 @@
     L.slangen.forEach(s => uitweg(L, s).forEach(j => { if (L.m[j] && bezet[j] < 0) { if (!opPad.has(j)) opPad.set(j, []); opPad.get(j).push(s.id); } }));
     const plek = [...opPad.keys()];
     const vrijeEtenPlek = j => !L.eten.some(e => e.i === j);
-    const volgordeVan = new Map(L.oplossing.map((id, k) => [id, k]));
-    // prooi (muis/kikker): liefst op de weg van een eter én van een latere slang die het niet lust → volgorde telt
-    if (I.soorten) {
-      let gelegd = 0;
-      const kandidaten = [];
-      for (const j of plek) {
-        for (const e of opPad.get(j)) {
-          const eter = L.slangen[e];
-          const later = opPad.get(j).filter(o => o !== e && L.slangen[o].eet !== eter.eet && volgordeVan.get(o) > volgordeVan.get(e));
-          kandidaten.push({ j, t: eter.eet, waarde: later.length ? 2 : 1 });
-        }
-      }
-      kandidaten.sort((a, b) => b.waarde - a.waarde || r() - 0.5);
-      for (const k of kandidaten) {
-        if (gelegd >= I.prooi) break;
-        if (!vrijeEtenPlek(k.j)) continue;
-        L.eten.push({ i: k.j, t: k.t });
-        if (!oplosbaarMet(L, L.oplossing)) { L.eten.pop(); continue; }
-        gelegd++;
-      }
-    }
+    if (I.soorten) legProoi(L, I, r, opPad, plek, vrijeEtenPlek);
     for (let k = 0, tries = 0; k < I.eieren && tries < 200; tries++) {
       const j = plek[Math.floor(r() * plek.length)];
       if (j == null || !vrijeEtenPlek(j)) continue;

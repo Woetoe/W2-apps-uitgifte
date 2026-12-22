@@ -39,24 +39,26 @@
     rantsoen: { naam: 'Dubbel rantsoen', k: 1, s: 'kunde', z: 0, energie: 2, uitput: 1, plus: { k: 0 } }
   };
   function waarde(c) { const K = KAARTEN[c.id]; return c.plus ? Object.assign({}, K, K.plus) : K; }
+  /** Per effect van een kaart een zinnetje (in deze volgorde). kr = je kracht (telt bij de schade). */
+  const KAART_ZIN = [
+    ['schild', () => 'Doe schade gelijk aan je blok.'],
+    ['dmg', (K, kr) => `${K.alle ? 'Alle vijanden: ' : ''}${K.dmg + kr} schade${K.keer ? ' × ' + K.keer : ''}.`],
+    ['blok', K => `${K.blok} blok.`],
+    ['kwets', K => `${K.kwets}× kwetsbaar.`],
+    ['zwak', K => `${K.zwak}× verzwakt.`],
+    ['kracht', K => `+${K.kracht} kracht.`],
+    ['energie', K => `+${K.energie} energie.`],
+    ['trek', K => `Trek ${K.trek} kaart${K.trek > 1 ? 'en' : ''}.`],
+    ['heal', K => `Herstel ${K.heal} leven.`],
+    ['doorns', K => `Wie je deze beurt aanvalt, krijgt ${K.doorns} schade terug.`],
+    ['goud', K => `Valt hij om: +${K.goud} goud.`],
+    ['perBeurtBlok', K => `Blijvend: elke beurt ${K.perBeurtBlok} blok.`],
+    ['perBeurtKracht', K => `Blijvend: elke beurt +${K.perBeurtKracht} kracht.`],
+    ['uitput', () => 'Daarna weg voor dit gevecht.']
+  ];
   function kaartTekst(c, S) {
-    const K = waarde(c), d = [], kr = S && S.gev ? S.gev.ik.kracht || 0 : 0;
-    const dmg = x => x + kr;
-    if (K.schild) d.push('Doe schade gelijk aan je blok.');
-    if (K.dmg) d.push(`${K.alle ? 'Alle vijanden: ' : ''}${dmg(K.dmg)} schade${K.keer ? ' × ' + K.keer : ''}.`);
-    if (K.blok) d.push(`${K.blok} blok.`);
-    if (K.kwets) d.push(`${K.kwets}× kwetsbaar.`);
-    if (K.zwak) d.push(`${K.zwak}× verzwakt.`);
-    if (K.kracht) d.push(`+${K.kracht} kracht.`);
-    if (K.energie) d.push(`+${K.energie} energie.`);
-    if (K.trek) d.push(`Trek ${K.trek} kaart${K.trek > 1 ? 'en' : ''}.`);
-    if (K.heal) d.push(`Herstel ${K.heal} leven.`);
-    if (K.doorns) d.push(`Wie je deze beurt aanvalt, krijgt ${K.doorns} schade terug.`);
-    if (K.goud) d.push(`Valt hij om: +${K.goud} goud.`);
-    if (K.perBeurtBlok) d.push(`Blijvend: elke beurt ${K.perBeurtBlok} blok.`);
-    if (K.perBeurtKracht) d.push(`Blijvend: elke beurt +${K.perBeurtKracht} kracht.`);
-    if (K.uitput) d.push('Daarna weg voor dit gevecht.');
-    return d.join(' ');
+    const K = waarde(c), kr = S && S.gev ? S.gev.ik.kracht || 0 : 0;
+    return KAART_ZIN.filter(([veld]) => K[veld]).map(([, zin]) => zin(K, kr)).join(' ');
   }
   const BEELD = { aanval: '⚔️', verdediging: '🛡️', kunde: '📜', kracht: '🦅' };
 
@@ -106,27 +108,30 @@
     for (let v = 0; v < VERD; v++) {
       const n = v === VERD - 1 ? 1 : v === 0 ? 3 : 2 + Math.floor(r(S) * 2);
       const rij = [];
-      for (let i = 0; i < n; i++) {
-        let soort = 'strijd';
-        if (v === VERD - 1) soort = 'baas';
-        else if (v === VERD - 2) soort = 'rust';
-        else if (v === 0) soort = 'strijd';
-        else { const x = r(S); soort = x < 0.45 ? 'strijd' : x < 0.58 ? (v >= 3 ? 'elite' : 'strijd') : x < 0.72 ? 'raad' : x < 0.82 ? 'forum' : x < 0.92 ? 'rust' : 'schat'; }
-        rij.push({ soort, naar: [] });
-      }
+      for (let i = 0; i < n; i++) rij.push({ soort: plekSoort(S, v), naar: [] });
       rijen.push(rij);
     }
     // verbindingen: elke knoop naar 1-2 knopen in de volgende rij die er ongeveer onder liggen; elke knoop bereikbaar
-    for (let v = 0; v < VERD - 1; v++) {
-      const a = rijen[v], b = rijen[v + 1];
-      a.forEach((k, i) => {
-        const pos = a.length === 1 ? 0.5 : i / (a.length - 1), j = Math.round(pos * (b.length - 1));
-        k.naar.push(j);
-        if (b.length > 1 && r(S) < 0.5) { const j2 = Math.min(b.length - 1, Math.max(0, j + (r(S) < 0.5 ? -1 : 1))); if (!k.naar.includes(j2)) k.naar.push(j2); }
-      });
-      b.forEach((_, j) => { if (!a.some(k => k.naar.includes(j))) { const i = Math.min(a.length - 1, Math.round(j / Math.max(1, b.length - 1) * (a.length - 1))); a[i].naar.push(j); } });
-    }
+    for (let v = 0; v < VERD - 1; v++) verbind(S, rijen[v], rijen[v + 1]);
     return rijen;
+  }
+  /** Wat er op een plek op verdieping v is (laatste: aanvoerder, ervoor: legerkamp, eerste: gevecht). */
+  function plekSoort(S, v) {
+    if (v === VERD - 1) return 'baas';
+    if (v === VERD - 2) return 'rust';
+    if (v === 0) return 'strijd';
+    const x = r(S);
+    if (x < 0.45) return 'strijd';
+    if (x < 0.58) return v >= 3 ? 'elite' : 'strijd';
+    return x < 0.72 ? 'raad' : x < 0.82 ? 'forum' : x < 0.92 ? 'rust' : 'schat';
+  }
+  function verbind(S, a, b) {
+    a.forEach((k, i) => {
+      const pos = a.length === 1 ? 0.5 : i / (a.length - 1), j = Math.round(pos * (b.length - 1));
+      k.naar.push(j);
+      if (b.length > 1 && r(S) < 0.5) { const j2 = Math.min(b.length - 1, Math.max(0, j + (r(S) < 0.5 ? -1 : 1))); if (!k.naar.includes(j2)) k.naar.push(j2); }
+    });
+    b.forEach((_, j) => { if (!a.some(k => k.naar.includes(j))) { const i = Math.min(a.length - 1, Math.round(j / Math.max(1, b.length - 1) * (a.length - 1))); a[i].naar.push(j); } });
   }
 
   // ------------------------------------------------------------------ tocht
@@ -173,11 +178,18 @@
   }
   function koop(S, wat, idx) {
     const W = S.winkel; if (S.fase !== 'forum' || !W) return false;
-    if (wat === 'kaart') { const c = W.kaarten[idx]; if (!c || c.weg || S.goud < c.prijs) return false; S.goud -= c.prijs; S.deck.push(nieuweKaart(S, c.id)); c.weg = 1; return true; }
-    if (wat === 'ere') { const e = W.ere; if (!e || e.weg || S.goud < e.prijs) return false; S.goud -= e.prijs; krijgEre(S, e.id); e.weg = 1; return true; }
-    if (wat === 'weg') { if (W.weggedaan || S.goud < W.weg || S.deck.length <= 5) return false; const i = S.deck.findIndex(c => c.u === idx); if (i < 0) return false; S.goud -= W.weg; S.deck.splice(i, 1); W.weggedaan = 1; return true; }
-    return false;
+    const f = Object.prototype.hasOwnProperty.call(KOOP, wat) ? KOOP[wat] : null;
+    return f ? f(S, W, idx) : false;
   }
+  const KOOP = {
+    kaart(S, W, idx) { const c = W.kaarten[idx]; if (!c || c.weg || S.goud < c.prijs) return false; S.goud -= c.prijs; S.deck.push(nieuweKaart(S, c.id)); c.weg = 1; return true; },
+    ere(S, W) { const e = W.ere; if (!e || e.weg || S.goud < e.prijs) return false; S.goud -= e.prijs; krijgEre(S, e.id); e.weg = 1; return true; },
+    weg(S, W, idx) {
+      if (W.weggedaan || S.goud < W.weg || S.deck.length <= 5) return false;
+      const i = S.deck.findIndex(c => c.u === idx); if (i < 0) return false;
+      S.goud -= W.weg; S.deck.splice(i, 1); W.weggedaan = 1; return true;
+    }
+  };
   function krijgEre(S, id) { if (!id || S.eretekens.includes(id)) return; S.eretekens.push(id); if (id === 'wolf') { S.max += 12; S.hp += 12; } }
   function rust(S, keuze, u) {
     if (S.fase !== 'rust') return false;
@@ -199,13 +211,17 @@
     if (S.fase !== 'raad') return false;
     const a = RAADSELS[S.raad].a[k]; if (!a) return false;
     if (a.goud && S.goud + a.goud < 0) return false;
+    raadGevolg(S, a);
+    S.fase = 'kaart'; volgendeGebied(S); return true;
+  }
+  /** Wat een keuze onderweg oplevert (of kost). */
+  function raadGevolg(S, a) {
     if (a.hp) S.hp = Math.max(1, Math.min(S.max, S.hp + a.hp));
     if (a.goud) S.goud += a.goud;
     if (a.vaste) S.deck.push(nieuweKaart(S, a.vaste));
     if (a.kaart) { const pool = Object.keys(KAARTEN).filter(x => KAARTEN[x].z === 2); S.deck.push(nieuweKaart(S, kies(S, pool))); }
     if (a.ere) krijgEre(S, nieuwEre(S));
     if (a.plus) { const c = schud(S, S.deck.filter(x => !x.plus))[0]; if (c) c.plus = true; }
-    S.fase = 'kaart'; volgendeGebied(S); return true;
   }
   function volgendeGebied(S) {
     if (S.v === VERD - 1 && S.fase === 'kaart') {
@@ -252,7 +268,7 @@
   function plan(S, v) { const V = VIJ[v.id]; const z = V.p[v.p % V.p.length]; return Object.assign({}, z, z.a ? { a: schadeVan(z.a + v.kracht, v.zwak, S.gev.ik.kwets) } : {}); }
   function schadeVan(basis, zwak, kwets) { let d = basis; if (zwak) d = Math.floor(d * 0.75); if (kwets) d = Math.floor(d * 1.5); return Math.max(0, d); }
   function raakVijand(S, v, d) {
-    const G = S.gev; if (v.dood) return 0;
+    if (v.dood) return 0;
     const weg = Math.min(v.blok, d); v.blok -= weg; v.hp -= d - weg;
     if (v.hp <= 0) { v.hp = 0; v.dood = true; }
     return d - weg;
@@ -267,21 +283,35 @@
     let doel = G.vijanden[d];
     if (heeftDoel(c) && (!doel || doel.dood)) { doel = G.vijanden.find(v => !v.dood); if (!doel) return false; }
     G.energie -= K.k; G.hand.splice(h, 1);
-    const kr = G.ik.kracht;
+    kaartAanval(S, K, doel);
+    kaartVoorJezelf(S, K);
+    if (K.s === 'kracht') G.krachten.push(c); else if (K.uitput) G.weg.push(c); else G.af.push(c);
+    if (G.vijanden.every(v => v.dood)) gewonnenGevecht(S);
+    return true;
+  }
+  /** Eén keer de schade van de kaart: op alle vijanden, of op het doel als dat nog staat. */
+  function slagRonde(G, K, doel, slag) {
+    if (K.alle) G.vijanden.forEach(v => slag(v, K.dmg));
+    else if (doel && !doel.dood) slag(doel, K.dmg);
+  }
+  /** Schade, kwetsbaar en verzwakt van een kaart op de vijand(en). */
+  function kaartAanval(S, K, doel) {
+    const G = S.gev, kr = G.ik.kracht;
     const slag = (v, basis) => { const was = v.dood; raakVijand(S, v, schadeVan(basis + kr, G.ik.zwak, v.kwets)); if (!was && v.dood && K.goud) S.goud += K.goud; };
     if (K.schild && doel) slag(doel, G.ik.blok - kr);
-    if (K.dmg) for (let x = 0; x < (K.keer || 1); x++) { if (K.alle) G.vijanden.forEach(v => slag(v, K.dmg)); else if (doel && !doel.dood) slag(doel, K.dmg); }
+    if (K.dmg) for (let x = 0; x < (K.keer || 1); x++) slagRonde(G, K, doel, slag);
     if (K.kwets) (K.alle ? G.vijanden : [doel]).forEach(v => { if (v && !v.dood) v.kwets += K.kwets; });
     if (K.zwak && doel) doel.zwak += K.zwak;
+  }
+  /** Blok, kracht, energie, leven, doorns en kaarten trekken. */
+  function kaartVoorJezelf(S, K) {
+    const G = S.gev;
     if (K.blok) G.ik.blok += K.blok;
     if (K.kracht) G.ik.kracht += K.kracht;
     if (K.energie) G.energie += K.energie;
     if (K.heal) S.hp = Math.min(S.max, S.hp + K.heal);
     if (K.doorns) G.ik.doorns += K.doorns;
     if (K.trek) trek(S, K.trek);
-    if (K.s === 'kracht') G.krachten.push(c); else if (K.uitput) G.weg.push(c); else G.af.push(c);
-    if (G.vijanden.every(v => v.dood)) gewonnenGevecht(S);
-    return true;
   }
   function eindeBeurt(S) {
     const G = S.gev; if (S.fase !== 'gevecht') return false;
@@ -290,25 +320,40 @@
     G.acties = [];
     for (const v of G.vijanden) {
       if (v.dood) continue;
-      v.blok = 0;
-      const z = VIJ[v.id].p[v.p % VIJ[v.id].p.length];
-      if (z.b) v.blok += z.b;
-      if (z.kr) v.kracht += z.kr;
-      if (z.h) G.vijanden.forEach(w => { if (!w.dood) w.hp = Math.min(w.max, w.hp + z.h); });
-      if (z.zw) G.ik.zwak += z.zw;
-      if (z.kw) G.ik.kwets += z.kw;
-      if (z.a) for (let x = 0; x < (z.x || 1); x++) {
-        const d = schadeVan(z.a + v.kracht, v.zwak, G.ik.kwets), weg = Math.min(G.ik.blok, d);
-        G.ik.blok -= weg; S.hp -= d - weg;
-        G.acties.push({ v: v.id, d: d - weg });
-        if (G.ik.doorns) raakVijand(S, v, G.ik.doorns);
-        if (S.hp <= 0) { S.hp = 0; S.fase = 'verloren'; return true; }
-      }
-      if (v.kwets) v.kwets--; if (v.zwak) v.zwak--;
-      v.p++;
+      if (vijandZet(S, v)) return true;
     }
     if (G.vijanden.every(v => v.dood)) { gewonnenGevecht(S); return true; }
     nieuweBeurt(S);
+    return true;
+  }
+  /** Blok, kracht, genezen en jou verzwakken of kwetsbaar maken (vóór de aanval). */
+  function vijandVoorbereiding(G, v, z) {
+    if (z.b) v.blok += z.b;
+    if (z.kr) v.kracht += z.kr;
+    if (z.h) G.vijanden.forEach(w => { if (!w.dood) w.hp = Math.min(w.max, w.hp + z.h); });
+    if (z.zw) G.ik.zwak += z.zw;
+    if (z.kw) G.ik.kwets += z.kw;
+  }
+  /** Vijand v doet zijn zet uit het patroon. Geeft true als jij daarbij verliest. */
+  function vijandZet(S, v) {
+    const G = S.gev;
+    v.blok = 0;
+    const z = VIJ[v.id].p[v.p % VIJ[v.id].p.length];
+    vijandVoorbereiding(G, v, z);
+    if (z.a) for (let x = 0; x < (z.x || 1); x++) if (vijandSlag(S, v, z)) return true;
+    if (v.kwets) v.kwets--; if (v.zwak) v.zwak--;
+    v.p++;
+    return false;
+  }
+  /** Eén klap van een vijand (je blok vangt eerst op; doorns slaan terug). true = je bent verslagen. */
+  function vijandSlag(S, v, z) {
+    const G = S.gev;
+    const d = schadeVan(z.a + v.kracht, v.zwak, G.ik.kwets), weg = Math.min(G.ik.blok, d);
+    G.ik.blok -= weg; S.hp -= d - weg;
+    G.acties.push({ v: v.id, d: d - weg });
+    if (G.ik.doorns) raakVijand(S, v, G.ik.doorns);
+    if (S.hp > 0) return false;
+    S.hp = 0; S.fase = 'verloren';
     return true;
   }
   function gewonnenGevecht(S) {

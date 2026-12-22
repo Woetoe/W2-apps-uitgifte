@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Huis</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#7fd1ff;--acc-ink:#04202e}
+.row .end b{display:block;font:800 18px/1 var(--f-display);color:var(--text)}
+.row.late .end b{color:var(--danger)}
+.row.soon .end b{color:#ffc83d}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:14px;cursor:pointer}
+.ev{display:flex;gap:8px;align-items:center}
+.ev .in{flex:1}
+.meter .hd{display:flex;align-items:center;gap:12px}
+.meter .hd .grow{flex:1}
+.meter .hd b{font:800 18px var(--f-display)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:12px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:5px 5px 2px 2px;min-height:2px}
+.bars span{font-size:11px;color:var(--muted)}
+.hist{display:flex;flex-direction:column;gap:2px;max-height:30vh;overflow:auto}
+.hist div{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.hist div:last-child{border-bottom:0}
+.hist button{border:0;background:transparent;color:var(--muted);cursor:pointer}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat div{background:var(--panel2);border-radius:12px;padding:10px}
+.stat b{display:block;font:800 18px var(--f-display)}
+.stat span{font-size:12px;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Huis</h1></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="klus" class="on">Klusjes</button><button type="button" data-v="meter">Meterstanden</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recepten</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff8a3d;--acc-ink:#2a1206}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.search .in{padding-left:40px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chips button svg{width:16px;height:16px}
+.chips button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.rc .ico{background:#3a1e12;overflow:hidden;width:52px;height:52px;border-radius:14px}
+.rc .ico img{width:100%;height:100%;object-fit:cover}
+.photo{width:calc(100% + 32px);margin:-6px -16px 0;aspect-ratio:16/10;object-fit:cover;display:block}
+.rtitle{font:800 28px/1.1 var(--f-display);margin:4px 0 0;letter-spacing:-.01em}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.serv{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+.serv b{flex:1;font-weight:700}
+.serv button{width:44px;height:44px;border-radius:12px;border:0;background:var(--panel2);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.serv button svg{width:20px;height:20px}
+.serv .n{font:800 22px var(--f-display);min-width:34px;text-align:center}
+.ing .check{padding:9px 2px}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:12px;line-height:1.5}
+.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px}
+.tips{color:var(--muted);white-space:pre-wrap}
+/* Eigen notities (gedeeld met wie het recept deelt), nieuwste boven */
+.nts{display:flex;flex-direction:column;gap:8px}
+.nt{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.nt p{flex:1;margin:0;white-space:pre-wrap;line-height:1.4}
+.nt small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.nt button{flex:none;background:none;border:0;color:var(--muted);font-size:18px;padding:0 4px}
+#nt{min-height:70px;resize:vertical;font-family:inherit;margin-top:8px}
+.sel{user-select:text;-webkit-user-select:text}
+/* Kookmodus */
+#cook{position:fixed;inset:0;z-index:40;background:#120b07;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);gap:12px}
+#cook.on{display:flex}
+#cook .hd{display:flex;align-items:center;gap:8px}
+#cook .hd b{flex:1;font:800 18px var(--f-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cook .prog{height:6px;border-radius:3px;background:#3a2418;overflow:hidden}
+#cook .prog i{display:block;height:100%;background:var(--acc)}
+#cook .stepno{color:var(--acc);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:13px;margin-top:2vh}
+#cook .txt{font:600 clamp(22px,6vw,30px)/1.4 var(--f-body);flex:1;overflow:auto}
+#cook .txt ul{margin:0;padding-left:1.1em;font-size:.82em;line-height:1.6}
+#cook .timers{display:flex;gap:8px;flex-wrap:wrap}
+#cook .timers button{border:0;border-radius:14px;min-height:48px;padding:0 16px;background:#3a2418;color:#ffd2b0;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px}
+#cook .timers button.run{background:var(--acc);color:var(--acc-ink)}
+#cook .timers button.done{background:#ff4d4d;color:#fff;animation:blink 1s infinite}
+#cook .timers svg{width:20px;height:20px}
+@keyframes blink{50%{opacity:.6}}
+#cook .nav{display:flex;gap:12px}
+#cook .nav button{flex:1;min-height:64px;border-radius:20px;border:0;font:800 18px var(--f-body);cursor:pointer}
+#cook .nav .p{background:#2a1a12;color:#fff}
+#cook .nav .n{background:var(--acc);color:var(--acc-ink);flex:2}
+.prev{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.prev .f{background:var(--bg);border-radius:12px;padding:10px 12px}
+.prev .f b{display:block}
+.prev .f span{color:var(--muted);font-size:13px}
+input[type=file]{display:none}
+.more{text-align:center}
+.bron{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--acc);font-weight:700;padding:4px 0;cursor:pointer;font-size:14px}
+.bron svg{width:16px;height:16px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="title">Recepten</h1><button class="ib" id="menu" type="button" aria-label="Meer"></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Importeren" hidden></button>
+<input type="file" id="pick" multiple accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+<div id="cook" role="dialog" aria-label="Kookmodus">
+  <div class="hd"><button class="ib" id="c-close" type="button" aria-label="Sluiten"></button><b id="c-title"></b></div>
+  <div class="prog"><i id="c-prog"></i></div>
+  <div class="stepno" id="c-no"></div>
+  <div class="txt" id="c-txt"></div>
+  <div class="timers" id="c-timers"></div>
+  <div class="nav"><button class="p" id="c-prev" type="button">Vorige</button><button class="n" id="c-next" type="button">Volgende</button></div>
+</div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="docx.js"></script>
+<script src="web.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

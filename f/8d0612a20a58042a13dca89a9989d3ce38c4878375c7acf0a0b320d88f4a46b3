@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Woord van de dag</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Woord van de dag: een zetkast bij lamplicht. Donker walnoot, letterblokjes in ivoor, mosgroen voor goed,
+   oker voor "zit erin", en lood-grijs voor "zit er niet in". */
+:root{
+  --room:#15110d; --room-2:#1e1914; --panel:#261f18; --line:#3a2f24;
+  --tile:#2b231b; --tile-line:#4a3d2e; --ink:#f4ead8;
+  --g:#4f9d5d; --y:#d4a72c; --x:#4a4540;
+  --accent:#d4a72c; --accent-ink:#1d1606;
+  --text:#f4ead8; --muted:#a8998a; --good:#7fd08e; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top .t{flex:1;text-align:center;line-height:1.15}
+.top .t b{display:block;font-family:var(--f-display);font-size:20px}
+.top .t span{font-size:13px;color:var(--muted)}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px,calc((100vh - 330px) * .83));margin:4px auto 0;aspect-ratio:5/6}
+.rowg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rowg.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tl{border:2px solid var(--tile-line);border-radius:8px;background:var(--tile);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:clamp(22px,7.5vw,34px);text-transform:uppercase;color:var(--ink)}
+.tl.f{border-color:#8a7660;animation:pop .1s}
+.tl[data-a=vak]{cursor:pointer}.tl.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+@keyframes pop{50%{transform:scale(1.08)}}
+.tl.g,.tl.y,.tl.x{border-color:transparent;color:#fff}
+.tl.g{background:var(--g)}.tl.y{background:var(--y);color:#241a02}.tl.x{background:var(--x)}
+.tl.flip{animation:flip .5s ease both}
+@keyframes flip{0%{transform:rotateX(0)}49%{transform:rotateX(90deg);background:var(--tile);color:var(--ink)}51%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.tl.win{animation:hop .5s ease both}
+@keyframes hop{40%{transform:translateY(-14px)}70%{transform:translateY(3px)}}
+.status{text-align:center;min-height:24px;font-weight:700}
+.kb{display:flex;flex-direction:column;gap:7px;margin-top:auto}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:44px;height:54px;border:0;border-radius:8px;background:#5d5145;color:#fff;font-weight:800;font-size:17px;text-transform:uppercase;padding:0}
+.k.wide{max-width:66px;flex:1.5;font-size:13px}
+.k.sp{font-size:20px;background:#4a4037}
+.k.g{background:var(--g)}.k.y{background:var(--y);color:#241a02}.k.x{background:#2c2925;color:#7d746a}
+.card{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.solved{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.solved h2{font-size:28px}
+.word{font-family:var(--f-display);font-weight:800;font-size:30px;letter-spacing:.18em;text-transform:uppercase}
+.small{font-size:13px;color:var(--muted)}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.seg2{display:flex;background:var(--room);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg2 button{border:0;background:none;border-radius:8px;padding:6px 10px;font-weight:600;color:var(--muted);font-size:14px}
+.seg2 button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.pl:last-of-type{border-bottom:0}
+.pl.ik{font-weight:800}
+.pl .nr{width:20px;color:var(--muted);font-size:14px}.pl .nm{flex:1}.pl .sc{font-family:var(--f-display);font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:700;padding:0;font-size:13px;text-decoration:underline}
+.scrim{position:fixed;inset:0;background:#0a0805c0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.list{display:flex;flex-direction:column;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats b{display:block;font-family:var(--f-display);font-size:28px}
+.stats span{font-size:12px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:4px}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar i{display:block;height:20px;border-radius:4px;background:var(--x);min-width:22px;color:#fff;font-style:normal;font-weight:700;font-size:13px;text-align:right;padding:1px 6px}
+.bar i.ik{background:var(--g)}
+.ex{display:flex;gap:4px}.ex .tl{width:38px;height:38px;font-size:20px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--ink);color:#1b150f;font-weight:700;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;max-width:90vw;text-align:center}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.miss{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.miss:last-child{border-bottom:0}
+.miss span{flex:1}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../w2data.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../speler/avatar.js"></script>
+<script src="../speler/speler.js"></script>
+<script src="../speler/datum.js"></script>
+<script src="woorden.js"></script>
+<script src="engine.js"></script>
+<script src="../speler/stand.js"></script>
+<script src="stand.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

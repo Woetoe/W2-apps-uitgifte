@@ -17,6 +17,8 @@
    In node (tests): module.exports = { maak, code, PUNTEN } met maak({ url, fetch, opslag, melding }). */
 (function (root) {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const QKEY = 'w2-doe', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.DOE (een test bewaakt dat).
@@ -38,10 +40,33 @@
     return (a.toString(36) + b.toString(36)).padEnd(8, '0').slice(0, 14);
   }
 
+  /** Onder welke sleutel iets in de wachtrij komt (en hoe hij vóór de neutrale soorten heette). */
+  function doeSleutel(soort, sleutel, extra) {
+    const metNaam = soort === 'medaille' && extra && /^[a-z0-9]{2,20}$/.test(extra.m || '');
+    const a = soort === 'medaille' ? (metNaam ? 'medaille' : 'p' + PUNTEN.medaille) : neutraal(soort);
+    const oud = soort + '-' + code(sleutel);   // zo heette hij vóór de neutrale soorten
+    const id = a === soort ? oud : a + '-' + code(soort + '|' + sleutel);
+    return { a, oud, id, metNaam };
+  }
+  /** Klein houden: oude, al verstuurde dingen vergeten (de database onthoudt ze). */
+  function kleinHouden(q) {
+    const ids = Object.keys(q);
+    if (ids.length > 600) ids.filter(k => q[k].gemeld).sort((x, y) => q[x].op - q[y].op).slice(0, ids.length - 500).forEach(k => { delete q[k]; });
+  }
+  /** Eén ding versturen: 'ok', 'offline', of 'anders' (dan kijken of hij er toch al stond). */
+  async function stuurDoe(F, env, pad, x) {
+    let r;
+    try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(pad) : pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a: x.a, t: { '.sv': 'timestamp' } }, x.m ? { m: x.m } : {})) }); }
+    catch (e) { return 'offline'; }
+    if (r.ok) { x.gemeld = true; return 'ok'; }
+    // stond hij er al (eerder verstuurd, antwoord kwam niet aan)? dan is het goed
+    try { const g = await F(pad); if (g.ok && await g.json()) x.gemeld = true; } catch (e) { stil(e, 'gegevens'); }
+    return 'anders';
+  }
   function localOpslag() {
     return {
       get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { stil(e, 'opslaan'); } }
     };
   }
 
@@ -61,17 +86,12 @@
     /** extra (optioneel) = { m } bij een fitnessmedaille: welke medaille het is, zodat het kasteel hem kan laten zien. */
     async function verdien(soort, sleutel, extra) {
       if (!PUNTEN[soort]) return { nieuw: false, punten: 0 };
-      const metNaam = soort === 'medaille' && extra && /^[a-z0-9]{2,20}$/.test(extra.m || '');
-      const a = soort === 'medaille' ? (metNaam ? 'medaille' : 'p' + PUNTEN.medaille) : neutraal(soort);
-      const oud = soort + '-' + code(sleutel);   // zo heette hij vóór de neutrale soorten
-      const id = a === soort ? oud : a + '-' + code(soort + '|' + sleutel);
+      const { a, oud, id, metNaam } = doeSleutel(soort, sleutel, extra);
       const q = wachtrij();
       if (q[id] || q[oud]) return { nieuw: false, punten: 0 };
       q[id] = { a, op: Date.now(), gemeld: false };
       if (metNaam) q[id].m = extra.m;
-      // klein houden: oude, al verstuurde dingen vergeten (de database onthoudt ze)
-      const ids = Object.keys(q);
-      if (ids.length > 600) ids.filter(k => q[k].gemeld).sort((x, y) => q[x].op - q[y].op).slice(0, ids.length - 500).forEach(k => { delete q[k]; });
+      kleinHouden(q);
       O.set(QKEY, q);
       if (env.melding !== false) melding(soort);
       inhalen().catch(() => {});
@@ -84,7 +104,7 @@
         if (!speler()) return;   // zonder speler tellen ze nog niet mee: dan ook niets beloven
         // even na de eigen melding van de pagina ("Afgevinkt", "Bewaard"), zodat die niet wegvalt
         if (root.UI && root.UI.toast) setTimeout(() => root.UI.toast(tekst, 2200), 1800);
-      } catch (e) {}
+      } catch (e) { stil(e, 'melding'); }
     }
 
     /** Wat nog niet in de database staat alsnog versturen. */
@@ -95,13 +115,9 @@
       let verstuurd = 0;
       for (const [id, x] of Object.entries(q)) {
         if (x.gemeld) continue;
-        const pad = url() + '/kas/doe/' + pid + '/' + id + '.json';
-        let r;
-        try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(pad) : pad), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ a: x.a, t: { '.sv': 'timestamp' } }, x.m ? { m: x.m } : {})) }); }
-        catch (e) { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
-        if (r.ok) { x.gemeld = true; verstuurd++; continue; }
-        // stond hij er al (eerder verstuurd, antwoord kwam niet aan)? dan is het goed
-        try { const g = await F(pad); if (g.ok && await g.json()) x.gemeld = true; } catch (e) {}
+        const uit = await stuurDoe(F, env, url() + '/kas/doe/' + pid + '/' + id + '.json', x);
+        if (uit === 'offline') { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
+        if (uit === 'ok') verstuurd++;
       }
       O.set(QKEY, q);
       return { verstuurd, speler: true };

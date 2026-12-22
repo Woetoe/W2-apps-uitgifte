@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vijfworp</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Vijfworp: een speeltafel met groen laken, ivoren stenen met donkere ogen, een messing rand en een scorekaart
+   van crèmekleurig karton. Rood voor de stenen die je vasthoudt. */
+:root{
+  --room:#0c1a13; --room-2:#12261b; --panel:#173022; --line:#25452f;
+  --felt:#155a36; --felt-2:#0f4428; --rim:#b48a3c;
+  --die:#fbf6ea; --pip:#1d1a16; --hold:#e0483e;
+  --card:#f6efdd; --card-ink:#2a2216; --card-line:#d9ccae; --card-sub:#7a6b52;
+  --accent:#f2c14e; --accent-ink:#241a04;
+  --text:#eef6f0; --muted:#9cb5a4; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:4px}
+.hero h1{font-size:48px;line-height:.95}
+.hero svg{width:96px;height:96px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:74px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel);color:var(--accent)}
+.choice .ic svg{width:26px;height:26px}
+.resume{display:flex;gap:8px}.resume .btn{flex:1;min-height:44px;padding:10px;font-size:15px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;text-align:center;font-size:14px;color:var(--muted);line-height:1.2}
+.bar .info b{display:block;color:var(--text);font-size:16px}
+/* tafel en stenen */
+.table{background:radial-gradient(120% 90% at 50% 20%,var(--felt),var(--felt-2));border:3px solid var(--rim);border-radius:22px;padding:14px 10px 12px;box-shadow:inset 0 2px 18px #0007,0 10px 26px #0008;display:flex;flex-direction:column;gap:10px}
+.dice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;justify-items:center}
+.die{width:100%;max-width:62px;aspect-ratio:1;border:0;padding:0;background:none;position:relative;transition:transform .18s}
+.die svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 4px #0006)}
+.die.held{transform:translateY(-6px)}
+.die.held svg rect.face{stroke:var(--hold);stroke-width:7}
+.die .tag{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:10px;font-weight:800;letter-spacing:.08em;color:#ffd7d2;opacity:0}
+.die.held .tag{opacity:1}
+.die.roll svg{animation:roll .55s cubic-bezier(.3,.7,.4,1)}
+@keyframes roll{0%{transform:translateY(-26px) rotate(-200deg) scale(.8)}60%{transform:translateY(4px) rotate(20deg)}100%{transform:none}}
+.die.ghost svg{opacity:.18}
+.rollrow{display:flex;gap:10px;align-items:center;margin-top:12px}
+.rollrow .btn{flex:1}
+.pips{display:flex;gap:5px}.pips i{width:10px;height:10px;border-radius:50%;background:#ffffff30}.pips i.on{background:var(--accent)}
+.tstatus{text-align:center;font-weight:700;min-height:22px;font-size:15px}
+/* scorekaart */
+.sc{background:var(--card);color:var(--card-ink);border-radius:16px;overflow:hidden;box-shadow:0 10px 24px #0007}
+.sc table{width:100%;border-collapse:collapse;font-size:14px}
+.sc th,.sc td{padding:6px 6px;border-bottom:1px solid var(--card-line);text-align:center}
+.sc th{font-family:var(--f-display);font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px}
+.sc th.cur{background:#f2c14e55}
+.sc td.nm{text-align:left;font-weight:700;white-space:nowrap}
+.sc td.nm small{display:block;font-weight:500;color:var(--card-sub);font-size:11px;white-space:normal;line-height:1.15}
+.sc tr.sub td{background:#ece2c8;font-weight:800}
+.sc td.cur{background:#f2c14e22}
+.sc td.opt{color:#a08a5d;font-style:italic;cursor:pointer}
+.sc td.opt.z{color:#c3b391}
+.sc td.opt.sel{background:var(--accent);color:var(--accent-ink);font-style:normal;font-weight:800}
+.sc tr.tot td{font-size:16px;font-weight:800;background:#e6d9b8}
+.sc td .jk{font-size:10px;display:block;color:#b0403a;font-style:normal}
+.pick{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);box-shadow:0 8px 24px #000a}
+.netlost{background:#4a1f1a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.netlost button{border:0;background:var(--text);color:#0c1a13;border-radius:10px;padding:9px 12px;font-weight:700}
+.scrim{position:fixed;inset:0;background:#030a06c0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}.group>.t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.list{display:flex;flex-direction:column;gap:8px}
+.players{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.prow input{flex:1;min-width:0;background:var(--room);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;-webkit-user-select:text;user-select:text}
+.prow button{border:1px solid var(--line);background:none;border-radius:10px;padding:8px 10px;min-height:40px;font-weight:600;flex:none}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.result h2{font-size:32px;line-height:1.05}
+.rank{width:100%;display:flex;flex-direction:column;gap:6px}
+.rank div{display:flex;justify-content:space-between;background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700}
+.rank div.w{background:var(--accent);color:var(--accent-ink)}
+.rules p{margin:0 0 8px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--card);color:var(--card-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;text-align:center;max-width:90vw}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../w2groep.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

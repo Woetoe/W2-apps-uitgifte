@@ -115,7 +115,7 @@
 
   /** Advies voor een geopend product. Geeft {dagen, wat, bron, algemeen} of null (openen maakt niet uit, bv. pasta).
       plek = waar het geopende product staat (bij openen hoort bederfelijk spul in de koelkast). */
-  function naOpenen(naam, plek, sub) {
+  function naOpenen(naam, plek) {
     const n = ' ' + N(naam) + ' ';
     if (plek === 'vriezer') return null;
     for (const [re, dagen, wat] of BEWAAR) if (re.test(n)) return { dagen, wat, bron: 'Bewaarwijzer Voedingscentrum', algemeen: false };

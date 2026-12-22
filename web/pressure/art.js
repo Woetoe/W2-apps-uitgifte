@@ -40,6 +40,8 @@
 
   /* ================================================================ figuurtjes */
   // o: { face: 1 rechts / -1 links, frame: 0 stil, 1/2 stapje, hit, blink, front }
+  /** Benen en armen heen en weer bij het lopen (frame 1 en 2). */
+  const zwaai = (o, v) => (o.frame === 1 ? v : o.frame === 2 ? -v : 0);
   function drawChar(c, ci, o) {
     const C = CHARS[ci] || CHARS[0];
     o = o || {};
@@ -48,7 +50,7 @@
     // schaduw
     c.fillStyle = 'rgba(20,10,0,.28)'; ell(c, 0, 0, 0.26, 0.05); c.fill();
     // benen
-    const st = o.frame === 1 ? 0.06 : o.frame === 2 ? -0.06 : 0;
+    const st = zwaai(o, 0.06);
     c.fillStyle = '#2f2a3a';
     rrect(c, -0.14 + st, -0.3, 0.1, 0.27, 0.04); c.fill();
     rrect(c, 0.04 - st, -0.3, 0.1, 0.27, 0.04); c.fill();
@@ -63,7 +65,7 @@
     // rasta-band over het shirt
     c.save(); rrect(c, -0.2, -0.43, 0.4, 0.09, 0.02); stripes(c, -0.2, -0.43, 0.4, 0.09, false); c.restore();
     // armen
-    const sw = o.frame === 1 ? 0.03 : o.frame === 2 ? -0.03 : 0;
+    const sw = zwaai(o, 0.03);
     const hand = C.kind === 'toucan' ? '#2b2733' : C.kind === 'frog' ? '#4caa3a' : C.skin;
     c.fillStyle = C.shirt;
     ell(c, -0.215, -0.52 + sw, 0.06, 0.1, 0.25); c.fill(); ell(c, 0.215, -0.52 - sw, 0.06, 0.1, -0.25); c.fill();
@@ -72,7 +74,7 @@
     head(c, C, f, o);
     c.restore();
   }
-  function behind(c, C, f, o) {
+  function behind(c, C) {
     if (C.kind === 'dreads') {
       c.fillStyle = '#2a1a10';
       for (let k = -4; k <= 4; k++) { const x = k * 0.055; rrect(c, x - 0.028, -0.98, 0.056, 0.47 + (k % 2 ? 0.04 : 0) - Math.abs(k) * 0.02, 0.028); c.fill(); }
@@ -350,99 +352,108 @@
   function drawWorld(c, wi, w, h, pad) {
     const R = rng(1234 + wi);
     c.save();
-    if (wi === 0) {          // strand bij zonsondergang
-      let g = c.createLinearGradient(0, 0, 0, h * 0.62);
-      g.addColorStop(0, '#47206e'); g.addColorStop(0.45, '#c2406b'); g.addColorStop(0.8, '#ff8a4d'); g.addColorStop(1, '#ffd27a');
-      c.fillStyle = g; c.fillRect(0, 0, w, h * 0.62);
-      c.fillStyle = 'rgba(255,240,180,.95)'; circ(c, w * 0.62, h * 0.6, 34); c.fill();
-      c.fillStyle = 'rgba(255,200,120,.35)'; circ(c, w * 0.62, h * 0.6, 52); c.fill();
-      // wolkjes
-      c.fillStyle = 'rgba(255,190,170,.45)';
-      [[60, 50, 40], [300, 80, 55], [180, 35, 30]].forEach(([x, y, s]) => { ell(c, x, y, s, s * 0.22); c.fill(); ell(c, x + s * 0.4, y - 5, s * 0.5, s * 0.2); c.fill(); });
-      // zee
-      g = c.createLinearGradient(0, h * 0.62, 0, h * 0.84); g.addColorStop(0, '#5a5fb0'); g.addColorStop(1, '#1f3f7a');
-      c.fillStyle = g; c.fillRect(0, h * 0.62, w, h * 0.22);
-      c.fillStyle = 'rgba(255,220,150,.55)';
-      for (let k = 0; k < 9; k++) { const y = h * 0.635 + k * 6.5, ww = 50 - k * 4; c.fillRect(w * 0.62 - ww / 2 + (R() - 0.5) * 6, y, ww, 1.6); }
-      // zand
-      g = c.createLinearGradient(0, h * 0.82, 0, h + pad); g.addColorStop(0, '#f2cf8a'); g.addColorStop(1, '#d9a95c');
-      c.fillStyle = g; c.beginPath(); c.moveTo(0, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, w, h * 0.85); c.lineTo(w, h + pad); c.lineTo(0, h + pad); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(0, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, w, h * 0.85); c.lineTo(w, h * 0.855); c.quadraticCurveTo(w * 0.5, h * 0.81, 0, h * 0.87); c.fill();
-      palm(c, 22, h + 2, 1, 1.05); palm(c, w - 18, h + 2, -1, 0.95); palm(c, w - 62, h + 2, -1, 0.7);
-      // hangmat tussen de palmen rechts
-      c.strokeStyle = '#6b3d1f'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(w - 58, h - 70); c.quadraticCurveTo(w - 40, h - 48, w - 22, h - 82); c.stroke();
-      c.save(); c.beginPath(); c.moveTo(w - 54, h - 68); c.quadraticCurveTo(w - 40, h - 50, w - 26, h - 78); c.quadraticCurveTo(w - 40, h - 58, w - 54, h - 68); c.closePath(); stripes(c, w - 56, h - 80, 32, 30, true); c.restore();
-    } else if (wi === 1) {   // jungle en bergen
-      let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9fd8e8'); g.addColorStop(0.6, '#d8f0d0'); g.addColorStop(1, '#bfe0b0');
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-      const ridge = (base, amp, col, seed) => { const r = rng(seed); c.fillStyle = col; c.beginPath(); c.moveTo(0, h); let y = base; for (let x = 0; x <= w + 20; x += 20) { y = base - r() * amp; c.lineTo(x, y); } c.lineTo(w, h); c.closePath(); c.fill(); };
-      ridge(h * 0.42, 70, '#7fb8a8', 3); ridge(h * 0.55, 60, '#5f9e7c', 5);
-      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, h * 0.5, w, 18);
-      // waterval
-      c.fillStyle = '#56806a'; c.beginPath(); c.moveTo(w * 0.62, h * 0.8); c.lineTo(w * 0.64, h * 0.36); c.lineTo(w * 0.76, h * 0.33); c.lineTo(w * 0.79, h * 0.8); c.closePath(); c.fill();
-      g = c.createLinearGradient(w * 0.66, 0, w * 0.66 + 22, 0); g.addColorStop(0, '#d8f4ff'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#bfe8ff');
-      c.fillStyle = g; c.fillRect(w * 0.66 + 6, h * 0.36, 22, h * 0.42);
-      c.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 7; k++) c.fillRect(w * 0.66 + 8 + R() * 18, h * 0.38 + R() * h * 0.36, 1.5, 10 + R() * 14);
-      c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 6; k++) { ell(c, w * 0.66 + 17 + (R() - 0.5) * 30, h * 0.82, 10 + R() * 8, 5); c.fill(); }
-      ridge(h * 0.72, 40, '#3f7d4f', 9);
-      // grote bladeren aan de randen
-      const bigLeaf = (x, y, a, s, col) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 0.4, -s * 0.3, s, 0); c.quadraticCurveTo(s * 0.4, s * 0.3, 0, 0); c.fill(); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(s, 0); c.stroke(); c.restore(); };
-      [[-5, 40, 0.4, 70, '#2f7a3a'], [-5, 110, 0.1, 80, '#3a8f45'], [-5, 190, -0.2, 60, '#2f7a3a'], [w + 5, 60, Math.PI - 0.4, 75, '#3a8f45'], [w + 5, 150, Math.PI - 0.1, 70, '#2f7a3a'], [w + 5, 230, Math.PI + 0.25, 60, '#3a8f45']].forEach(a => bigLeaf(...a));
-      // lianen
-      c.strokeStyle = '#3f6a2a'; c.lineWidth = 2;
-      [[80, 70], [250, 50], [340, 90]].forEach(([x, l]) => { c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + 10, l * 0.6, x - 4, l); c.stroke(); drawLeaf(c, x - 4, l, 7, Math.PI, '#4a9a3a'); });
-      g = c.createLinearGradient(0, h - 10, 0, h + pad); g.addColorStop(0, '#4f8a35'); g.addColorStop(1, '#2f5a20');
-      c.fillStyle = g; c.fillRect(0, h - 6, w, pad + 6);
-      c.fillStyle = '#5fa040'; for (let x = 0; x < w; x += 5) { c.beginPath(); c.moveTo(x, h - 4); c.lineTo(x + 2, h - 10 - R() * 6); c.lineTo(x + 4, h - 4); c.fill(); }
-    } else if (wi === 2) {   // reggae-stad in de avond
-      let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a1850'); g.addColorStop(0.55, '#a8456e'); g.addColorStop(1, '#ff9b5a');
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 25; k++) { circ(c, R() * w, R() * h * 0.35, R() * 1.1 + 0.3); c.fill(); }
-      // huizen
-      const cols = ['#e8402e', '#ffcc33', '#2fa84f', '#3fa7ff', '#ff7ac8', '#ff8c1a', '#9d6bff'];
-      let x = -10;
-      while (x < w) {
-        const bw = 40 + R() * 40, bh = 70 + R() * 90, col = cols[Math.floor(R() * cols.length)];
-        c.fillStyle = col; c.fillRect(x, h - bh, bw, bh);
-        c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + bw - 6, h - bh, 6, bh);
-        c.fillStyle = 'rgba(60,30,20,.55)'; c.beginPath(); c.moveTo(x - 3, h - bh); c.lineTo(x + bw / 2, h - bh - 16); c.lineTo(x + bw + 3, h - bh); c.fill();
-        for (let yy = h - bh + 10; yy < h - 26; yy += 20) for (let xx = x + 7; xx < x + bw - 12; xx += 15) { c.fillStyle = R() < 0.6 ? '#ffe9a0' : 'rgba(30,20,40,.6)'; c.fillRect(xx, yy, 8, 10); }
-        x += bw + 4;
-      }
-      // muurschildering: rasta-strepen met een zonnetje
-      c.save(); c.globalAlpha = 0.85; rrect(c, 128, h - 46, 70, 26, 3); stripes(c, 128, h - 46, 70, 26, false); c.restore();
-      c.fillStyle = '#20140c'; circ(c, 163, h - 33, 7); c.fill(); c.fillStyle = GOLD; circ(c, 163, h - 33, 4.5); c.fill();
-      // speakers (sound system) links
-      const spk = (sx, sy, s) => { c.fillStyle = '#1a1620'; rrect(c, sx, sy, s, s, 3); c.fill(); c.fillStyle = '#3a3440'; circ(c, sx + s / 2, sy + s / 2, s * 0.36); c.fill(); c.fillStyle = '#111'; circ(c, sx + s / 2, sy + s / 2, s * 0.16); c.fill(); };
-      spk(6, h - 34, 32); spk(6, h - 66, 32); spk(40, h - 28, 26); spk(w - 38, h - 34, 32);
-      // straat
-      c.fillStyle = '#3a3346'; c.fillRect(0, h - 4, w, pad + 4);
-      c.fillStyle = '#8a8296'; c.fillRect(0, h - 4, w, 3);
-      c.fillStyle = GOLD; for (let xx = 10; xx < w; xx += 40) c.fillRect(xx, h + pad * 0.55, 20, 2);
-    } else {                 // ruimte
-      let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05061a'); g.addColorStop(1, '#1a1440');
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-      for (let k = 0; k < 140; k++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; circ(c, R() * w, R() * h * 0.9, R() * 1.2 + 0.2); c.fill(); }
-      // nevel
-      g = c.createRadialGradient(w * 0.3, h * 0.3, 5, w * 0.3, h * 0.3, 150); g.addColorStop(0, 'rgba(160,80,200,.35)'); g.addColorStop(1, 'rgba(160,80,200,0)');
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-      // planeet met ring
-      c.fillStyle = '#e8a04a'; circ(c, w * 0.18, h * 0.24, 26); c.fill();
-      c.fillStyle = 'rgba(160,80,30,.5)'; c.fillRect(w * 0.18 - 26, h * 0.24 - 6, 52, 5); c.fillRect(w * 0.18 - 24, h * 0.24 + 6, 48, 4);
-      c.strokeStyle = 'rgba(255,220,170,.8)'; c.lineWidth = 3; ell(c, w * 0.18, h * 0.24, 44, 9, -0.25); c.stroke();
-      c.fillStyle = '#cfd6e8'; circ(c, w * 0.85, h * 0.45, 14); c.fill(); c.fillStyle = 'rgba(120,130,160,.6)'; circ(c, w * 0.85 - 4, h * 0.45 - 3, 3); c.fill(); circ(c, w * 0.85 + 5, h * 0.45 + 4, 2); c.fill();
-      // rasta-ufo
-      c.save(); c.translate(w * 0.72, h * 0.16);
-      c.fillStyle = 'rgba(180,255,200,.25)'; c.beginPath(); c.moveTo(-10, 6); c.lineTo(10, 6); c.lineTo(22, 60); c.lineTo(-22, 60); c.closePath(); c.fill();
-      c.fillStyle = '#a8e8ff'; ell(c, 0, -4, 12, 10); c.fill();
-      c.fillStyle = '#9aa3b8'; ell(c, 0, 4, 30, 8); c.fill(); c.fillStyle = '#6a7388'; ell(c, 0, 7, 24, 4); c.fill();
-      RASTA.forEach((col, i) => { c.fillStyle = col; circ(c, -16 + i * 16, 4, 3); c.fill(); });
-      c.restore();
-      // maangrond
-      c.fillStyle = '#5a5870'; c.beginPath(); c.moveTo(0, h - 8); for (let xx = 0; xx <= w; xx += 25) c.lineTo(xx, h - 8 - R() * 8); c.lineTo(w, h + pad); c.lineTo(0, h + pad); c.closePath(); c.fill();
-      c.fillStyle = '#46445a'; for (let k = 0; k < 9; k++) { ell(c, R() * w, h + R() * pad * 0.6, 6 + R() * 8, 2 + R() * 2); c.fill(); }
-    }
+    const teken = wi === 0 ? wereldStrand : wi === 1 ? wereldJungle : wi === 2 ? wereldStad : wereldRuimte;
+    teken(c, R, w, h, pad);
     c.restore();
+  }
+  // strand bij zonsondergang
+  function wereldStrand(c, R, w, h, pad) {
+    let g = c.createLinearGradient(0, 0, 0, h * 0.62);
+    g.addColorStop(0, '#47206e'); g.addColorStop(0.45, '#c2406b'); g.addColorStop(0.8, '#ff8a4d'); g.addColorStop(1, '#ffd27a');
+    c.fillStyle = g; c.fillRect(0, 0, w, h * 0.62);
+    c.fillStyle = 'rgba(255,240,180,.95)'; circ(c, w * 0.62, h * 0.6, 34); c.fill();
+    c.fillStyle = 'rgba(255,200,120,.35)'; circ(c, w * 0.62, h * 0.6, 52); c.fill();
+    // wolkjes
+    c.fillStyle = 'rgba(255,190,170,.45)';
+    [[60, 50, 40], [300, 80, 55], [180, 35, 30]].forEach(([x, y, s]) => { ell(c, x, y, s, s * 0.22); c.fill(); ell(c, x + s * 0.4, y - 5, s * 0.5, s * 0.2); c.fill(); });
+    // zee
+    g = c.createLinearGradient(0, h * 0.62, 0, h * 0.84); g.addColorStop(0, '#5a5fb0'); g.addColorStop(1, '#1f3f7a');
+    c.fillStyle = g; c.fillRect(0, h * 0.62, w, h * 0.22);
+    c.fillStyle = 'rgba(255,220,150,.55)';
+    for (let k = 0; k < 9; k++) { const y = h * 0.635 + k * 6.5, ww = 50 - k * 4; c.fillRect(w * 0.62 - ww / 2 + (R() - 0.5) * 6, y, ww, 1.6); }
+    // zand
+    g = c.createLinearGradient(0, h * 0.82, 0, h + pad); g.addColorStop(0, '#f2cf8a'); g.addColorStop(1, '#d9a95c');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, w, h * 0.85); c.lineTo(w, h + pad); c.lineTo(0, h + pad); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(0, h * 0.86); c.quadraticCurveTo(w * 0.5, h * 0.8, w, h * 0.85); c.lineTo(w, h * 0.855); c.quadraticCurveTo(w * 0.5, h * 0.81, 0, h * 0.87); c.fill();
+    palm(c, 22, h + 2, 1, 1.05); palm(c, w - 18, h + 2, -1, 0.95); palm(c, w - 62, h + 2, -1, 0.7);
+    // hangmat tussen de palmen rechts
+    c.strokeStyle = '#6b3d1f'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(w - 58, h - 70); c.quadraticCurveTo(w - 40, h - 48, w - 22, h - 82); c.stroke();
+    c.save(); c.beginPath(); c.moveTo(w - 54, h - 68); c.quadraticCurveTo(w - 40, h - 50, w - 26, h - 78); c.quadraticCurveTo(w - 40, h - 58, w - 54, h - 68); c.closePath(); stripes(c, w - 56, h - 80, 32, 30, true); c.restore();
+  }
+  // jungle en bergen
+  function wereldJungle(c, R, w, h, pad) {
+    let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9fd8e8'); g.addColorStop(0.6, '#d8f0d0'); g.addColorStop(1, '#bfe0b0');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const ridge = (base, amp, col, seed) => { const r = rng(seed); c.fillStyle = col; c.beginPath(); c.moveTo(0, h); let y = base; for (let x = 0; x <= w + 20; x += 20) { y = base - r() * amp; c.lineTo(x, y); } c.lineTo(w, h); c.closePath(); c.fill(); };
+    ridge(h * 0.42, 70, '#7fb8a8', 3); ridge(h * 0.55, 60, '#5f9e7c', 5);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, h * 0.5, w, 18);
+    // waterval
+    c.fillStyle = '#56806a'; c.beginPath(); c.moveTo(w * 0.62, h * 0.8); c.lineTo(w * 0.64, h * 0.36); c.lineTo(w * 0.76, h * 0.33); c.lineTo(w * 0.79, h * 0.8); c.closePath(); c.fill();
+    g = c.createLinearGradient(w * 0.66, 0, w * 0.66 + 22, 0); g.addColorStop(0, '#d8f4ff'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#bfe8ff');
+    c.fillStyle = g; c.fillRect(w * 0.66 + 6, h * 0.36, 22, h * 0.42);
+    c.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 7; k++) c.fillRect(w * 0.66 + 8 + R() * 18, h * 0.38 + R() * h * 0.36, 1.5, 10 + R() * 14);
+    c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 6; k++) { ell(c, w * 0.66 + 17 + (R() - 0.5) * 30, h * 0.82, 10 + R() * 8, 5); c.fill(); }
+    ridge(h * 0.72, 40, '#3f7d4f', 9);
+    // grote bladeren aan de randen
+    const bigLeaf = (x, y, a, s, col) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * 0.4, -s * 0.3, s, 0); c.quadraticCurveTo(s * 0.4, s * 0.3, 0, 0); c.fill(); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 0); c.lineTo(s, 0); c.stroke(); c.restore(); };
+    [[-5, 40, 0.4, 70, '#2f7a3a'], [-5, 110, 0.1, 80, '#3a8f45'], [-5, 190, -0.2, 60, '#2f7a3a'], [w + 5, 60, Math.PI - 0.4, 75, '#3a8f45'], [w + 5, 150, Math.PI - 0.1, 70, '#2f7a3a'], [w + 5, 230, Math.PI + 0.25, 60, '#3a8f45']].forEach(a => bigLeaf(...a));
+    // lianen
+    c.strokeStyle = '#3f6a2a'; c.lineWidth = 2;
+    [[80, 70], [250, 50], [340, 90]].forEach(([x, l]) => { c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + 10, l * 0.6, x - 4, l); c.stroke(); drawLeaf(c, x - 4, l, 7, Math.PI, '#4a9a3a'); });
+    g = c.createLinearGradient(0, h - 10, 0, h + pad); g.addColorStop(0, '#4f8a35'); g.addColorStop(1, '#2f5a20');
+    c.fillStyle = g; c.fillRect(0, h - 6, w, pad + 6);
+    c.fillStyle = '#5fa040'; for (let x = 0; x < w; x += 5) { c.beginPath(); c.moveTo(x, h - 4); c.lineTo(x + 2, h - 10 - R() * 6); c.lineTo(x + 4, h - 4); c.fill(); }
+  }
+  // reggae-stad in de avond
+  function wereldStad(c, R, w, h, pad) {
+    let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a1850'); g.addColorStop(0.55, '#a8456e'); g.addColorStop(1, '#ff9b5a');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 25; k++) { circ(c, R() * w, R() * h * 0.35, R() * 1.1 + 0.3); c.fill(); }
+    // huizen
+    const cols = ['#e8402e', '#ffcc33', '#2fa84f', '#3fa7ff', '#ff7ac8', '#ff8c1a', '#9d6bff'];
+    let x = -10;
+    while (x < w) {
+      const bw = 40 + R() * 40, bh = 70 + R() * 90, col = cols[Math.floor(R() * cols.length)];
+      c.fillStyle = col; c.fillRect(x, h - bh, bw, bh);
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + bw - 6, h - bh, 6, bh);
+      c.fillStyle = 'rgba(60,30,20,.55)'; c.beginPath(); c.moveTo(x - 3, h - bh); c.lineTo(x + bw / 2, h - bh - 16); c.lineTo(x + bw + 3, h - bh); c.fill();
+      for (let yy = h - bh + 10; yy < h - 26; yy += 20) for (let xx = x + 7; xx < x + bw - 12; xx += 15) { c.fillStyle = R() < 0.6 ? '#ffe9a0' : 'rgba(30,20,40,.6)'; c.fillRect(xx, yy, 8, 10); }
+      x += bw + 4;
+    }
+    // muurschildering: rasta-strepen met een zonnetje
+    c.save(); c.globalAlpha = 0.85; rrect(c, 128, h - 46, 70, 26, 3); stripes(c, 128, h - 46, 70, 26, false); c.restore();
+    c.fillStyle = '#20140c'; circ(c, 163, h - 33, 7); c.fill(); c.fillStyle = GOLD; circ(c, 163, h - 33, 4.5); c.fill();
+    // speakers (sound system) links
+    const spk = (sx, sy, s) => { c.fillStyle = '#1a1620'; rrect(c, sx, sy, s, s, 3); c.fill(); c.fillStyle = '#3a3440'; circ(c, sx + s / 2, sy + s / 2, s * 0.36); c.fill(); c.fillStyle = '#111'; circ(c, sx + s / 2, sy + s / 2, s * 0.16); c.fill(); };
+    spk(6, h - 34, 32); spk(6, h - 66, 32); spk(40, h - 28, 26); spk(w - 38, h - 34, 32);
+    // straat
+    c.fillStyle = '#3a3346'; c.fillRect(0, h - 4, w, pad + 4);
+    c.fillStyle = '#8a8296'; c.fillRect(0, h - 4, w, 3);
+    c.fillStyle = GOLD; for (let xx = 10; xx < w; xx += 40) c.fillRect(xx, h + pad * 0.55, 20, 2);
+  }
+  // ruimte
+  function wereldRuimte(c, R, w, h, pad) {
+    let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05061a'); g.addColorStop(1, '#1a1440');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 140; k++) { c.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.7})`; circ(c, R() * w, R() * h * 0.9, R() * 1.2 + 0.2); c.fill(); }
+    // nevel
+    g = c.createRadialGradient(w * 0.3, h * 0.3, 5, w * 0.3, h * 0.3, 150); g.addColorStop(0, 'rgba(160,80,200,.35)'); g.addColorStop(1, 'rgba(160,80,200,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    // planeet met ring
+    c.fillStyle = '#e8a04a'; circ(c, w * 0.18, h * 0.24, 26); c.fill();
+    c.fillStyle = 'rgba(160,80,30,.5)'; c.fillRect(w * 0.18 - 26, h * 0.24 - 6, 52, 5); c.fillRect(w * 0.18 - 24, h * 0.24 + 6, 48, 4);
+    c.strokeStyle = 'rgba(255,220,170,.8)'; c.lineWidth = 3; ell(c, w * 0.18, h * 0.24, 44, 9, -0.25); c.stroke();
+    c.fillStyle = '#cfd6e8'; circ(c, w * 0.85, h * 0.45, 14); c.fill(); c.fillStyle = 'rgba(120,130,160,.6)'; circ(c, w * 0.85 - 4, h * 0.45 - 3, 3); c.fill(); circ(c, w * 0.85 + 5, h * 0.45 + 4, 2); c.fill();
+    // rasta-ufo
+    c.save(); c.translate(w * 0.72, h * 0.16);
+    c.fillStyle = 'rgba(180,255,200,.25)'; c.beginPath(); c.moveTo(-10, 6); c.lineTo(10, 6); c.lineTo(22, 60); c.lineTo(-22, 60); c.closePath(); c.fill();
+    c.fillStyle = '#a8e8ff'; ell(c, 0, -4, 12, 10); c.fill();
+    c.fillStyle = '#9aa3b8'; ell(c, 0, 4, 30, 8); c.fill(); c.fillStyle = '#6a7388'; ell(c, 0, 7, 24, 4); c.fill();
+    RASTA.forEach((col, i) => { c.fillStyle = col; circ(c, -16 + i * 16, 4, 3); c.fill(); });
+    c.restore();
+    // maangrond
+    c.fillStyle = '#5a5870'; c.beginPath(); c.moveTo(0, h - 8); for (let xx = 0; xx <= w; xx += 25) c.lineTo(xx, h - 8 - R() * 8); c.lineTo(w, h + pad); c.lineTo(0, h + pad); c.closePath(); c.fill();
+    c.fillStyle = '#46445a'; for (let k = 0; k < 9; k++) { ell(c, R() * w, h + R() * pad * 0.6, 6 + R() * 8, 2 + R() * 2); c.fill(); }
   }
   function palm(c, x, y, dir, s) {
     c.save(); c.translate(x, y); c.scale(dir * s, s);

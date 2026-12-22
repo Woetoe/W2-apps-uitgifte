@@ -51,18 +51,18 @@
   // Past er tussen een pin en de zijkant geen munt, dan staat die pin tegen de zijkant aan: zo ketst een munt
   // altijd naar binnen in plaats van klem te raken tussen pin en glas.
   const PINNEN = [];
-  for (let rij = 0; rij < 6; rij++) {
+  for (let rij = 0; rij < 6; rij++) pinRij(rij);
+  function pinRij(rij) {
     const y = 10.6 + rij * 3, dx = 3.9, x0 = rij % 2 ? -HW + dx : -HW + dx / 2;
     for (let x = x0; x < HW - 0.8; x += dx) {
-      let px = x;
-      if (HW - Math.abs(x) < 2 * R.m + 0.6) px = Math.sign(x) * (HW - 0.35);
+      const px = HW - Math.abs(x) < 2 * R.m + 0.6 ? Math.sign(x) * (HW - 0.35) : x;
       PINNEN.push([Math.round(px * 100) / 100, Math.round(y * 100) / 100]);
     }
   }
 
   // ------------------------------------------------------------------ natuurkunde laden
   let RA = root.W2Natuur || null;
-  if (!RA && typeof require === 'function') { try { RA = require('./natuur.js'); } catch (e) {} }
+  if (!RA && typeof require === 'function') { try { RA = require('./natuur.js'); } catch (e) { /* natuur.js ontbreekt (alleen in tests): zonder verder */ } }
   let klaarP = null;
   /** Eén keer wachten tot de natuurkunde geladen is (de rest werkt daarna gewoon synchroon). */
   function klaar() {
@@ -133,6 +133,12 @@
     s.stukken = [];
   }
 
+  /** Beginsnelheid en draaiing; in het bord blijft een munt netjes tussen de glasplaten (alleen draaien in het vlak van het bord). */
+  function beginBeweging(b, o) {
+    if (o.v) b.setLinvel(o.v, true);
+    if (o.spin) b.setAngvel(o.spin, true);
+    if (o.bord) { b.setEnabledRotations(false, false, true, true); b.setEnabledTranslations(true, true, false, true); b.setCanSleep?.(false); }
+  }
   /** Een munt of fiche in de kast leggen. o = { k, w, id, x, y, z, q, v, spin, gooi } */
   function leg(s, o) {
     const k = o.k, desc = RA.RigidBodyDesc.dynamic().setTranslation(o.x, o.y, o.z).setCcdEnabled(!!o.snel)
@@ -142,10 +148,7 @@
     const vol = Math.PI * R[k] * R[k] * H[k];
     s.wereld.createCollider(RA.ColliderDesc.cylinder(H[k] / 2, R[k]).setDensity(MASSA[k] / vol)
       .setFriction(k === 'f' ? 0.4 : MUNT_WRIJVING).setRestitution(k === 'f' ? 0.18 : 0.28), b);
-    if (o.v) b.setLinvel(o.v, true);
-    if (o.spin) b.setAngvel(o.spin, true);
-    // in het bord blijft een munt netjes tussen de glasplaten (alleen draaien in het vlak van het bord)
-    if (o.bord) { b.setEnabledRotations(false, false, true, true); b.setEnabledTranslations(true, true, false, true); b.setCanSleep?.(false); }
+    beginBeweging(b, o);
     const st = { k, w: k === 'f' ? (o.w || 1) : 0, id: o.id || '', b, gooi: !!o.gooi, snel: !!o.snel, bord: !!o.bord, vv: { x: 0, y: 0, z: 0 } };
     s.stukken.push(st);
     return st;
@@ -187,6 +190,34 @@
     s.stukken = s.stukken.filter(st => { const p = st.b.translation(); if (p.y > -1.5 && p.z < L + 1 && Math.abs(p.x) < HW + 1) return true; s.wereld.removeRigidBody(st.b); return false; });
   }
 
+  /** De opgeslagen starttafel (starttafel.js), of null. */
+  function startTafel() {
+    if (root.W2SchuiverStart) return root.W2SchuiverStart;
+    if (typeof require !== 'function') return null;
+    try { return require('./starttafel.js'); } catch (e) { return null; }
+  }
+  /** Starttafel: per stuk 8 getallen (soort, plek ×1000, draaiing ×10000). */
+  function legStartTafel(s, start) {
+    const n = start.split(',').map(Number);
+    for (let i = 0; i + 7 < n.length; i += 8) {
+      const q = { x: n[i + 4] / 1e4, y: n[i + 5] / 1e4, z: n[i + 6] / 1e4, w: n[i + 7] / 1e4 }, l = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+      leg(s, { k: n[i] ? 'f' : 'm', x: n[i + 1] / 1e3, y: n[i + 2] / 1e3, z: n[i + 3] / 1e3, q: { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l } });
+    }
+  }
+  /** Zonder starttafel: een dichte laag (in een honingraat, zoals munten vanzelf gaan liggen) met wat rommel,
+      en hier en daar een tweede munt erbovenop; tot over de voorrand, zodat er al wat over de rand hangt. */
+  function legVolleTafel(s, r) {
+    let rij = 0;
+    for (let z = P0 + 1.45; z < L - 0.2; z += 2.36, rij++) {
+      for (let x = -HW + 1.4 + (rij % 2) * 1.36; x < HW - 1.3; x += 2.72) {
+        if (r() < 0.04) continue;
+        const px = x + (r() - .5) * 0.06, pz = z + (r() - .5) * 0.06;
+        leg(s, { k: 'm', x: px, y: H.m / 2 + 0.005, z: pz, q: kwart(r, 0.02) });
+        if (r() < 0.16) leg(s, { k: 'm', x: px + (r() - .5) * 1.4, y: H.m * 1.5 + 0.02, z: pz + (r() - .5) * 1.4, q: kwart(r, 0.04) });
+      }
+    }
+    for (let z = WZ + 1.45; z < P0 - 1.2; z += 2.7) for (let x = -HW + 1.6; x < HW - 1.3; x += 2.8) if (r() < 0.8) leg(s, { k: 'm', x: x + (r() - .5) * .4, y: PH + H.m / 2 + 0.02, z, q: kwart(r, 0.05) });
+  }
   /** Een volle tafel om mee te beginnen (zoals in de hal: er ligt al van alles, er hangt al wat over de rand).
       Normaal uit starttafel.js: een tafel die al een tijdje gespeeld is (vol en in balans, gemaakt met
       tools/schuiver-3d/starttafel.js). Zonder dat bestand: een dichte laag munten. */
@@ -195,27 +226,9 @@
     const r = rng(zaad || (nu % 2147483647));
     const s = leeg(nu, r);
     bouwKast(s);
-    const start = !zelf && (root.W2SchuiverStart || (typeof require === 'function' && (() => { try { return require('./starttafel.js'); } catch (e) { return null; } })()));
-    if (start && typeof start === 'string') {
-      const n = start.split(',').map(Number);
-      for (let i = 0; i + 7 < n.length; i += 8) {
-        const q = { x: n[i + 4] / 1e4, y: n[i + 5] / 1e4, z: n[i + 6] / 1e4, w: n[i + 7] / 1e4 }, l = Math.hypot(q.x, q.y, q.z, q.w) || 1;
-        leg(s, { k: n[i] ? 'f' : 'm', x: n[i + 1] / 1e3, y: n[i + 2] / 1e3, z: n[i + 3] / 1e3, q: { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l } });
-      }
-    } else {
-      // tafel: een dichte laag (in een honingraat, zoals munten vanzelf gaan liggen) met wat rommel,
-      // en hier en daar een tweede munt erbovenop; tot over de voorrand, zodat er al wat over de rand hangt
-      let rij = 0;
-      for (let z = P0 + 1.45; z < L - 0.2; z += 2.36, rij++) {
-        for (let x = -HW + 1.4 + (rij % 2) * 1.36; x < HW - 1.3; x += 2.72) {
-          if (r() < 0.04) continue;
-          const px = x + (r() - .5) * 0.06, pz = z + (r() - .5) * 0.06;
-          leg(s, { k: 'm', x: px, y: H.m / 2 + 0.005, z: pz, q: kwart(r, 0.02) });
-          if (r() < 0.16) leg(s, { k: 'm', x: px + (r() - .5) * 1.4, y: H.m * 1.5 + 0.02, z: pz + (r() - .5) * 1.4, q: kwart(r, 0.04) });
-        }
-      }
-      for (let z = WZ + 1.45; z < P0 - 1.2; z += 2.7) for (let x = -HW + 1.6; x < HW - 1.3; x += 2.8) if (r() < 0.8) leg(s, { k: 'm', x: x + (r() - .5) * .4, y: PH + H.m / 2 + 0.02, z, q: kwart(r, 0.05) });
-    }
+    const start = zelf ? null : startTafel();
+    if (start && typeof start === 'string') legStartTafel(s, start);
+    else legVolleTafel(s, r);
     // twee fiches van 1 punt al halverwege, zodat je meteen iets ziet om voor te spelen
     if (!zelf) for (const fx of [-0.28, 0.3]) { leg(s, { k: 'f', w: 1, id: nieuwId(r), x: W * fx, y: 2.2, z: L * .64, q: kwart(r, 0.1) }); s.kronenDag++; }
     rustig(s, 1.5);
@@ -299,86 +312,110 @@
   function stap(s, dt) {
     const uit = [];
     s.acc = Math.min(0.12, (s.acc || 0) + Math.max(0, Math.min(0.25, +dt || 0)));
-    while (s.acc >= STAP - 1e-9) {
-      s.acc -= STAP;
-      s.t += STAP;
-      if (!tiltAan(s)) s.ts += STAP;
-      // grote duw: alleen per hele slag aan of uit (op het moment dat de schuif helemaal achterin staat)
-      const fase = Math.floor(s.ts / PERIODE);
-      if (fase !== s.fase) { s.fase = fase; s.kracht.actief = s.kracht.duw > 0; if (s.kracht.actief) s.kracht.duw--; }
-      s.schuifL.setNextKinematicTranslation({ x: 0, y: PH / 2 + 0.01, z: schuif(s) - PD / 2 });
-      const muur = muurAan(s);
-      if (s.muren[0].isEnabled() !== muur) for (const m of s.muren) m.setEnabled(muur);
-      // wat klaar staat de kast in
-      if (s.wacht.some(w => w.op <= s.t)) {
-        const r = rng(s.zaad); s.zaad = Math.floor(r() * 2147483646) + 1;
-        s.wacht = s.wacht.filter(w => { if (w.op > s.t) return true; laatVallen(s, w, r); return false; });
-      }
-      const gatX = gat(s.t);
-      for (const st of s.stukken) { const v = st.b.linvel(); st.vv.x = v.x; st.vv.y = v.y; st.vv.z = v.z; st.vy0 = st.b.translation().y; }
-      s.wereld.step();
-      // na de stap: bonusgat, botsingen (voor het geluid), eraf gevallen
-      let bots = [];
-      for (let i = s.stukken.length - 1; i >= 0; i--) {
-        const st = s.stukken[i], p = st.b.translation();
-        if (st.gooi && st.vy0 >= GAT_Y && p.y < GAT_Y) {
-          st.gooi = false;
-          if (Math.abs(p.x - gatX) < GAT_W / 2) {
-            const r = rng(s.zaad); s.zaad = Math.floor(r() * 2147483646) + 1;
-            const b = bonus(s, r);
-            uit.push({ e: 'bonus', soort: b.soort, w: b.w, x: p.x });
-          }
-        }
-        if (st.gooi && p.y < BORD_ONDER - 1) st.gooi = false;
-        // ligt een munt in het bord stil (klem op een pin of op een andere munt), dan tikt de kast hem los
-        if (st.bord) {
-          const v = st.b.linvel();
-          st.stil = Math.hypot(v.x, v.y) < 3 ? (st.stil || 0) + STAP : 0;
-          if (st.stil > 1.2) { st.stil = 0; st.b.setLinvel({ x: (p.x > 0 ? -1 : 1) * 14, y: 8, z: 0 }, true); }
-        }
-        // onderin het bord eruit: weer helemaal vrij, en een tikje naar voren zodat hij omvalt op de bovenplaat
-        if (st.bord && p.y < BORD_ONDER - R.m - 0.1) {
-          st.bord = false;
-          st.b.setEnabledRotations(true, true, true, true); st.b.setEnabledTranslations(true, true, true, true); st.b.setCanSleep?.(true);
-          const w = st.b.angvel();
-          st.b.setAngvel({ x: 2.5 + ((s.totaal.gegooid * 7) % 5) * 0.6, y: w.y, z: w.z }, true);
-        }
-        // klem tussen de schuif en een volle tafel: dan duwt de natuurkunde een munt soms ín de schuif (dat kan in
-        // het echt niet). Zo'n munt komt weer boven op de bovenplaat, waar de achterwand hem straks terugveegt.
-        if (!st.bord && p.y < PH - 0.8 && p.z < schuif(s) - 0.4 && Math.abs(p.x) < HW + 0.5 && p.y > -1) {
-          st.b.setTranslation({ x: Math.max(-HW + R[st.k], Math.min(HW - R[st.k], p.x)), y: PH + H[st.k] / 2 + 0.9, z: WZ + R[st.k] + 0.3 + ((s.onder || 0) * 2.3) % Math.max(0.1, schuif(s) - WZ - 2 * R[st.k] - 0.6) }, true);
-          st.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); st.b.setLinvel({ x: 0, y: 0, z: 0 }, true); st.b.setAngvel({ x: 0, y: 0, z: 0 }, true);
-          s.onder = (s.onder || 0) + 1;
-          continue;
-        }
-        // botsingen vangen voor snelle dingen (vallen door het bord, fiche van bovenaf) is duur: uit zodra hij ligt
-        if (st.snel && p.y < PH + 1.2 && Math.abs(st.b.linvel().y) < 15) { st.snel = false; st.b.enableCcd(false); }
-        if (!st.b.isSleeping()) {
-          const v = st.b.linvel(), dv = Math.hypot(v.x - st.vv.x, v.y - st.vv.y, v.z - st.vv.z);
-          if (dv > 22) bots.push({ e: 'bots', k: st.k, kracht: dv * MASSA[st.k], vilt: p.y < 0.9 && p.z > P0, pin: p.y > BORD_ONDER - 0.5, x: p.x });
-        }
-        if (p.y < -4) {
-          s.wereld.removeRigidBody(st.b);
-          s.stukken.splice(i, 1);
-          if (p.z > L - 0.5) {
-            if (st.k === 'f') { s.totaal.kronen += st.w; s.gewonnenDag += st.w; } else { s.munten++; s.totaal.munten++; }
-            uit.push({ e: 'win', k: st.k, id: st.id, w: st.w, x: p.x });
-          } else {
-            if (st.k === 'm') s.totaal.weg++;
-            // een fiche die over de zijkant valt komt terug (een fiche ben je nooit kwijt)
-            if (st.k === 'f') s.wacht.push({ x: 0, z: L * 0.55, k: 'f', w: st.w, op: s.t + 1, id: st.id });
-            uit.push({ e: 'weg', k: st.k, id: st.id, w: st.w, x: p.x });
-          }
-        } else if (p.y > BORD_BOVEN + 6 || p.z < WZ - 3 || !Number.isFinite(p.y)) {
-          // zou niet moeten kunnen; dan gewoon terug in je bakje
-          s.wereld.removeRigidBody(st.b); s.stukken.splice(i, 1);
-          if (st.k === 'm') s.munten++; else s.wacht.push({ x: 0, k: 'f', w: st.w, op: s.t + 1, id: st.id });
-        }
-      }
-      if (bots.length > 6) bots = bots.sort((a, b) => b.kracht - a.kracht).slice(0, 6);
-      for (const b of bots) uit.push(b);
-    }
+    while (s.acc >= STAP - 1e-9) eenStap(s, uit);
     return uit;
+  }
+
+  /** Grote duw: alleen per hele slag aan of uit (op het moment dat de schuif helemaal achterin staat). */
+  function grooteDuw(s) {
+    const fase = Math.floor(s.ts / PERIODE);
+    if (fase === s.fase) return;
+    s.fase = fase; s.kracht.actief = s.kracht.duw > 0;
+    if (s.kracht.actief) s.kracht.duw--;
+  }
+  /** Eén vaste natuurkundestap van STAP seconden; gebeurtenissen gaan in uit. */
+  function eenStap(s, uit) {
+    s.acc -= STAP;
+    s.t += STAP;
+    if (!tiltAan(s)) s.ts += STAP;
+    grooteDuw(s);
+    s.schuifL.setNextKinematicTranslation({ x: 0, y: PH / 2 + 0.01, z: schuif(s) - PD / 2 });
+    const muur = muurAan(s);
+    if (s.muren[0].isEnabled() !== muur) for (const m of s.muren) m.setEnabled(muur);
+    // wat klaar staat de kast in
+    if (s.wacht.some(w => w.op <= s.t)) {
+      const r = rng(s.zaad); s.zaad = Math.floor(r() * 2147483646) + 1;
+      s.wacht = s.wacht.filter(w => { if (w.op > s.t) return true; laatVallen(s, w, r); return false; });
+    }
+    const gatX = gat(s.t);
+    for (const st of s.stukken) { const v = st.b.linvel(); st.vv.x = v.x; st.vv.y = v.y; st.vv.z = v.z; st.vy0 = st.b.translation().y; }
+    s.wereld.step();
+    // na de stap: bonusgat, botsingen (voor het geluid), eraf gevallen
+    let bots = [];
+    for (let i = s.stukken.length - 1; i >= 0; i--) naStap(s, i, gatX, uit, bots);
+    if (bots.length > 6) bots = bots.sort((a, b) => b.kracht - a.kracht).slice(0, 6);
+    for (const b of bots) uit.push(b);
+  }
+
+  /** Na de stap voor stuk i: bonusgat, losschudden, onder uit het bord, klem, botsing, eraf gevallen. */
+  function naStap(s, i, gatX, uit, bots) {
+    const st = s.stukken[i], p = st.b.translation();
+    if (st.gooi) bonusGat(s, st, p, gatX, uit);
+    if (st.bord) inHetBord(s, st, p);
+    // klem tussen de schuif en een volle tafel: dan duwt de natuurkunde een munt soms ín de schuif (dat kan in
+    // het echt niet). Zo'n munt komt weer boven op de bovenplaat, waar de achterwand hem straks terugveegt.
+    if (!st.bord && inDeSchuif(s, p)) { uitDeSchuif(s, st, p); return; }
+    // botsingen vangen voor snelle dingen (vallen door het bord, fiche van bovenaf) is duur: uit zodra hij ligt
+    if (st.snel && p.y < PH + 1.2 && Math.abs(st.b.linvel().y) < 15) { st.snel = false; st.b.enableCcd(false); }
+    if (!st.b.isSleeping()) botsing(st, p, bots);
+    eraf(s, st, i, p, uit);
+  }
+  /** Een gegooide munt die door het bonusgat valt (net onder GAT_Y binnen het gat) geeft een bonus. */
+  function bonusGat(s, st, p, gatX, uit) {
+    if (st.vy0 >= GAT_Y && p.y < GAT_Y) {
+      st.gooi = false;
+      if (Math.abs(p.x - gatX) < GAT_W / 2) {
+        const r = rng(s.zaad); s.zaad = Math.floor(r() * 2147483646) + 1;
+        const b = bonus(s, r);
+        uit.push({ e: 'bonus', soort: b.soort, w: b.w, x: p.x });
+      }
+    }
+    if (st.gooi && p.y < BORD_ONDER - 1) st.gooi = false;
+  }
+  /** Ligt een munt in het bord stil (klem op een pin of op een andere munt), dan tikt de kast hem los; onderin het bord
+      eruit: weer helemaal vrij, en een tikje naar voren zodat hij omvalt op de bovenplaat. */
+  function inHetBord(s, st, p) {
+    const v = st.b.linvel();
+    st.stil = Math.hypot(v.x, v.y) < 3 ? (st.stil || 0) + STAP : 0;
+    if (st.stil > 1.2) { st.stil = 0; st.b.setLinvel({ x: (p.x > 0 ? -1 : 1) * 14, y: 8, z: 0 }, true); }
+    if (p.y < BORD_ONDER - R.m - 0.1) {
+      st.bord = false;
+      st.b.setEnabledRotations(true, true, true, true); st.b.setEnabledTranslations(true, true, true, true); st.b.setCanSleep?.(true);
+      const w = st.b.angvel();
+      st.b.setAngvel({ x: 2.5 + ((s.totaal.gegooid * 7) % 5) * 0.6, y: w.y, z: w.z }, true);
+    }
+  }
+  const inDeSchuif = (s, p) => p.y < PH - 0.8 && p.z < schuif(s) - 0.4 && Math.abs(p.x) < HW + 0.5 && p.y > -1;
+  function uitDeSchuif(s, st, p) {
+    st.b.setTranslation({ x: Math.max(-HW + R[st.k], Math.min(HW - R[st.k], p.x)), y: PH + H[st.k] / 2 + 0.9, z: WZ + R[st.k] + 0.3 + ((s.onder || 0) * 2.3) % Math.max(0.1, schuif(s) - WZ - 2 * R[st.k] - 0.6) }, true);
+    st.b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); st.b.setLinvel({ x: 0, y: 0, z: 0 }, true); st.b.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    s.onder = (s.onder || 0) + 1;
+  }
+  /** Een flinke snelheidsverandering = een botsing (voor het geluid). */
+  function botsing(st, p, bots) {
+    const v = st.b.linvel(), dv = Math.hypot(v.x - st.vv.x, v.y - st.vv.y, v.z - st.vv.z);
+    if (dv > 22) bots.push({ e: 'bots', k: st.k, kracht: dv * MASSA[st.k], vilt: p.y < 0.9 && p.z > P0, pin: p.y > BORD_ONDER - 0.5, x: p.x });
+  }
+
+  /** Is een stuk van de tafel: gewonnen, kwijt, of (kan niet) terug in je bakje. */
+  function eraf(s, st, i, p, uit) {
+    if (p.y < -4) {
+      s.wereld.removeRigidBody(st.b);
+      s.stukken.splice(i, 1);
+      if (p.z > L - 0.5) {
+        if (st.k === 'f') { s.totaal.kronen += st.w; s.gewonnenDag += st.w; } else { s.munten++; s.totaal.munten++; }
+        uit.push({ e: 'win', k: st.k, id: st.id, w: st.w, x: p.x });
+      } else {
+        if (st.k === 'm') s.totaal.weg++;
+        // een fiche die over de zijkant valt komt terug (een fiche ben je nooit kwijt)
+        if (st.k === 'f') s.wacht.push({ x: 0, z: L * 0.55, k: 'f', w: st.w, op: s.t + 1, id: st.id });
+        uit.push({ e: 'weg', k: st.k, id: st.id, w: st.w, x: p.x });
+      }
+    } else if (p.y > BORD_BOVEN + 6 || p.z < WZ - 3 || !Number.isFinite(p.y)) {
+      // zou niet moeten kunnen; dan gewoon terug in je bakje
+      s.wereld.removeRigidBody(st.b); s.stukken.splice(i, 1);
+      if (st.k === 'm') s.munten++; else s.wacht.push({ x: 0, k: 'f', w: st.w, op: s.t + 1, id: st.id });
+    }
   }
 
   // ------------------------------------------------------------------ bewaren
@@ -400,51 +437,67 @@
   function laad(o, nu) {
     nu = nu || Date.now();
     try {
-      if (!o || (o.v !== 1 && o.v !== 2) || !Array.isArray(o.veld)) return nieuw(nu);
-      const num = (x, d) => Number.isFinite(+x) ? +x : d;
-      const r0 = rng(num(o.zaad, 7) | 0 || 7);
+      if (!geldigeStand(o)) return nieuw(nu);
+      const r0 = rng(getal(o.zaad, 7) | 0 || 7);
       const s = leeg(nu, r0);
-      Object.assign(s, { munten: Math.max(0, num(o.munten, START) | 0), regenT: num(o.regenT, nu), t: num(o.t, 0), dag: String(o.dag || dagVan(nu)),
-        kronenDag: Math.max(0, num(o.kronenDag, 0) | 0), gewonnenDag: Math.max(0, num(o.gewonnenDag, 0) | 0), teller: Math.max(0, num(o.teller, 0) | 0),
-        kracht: { muur: num(o.kracht && o.kracht.muur, 0), duw: Math.max(0, num(o.kracht && o.kracht.duw, 0) | 0), actief: !!(o.kracht && o.kracht.actief) },
-        totaal: Object.assign({ gegooid: 0, munten: 0, weg: 0, kronen: 0 }, o.totaal || {}), zaad: num(o.zaad, 7) | 0 || 7, fase: num(o.fase, 0) | 0, tilt: num(o.tilt, 0) });
-      s.ts = num(o.ts, s.t);
+      Object.assign(s, laadTellers(o, nu));
+      s.ts = getal(o.ts, s.t);
       const okId = id => /^[a-z0-9]{8}$/.test(id || '') ? id : nieuwId(r0);
-      s.wacht = (Array.isArray(o.wacht) ? o.wacht : []).filter(w => w && (w.k === 'm' || w.k === 'k' || w.k === 'f')).slice(0, 60).map(w => {
-        const x = o.v === 1 ? (num(w.x, 160) - 160) / 10 : num(w.x, 0);
-        const n = { k: w.k === 'm' ? 'm' : 'f', x: Math.max(-HW + 2, Math.min(HW - 2, x)), op: num(w.op, 0) };
-        if (n.k === 'f') { n.w = [1, 2, 5].includes(+w.w) ? +w.w : 1; n.id = okId(String(w.id || '')); if (w.z != null) n.z = Math.max(P1, Math.min(L - 6, num(w.z, L / 2))); }
-        if (w.gratis) n.gratis = 1;
-        return n;
-      });
+      s.wacht = (Array.isArray(o.wacht) ? o.wacht : []).filter(w => w && (w.k === 'm' || w.k === 'k' || w.k === 'f')).slice(0, 60).map(w => laadWacht(o, w, okId));
       bouwKast(s);
-      let veld = o.veld.filter(c => Array.isArray(c)).slice(0, 450);
-      if (o.v === 1) {
-        // oude tafel: 320 × 440 eenheden, munt r 13 → 32 × 44 cm; alles plat op tafel (of op de bovenplaat)
-        const p = schuif(s);
-        veld = veld.filter(c => c[2] === 'm' || c[2] === 'k').map((c, i) => {
-          const k = c[2] === 'k' ? 'f' : 'm', x = Math.max(-HW + R[k], Math.min(HW - R[k], (num(c[0], 160) - 160) / 10));
-          let z = Math.max(p + R[k] + 0.1, Math.min(L - 0.2, num(c[1], 220) / 10));
-          const a = [k, x, H[k] / 2 + 0.02 + (i % 3 === 2 ? H.m : 0), z, 0, 0, 0, 1];
-          if (k === 'f') a.push(1, String(c[3] || ''));
-          return a;
-        });
-      }
-      for (const c of veld) {
-        if (c[0] !== 'm' && c[0] !== 'f') continue;
-        const v = c.slice(1, 8).map(x => num(x, 0));
-        let q = { x: v[3], y: v[4], z: v[5], w: v[6] };
-        const n = Math.hypot(q.x, q.y, q.z, q.w);
-        q = n > 0.5 ? { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n } : { x: 0, y: 0, z: 0, w: 1 };
-        const x = Math.max(-HW - 2, Math.min(HW + 2, v[0])), y = Math.max(0, Math.min(BORD_BOVEN, v[1])), z = Math.max(WZ, Math.min(L + 1, v[2]));
-        const o2 = { k: c[0], x, y, z, q };
-        if (c[0] === 'm' && y > BORD_ONDER - R.m && z < WZ + SLEUF + 0.2) { o2.bord = true; o2.z = WZ + SLEUF / 2; o2.q = rechtop; }
-        if (c[0] === 'f') { o2.w = [1, 2, 5].includes(+c[8]) ? +c[8] : 1; o2.id = okId(String(c[9] || '')); }
-        leg(s, o2);
-      }
-      rustig(s, o.v === 1 ? 2 : 0.6);
+      laadVeld(s, o, okId);
       return s;
     } catch (e) { return nieuw(nu); }
+  }
+  const geldigeStand = o => !!o && (o.v === 1 || o.v === 2) && Array.isArray(o.veld);
+  /** Alle bewaarde stukken terug op tafel, en even tot rust laten komen. */
+  function laadVeld(s, o, okId) {
+    let veld = o.veld.filter(c => Array.isArray(c)).slice(0, 450);
+    if (o.v === 1) veld = oudVeld(s, veld);
+    for (const c of veld) if (c[0] === 'm' || c[0] === 'f') leg(s, laadStuk(c, okId));
+    rustig(s, o.v === 1 ? 2 : 0.6);
+  }
+  const getal = (x, d) => Number.isFinite(+x) ? +x : d;
+  const telGetal = (x, d) => Math.max(0, getal(x, d) | 0);
+  /** Munten, tijden, tellers en de krachten uit een bewaarde stand (wat niet klopt: de beginwaarde). */
+  function laadTellers(o, nu) {
+    const kr = o.kracht || {};
+    return { munten: telGetal(o.munten, START), regenT: getal(o.regenT, nu), t: getal(o.t, 0), dag: String(o.dag || dagVan(nu)),
+      kronenDag: telGetal(o.kronenDag, 0), gewonnenDag: telGetal(o.gewonnenDag, 0), teller: telGetal(o.teller, 0),
+      kracht: { muur: getal(kr.muur, 0), duw: telGetal(kr.duw, 0), actief: !!kr.actief },
+      totaal: Object.assign({ gegooid: 0, munten: 0, weg: 0, kronen: 0 }, o.totaal || {}), zaad: getal(o.zaad, 7) | 0 || 7, fase: getal(o.fase, 0) | 0, tilt: getal(o.tilt, 0) };
+  }
+  const ficheWaarde = w => ([1, 2, 5].includes(+w) ? +w : 1);
+  /** Eén ding uit de wachtrij, gecontroleerd (oude tafel: andere maten). */
+  function laadWacht(o, w, okId) {
+    const x = o.v === 1 ? (getal(w.x, 160) - 160) / 10 : getal(w.x, 0);
+    const n = { k: w.k === 'm' ? 'm' : 'f', x: Math.max(-HW + 2, Math.min(HW - 2, x)), op: getal(w.op, 0) };
+    if (n.k === 'f') { n.w = ficheWaarde(w.w); n.id = okId(String(w.id || '')); if (w.z != null) n.z = Math.max(P1, Math.min(L - 6, getal(w.z, L / 2))); }
+    if (w.gratis) n.gratis = 1;
+    return n;
+  }
+  /** Oude tafel: 320 × 440 eenheden, munt r 13 → 32 × 44 cm; alles plat op tafel (of op de bovenplaat). */
+  function oudVeld(s, veld) {
+    const p = schuif(s);
+    return veld.filter(c => c[2] === 'm' || c[2] === 'k').map((c, i) => {
+      const k = c[2] === 'k' ? 'f' : 'm', x = Math.max(-HW + R[k], Math.min(HW - R[k], (getal(c[0], 160) - 160) / 10));
+      const z = Math.max(p + R[k] + 0.1, Math.min(L - 0.2, getal(c[1], 220) / 10));
+      const a = [k, x, H[k] / 2 + 0.02 + (i % 3 === 2 ? H.m : 0), z, 0, 0, 0, 1];
+      if (k === 'f') a.push(1, String(c[3] || ''));
+      return a;
+    });
+  }
+  /** Eén bewaard stuk terug naar wat leg() wil (binnen de kast; een munt in de sleuf staat weer rechtop in het bord). */
+  function laadStuk(c, okId) {
+    const v = c.slice(1, 8).map(x => getal(x, 0));
+    let q = { x: v[3], y: v[4], z: v[5], w: v[6] };
+    const n = Math.hypot(q.x, q.y, q.z, q.w);
+    q = n > 0.5 ? { x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n } : { x: 0, y: 0, z: 0, w: 1 };
+    const x = Math.max(-HW - 2, Math.min(HW + 2, v[0])), y = Math.max(0, Math.min(BORD_BOVEN, v[1])), z = Math.max(WZ, Math.min(L + 1, v[2]));
+    const o2 = { k: c[0], x, y, z, q };
+    if (c[0] === 'm' && y > BORD_ONDER - R.m && z < WZ + SLEUF + 0.2) { o2.bord = true; o2.z = WZ + SLEUF / 2; o2.q = rechtop; }
+    if (c[0] === 'f') { o2.w = ficheWaarde(c[8]); o2.id = okId(String(c[9] || '')); }
+    return o2;
   }
 
   /** Een gewonnen fiche als kasteelpunten: één sleutel per punt (elk telt één keer, ook als je hem twee keer meldt). */

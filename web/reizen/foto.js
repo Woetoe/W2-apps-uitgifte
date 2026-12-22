@@ -14,7 +14,6 @@
   const SOORT_EMOJI = { activiteit: '🎟️', vervoer: '🚐', verblijf: '🏨', eten: '🍽️', afspraak: '📅', anders: '📌' };
   const SOORT_DOC = { activiteit: 'Activiteit', vervoer: 'Vervoer', verblijf: 'Verblijf', eten: 'Restaurant', afspraak: 'Afspraak', anders: 'Document' };
   const WD = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
-  const WDN = { ma: 1, di: 2, wo: 3, do: 4, vr: 5, za: 6, zo: 0 };
   const MON = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
   const MONN = { jan: 0, feb: 1, mrt: 2, maa: 2, apr: 3, mei: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, nov: 10, dec: 11 };
 
@@ -84,50 +83,61 @@
   const lijst = (a, n) => (Array.isArray(a) ? a : []).map(x => str(x, 60)).filter(Boolean).slice(0, n || 12);
 
   /** Eén item uit het antwoord netjes maken (of null). */
+  /** Alleen invullen als er iets is. */
+  const zet = (it, k, v) => { if (v && (!Array.isArray(v) || v.length)) it[k] = v; };
+  /** Gratis annuleren tot: "JJJJ-MM-DD" of "JJJJ-MM-DD UU:MM" (of ''). */
+  function annuleren(v) {
+    const ann = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}[:.]\d{2}))?/.exec(str(v, 20));
+    if (!(ann && isoOk(ann[1]))) return '';
+    return ann[1] + (ann[2] && tijdOk(ann[2]) ? ' ' + tijdOk(ann[2]) : '');
+  }
   function schoon(p) {
     if (!p || typeof p !== 'object') return null;
     const titel = str(p.titel, 60).replace(/[:·]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!titel) return null;
     const it = { soort: SOORTEN.includes(p.soort) ? p.soort : 'anders', titel };
     const datum = str(p.datum, 10);
-    if (isoOk(datum)) it.datum = datum;
-    const tijd = tijdOk(p.tijd), eind = tijdOk(p.eindtijd);
-    if (tijd) it.tijd = tijd;
-    if (eind) it.eindtijd = eind;
-    for (const k of ['aanbieder', 'plek', 'adres', 'pluscode', 'boekingscode', 'telefoon']) { const v = str(p[k], 120); if (v) it[k] = v; }
+    zet(it, 'datum', isoOk(datum) ? datum : '');
+    zet(it, 'tijd', tijdOk(p.tijd));
+    zet(it, 'eindtijd', tijdOk(p.eindtijd));
+    for (const k of ['aanbieder', 'plek', 'adres', 'pluscode', 'boekingscode', 'telefoon']) zet(it, k, str(p[k], 120));
     const pers = parseInt(p.personen, 10);
     if (pers > 0 && pers < 100) it.personen = pers;
-    const ann = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}[:.]\d{2}))?/.exec(str(p.annuleren_tot, 20));
-    if (ann && isoOk(ann[1])) it.annuleren = ann[1] + (ann[2] && tijdOk(ann[2]) ? ' ' + tijdOk(ann[2]) : '');
-    const uitleg = str(p.uitleg, 300);
-    if (uitleg) it.uitleg = uitleg;
-    const inb = lijst(p.inbegrepen), mee = lijst(p.meenemen);
-    if (inb.length) it.inbegrepen = inb;
-    if (mee.length) it.meenemen = mee;
+    zet(it, 'annuleren', annuleren(p.annuleren_tot));
+    zet(it, 'uitleg', str(p.uitleg, 300));
+    zet(it, 'inbegrepen', lijst(p.inbegrepen));
+    zet(it, 'meenemen', lijst(p.meenemen));
     return it;
   }
 
   /** Antwoord van Claude → {items}. Gooit een Error met een Nederlandse uitleg als het misging. */
+  const alsJson = body => { if (typeof body !== 'string') return body; try { return JSON.parse(body); } catch (e) { return null; } };
   function antwoord(status, body) {
-    let j = body;
-    if (typeof body === 'string') { try { j = JSON.parse(body); } catch (e) { j = null; } }
+    const j = alsJson(body);
     if (status !== 200 || !j || j.type === 'error') throw new Error(foutTekst(status, j));
     const blok = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'reis');
     if (!blok || !blok.input) throw new Error('Claude gaf niets terug. Probeer het nog eens.');
     const items = (Array.isArray(blok.input.items) ? blok.input.items : []).map(schoon).filter(Boolean).slice(0, 6);
     return { items, tokens: j.usage || null };
   }
+  /** Foutmeldingen op volgorde: [status, fouttype, tekst]. Sleutel en tegoed gaan voor (zie foutTekst). */
+  const SLEUTEL_FOUT = 'De API-sleutel klopt niet. Kijk hem na bij Voorraadkast › tandwiel.';
+  const FOUTEN = [
+    [403, 'permission_error', 'Deze sleutel mag dit model niet gebruiken. Kies een ander model bij Voorraadkast › tandwiel.'],
+    [413, 'request_too_large', 'De foto is te groot. Probeer het met een kleinere foto.'],
+    [429, 'rate_limit_error', 'Even te veel tegelijk (of je maandlimiet is bereikt). Probeer het zo opnieuw.'],
+    [529, 'overloaded_error', 'Claude is even erg druk. Probeer het over een minuutje opnieuw.'],
+    [404, 'not_found_error', 'Dat model bestaat niet (meer). Kies een ander model bij Voorraadkast › tandwiel.'],
+  ];
+  const GEEN_TEGOED = 'Er staat geen tegoed meer op je Claude-account. Vul het aan op console.anthropic.com › Billing.';
+  const algemeneFout = (status, msg) => 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
   function foutTekst(status, j) {
     const e = (j && j.error) || {}, msg = String(e.message || '');
     if (status === 0) return 'Geen verbinding met Claude. Heb je internet?';
-    if (status === 401 || e.type === 'authentication_error') return 'De API-sleutel klopt niet. Kijk hem na bij Voorraadkast › tandwiel.';
-    if (/credit balance|billing|purchase credits/i.test(msg)) return 'Er staat geen tegoed meer op je Claude-account. Vul het aan op console.anthropic.com › Billing.';
-    if (status === 403 || e.type === 'permission_error') return 'Deze sleutel mag dit model niet gebruiken. Kies een ander model bij Voorraadkast › tandwiel.';
-    if (status === 413 || e.type === 'request_too_large') return 'De foto is te groot. Probeer het met een kleinere foto.';
-    if (status === 429 || e.type === 'rate_limit_error') return 'Even te veel tegelijk (of je maandlimiet is bereikt). Probeer het zo opnieuw.';
-    if (status === 529 || e.type === 'overloaded_error') return 'Claude is even erg druk. Probeer het over een minuutje opnieuw.';
-    if (status === 404 || e.type === 'not_found_error') return 'Dat model bestaat niet (meer). Kies een ander model bij Voorraadkast › tandwiel.';
-    return 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
+    if (status === 401 || e.type === 'authentication_error') return SLEUTEL_FOUT;
+    if (/credit balance|billing|purchase credits/i.test(msg)) return GEEN_TEGOED;
+    const f = FOUTEN.find(([st, type]) => status === st || e.type === type);
+    return f ? f[2] : algemeneFout(status, msg);
   }
 
   // ---------------------------------------------------------------- in de reis zetten
@@ -154,13 +164,14 @@
     return `${it.titel}${delen.length ? ' — ' + delen.join(' · ') : ''}`;
   }
 
+  const reisDagen = reis => ({ van: (reis && reis.van) || '', tot: (reis && (reis.tot || reis.van)) || '' });
   /** Datum (JJJJ-MM-DD) van een dagregel in Planning ("vr 4 dec · …"), binnen de reis; anders ''. */
   function regelDatum(regel, reis) {
     const m = /^(ma|di|wo|do|vr|za|zo)\.?\s+(\d{1,2})\s+([a-z]{3,})\.?\s*[·:–-]/i.exec(String(regel || '').trim());
     if (!m) return '';
     const mon = MONN[m[3].slice(0, 3).toLowerCase()];
     if (mon == null) return '';
-    const van = (reis && reis.van) || '', tot = (reis && (reis.tot || reis.van)) || '';
+    const { van, tot } = reisDagen(reis);
     const y0 = +(van || new Date().toISOString()).slice(0, 4);
     for (const y of [y0, y0 + 1]) {
       const iso = `${y}-${String(mon + 1).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
@@ -199,31 +210,44 @@
       t.notities = invoegen(voor, planRegel(it), t).slice(0, 20000);
       n.plan = t.notities !== voor;
     }
-    if (keuze.gegevens !== false) {
-      if (!Array.isArray(t.codes)) t.codes = [];
-      const bij = [];
-      const q = kaart(it);
-      if (it.plek || it.adres || it.pluscode) {
-        const waarde = [it.plek || it.adres, it.pluscode].filter(Boolean).join(' · ');
-        bij.push({ label: (it.soort === 'verblijf' ? 'Adres ' : it.soort === 'eten' ? 'Restaurant ' : 'Ophaalpunt ') + it.titel, waarde, kaart: q, foto: true });
-      }
-      if (it.boekingscode) bij.push({ label: 'Boeking ' + it.titel, waarde: it.boekingscode, foto: true });
-      if (it.annuleren) {
-        const [d, u] = it.annuleren.split(' ');
-        bij.push({ label: 'Gratis annuleren ' + it.titel, waarde: 'tot ' + dagKop(d) + (u ? ' ' + u : ''), foto: true });
-      }
-      if (it.telefoon) bij.push({ label: 'Telefoon ' + (it.aanbieder || it.titel), waarde: it.telefoon, foto: true });
-      bij.forEach(c => {
-        const same = t.codes.find(x => x.label === c.label);
-        if (same) { if (same.waarde !== c.waarde || same.kaart !== c.kaart) { Object.assign(same, c); n.gegevens++; } }
-        else { t.codes.push(c); n.gegevens++; }
-      });
+    if (keuze.gegevens !== false) n.gegevens = gegevensErbij(t, it);
+    if (keuze.pak !== false && it.meenemen) n.pak = pakErbij(t, it.meenemen);
+    return n;
+  }
+  const PLEK_LABEL = { verblijf: 'Adres ', eten: 'Restaurant ' };
+  function plekGegeven(it) {
+    const waarde = [it.plek || it.adres, it.pluscode].filter(Boolean).join(' · ');
+    return { label: (PLEK_LABEL[it.soort] || 'Ophaalpunt ') + it.titel, waarde, kaart: kaart(it), foto: true };
+  }
+  /** Plek, boeking, annuleren en telefoon als gegevens bij de reis. */
+  function nieuweGegevens(it) {
+    const bij = [];
+    if (it.plek || it.adres || it.pluscode) bij.push(plekGegeven(it));
+    if (it.boekingscode) bij.push({ label: 'Boeking ' + it.titel, waarde: it.boekingscode, foto: true });
+    if (it.annuleren) {
+      const [d, u] = it.annuleren.split(' ');
+      bij.push({ label: 'Gratis annuleren ' + it.titel, waarde: 'tot ' + dagKop(d) + (u ? ' ' + u : ''), foto: true });
     }
-    if (keuze.pak !== false && it.meenemen) {
-      if (!Array.isArray(t.pak)) t.pak = [];
-      const key = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
-      it.meenemen.forEach(x => { if (!t.pak.some(p => key(p.t) === key(x))) { t.pak.push({ t: x, ok: false }); n.pak++; } });
-    }
+    if (it.telefoon) bij.push({ label: 'Telefoon ' + (it.aanbieder || it.titel), waarde: it.telefoon, foto: true });
+    return bij;
+  }
+  /** Gegevens toevoegen of bijwerken (zelfde label); geeft hoeveel er veranderden. */
+  function gegevensErbij(t, it) {
+    if (!Array.isArray(t.codes)) t.codes = [];
+    let n = 0;
+    nieuweGegevens(it).forEach(c => {
+      const same = t.codes.find(x => x.label === c.label);
+      if (!same) { t.codes.push(c); n++; }
+      else if (same.waarde !== c.waarde || same.kaart !== c.kaart) { Object.assign(same, c); n++; }
+    });
+    return n;
+  }
+  /** Meenemen op de paklijst (wat er al op staat niet nog eens); geeft hoeveel erbij kwamen. */
+  function pakErbij(t, meenemen) {
+    if (!Array.isArray(t.pak)) t.pak = [];
+    const key = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+    let n = 0;
+    meenemen.forEach(x => { if (!t.pak.some(p => key(p.t) === key(x))) { t.pak.push({ t: x, ok: false }); n++; } });
     return n;
   }
 
@@ -249,7 +273,7 @@
       if (!root.W2AI || !W2AI.klaar()) throw new Error('Claude staat nog niet aan. Zet hem aan bij Instellingen › Claude (met de code van Wouter of een eigen sleutel).');
       const b64 = String(dataUrl).replace(/^data:[^,]*,/, '');
       const r = await W2AI.post(verzoek(b64, { reis, vandaag: D.date.today(), model: W2AI.get().model }));
-      if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) {} throw new Error(W2AI.foutTekst(r.status, j, r.viaCode)); }
+      if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* kapotte of lege opslag: standaard houden */ } throw new Error(W2AI.foutTekst(r.status, j, r.viaCode)); }
       return antwoord(r.status, r.txt);
     }
   });

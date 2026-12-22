@@ -12,6 +12,8 @@
    W2Snel.open({ naam, pad, art (svg), emoji, kleur }) — pad = "map/index.html" (+ ?r=groep of #…). */
 (function (root) {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const doc = root.document;
   const N = root.W2Native || null;
   const PAD = /^[a-z]+\/index\.html(\?r=[A-Za-z0-9_-]{1,40})?(#[A-Za-z0-9_=-]*)?$/;
@@ -53,7 +55,7 @@
       const img = await laadBeeld('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(kopie)));
       const m = MAAT * 0.16;
       x.drawImage(img, m, m, MAAT - 2 * m, MAAT - 2 * m);
-    } catch (e) {}
+    } catch (e) { stil(e, 'plaatje maken'); }
     return c;
   }
   function vanEmoji(emoji, kleur) {
@@ -119,7 +121,7 @@
       const id = (pad.split('/')[0] + '-' + Date.now().toString(36)).toLowerCase();
       if (app) {
         let r = 'error';
-        try { r = N.pinShortcut(JSON.stringify({ id, naam, pad, png: png.split(',')[1] })); } catch (x) {}
+        try { r = N.pinShortcut(JSON.stringify({ id, naam, pad, png: png.split(',')[1] })); } catch (x) { stil(x, 'gegevens'); }
         if (r === 'ok') { sluit(); melding('Android vraagt nu of je "' + naam + '" op je startscherm wilt. Tik op Toevoegen.'); }
         else if (r === 'unsupported') melding('Deze telefoon laat apps geen iconen op het startscherm zetten.');
         else melding('Dat lukte niet (' + r + '). Probeer een andere foto of naam.');
@@ -150,9 +152,14 @@
   const NODIG = /^(w2-name|w2-speler.*|w2d-samen-(cfg|naam|groepen|slot)(@.*)?|w2d-dash-samen|w2d-persoonlijk.*|w2d-speler.*|w2d-ai-.*|w2d-[a-z]+-ai|w2d-claude.*)$/;
   const NIET = /^(w2-lobby|w2-snel.*|w2-upd-.*|w2-inet.*|w2-net-role|bg-net-role|w2-tab|w2d-samen-(data|queue|hist|seen|last|niet)(@.*)?)$/;
   const MAX_MEE = 30000;
-  function meeNemen() {
+  /** Alle [sleutel, waarde] uit de opslag, behalve wat niet mee hoeft (NIET). */
+  function uitOpslag() {
     const alles = [];
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !NIET.test(k)) alles.push([k, localStorage.getItem(k) || '']); } } catch (e) {}
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !NIET.test(k)) alles.push([k, localStorage.getItem(k) || '']); } } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+    return alles;
+  }
+  function meeNemen() {
+    const alles = uitOpslag();
     alles.sort((a, b) => (NODIG.test(b[0]) - NODIG.test(a[0])) || (a[1].length - b[1].length));
     const uit = {}; let n = 0;
     for (const [k, v] of alles) {
@@ -221,7 +228,7 @@
       sx = e.clientX; sy = e.clientY; lang = false;
       t = setTimeout(() => {
         lang = true;
-        try { navigator.vibrate && navigator.vibrate(25); } catch (x) {}
+        try { navigator.vibrate && navigator.vibrate(25); } catch (x) { /* trillen kan niet op dit toestel: niet erg */ }
         const o = uitElement(el);
         if (el.matches('a.alle, a.samenhero')) { o.pad = (el.getAttribute('href') || '').split('#')[0]; o.naam = naamVoorHoofd ? naamVoorHoofd(o.pad) : 'Samen'; o.emoji = o.emoji || '👥'; o.kleur = o.kleur || '#ff7eb6'; }
         if (/^samen\/index\.html\?r=/.test(o.pad) && !o.emoji) o.emoji = '🍻';

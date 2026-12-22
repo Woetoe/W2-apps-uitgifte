@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Filmscore</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* Filmscore: bioscoopdonker met de drie bekende kleuren naast elkaar: IMDb-geel, tomatenrood, Metacritic-groen. */
+:root{--acc:#f5c518;--acc-ink:#1a1400}
+.zoek{display:flex;gap:8px}
+.zoek .in{flex:1}
+.zoek .btn{flex:none;padding:10px 16px}
+.film{display:flex;flex-direction:column;gap:12px}
+.kop{display:flex;gap:12px;align-items:flex-start}
+.poster{width:86px;aspect-ratio:2/3;border-radius:10px;background:var(--panel2);flex:none;object-fit:cover;display:grid;place-items:center;font-size:34px;overflow:hidden}
+.kop h2{margin:0 0 4px;font:800 22px/1.1 var(--f-display)}
+.kop .sub{color:var(--muted);font-size:14px;line-height:1.35}
+.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+button.sc{font:inherit;color:inherit;cursor:pointer}
+.sc.rt.zoek b{font-size:16px;color:#ff5a3c;white-space:normal}
+.mc-klein{margin-top:6px;font-size:13px;color:var(--muted);text-align:center}.mc-klein b{color:#66cc33}
+.sc{border-radius:14px;padding:10px 8px;text-align:center;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc span{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sc b{font:800 26px/1.05 var(--f-display)}
+.sc small{font-size:12px;color:var(--muted)}
+.sc.imdb b{color:#f5c518}.sc.rt b{color:#ff5a3c}.sc.mc b{color:#66cc33}
+.sc b{white-space:nowrap}
+.sc.rt b{font-size:22px}
+.btns.k .btn.ic{flex:none;width:52px;padding:0}
+.sc.leeg b{color:var(--muted);font-size:20px}
+.samen{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--panel2)}
+.samen b{font:800 34px/1 var(--f-display);min-width:54px;text-align:center}
+.samen span{flex:1;font-size:14px;color:var(--muted)}
+.samen span em{display:block;font-style:normal;font-weight:800;font-size:17px;color:var(--text)}
+.samen.top{background:#1f3a1a}.samen.top b{color:#7fe07a}
+.samen.goed{background:#21331b}.samen.goed b{color:#a6e06b}
+.samen.ok{background:#33301a}.samen.ok b{color:#f5d54a}
+.samen.twijfel{background:#3a2a17}.samen.twijfel b{color:#ffad5a}
+.samen.slecht{background:#3a1a1a}.samen.slecht b{color:#ff7a6b}
+.plot{font-size:15px;line-height:1.45}
+.plot small{color:var(--muted)}
+.meta{font-size:14px;color:var(--muted);line-height:1.45}
+.meta b{color:var(--text);font-weight:700}
+.btns.k .btn{min-height:42px;font-size:15px}
+.btn.on{background:#1f3a1a;color:#7fe07a;border:1px solid #2f5a28}
+.mini{display:flex;gap:6px;align-items:center;flex:none}
+.mini i{font-style:normal;font-size:12px;font-weight:800;border-radius:8px;padding:3px 6px;background:var(--panel2)}
+.mini i.i{color:#f5c518}.mini i.r{color:#ff5a3c}
+.mini b{font:800 18px var(--f-display);min-width:30px;text-align:right}
+.row .poster{width:40px;border-radius:7px;font-size:18px}
+.kopje{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px -4px}
+.kopje h3{margin:0;font:800 18px var(--f-display)}
+.laden{display:flex;align-items:center;gap:10px;color:var(--muted);justify-content:center;padding:20px}
+.laden i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:draai .8s linear infinite}
+@keyframes draai{to{transform:rotate(360deg)}}
+.uitleg{font-size:14px;color:var(--muted);line-height:1.45}
+.uitleg a{color:var(--acc)}
+.mijn{display:flex;flex-direction:column;gap:6px;border-radius:14px;padding:10px 12px;background:var(--panel2)}
+.mijn>span{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cijfers{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cijfers button{min-height:38px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--text);font:800 15px var(--f-display);padding:0}
+.cijfers button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.fav.on{background:#3a2f0a;color:#ffd84a;border:1px solid #6b5614}
+.mini em{font-style:normal;font-size:13px;font-weight:800;color:#ffd84a}
+.tvreg{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
+.tvreg input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Filmscore</h1><button class="ib" id="gear" type="button" aria-label="Instellingen"></button></div>
+<main class="page">
+  <form class="zoek" id="zoek" autocomplete="off"><input class="in" id="q" type="search" enterkeyhint="search" placeholder="Film of serie, bv. Dune 2021" aria-label="Zoek een film of serie"><button class="btn" type="submit" aria-label="Zoeken"></button></form>
+  <div class="seg" id="soort"><button type="button" data-v="" class="on">Alles</button><button type="button" data-v="movie">Films</button><button type="button" data-v="series">Series</button></div>
+  <div id="app"></div>
+</main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../ai.js"></script>
+<script src="film.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

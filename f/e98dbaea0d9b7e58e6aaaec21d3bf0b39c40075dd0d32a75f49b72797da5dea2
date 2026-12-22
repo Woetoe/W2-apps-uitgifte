@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Weerwolven der Royalen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Weerwolven der Royalen: een paleis bij maanlicht. Diep bordeaux en nachtpaars, bladgoud voor de kroon,
+   een bloedrode tint voor de weerwolven. Overdag wordt het scherm warmer, 's nachts bijna zwart. */
+:root{
+  --room:#140b14; --room-2:#1f1220; --panel:#2a1830; --line:#45284d;
+  --gold:#e8c26a; --gold-ink:#2a1d04; --blood:#c0392b; --moon:#cfd8ff;
+  --accent:#e8c26a; --accent-ink:#2a1d04;
+  --text:#f6eef7; --muted:#b29fb7; --good:#7fe0a0; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;transition:background .8s}
+body.nacht{background:#06050c}
+body.dag{background:#2a1416}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.blood{background:var(--blood);color:#fff}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:4px}
+.hero h1{font-size:40px;line-height:.98}
+.hero svg{width:100px;height:100px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:74px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel);color:var(--gold)}
+.choice .ic svg{width:26px;height:26px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;text-align:center;font-size:14px;color:var(--muted);line-height:1.2}
+.bar .info b{display:block;color:var(--text);font-size:16px}
+.card{background:var(--room-2);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.big{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:10px 0}
+.big h2{font-size:30px;line-height:1.05}
+.rolkaart{width:min(260px,70vw);aspect-ratio:3/4;border-radius:20px;border:3px solid var(--gold);background:linear-gradient(160deg,#3a1d40,#1a0d1c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;box-shadow:0 14px 40px #000c}
+.rolkaart.dicht{background:repeating-linear-gradient(45deg,#2a1830 0 12px,#341d3a 12px 24px)}
+.rolkaart h3{font-size:26px}
+.rolkaart p{font-size:14px;color:var(--muted)}
+.rolkaart svg{width:96px;height:96px}
+.pl{display:flex;flex-direction:column;gap:8px}
+.pb{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid transparent;border-radius:14px;padding:10px 12px;min-height:54px;text-align:left;width:100%}
+.pb .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#160b16;flex:none}
+.pb .nm{flex:1;font-weight:700}
+.pb .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.pb[aria-pressed="true"]{border-color:var(--gold);background:#3d2442}
+.pb.dood{opacity:.45}
+.pb .tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:#ffffff18}
+.pb .tag.w{background:var(--blood);color:#fff}
+.crown{color:var(--gold)}
+.news{display:flex;flex-direction:column;gap:8px}
+.news p{background:var(--panel);border-left:4px solid var(--gold);border-radius:6px 12px 12px 6px;padding:10px 12px;margin:0}
+.timer{font-family:var(--f-display);font-weight:800;font-size:44px;text-align:center;letter-spacing:.02em}
+.note{font-size:14px;color:var(--muted)}
+.script{background:#0e0a12;border:1px dashed var(--gold);border-radius:14px;padding:12px 14px;font-size:17px;line-height:1.5}
+.script b{color:var(--gold)}
+.dim{opacity:.6}
+.scrim{position:fixed;inset:0;background:#06030ac0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}.group>.t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 2px;font-weight:600;color:var(--muted);font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.list{display:flex;flex-direction:column;gap:8px}
+.rolinfo{display:flex;gap:10px;align-items:flex-start}
+.rolinfo i{width:12px;height:12px;border-radius:50%;flex:none;margin-top:6px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--gold);color:var(--gold-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../w2groep.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

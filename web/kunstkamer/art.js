@@ -73,78 +73,47 @@
     ctx.restore();
   }
 
-  /* ---------------- het raster
-     v = { g, s, pos: {x,y} van de dief (getekend, met tussenstap), dir, guards: [{x,y,dir,listen}], crates: [{x,y}],
-           lit: Set, next: [{i,dir}], hint: [i], img, t, flash } */
-  function grid(ctx, W, H, v) {
-    const g = v.g, ts = v.ts, ox = v.ox, oy = v.oy, s = v.s;
-    ctx.fillStyle = C.void; ctx.fillRect(0, 0, W, H);
-    const gates = v.gatesOpen;
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-      const i = y * g.w + x, b = g.base[i], px = ox + x * ts, py = oy + y * ts;
-      if (b === ' ') continue;
-      if (b === '#') continue;
-      // vloer: geblokt marmer zoals bij Vermeer
-      ctx.fillStyle = (x + y) % 2 ? C.floorA : C.floorB; ctx.fillRect(px, py, ts, ts);
-      if (g.route.has(i)) { ctx.fillStyle = 'rgba(160,190,255,.10)'; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.08, 0, Math.PI * 2); ctx.fill(); }
-      if (b === 'E') {
-        ctx.fillStyle = 'rgba(111,191,115,.22)'; ctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
-        ctx.strokeStyle = '#6fbf73'; ctx.lineWidth = Math.max(2, ts * 0.06); ctx.strokeRect(px + ts * 0.18, py + ts * 0.12, ts * 0.64, ts * 0.76);
-        ctx.fillStyle = '#bff0c1'; ctx.font = `800 ${Math.round(ts * 0.26)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('UIT', px + ts / 2, py + ts / 2);
-      }
-      if (b === 'o') {
-        ctx.fillStyle = '#4e3d1a'; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.34, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.28, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e6c46e'; ctx.beginPath(); ctx.arc(px + ts * 0.44, py + ts * 0.44, ts * 0.09, 0, Math.PI * 2); ctx.fill();
-      }
-      if (b === 'D') {
-        if (v.opened.includes(i)) {
-          ctx.fillStyle = '#6b3f1f'; ctx.fillRect(px, py, ts * 0.14, ts);
-        } else {
-          ctx.fillStyle = '#5a3418'; ctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
-          ctx.fillStyle = '#7a4a24'; ctx.fillRect(px + ts * 0.1, py + ts * 0.08, ts * 0.8, ts * 0.84);
-          ctx.fillStyle = '#3b3b3b'; ctx.fillRect(px + ts * 0.1, py + ts * 0.25, ts * 0.8, ts * 0.07); ctx.fillRect(px + ts * 0.1, py + ts * 0.68, ts * 0.8, ts * 0.07);
-          ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(px + ts * 0.5, py + ts * 0.47, ts * 0.09, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#1a1a1a'; ctx.fillRect(px + ts * 0.48, py + ts * 0.47, ts * 0.04, ts * 0.1);
-        }
-      }
-      if (b === 'H') {
-        ctx.strokeStyle = gates ? 'rgba(170,170,170,.35)' : '#9a9a9a'; ctx.lineWidth = Math.max(2, ts * 0.07);
-        if (gates) { ctx.beginPath(); ctx.moveTo(px + 3, py + 4); ctx.lineTo(px + ts - 3, py + 4); ctx.stroke(); }
-        else { for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(px + ts * k / 5, py + 2); ctx.lineTo(px + ts * k / 5, py + ts - 2); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(px + 2, py + ts * 0.3); ctx.lineTo(px + ts - 2, py + ts * 0.3); ctx.stroke(); }
+  /* Eén vakje vloer met wat erop ligt (uitgang, slot, deur, hek). */
+  /** Lamp boven een zone: aan, knipperend (waarschuwing) of uit. */
+  const lampKleur = (st, flick) => (st === 'on' ? '#ffe28a' : flick ? '#c9a752' : '#4a3f2c');
+  function vloerTegel(ctx, v, x, y, gates) {
+    const g = v.g, ts = v.ts, ox = v.ox, oy = v.oy;
+    const i = y * g.w + x, b = g.base[i], px = ox + x * ts, py = oy + y * ts;
+    if (b === ' ' || b === '#') return;
+    // vloer: geblokt marmer zoals bij Vermeer
+    ctx.fillStyle = (x + y) % 2 ? C.floorA : C.floorB; ctx.fillRect(px, py, ts, ts);
+    if (g.route.has(i)) { ctx.fillStyle = 'rgba(160,190,255,.10)'; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.08, 0, Math.PI * 2); ctx.fill(); }
+    if (b === 'E') {
+      ctx.fillStyle = 'rgba(111,191,115,.22)'; ctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
+      ctx.strokeStyle = '#6fbf73'; ctx.lineWidth = Math.max(2, ts * 0.06); ctx.strokeRect(px + ts * 0.18, py + ts * 0.12, ts * 0.64, ts * 0.76);
+      ctx.fillStyle = '#bff0c1'; ctx.font = `800 ${Math.round(ts * 0.26)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('UIT', px + ts / 2, py + ts / 2);
+    }
+    if (b === 'o') {
+      ctx.fillStyle = '#4e3d1a'; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e6c46e'; ctx.beginPath(); ctx.arc(px + ts * 0.44, py + ts * 0.44, ts * 0.09, 0, Math.PI * 2); ctx.fill();
+    }
+    if (b === 'D') {
+      if (v.opened.includes(i)) {
+        ctx.fillStyle = '#6b3f1f'; ctx.fillRect(px, py, ts * 0.14, ts);
+      } else {
+        ctx.fillStyle = '#5a3418'; ctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+        ctx.fillStyle = '#7a4a24'; ctx.fillRect(px + ts * 0.1, py + ts * 0.08, ts * 0.8, ts * 0.84);
+        ctx.fillStyle = '#3b3b3b'; ctx.fillRect(px + ts * 0.1, py + ts * 0.25, ts * 0.8, ts * 0.07); ctx.fillRect(px + ts * 0.1, py + ts * 0.68, ts * 0.8, ts * 0.07);
+        ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(px + ts * 0.5, py + ts * 0.47, ts * 0.09, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a1a1a'; ctx.fillRect(px + ts * 0.48, py + ts * 0.47, ts * 0.04, ts * 0.1);
       }
     }
-    // muren als blokken met een lichte bovenkant
-    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
-      const i = y * g.w + x; if (g.base[i] !== '#') continue;
-      const px = ox + x * ts, py = oy + y * ts;
-      ctx.fillStyle = C.wallFace; ctx.fillRect(px, py, ts, ts);
-      const below = y + 1 < g.h ? g.base[i + g.w] : '#';
-      ctx.fillStyle = C.wallTop; ctx.fillRect(px, py, ts, below === '#' || below === ' ' ? ts : ts * 0.72);
-      ctx.strokeStyle = C.wallLine; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, (below === '#' || below === ' ' ? ts : ts * 0.72) - 1);
+    if (b === 'H') {
+      ctx.strokeStyle = gates ? 'rgba(170,170,170,.35)' : '#9a9a9a'; ctx.lineWidth = Math.max(2, ts * 0.07);
+      if (gates) { ctx.beginPath(); ctx.moveTo(px + 3, py + 4); ctx.lineTo(px + ts - 3, py + 4); ctx.stroke(); }
+      else { for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(px + ts * k / 5, py + 2); ctx.lineTo(px + ts * k / 5, py + ts - 2); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(px + 2, py + ts * 0.3); ctx.lineTo(px + ts - 2, py + ts * 0.3); ctx.stroke(); }
     }
-    // licht van de lantaarns
-    v.lit.forEach(i => {
-      const x = i % g.w, y = (i / g.w) | 0;
-      ctx.fillStyle = C.light + (v.flash ? '.55)' : '.30)'); ctx.fillRect(ox + x * ts, oy + y * ts, ts, ts);
-    });
-    // volgende stap van de bewakers (pijltje)
-    if (v.next) v.next.forEach(n => {
-      const x = n.i % g.w, y = (n.i / g.w) | 0, cx = ox + x * ts + ts / 2, cy = oy + y * ts + ts / 2;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ROT[n.dir] || 0);
-      ctx.strokeStyle = 'rgba(160,190,255,.55)'; ctx.lineWidth = Math.max(2, ts * 0.06); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(-ts * 0.1, -ts * 0.14); ctx.lineTo(ts * 0.06, 0); ctx.lineTo(-ts * 0.1, ts * 0.14); ctx.stroke();
-      ctx.restore();
-    });
-    // route-hint van de plattegrond
-    if (v.hint) v.hint.forEach((i, k) => {
-      const x = i % g.w, y = (i / g.w) | 0;
-      ctx.fillStyle = `rgba(226,184,74,${0.9 - k * 0.08})`; ctx.beginPath(); ctx.arc(ox + x * ts + ts / 2, oy + y * ts + ts / 2, ts * 0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1b1208'; ctx.font = `800 ${Math.round(ts * 0.16)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(k + 1), ox + x * ts + ts / 2, oy + y * ts + ts / 2 + 1);
-    });
-    // voorwerpen
+  }
+  /** De voorwerpen op het raster: het kunstwerk, de beurs, de sleutels en de kratten. */
+  function voorwerpen(ctx, v) {
+    const g = v.g, ts = v.ts, ox = v.ox, oy = v.oy;
     const at = i => [ox + (i % g.w) * ts, oy + ((i / g.w) | 0) * ts];
     if (!v.art && g.art >= 0) {
       const [px, py] = at(g.art), pulse = 0.5 + 0.5 * Math.sin(v.t * 4);
@@ -174,6 +143,45 @@
       ctx.strokeStyle = C.crateDark; ctx.lineWidth = Math.max(2, ts * 0.06);
       ctx.beginPath(); ctx.moveTo(px + m * 1.8, py + m * 1.8); ctx.lineTo(px + ts - m * 1.8, py + ts - m * 1.8); ctx.moveTo(px + ts - m * 1.8, py + m * 1.8); ctx.lineTo(px + m * 1.8, py + ts - m * 1.8); ctx.stroke();
     });
+  }
+  /* ---------------- het raster
+     v = { g, s, pos: {x,y} van de dief (getekend, met tussenstap), dir, guards: [{x,y,dir,listen}], crates: [{x,y}],
+           lit: Set, next: [{i,dir}], hint: [i], img, t, flash } */
+  function grid(ctx, W, H, v) {
+    const g = v.g, ts = v.ts, ox = v.ox, oy = v.oy;
+    ctx.fillStyle = C.void; ctx.fillRect(0, 0, W, H);
+    const gates = v.gatesOpen;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) vloerTegel(ctx, v, x, y, gates);
+    // muren als blokken met een lichte bovenkant
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+      const i = y * g.w + x; if (g.base[i] !== '#') continue;
+      const px = ox + x * ts, py = oy + y * ts;
+      ctx.fillStyle = C.wallFace; ctx.fillRect(px, py, ts, ts);
+      const below = y + 1 < g.h ? g.base[i + g.w] : '#';
+      ctx.fillStyle = C.wallTop; ctx.fillRect(px, py, ts, below === '#' || below === ' ' ? ts : ts * 0.72);
+      ctx.strokeStyle = C.wallLine; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, (below === '#' || below === ' ' ? ts : ts * 0.72) - 1);
+    }
+    // licht van de lantaarns
+    v.lit.forEach(i => {
+      const x = i % g.w, y = (i / g.w) | 0;
+      ctx.fillStyle = C.light + (v.flash ? '.55)' : '.30)'); ctx.fillRect(ox + x * ts, oy + y * ts, ts, ts);
+    });
+    // volgende stap van de bewakers (pijltje)
+    if (v.next) v.next.forEach(n => {
+      const x = n.i % g.w, y = (n.i / g.w) | 0, cx = ox + x * ts + ts / 2, cy = oy + y * ts + ts / 2;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ROT[n.dir] || 0);
+      ctx.strokeStyle = 'rgba(160,190,255,.55)'; ctx.lineWidth = Math.max(2, ts * 0.06); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-ts * 0.1, -ts * 0.14); ctx.lineTo(ts * 0.06, 0); ctx.lineTo(-ts * 0.1, ts * 0.14); ctx.stroke();
+      ctx.restore();
+    });
+    // route-hint van de plattegrond
+    if (v.hint) v.hint.forEach((i, k) => {
+      const x = i % g.w, y = (i / g.w) | 0;
+      ctx.fillStyle = `rgba(226,184,74,${0.9 - k * 0.08})`; ctx.beginPath(); ctx.arc(ox + x * ts + ts / 2, oy + y * ts + ts / 2, ts * 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1b1208'; ctx.font = `800 ${Math.round(ts * 0.16)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(k + 1), ox + x * ts + ts / 2, oy + y * ts + ts / 2 + 1);
+    });
+    voorwerpen(ctx, v);
     v.guards.forEach(gu => guard(ctx, ox + gu.x * ts + ts / 2, oy + gu.y * ts + ts / 2, ts, gu.dir, { listen: gu.listen }));
     thief(ctx, ox + v.pos.x * ts + ts / 2, oy + v.pos.y * ts + ts / 2, ts, v.dir, v.art);
     if (v.caught) {
@@ -278,7 +286,7 @@
       }
       // lamp aan het plafond
       ctx.fillStyle = '#1b1510'; ctx.fillRect(mid - 2, 0, 4, ceilY + 2);
-      ctx.fillStyle = st === 'on' ? '#ffe28a' : flick ? '#c9a752' : '#4a3f2c';
+      ctx.fillStyle = lampKleur(st, flick);
       ctx.beginPath(); ctx.moveTo(mid - scale * 1.1, ceilY + 10); ctx.lineTo(mid + scale * 1.1, ceilY + 10); ctx.lineTo(mid + scale * 0.6, ceilY); ctx.lineTo(mid - scale * 0.6, ceilY); ctx.closePath(); ctx.fill();
     });
     // dief van opzij

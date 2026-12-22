@@ -32,34 +32,102 @@
     });
     return [...uit].sort((x, y) => x - y);
   }
+  /** Zwaarte (licht–zwaar) en intensiteit (zacht–uitgesproken): uit de gegevens, anders geschat uit smaak en geur. */
+  function zwaarte(zv, s, a, groep) {
+    if (/^[1-3][1-3]$/.test(zv || '')) return [+zv[0], +zv[1]];
+    const zw = Math.min(3, 1 + ((s.v || 0) >= 2 ? 1 : 0) + ((s.m || 0) >= 2 || groep === 'vlees' ? 1 : 0));
+    return [zw, intensiteit(s, a)];
+  }
+  function intensiteit(s, a) {
+    const max = Math.max(0, ...Object.values(s));
+    return Math.min(3, 1 + (max >= 2 ? 1 : 0) + (max >= 3 || a.some(x => ['sc', 'rk', 'zw'].includes(x)) ? 1 : 0));
+  }
+  const woorden = t => String(t || '').split(/\s+/).filter(Boolean);
+  /** Eén regel uit de gegevens als ingrediënt. */
+  function ingredient([id, naam, e, groep, smaak, aroma, ook, seizoen, zv, tech]) {
+    const s = {}; String(smaak || '').replace(/([a-z])(\d)/g, (_, k, n) => { s[k] = +n; });
+    const a = woorden(aroma);
+    const [zw, it] = zwaarte(zv, s, a, groep);
+    return { id, naam, e, groep, s, a, ook: String(ook || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
+      maanden: maanden(seizoen), zwaar: zw, int: it, tech: String((tech === undefined ? TECH_GROEP[groep] : tech) || '').split(/\s+/).filter(t => TECH[t]) };
+  }
+  /** Eigen ingrediënt (alleen naam, plaatje en groep; past alleen via eigen combinaties), of null als het niet klopt. */
+  function eigenIngredient(D, ING, x) {
+    if (!x || !/^e[a-z0-9]{3,20}$/.test(x.id || '') || !D.GROEPEN[x.groep] || ING.some(i => i.id === x.id)) return null;
+    return { id: x.id, naam: String(x.naam || '').slice(0, 40) || 'Eigen', e: String(x.e || '🥄').slice(0, 4), groep: x.groep, s: {}, a: [], ook: [], maanden: [], zwaar: 2, int: 2, tech: [], eigen: true };
+  }
+  /** Smaakregels (vet+zuur, zoet+zout…): past p aan en vult waarom aan. */
+  const SMAAK_REGELS = [
+    [(be) => be('v', 'u'), 12, 'Vet en zuur houden elkaar in balans.'],
+    [(be) => be('z', 'o'), 9, 'Zoet en zout versterken elkaar.'],
+    [(be) => be('z', 'b'), 8, 'Zoet tempert bitter.'],
+    [(be) => be('z', 'u') && !be('v', 'u'), 5, 'Zoet en fris.'],
+    [(be) => be('m', 'u'), 6, 'Fris maakt hartig lichter.'],
+    [(be) => be('h', 'z') || be('h', 'v'), 7, 'Pittig met iets zoets of romigs om het te verzachten.'],
+    [(be, s, A, B) => s(A, 'b') >= 2 && s(B, 'b') >= 2, -12, 'Allebei flink bitter.'],
+    [(be, s, A, B) => s(A, 'u') >= 3 && s(B, 'u') >= 3, -8, 'Allebei heel zuur.'],
+    [(be, s, A, B) => s(A, 'o') >= 3 && s(B, 'o') >= 3, -6, 'Allebei erg zout: gebruik weinig.'],
+  ];
+  function smaakRegels(A, B, p, waarom) {
+    const s = (I, x) => I.s[x] || 0, beide = (x, y) => (s(A, x) >= 2 && s(B, y) >= 1) || (s(B, x) >= 2 && s(A, y) >= 1);
+    for (const [als, d, tekst] of SMAAK_REGELS) if (als(beide, s, A, B)) { p += d; waarom.push(tekst); }
+    return p;
+  }
+  /** Het niveau (-1 … 4) bij een score. */
+  const niveauVan = (botst, top, klassiek, p) => (botst ? -1 : top ? 4 : klassiek ? 3 : p >= 65 ? 2 : p >= 50 ? 1 : 0);
+  /** Klassiekers en botsers: score bijstellen en uitleg vooraan. */
+  function bekend(r, waarom) {
+    if (r.top) { r.p = Math.max(r.p + 35, 92); waarom.unshift('Een van de bekendste combinaties die er zijn.'); }
+    else if (r.klassiek) { r.p = Math.min(95, Math.max(r.p + 30, 80)); waarom.unshift('Een klassieker.'); }
+    if (r.botst) { r.p = Math.min(r.p, 14); waarom.unshift('Beter van niet: ze vechten om de smaak.'); }
+    if (!r.klassiek) r.p = Math.min(r.p, 90);
+    r.p = Math.max(2, Math.min(98, Math.round(r.p)));
+  }
+  /** Eigen combinatie gaat altijd voor. */
+  function eigenGaatVoor(r, eig, waarom) {
+    r.niveau = +eig.n; r.p = EIGEN_P[eig.n]; r.botst = r.niveau < 0; r.top = r.niveau === 4; r.klassiek = r.niveau >= 3;
+    waarom.unshift('Eigen combinatie' + (eig.bron ? ' (' + String(eig.bron).slice(0, 80) + ')' : '') + '.' + (eig.notitie ? ' ' + String(eig.notitie).slice(0, 200) : ''));
+  }
+  /** Geldige eigen combinaties, per sleutel. */
+  function eigenParen(paren, BY, sleutel) {
+    const EIG = new Map();
+    for (const x of paren || []) if (x && BY[x.a] && BY[x.b] && x.a !== x.b && EIGEN_P[x.n] != null) EIG.set(sleutel(x.a, x.b), x);
+    return EIG;
+  }
+  /** Gedeelde geuren: hoe meer overlap, hoe hoger. */
+  function geurScore(A, B, waarom) {
+    const gedeeld = A.a.filter(x => B.a.includes(x)), samen = new Set(A.a.concat(B.a)).size || 1;
+    if (gedeeld.length) waarom.push('Allebei ' + gedeeld.map(x => FAMNAAM[x]).join(' en ') + '.');
+    return 22 + 46 * (gedeeld.length / samen) + 6 * Math.min(2, gedeeld.length);
+  }
+  /** Verrassend: hoog, maar geen klassieker en uit een andere groep. */
+  const isVerrassend = (A, B, r, eig) => !eig && !r.klassiek && !r.botst && r.p >= 60 && A.groep !== B.groep;
+  /** Hoe goed passen A en B (r: of het een klassieker/topcombinatie/botser is; eig: eigen combinatie of undefined). */
+  function paarScore(A, B, r, eig) {
+    const waarom = [];
+    r.p = smaakRegels(A, B, geurScore(A, B, waarom), waarom);
+    if (A.groep === B.groep && ['kruid', 'specerij'].includes(A.groep)) r.p -= 6;
+    bekend(r, waarom);
+    r.niveau = niveauVan(r.botst, r.top, r.klassiek, r.p);
+    if (eig) eigenGaatVoor(r, eig, waarom);
+    const verrassend = isVerrassend(A, B, r, eig);
+    if (verrassend) waarom.unshift('Verrassend: weinig bekend, maar het klopt.');
+    return { p: r.p, klassiek: r.klassiek, top: r.top, botst: r.botst, verrassend, niveau: r.niveau, eigen: !!eig, bron: eig ? eig.bron || '' : '', waarom };
+  }
   function maak(D, eigen) {
     D = D || DATA;
     eigen = eigen || {};
     const VOLG = Object.keys(D.GROEPEN);
     const EXTRA = D.EXTRA || {};
-    const ING = D.ING.map(r => r.length <= 7 && EXTRA[r[0]] ? r.slice(0, 7).concat(EXTRA[r[0]]) : r).map(([id, naam, e, groep, smaak, aroma, ook, seizoen, zv, tech]) => {
-      const s = {}; String(smaak || '').replace(/([a-z])(\d)/g, (_, k, n) => { s[k] = +n; });
-      const a = String(aroma || '').split(/\s+/).filter(Boolean);
-      const max = Math.max(0, ...Object.values(s));
-      // zwaarte (licht–zwaar) en intensiteit (zacht–uitgesproken): uit de gegevens, anders geschat uit smaak en geur
-      const zw = /^[1-3][1-3]$/.test(zv || '') ? +zv[0] : Math.min(3, 1 + ((s.v || 0) >= 2 ? 1 : 0) + ((s.m || 0) >= 2 || groep === 'vlees' ? 1 : 0));
-      const it = /^[1-3][1-3]$/.test(zv || '') ? +zv[1] : Math.min(3, 1 + (max >= 2 ? 1 : 0) + (max >= 3 || a.some(x => ['sc', 'rk', 'zw'].includes(x)) ? 1 : 0));
-      return { id, naam, e, groep, s, a, ook: String(ook || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
-        maanden: maanden(seizoen), zwaar: zw, int: it, tech: String((tech === undefined ? TECH_GROEP[groep] : tech) || '').split(/\s+/).filter(t => TECH[t]) };
-    });
-    // eigen ingrediënten (alleen naam, plaatje en groep; passen alleen via eigen combinaties)
-    for (const x of eigen.ing || []) {
-      if (!x || !/^e[a-z0-9]{3,20}$/.test(x.id || '') || !D.GROEPEN[x.groep] || ING.some(i => i.id === x.id)) continue;
-      ING.push({ id: x.id, naam: String(x.naam || '').slice(0, 40) || 'Eigen', e: String(x.e || '🥄').slice(0, 4), groep: x.groep, s: {}, a: [], ook: [], maanden: [], zwaar: 2, int: 2, tech: [], eigen: true });
-    }
+    const ING = D.ING.map(r => r.length <= 7 && EXTRA[r[0]] ? r.slice(0, 7).concat(EXTRA[r[0]]) : r).map(ingredient);
+    for (const x of eigen.ing || []) { const i = eigenIngredient(D, ING, x); if (i) ING.push(i); }
     ING.sort((x, y) => VOLG.indexOf(x.groep) - VOLG.indexOf(y.groep));
     const BY = Object.fromEntries(ING.map(i => [i.id, i]));
     const sleutel = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
     const KL = new Set(D.KLASSIEK.map(([a, b]) => sleutel(a, b))), BO = new Set(D.BOTST.map(([a, b]) => sleutel(a, b)));
     const TP = new Set((D.TOP || []).map(([a, b]) => sleutel(a, b)));
     for (const k of TP) KL.add(k);
-    const EIG = new Map();
-    for (const x of eigen.paren || []) if (x && BY[x.a] && BY[x.b] && x.a !== x.b && EIGEN_P[x.n] != null) EIG.set(sleutel(x.a, x.b), x);
+    const EIG = eigenParen(eigen.paren, BY, sleutel);
     const cache = new Map();
 
     /** { p: 0-100, klassiek, verrassend, botst, waarom: [tekst] } */
@@ -68,37 +136,7 @@
       const k = sleutel(a, b);
       if (cache.has(k)) return Object.assign({ a, b }, cache.get(k));
       const A = BY[a], B = BY[b]; if (!A || !B) return null;
-      const gedeeld = A.a.filter(x => B.a.includes(x)), samen = new Set(A.a.concat(B.a)).size || 1;
-      let p = 22 + 46 * (gedeeld.length / samen) + 6 * Math.min(2, gedeeld.length);
-      const waarom = [];
-      if (gedeeld.length) waarom.push('Allebei ' + gedeeld.map(x => FAMNAAM[x]).join(' en ') + '.');
-      const s = (I, x) => I.s[x] || 0, beide = (x, y) => (s(A, x) >= 2 && s(B, y) >= 1) || (s(B, x) >= 2 && s(A, y) >= 1);
-      if (beide('v', 'u')) { p += 12; waarom.push('Vet en zuur houden elkaar in balans.'); }
-      if (beide('z', 'o')) { p += 9; waarom.push('Zoet en zout versterken elkaar.'); }
-      if (beide('z', 'b')) { p += 8; waarom.push('Zoet tempert bitter.'); }
-      if (beide('z', 'u') && !beide('v', 'u')) { p += 5; waarom.push('Zoet en fris.'); }
-      if (beide('m', 'u')) { p += 6; waarom.push('Fris maakt hartig lichter.'); }
-      if (beide('h', 'z') || beide('h', 'v')) { p += 7; waarom.push('Pittig met iets zoets of romigs om het te verzachten.'); }
-      if (s(A, 'b') >= 2 && s(B, 'b') >= 2) { p -= 12; waarom.push('Allebei flink bitter.'); }
-      if (s(A, 'u') >= 3 && s(B, 'u') >= 3) { p -= 8; waarom.push('Allebei heel zuur.'); }
-      if (s(A, 'o') >= 3 && s(B, 'o') >= 3) { p -= 6; waarom.push('Allebei erg zout: gebruik weinig.'); }
-      if (A.groep === B.groep && ['kruid', 'specerij'].includes(A.groep)) p -= 6;
-      let klassiek = KL.has(k), top = TP.has(k), botst = BO.has(k);
-      if (top) { p = Math.max(p + 35, 92); waarom.unshift('Een van de bekendste combinaties die er zijn.'); }
-      else if (klassiek) { p = Math.min(95, Math.max(p + 30, 80)); waarom.unshift('Een klassieker.'); }
-      if (botst) { p = Math.min(p, 14); waarom.unshift('Beter van niet: ze vechten om de smaak.'); }
-      if (!klassiek) p = Math.min(p, 90);
-      p = Math.max(2, Math.min(98, Math.round(p)));
-      let niveau = botst ? -1 : top ? 4 : klassiek ? 3 : p >= 65 ? 2 : p >= 50 ? 1 : 0;
-      // eigen combinatie gaat altijd voor
-      const eig = EIG.get(k);
-      if (eig) {
-        niveau = +eig.n; p = EIGEN_P[eig.n]; botst = niveau < 0; top = niveau === 4; klassiek = niveau >= 3;
-        waarom.unshift('Eigen combinatie' + (eig.bron ? ' (' + String(eig.bron).slice(0, 80) + ')' : '') + '.' + (eig.notitie ? ' ' + String(eig.notitie).slice(0, 200) : ''));
-      }
-      const verrassend = !eig && !klassiek && !botst && p >= 60 && A.groep !== B.groep;
-      if (verrassend) waarom.unshift('Verrassend: weinig bekend, maar het klopt.');
-      const uit = { p, klassiek, top, botst, verrassend, niveau, eigen: !!eig, bron: eig ? eig.bron || '' : '', waarom };
+      const uit = paarScore(A, B, { klassiek: KL.has(k), top: TP.has(k), botst: BO.has(k) }, EIG.get(k));
       cache.set(k, uit);
       return Object.assign({ a, b }, uit);
     }

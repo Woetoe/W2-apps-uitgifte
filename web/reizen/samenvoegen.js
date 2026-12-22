@@ -22,36 +22,28 @@
     return '✈️';
   }
 
-  /**
-   * trips: de lijst reizen in de app (wordt aangepast tenzij opt.dry).
-   * src: één reis uit XLSX.parse.
-   * opt: {mode:'vervang'|'aanvul', dry, templates:{sleutel:[...]}, todo:[...], uid:()=>id, now:()=>ms}
-   * → {nieuw, codes, pak, todo, weg, trip}
-   */
-  function verwerk(trips, src, opt) {
-    opt = opt || {};
-    const mode = opt.mode === 'aanvul' ? 'aanvul' : 'vervang';
-    const templates = opt.templates || {}, standaardTodo = opt.todo || [];
-    const old = trips.find(x => nkey(x.naam) === nkey(src.naam));
-    const t = old ? (opt.dry ? kopie(old) : old)
-      : { id: opt.uid ? opt.uid() : String(Date.now()), naam: src.naam, emoji: '', bestemming: '', van: '', tot: '', notities: '', docs: [], codes: [], tickets: [], pak: [], todo: [], made: opt.now ? opt.now() : Date.now() };
-    ['docs', 'codes', 'tickets', 'pak', 'todo'].forEach(k => { if (!Array.isArray(t[k])) t[k] = []; });
-    const n = { nieuw: !old, codes: 0, pak: 0, todo: 0, weg: 0, notities: false };
-
+  /** Emoji, bestemming, data en notities uit het bestand overnemen. */
+  function basisBij(t, src, old, mode, n) {
     if (isEmoji(src.emoji)) t.emoji = src.emoji; else if (!old) t.emoji = guessEmoji(src);
+    plekEnDatumBij(t, src);
+    notitiesBij(t, src, mode, n);
+  }
+  function plekEnDatumBij(t, src) {
     if (src.bestemming) t.bestemming = src.bestemming;
     if (src.van) t.van = src.van;
     if (src.tot) t.tot = src.tot;
     if (t.van && (!t.tot || t.tot < t.van)) t.tot = t.van;
-
-    if (src.notities) {
-      const cur = (t.notities || '').trim();
-      if (cur !== src.notities.trim() && !(mode === 'aanvul' && cur.includes(src.notities.trim()))) n.notities = true;
-      if (mode === 'vervang' || !cur) t.notities = src.notities;
-      else if (!cur.includes(src.notities.trim())) t.notities = cur + '\n\n' + src.notities;
-    }
-
-    // Gegevens (boekingscode, vluchtnummer…)
+  }
+  /** Notities: vervangen, of (aanvullen) erbij zetten als ze er nog niet in staan. */
+  function notitiesBij(t, src, mode, n) {
+    if (!src.notities) return;
+    const cur = (t.notities || '').trim();
+    if (cur !== src.notities.trim() && !(mode === 'aanvul' && cur.includes(src.notities.trim()))) n.notities = true;
+    if (mode === 'vervang' || !cur) t.notities = src.notities;
+    else if (!cur.includes(src.notities.trim())) t.notities = cur + '\n\n' + src.notities;
+  }
+  /** Gegevens (boekingscode, vluchtnummer…): vervangen of aanvullen. */
+  function codesBij(t, src, mode, n) {
     const codes = (src.codes || []).filter(c => c && (c.label || c.waarde));
     if (mode === 'vervang' && codes.length) {
       const nieuw = [];
@@ -72,12 +64,39 @@
         else { t.codes.push({ label: c.label || 'Gegeven', waarde: c.waarde }); n.codes++; }
       });
     }
+  }
 
-    // Paklijst en te regelen
+  /**
+   * trips: de lijst reizen in de app (wordt aangepast tenzij opt.dry).
+   * src: één reis uit XLSX.parse.
+   * opt: {mode:'vervang'|'aanvul', dry, templates:{sleutel:[...]}, todo:[...], uid:()=>id, now:()=>ms}
+   * → {nieuw, codes, pak, todo, weg, trip}
+   */
+  function nieuweReis(src, opt) {
+    return { id: opt.uid ? opt.uid() : String(Date.now()), naam: src.naam, emoji: '', bestemming: '', van: '', tot: '', notities: '', docs: [], codes: [], tickets: [], pak: [], todo: [], made: opt.now ? opt.now() : Date.now() };
+  }
+  /** Paklijst (met sjablonen) en te regelen (een nieuwe reis zonder eigen lijstje krijgt de standaardlijst). */
+  function pakEnTodo(src, old, templates, standaardTodo) {
     const tpl = [];
     (src.sjablonen || []).forEach(k => (templates[k] || []).forEach(x => tpl.push({ t: x, ok: false })));
     const pak = tpl.concat(src.pak || []);
     const todo = !old && !(src.todo || []).length ? standaardTodo.map(x => ({ t: x, ok: false })) : (src.todo || []);
+    return { pak, todo };
+  }
+  function verwerk(trips, src, opt) {
+    opt = opt || {};
+    const mode = opt.mode === 'aanvul' ? 'aanvul' : 'vervang';
+    const templates = opt.templates || {}, standaardTodo = opt.todo || [];
+    const old = trips.find(x => nkey(x.naam) === nkey(src.naam));
+    const t = old ? (opt.dry ? kopie(old) : old) : nieuweReis(src, opt);
+    ['docs', 'codes', 'tickets', 'pak', 'todo'].forEach(k => { if (!Array.isArray(t[k])) t[k] = []; });
+    const n = { nieuw: !old, codes: 0, pak: 0, todo: 0, weg: 0, notities: false };
+
+    basisBij(t, src, old, mode, n);
+    codesBij(t, src, mode, n);
+
+    // Paklijst en te regelen
+    const { pak, todo } = pakEnTodo(src, old, templates, standaardTodo);
     lijst(t, 'pak', pak, mode, n);
     lijst(t, 'todo', todo, mode, n);
 

@@ -40,17 +40,17 @@
   function parseInvite(text) {
     const t = String(text || '');
     const url = (/(https:\/\/[a-z0-9.-]+\.(?:firebaseio\.com|firebasedatabase\.app))/i.exec(t) || [])[1] || '';
-    let code = '';
     const m = /code\s*[:=]?\s*([A-Z0-9][A-Z0-9 -]{14,30})/i.exec(t);
     const cand = [m && m[1], t.replace(/https?:\/\/\S+/g, '')];
-    for (const c of cand) {
-      if (!c) continue;
-      const groups = c.toUpperCase().match(/[A-Z0-9]{4}(?:[\s-]?[A-Z0-9]{4}){3}/);
-      const x = cleanCode(groups ? groups[0] : c);
-      if (x.length === 16) { code = x; break; }
-    }
+    const code = cand.map(codeUit).find(x => x.length === 16) || '';
     const valid = code.length === 16 && [...code].every(ch => ALPHA.includes(ch));
     return { code: valid ? code : '', url: url.toLowerCase(), badCode: !!code && !valid };
+  }
+  /** De code (16 tekens, of korter als het niet past) uit een stukje tekst. */
+  function codeUit(c) {
+    if (!c) return '';
+    const groups = c.toUpperCase().match(/[A-Z0-9]{4}(?:[\s-]?[A-Z0-9]{4}){3}/);
+    return cleanCode(groups ? groups[0] : c);
   }
   const cleanUrl = u => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
   const urlOk = u => /^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(cleanUrl(u)) || (!!window.W2_SAMEN_URL && cleanUrl(u) === cleanUrl(window.W2_SAMEN_URL));
@@ -92,28 +92,116 @@
   const KLEUR_VELD = new Set(['kleur', 'color', 'kl']);
   const PLAATJE_VELD = new Set(['foto', 'img', 'plaatje', 'src', 'thumb', 'afbeelding']);
   const geenHtml = s => s.replace(/[<>"'`&\\]/g, '');
+  /** Per soort veld: hoe een tekst schoon wordt (undefined = weglaten). De eerste soort die past, telt. */
+  const VELD_SCHOON = [
+    [isIdVeld, v => ID_OK.test(v) ? v : v.replace(/[^\w:.@+-]/g, '').slice(0, 160)],
+    [k => EMOJI_VELD.has(k), v => geenHtml(v).slice(0, 40)],
+    [k => KLEUR_VELD.has(k), v => /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z-]{1,24}$/i.test(v) ? v : undefined],
+    [k => k === 'crop', v => /^[A-Za-z0-9+/=]*$/.test(v) ? v : undefined],
+    [k => PLAATJE_VELD.has(k), v => /[<>"'`\s\\]/.test(v) || /^\s*(javascript|vbscript):/i.test(v) ? undefined : v]
+  ];
   function schoonWaarde(k, v) {
     if (typeof v !== 'string') return v;
-    if (isIdVeld(k)) return ID_OK.test(v) ? v : v.replace(/[^\w:.@+-]/g, '').slice(0, 160);
-    if (EMOJI_VELD.has(k)) return geenHtml(v).slice(0, 40);
-    if (KLEUR_VELD.has(k)) return /^#[0-9a-f]{3,8}$/i.test(v) || /^[a-z-]{1,24}$/i.test(v) ? v : undefined;
-    if (k === 'crop') return /^[A-Za-z0-9+/=]*$/.test(v) ? v : undefined;
-    if (PLAATJE_VELD.has(k)) return /[<>"'`\s\\]/.test(v) || /^\s*(javascript|vbscript):/i.test(v) ? undefined : v;
-    return v;
+    const soort = VELD_SCHOON.find(([is]) => is(k));
+    return soort ? soort[1](v) : v;
   }
   function schoon(v, k, diep) {
-    if ((diep || 0) > 40) return undefined;
-    if (Array.isArray(v)) return v.map(x => schoon(x, k, (diep || 0) + 1)).filter(x => x !== undefined);
-    if (v && typeof v === 'object') {
-      const o = {};
-      for (const [kk, x] of Object.entries(v)) {
-        if (kk === '__proto__' || kk === 'constructor' || kk === 'prototype') continue;
-        const c = schoon(x, kk, (diep || 0) + 1);
-        if (c !== undefined) o[kk] = c;
-      }
-      return o;
-    }
+    const d = diep || 0;
+    if (d > 40) return undefined;
+    if (Array.isArray(v)) return v.map(x => schoon(x, k, d + 1)).filter(x => x !== undefined);
+    if (v && typeof v === 'object') return schoonObject(v, d);
     return k ? schoonWaarde(k, v) : v;
+  }
+  const GEVAARLIJK = new Set(['__proto__', 'constructor', 'prototype']);
+  function schoonObject(v, d) {
+    const o = {};
+    for (const [kk, x] of Object.entries(v)) {
+      if (GEVAARLIJK.has(kk)) continue;
+      const c = schoon(x, kk, d + 1);
+      if (c !== undefined) o[kk] = c;
+    }
+    return o;
+  }
+
+  /** Een fout die niet hoeft te storen: alleen bewaren voor Ontwikkeling (als W2 er is). */
+  function meldStil(e, soort) { if (globalThis.W2 && W2.stil) W2.stil(e, soort); }
+  /** Het database-adres netjes, of een Error als het geen Firebase-adres is. */
+  function goedeUrl(u) {
+    const url = cleanUrl(u || DEFAULT_URL);
+    if (!urlOk(url)) throw new Error('Dat database-adres klopt niet. Het eindigt op firebaseio.com of firebasedatabase.app.');
+    return url;
+  }
+  const DB_FOUT = {
+    401: 'De database weigert toegang. Staan de regels in Firebase goed?', 403: 'De database weigert toegang. Staan de regels in Firebase goed?',
+    404: 'Database niet gevonden. Klopt het adres?'
+  };
+  /** Alles wat in een ruimte staat (versleuteld), of een Error met een Nederlandse uitleg. */
+  async function haalRuimte(url, room) {
+    const r = await fetch(url + '/r/' + room + '.json', { cache: 'no-store' }).catch(() => null);
+    if (!r) throw new Error('Geen verbinding met de database. Heb je internet?');
+    if (DB_FOUT[r.status]) throw new Error(DB_FOUT[r.status]);
+    if (!r.ok) throw new Error('De database gaf een fout (' + r.status + ').');
+    return r.json();
+  }
+  /** De leden die bij een code al in de ruimte staan (ontsleuteld), oudste eerst. */
+  async function leesLeden(key, all) {
+    const leden = [];
+    for (const [id, node] of Object.entries(all.leden || {})) {
+      if (!ID_OK.test(id)) continue;
+      try { const m = schoon(await open(key, node.v)); leden.push(Object.assign({ id }, m)); } catch (e) { meldStil(e, 'lid lezen'); }
+    }
+    return leden.sort((a, b) => (a.sinds || 0) - (b.sinds || 0));
+  }
+  /** Wie je bent in de groep: dezelfde persoon als iemand die al lid is (tweede apparaat), of nieuw. */
+  function nieuwLid(opts) {
+    if (opts.als) return { id: opts.als.id, naam: opts.als.naam, kleur: opts.als.kleur || '#ffc83d' };
+    return { id: D.uid(), naam: (opts.naam || '').trim() || 'Ik', kleur: opts.kleur || '#ffc83d' };
+  }
+  /** Web-push uitzetten bij het tussenstation (als deze telefoon ingeschreven was). */
+  async function pushUit(PUSH, k, reg) {
+    try {
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) await fetch(PUSH + '/uit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, endpoint: sub.endpoint }) });
+    } catch (e) { meldStil(e, 'verbinding'); }
+  }
+  /** Mag deze browser meldingen geven (en anders: vragen)? */
+  const magMelden = async () => Notification.permission === 'granted' || await Notification.requestPermission() === 'granted';
+  /** Inschrijven voor web-push bij het tussenstation. true = gelukt. */
+  async function pushAan(cs, k, reg) {
+    const { b64u, PUSH, stil } = cs;
+    try {
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const r = await fetch(PUSH + '/sleutel'); if (!r.ok) return false;
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u((await r.json()).key) });
+      }
+      const r = await fetch(PUSH + '/aan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, me: cs.cfg.me ? cs.cfg.me.id : '', sub: sub.toJSON(), uit: stil() }) });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+  /** "Wouter zette 3 dingen op 🛒 Boodschappen". */
+  function pushTitel(cs, lijst, n) {
+    const l = cs.data.lijsten && cs.data.lijsten[lijst];
+    const naam = l ? ((l.emoji || '') + ' ' + (l.naam || 'Lijst')).trim() : 'een gedeelde lijst';
+    return (cs.cfg.me.naam || 'Iemand') + ' zette ' + (n === 1 ? 'iets' : n + ' dingen') + ' op ' + naam;
+  }
+  /** Een nieuwe groep begint met Boodschappen (alleen je eerste Samen) en To-do's. */
+  function eersteLijsten(put, slot, me) {
+    const now = Date.now();
+    if (!slot) put('lijsten', D.uid(), { naam: 'Boodschappen', soort: 'boodschappen', emoji: '🛒', kleur: '#5ee07a', pos: 1, door: me.id, gemaakt: now });
+    put('lijsten', D.uid(), { naam: "To-do's", soort: 'todo', emoji: '✅', kleur: '#4d8dff', pos: 2, door: me.id, gemaakt: now + 1 });
+  }
+  /** De eerste boodschappenlijst (voor de widget op het startscherm), of undefined. */
+  const eersteBoodschappen = data => Object.entries(data.lijsten || {}).map(([id, x]) => Object.assign({ id }, x)).filter(x => x.soort === 'boodschappen')
+    .sort((a, b) => (a.pos || 0) - (b.pos || 0) || (a.gemaakt || 0) - (b.gemaakt || 0))[0];
+  const nogNodig = (i, l) => i.lijst === l.id && !i.ok && i.status !== 'nietnodig' && i.status !== 'potentieel';
+  /** De widget op het startscherm bijwerken (alleen als er iets veranderde). */
+  function boodschappenWidget(data, l, saveDash) {
+    const open = Object.values(data.items || {}).filter(i => nogNodig(i, l)).sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
+    const sig = l.id + '|' + open.map(i => i.tekst + i.aantal).join('|');
+    if (sig === saveDash.last) return;
+    saveDash.last = sig;
+    W2.publish('boodschappen', { id: l.id, lijst: l.naam, emoji: l.emoji || '🛒', n: open.length, items: open.slice(0, 4).map(i => (i.aantal ? i.aantal + ' ' : '') + i.tekst) });
   }
 
   // ---------------------------------------------------------------- één groep (ruimte)
@@ -121,6 +209,261 @@
   // eigen ruimte in Firebase en eigen opslag op de telefoon (sleutels met @<slot>), en zien dus niets van elkaar.
   const APK_LINK = 'https://github.com/Woetoe/W2-apps-uitgifte/releases/latest/download/W2-Apps.apk';
   const WEB_LINK = 'https://woetoe.github.io/W2-apps-uitgifte/web/';
+  /** bewaken, pushberichten, ophalen, versturen, bestanden en uitnodigen (uit maak). Elke functie krijgt cs mee: de gedeelde stand van maak. */
+  const SYNC = {
+    async rawKey(cs, code) {
+      const base = await crypto.subtle.importKey('raw', enc.encode('w2-samen:' + code), 'HKDF', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('w2-samen-v1'), info: enc.encode('sleutel') }, base, 256);
+      return b64(bits);
+    },
+    async syncWatch(cs) {
+      const { canWatch, N, rawKey, stil } = cs;
+      if (!canWatch() || !cs.cfg) return 'n/a';
+      const on = !!cs.cfg.meldingen;
+      // Vanaf native 17 kijkt de app ook zonder meldingen af en toe in de database, zodat de widget Boodschappen bij
+      // blijft (meld = wel of geen melding). Oudere apps kennen 'meld' niet: daar alleen aan als je meldingen wilt.
+      const widget = !!N.widgetVers;
+      if (!on && !widget) return N.samenWatch(JSON.stringify({ on: false }));
+      const k = cs.keys || await derive(cs.cfg.code);
+      return N.samenWatch(JSON.stringify({ on: true, meld: on, url: cs.cfg.url, room: k.room, key: await rawKey(cs.cfg.code), me: cs.cfg.me ? cs.cfg.me.id : '', uit: stil() }));
+    },
+    async setWatch(cs, on) {
+      const { K, syncWatch } = cs;
+      cs.cfg.meldingen = !!on;
+      D.set(K('samen-cfg'), cs.cfg);
+      return syncWatch();
+    },
+    async zetStil(cs, lijst, isStil) {
+      const { K, stil, syncWatch, webPush } = cs;
+      if (!cs.cfg) return;
+      const l = new Set(stil());
+      if (isStil) l.add(lijst); else l.delete(lijst);
+      cs.cfg.stil = [...l];
+      D.set(K('samen-cfg'), cs.cfg);
+      try { await syncWatch(); } catch (e) { meldStil(e, 'verbinding'); }
+      if (cs.cfg.webpush) try { await webPush(true); } catch (e) { meldStil(e, 'gegevens'); }
+    },
+    /** Web-push aan of uit. Geeft 'ok', 'beginscherm' (iPhone: eerst op het beginscherm zetten), 'geweigerd', 'kan-niet' of 'fout'. */
+    async webPush(cs, on) {
+      const { isIos, K, opBeginscherm, PUSH, webPushKan } = cs;
+      if (!cs.cfg || !webPushKan()) return 'kan-niet';
+      const k = cs.keys || await derive(cs.cfg.code);
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!on) {
+        cs.cfg.webpush = false; D.set(K('samen-cfg'), cs.cfg);
+        await pushUit(PUSH, k, reg);
+        return 'ok';
+      }
+      if (isIos() && !opBeginscherm()) return 'beginscherm';
+      if (!reg) return 'kan-niet';
+      if (!await magMelden()) return 'geweigerd';
+      if (!await pushAan(cs, k, reg)) return 'fout';
+      cs.cfg.webpush = true; D.set(K('samen-cfg'), cs.cfg);
+      return 'ok';
+    },
+    pushNieuw(cs, lijst) {
+      const { pushStuur } = cs;
+      if (!cs.cfg || !cs.cfg.me || !lijst) return;
+      cs.pushBuf[lijst] = (cs.pushBuf[lijst] || 0) + 1;
+      clearTimeout(cs.pushT); cs.pushT = setTimeout(() => pushStuur().catch(() => {}), 20000);
+      if (cs.pushT && cs.pushT.unref) cs.pushT.unref();   // in node (tests) niet blijven wachten
+    },
+    async pushStuur(cs) {
+      const { PUSH, slot } = cs;
+      const buf = cs.pushBuf; cs.pushBuf = {};
+      if (!cs.cfg || !cs.cfg.me) return;
+      const k = cs.keys || await derive(cs.cfg.code);
+      const waar = 'samen/index.html' + (slot ? '?r=' + encodeURIComponent(slot) : '');
+      for (const [lijst, n] of Object.entries(buf)) {
+        const titel = pushTitel(cs, lijst, n);
+        try {
+          await fetch(PUSH + '/meld', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ room: k.room, door: cs.cfg.me.id, lijst, titel: titel.slice(0, 120), url: waar + '#l=' + lijst }) });
+        } catch (e) { meldStil(e, 'verbinding'); }
+      }
+    },
+    meldVerdwenen(cs, kind, ids) {
+      const { emit, saveVerdw, verdwenenIds } = cs;
+      if (!ids.length) return;
+      if (!cs.verdw || cs.verdw.keuze) cs.verdw = { t: Date.now(), soorten: {}, keuze: '' };
+      cs.verdw.soorten[kind] = [...new Set(verdwenenIds(kind).concat(ids))];
+      saveVerdw();
+      emit('verdwenen');
+    },
+    /** deel.js (of hieronder) heeft deze ids afgehandeld. */
+    verdwenenKlaar(cs, kind, ids) {
+      const { saveVerdw } = cs;
+      if (!cs.verdw || !cs.verdw.soorten[kind]) return;
+      const weg = new Set(ids);
+      cs.verdw.soorten[kind] = cs.verdw.soorten[kind].filter(id => !weg.has(id));
+      if (!cs.verdw.soorten[kind].length) delete cs.verdw.soorten[kind];
+      if (!Object.keys(cs.verdw.soorten).length) cs.verdw = null;
+      saveVerdw();
+    },
+    /** Antwoord op de vraag: 'terug' = alles weer in de groep zetten, 'weg' = hier ook weghalen. */
+    kiesVerdwenen(cs, keuze) {
+      const { emit, put, saveData, saveVerdw, seenV, verdwenenKlaar } = cs;
+      if (!cs.verdw || !['terug', 'weg'].includes(keuze)) return;
+      cs.verdw.keuze = keuze;
+      saveVerdw();
+      for (const [kind, ids] of Object.entries(cs.verdw.soorten)) {
+        const klaar = [];
+        for (const id of ids) {
+          if (!cs.data[kind] || !cs.data[kind][id]) continue;   // bv. Reizen na herstarten: dat regelt deel.js op de pagina zelf
+          if (keuze === 'terug') { const o = Object.assign({}, cs.data[kind][id]); delete o.t; put(kind, id, o); klaar.push(id); }
+          else {
+            delete cs.data[kind][id]; delete seenV[kind + '/' + id];
+            // Onderdelen die via deel.js delen (Recepten, Aftellen, ...) halen het daarna ook uit hun eigen opslag.
+            if (BASIC.has(kind)) klaar.push(id);
+          }
+        }
+        verdwenenKlaar(kind, klaar);
+      }
+      saveData();
+      emit('data');
+    },
+    // ---------------------------------------------------------------- samenvatting voor startscherm
+    summary(cs) {
+      const { K } = cs;
+      const lijsten = Object.entries(cs.data.lijsten).map(([id, l]) => Object.assign({ id }, l))
+        .sort((a, b) => (a.pos || 0) - (b.pos || 0) || (a.gemaakt || 0) - (b.gemaakt || 0));
+      const items = Object.entries(cs.data.items).map(([id, it]) => Object.assign({ id }, it));
+      const seen = D.get(K('samen-seen'), {}) || {};
+      const me = cs.cfg && cs.cfg.me ? cs.cfg.me.id : '';
+      return {
+        lijsten: lijsten.map(l => {
+          const its = items.filter(i => i.lijst === l.id);
+          const open = its.filter(i => !i.ok && i.status !== 'nietnodig');
+          const t = D.date.today();
+          return {
+            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort, woord: l.woord || '',
+            open: open.length, klaar: its.filter(i => i.ok).length, voorstel: open.filter(i => i.status === 'potentieel').length,
+            laat: open.filter(i => i.datum && i.datum < t).length,
+            nieuw: open.filter(i => i.door !== me && (i.gemaakt || 0) > (seen[l.id] || 0)).length
+          };
+        }),
+        todo: items.filter(i => !i.ok && i.datum && (!i.wie || i.wie === 'samen' || i.wie === me))
+          .map(i => ({ id: i.id, lijst: i.lijst, tekst: i.tekst, datum: i.datum, wie: i.wie }))
+          .sort((a, b) => a.datum < b.datum ? -1 : 1).slice(0, 6),
+        leden: Object.values(cs.data.leden).map(m => m.naam),
+        t: Date.now()
+      };
+    },
+    saveDash(cs) {
+      const { K, saveDash, slot, summary } = cs;
+      if (!cs.cfg) return;
+      D.set(K('dash-samen'), summary());
+      if (slot) return;   // widget op het startscherm: alleen je eerste Samen
+      // widget op het startscherm: eerste boodschappenlijst met wat er nog open staat
+      try {
+        const l = eersteBoodschappen(cs.data);
+        if (l && window.W2 && W2.publish) boodschappenWidget(cs.data, l, saveDash);
+      } catch (e) { meldStil(e, 'boodschappenlijst'); }
+    },
+    async start(cs) {
+      const { flush, setStatus, startStream, stopStream, syncWatch } = cs;
+      if (!cs.cfg || cs.started) return !!cs.cfg;
+      cs.started = true;
+      cs.keys = await derive(cs.cfg.code);
+      syncWatch().catch(() => {});
+      if (cs.wired) { startStream(); flush(); return true; }
+      cs.wired = true;
+      addEventListener('online', () => { cs.esFails = 0; cs.backoff = 2000; startStream(); flush(); });
+      addEventListener('offline', () => { stopStream(); setStatus('offline'); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { stopStream(); clearTimeout(cs.retryT); }
+        else { cs.backoff = 2000; startStream(); flush(); }
+      });
+      startStream();
+      flush();
+      return true;
+    },
+    stop(cs) { const { stopStream } = cs; stopStream(); clearTimeout(cs.retryT); },
+    /** Eenmalig ophalen (startscherm): samenvatting bijwerken zonder live verbinding. */
+    async peek(cs) {
+      const { applyPut, fetchAll, flush, reconcile } = cs;
+      if (!cs.cfg || navigator.onLine === false) return false;
+      try {
+        cs.keys = cs.keys || await derive(cs.cfg.code);
+        const all = await fetchAll();
+        applyPut('/', all); cs.synced = true;
+        await reconcile(true);
+        if (cs.queue.length) await flush();
+        return true;
+      } catch (e) { return false; }
+    },
+    /** Vooraf kijken wat er bij een code staat (bij meedoen): wie er al lid zijn en hoeveel lijsten. */
+    async preview(cs, urlIn, code) {
+      const url = goedeUrl(urlIn);
+      const k = await derive(code);
+      const all = (await haalRuimte(url, k.room)) || {};
+      const leden = await leesLeden(k.key, all);
+      return { url, leden, lijsten: Object.keys(all.lijsten || {}).length };
+    },
+    /** Koppelen. Nieuw: lege ruimte met een paar lijsten. Meedoen: eerst kijken of er iets staat. */
+    async setup(cs, opts) {
+      const { emptyData, K, put, saveData, saveQueue, slot, start } = cs;
+      const url = goedeUrl(opts.url);
+      const code = opts.code || newCode();
+      const me = nieuwLid(opts);
+      const next = { url, code, me, sinds: Date.now() };
+      const k = await derive(code);
+      const kijk = opts.check !== false;
+      const found = kijk ? await haalRuimte(url, k.room) : null;
+      if (opts.join && kijk && !(found && found.lijsten)) {
+        const e = new Error('Bij deze code staan nog geen lijsten. Klopt de code?');
+        e.empty = true; throw e;
+      }
+      cs.cfg = next; D.set(K('samen-cfg'), cs.cfg);
+      cs.data = emptyData(); cs.queue = []; cs.raw = emptyData(); cs.synced = false;
+      saveData(); saveQueue();
+      cs.keys = k;
+      if (!opts.als) put('leden', me.id, { naam: me.naam, kleur: me.kleur, sinds: Date.now() });
+      if (!opts.join) eersteLijsten(put, slot, me);
+      cs.started = false;
+      await start();
+      return cs.cfg;
+    },
+    leave(cs) {
+      const { canWatch, emptyData, K, N, setStatus, stop } = cs;
+      stop();
+      try { if (canWatch()) N.samenWatch(JSON.stringify({ on: false })); } catch (e) { meldStil(e, 'gegevens'); }
+      cs.cfg = null; cs.keys = null; cs.started = false; cs.synced = false;
+      cs.data = emptyData(); cs.queue = []; cs.raw = emptyData();
+      cs.verdw = null;
+      [K('samen-cfg'), K('samen-data'), K('samen-queue'), K('samen-niet'), K('samen-verdwenen'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) { meldStil(e, 'opslaan'); } });
+      setStatus('uit');
+    },
+    setMe(cs, patch) {
+      const { K, put, update } = cs;
+      cs.cfg.me = Object.assign({}, cs.cfg.me, patch);
+      D.set(K('samen-cfg'), cs.cfg);
+      update('leden', cs.cfg.me.id, patch) || put('leden', cs.cfg.me.id, Object.assign({ sinds: Date.now() }, { naam: cs.cfg.me.naam, kleur: cs.cfg.me.kleur }));
+    },
+    invite(cs) {
+      const { slot } = cs;
+      const groep = slot ? ruimteNaam(slot) : '';
+      return (groep ? 'Doe mee met de groep "' + groep + '" in W2 Apps: lijstjes en kosten delen.\n' : 'Doe mee met onze gedeelde lijstjes in W2 Apps.\n') +
+        'Code: ' + prettyCode(cs.cfg.code) + '\n' +
+        (cs.cfg.url !== DEFAULT_URL ? 'Server: ' + cs.cfg.url + '\n' : '') +
+        'Android: W2 Apps › Samen › 🔑 Code invoeren, of deel dit bericht naar W2 Apps. App nog niet? ' + APK_LINK + '\n' +
+        'iPhone of laptop: open ' + WEB_LINK + ' in Safari of Chrome › Samen › Koppelen.';
+    },
+    /** Eerste van twee berichten: de uitleg, zonder code. De code gaat los erachteraan (prettyCode), zodat de ander hem
+        in één keer kan kopiëren. Bewust geen hij/zij: wie er meedoet kan iedereen zijn. */
+    inviteIntro(cs) {
+      const { slot } = cs;
+      const groep = slot ? ruimteNaam(slot) : '';
+      return (groep ? 'Doe mee met de groep "' + groep + '" in W2 Apps: lijstjes en kosten delen.\n' : 'Doe mee met onze gedeelde lijstjes in W2 Apps.\n') +
+        'In het volgende bericht staat de code. Houd dat bericht ingedrukt en kies Kopiëren.\n' +
+        (cs.cfg.url !== DEFAULT_URL ? 'Server: ' + cs.cfg.url + '\n' : '') +
+        'Android: W2 Apps › Samen › 🔑 Code invoeren › Plakken. App nog niet? ' + APK_LINK + '\n' +
+        'iPhone of laptop: open ' + WEB_LINK + ' in Safari of Chrome › Samen › Koppelen.';
+    }
+  };
+  // binnenkomende gegevens, de live verbinding, versturen en bestanden staan in sync-net.js
+  Object.assign(SYNC, window.W2SyncNet({ D, KINDS, BASIC, PRIVATE, CHUNK, seal, open, ID_OK, schoon }));
+
   function maak(slot) {
     const K = n => (slot ? n + '@' + slot : n);
     // ---------------------------------------------------------------- meldingen (app met native 8)
@@ -128,26 +471,6 @@
     // dezelfde sleutel (afgeleid uit de code, nooit de code zelf); ontsleutelen gebeurt op de telefoon.
     const N = window.W2Native || null;
     const canWatch = () => !slot && !!(N && N.samenWatch);   // meldingen: alleen je eerste Samen
-    async function rawKey(code) {
-      const base = await crypto.subtle.importKey('raw', enc.encode('w2-samen:' + code), 'HKDF', false, ['deriveBits']);
-      const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('w2-samen-v1'), info: enc.encode('sleutel') }, base, 256);
-      return b64(bits);
-    }
-    async function syncWatch() {
-      if (!canWatch() || !cfg) return 'n/a';
-      const on = !!cfg.meldingen;
-      // Vanaf native 17 kijkt de app ook zonder meldingen af en toe in de database, zodat de widget Boodschappen bij
-      // blijft (meld = wel of geen melding). Oudere apps kennen 'meld' niet: daar alleen aan als je meldingen wilt.
-      const widget = !!N.widgetVers;
-      if (!on && !widget) return N.samenWatch(JSON.stringify({ on: false }));
-      const k = keys || await derive(cfg.code);
-      return N.samenWatch(JSON.stringify({ on: true, meld: on, url: cfg.url, room: k.room, key: await rawKey(cfg.code), me: cfg.me ? cfg.me.id : '', uit: stil() }));
-    }
-    async function setWatch(on) {
-      cfg.meldingen = !!on;
-      D.set(K('samen-cfg'), cfg);
-      return syncWatch();
-    }
 
     // ---------------------------------------------------------------- meldingen per lijst, en op de iPhone (F4)
     /* Per lijst uit te zetten (cfg.stil = [lijst-id], alleen op deze telefoon). In de app kijkt SamenWatch zelf;
@@ -157,66 +480,12 @@
        de telefoons in die ruimte die web-push aan hebben (niet naar jezelf, en niet als die lijst daar stil staat). */
     const PUSH = 'https://w2-claude.boschwouter92.workers.dev/push';
     const stil = () => (cfg && Array.isArray(cfg.stil) ? cfg.stil.filter(x => typeof x === 'string').slice(0, 200) : []);
-    async function zetStil(lijst, isStil) {
-      if (!cfg) return;
-      const l = new Set(stil());
-      if (isStil) l.add(lijst); else l.delete(lijst);
-      cfg.stil = [...l];
-      D.set(K('samen-cfg'), cfg);
-      try { await syncWatch(); } catch (e) {}
-      if (cfg.webpush) try { await webPush(true); } catch (e) {}
-    }
     const webPushKan = () => !N && !!(window.navigator && navigator.serviceWorker && window.PushManager && window.Notification);
     /** iPhone/iPad: web-push werkt alleen als de webversie vanaf het beginscherm geopend is. */
     const opBeginscherm = () => { try { return !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
     const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const b64u = s => { const t = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(t, c => c.charCodeAt(0)); };
-    /** Web-push aan of uit. Geeft 'ok', 'beginscherm' (iPhone: eerst op het beginscherm zetten), 'geweigerd', 'kan-niet' of 'fout'. */
-    async function webPush(on) {
-      if (!cfg || !webPushKan()) return 'kan-niet';
-      const k = keys || await derive(cfg.code);
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (!on) {
-        cfg.webpush = false; D.set(K('samen-cfg'), cfg);
-        try { const sub = reg && await reg.pushManager.getSubscription(); if (sub) await fetch(PUSH + '/uit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, endpoint: sub.endpoint }) }); } catch (e) {}
-        return 'ok';
-      }
-      if (isIos() && !opBeginscherm()) return 'beginscherm';
-      if (!reg) return 'kan-niet';
-      if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return 'geweigerd';
-      try {
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-          const r = await fetch(PUSH + '/sleutel'); if (!r.ok) return 'fout';
-          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u((await r.json()).key) });
-        }
-        const r = await fetch(PUSH + '/aan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room: k.room, me: cfg.me ? cfg.me.id : '', sub: sub.toJSON(), uit: stil() }) });
-        if (!r.ok) return 'fout';
-      } catch (e) { return 'fout'; }
-      cfg.webpush = true; D.set(K('samen-cfg'), cfg);
-      return 'ok';
-    }
     let pushBuf = {}, pushT = null;
-    function pushNieuw(lijst) {
-      if (!cfg || !cfg.me || !lijst) return;
-      pushBuf[lijst] = (pushBuf[lijst] || 0) + 1;
-      clearTimeout(pushT); pushT = setTimeout(() => pushStuur().catch(() => {}), 20000);
-      if (pushT && pushT.unref) pushT.unref();   // in node (tests) niet blijven wachten
-    }
-    async function pushStuur() {
-      const buf = pushBuf; pushBuf = {};
-      if (!cfg || !cfg.me) return;
-      const k = keys || await derive(cfg.code);
-      for (const [lijst, n] of Object.entries(buf)) {
-        const l = data.lijsten && data.lijsten[lijst];
-        const naam = l ? ((l.emoji || '') + ' ' + (l.naam || 'Lijst')).trim() : 'een gedeelde lijst';
-        const titel = (cfg.me.naam || 'Iemand') + ' zette ' + (n === 1 ? 'iets' : n + ' dingen') + ' op ' + naam;
-        try {
-          await fetch(PUSH + '/meld', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ room: k.room, door: cfg.me.id, lijst, titel: titel.slice(0, 120), url: 'samen/index.html' + (slot ? '?r=' + encodeURIComponent(slot) : '') + '#l=' + lijst }) });
-        } catch (e) {}
-      }
-    }
 
     // ---------------------------------------------------------------- toestand
     const listeners = new Set();
@@ -240,43 +509,6 @@
     let verdw = D.get(K('samen-verdwenen'), null);
     const saveVerdw = () => D.set(K('samen-verdwenen'), verdw && Object.values(verdw.soorten).some(l => l.length) ? verdw : null);
     const verdwenenIds = kind => (verdw && verdw.soorten[kind]) || [];
-    function meldVerdwenen(kind, ids) {
-      if (!ids.length) return;
-      if (!verdw || verdw.keuze) verdw = { t: Date.now(), soorten: {}, keuze: '' };
-      verdw.soorten[kind] = [...new Set(verdwenenIds(kind).concat(ids))];
-      saveVerdw();
-      emit('verdwenen');
-    }
-    /** deel.js (of hieronder) heeft deze ids afgehandeld. */
-    function verdwenenKlaar(kind, ids) {
-      if (!verdw || !verdw.soorten[kind]) return;
-      const weg = new Set(ids);
-      verdw.soorten[kind] = verdw.soorten[kind].filter(id => !weg.has(id));
-      if (!verdw.soorten[kind].length) delete verdw.soorten[kind];
-      if (!Object.keys(verdw.soorten).length) verdw = null;
-      saveVerdw();
-    }
-    /** Antwoord op de vraag: 'terug' = alles weer in de groep zetten, 'weg' = hier ook weghalen. */
-    function kiesVerdwenen(keuze) {
-      if (!verdw || !['terug', 'weg'].includes(keuze)) return;
-      verdw.keuze = keuze;
-      saveVerdw();
-      for (const [kind, ids] of Object.entries(verdw.soorten)) {
-        const klaar = [];
-        for (const id of ids) {
-          if (!data[kind] || !data[kind][id]) continue;   // bv. Reizen na herstarten: dat regelt deel.js op de pagina zelf
-          if (keuze === 'terug') { const o = Object.assign({}, data[kind][id]); delete o.t; put(kind, id, o); klaar.push(id); }
-          else {
-            delete data[kind][id]; delete seenV[kind + '/' + id];
-            // Onderdelen die via deel.js delen (Recepten, Aftellen, ...) halen het daarna ook uit hun eigen opslag.
-            if (BASIC.has(kind)) klaar.push(id);
-          }
-        }
-        verdwenenKlaar(kind, klaar);
-      }
-      saveData();
-      emit('data');
-    }
 
     const emit = what => { saveDash(); listeners.forEach(fn => { try { fn(what || 'data'); } catch (e) { console.error(e); } }); };
     const saveData = () => D.set(K('samen-data'), Object.fromEntries(KINDS.filter(k => !PRIVATE.has(k)).map(k => [k, data[k]])));
@@ -285,454 +517,51 @@
     const pending = () => new Set(queue.map(q => q.k + '/' + q.id)).size;
     const base = () => cfg.url + '/r/' + keys.room;
 
-    // ---------------------------------------------------------------- binnenkomende gegevens
-    function applyPut(path, val) {
-      const p = path.split('/').filter(Boolean);
-      if (!p.length) { raw = emptyData(); if (val && typeof val === 'object') KINDS.forEach(k => { raw[k] = val[k] || {}; }); return; }
-      if (!KINDS.includes(p[0])) return;
-      if (p.length === 1) { raw[p[0]] = val || {}; return; }
-      const id = p[1];
-      if (p.length === 2) { if (val == null) delete raw[p[0]][id]; else raw[p[0]][id] = val; return; }
-      // dieper pad (bv. items/x/v): binnen het item zetten
-      const node = raw[p[0]][id] = Object.assign({}, raw[p[0]][id] || {});
-      if (val == null) delete node[p[2]]; else node[p[2]] = val;
-    }
-    function applyPatch(path, obj) {
-      Object.entries(obj || {}).forEach(([k, v]) => applyPut((path === '/' ? '' : path) + '/' + k, v));
-    }
 
     let reconciling = Promise.resolve();
-    function reconcile(full) {
-      reconciling = reconciling.then(async () => {
-        if (!keys) return;
-        const waiting = new Set(queue.map(q => q.k + '/' + q.id));
-        let changed = false;
-        for (const k of KINDS) {
-          for (const [id, node] of Object.entries(raw[k])) {
-            const tag = k + '/' + id;
-            if (!node || typeof node.v !== 'string' || waiting.has(tag) || !ID_OK.test(id)) continue;
-            if (seenV[tag] === node.v && data[k][id]) continue;
-            try {
-              const obj = schoon(await open(keys.key, node.v));
-              seenV[tag] = node.v;
-              // De stand in Firebase is leidend (de volgorde waarin de server het kreeg), behalve wat hier nog wacht.
-              if (JSON.stringify(data[k][id] || null) !== JSON.stringify(obj)) { data[k][id] = obj; changed = true; }
-            } catch (e) {
-              // Niet te ontsleutelen: andere code of kapot. Overslaan.
-              seenV[tag] = node.v;
-            }
-          }
-        }
-        // Verwijderd bij de ander: alleen na een volledige stand, en niet als hier nog iets op versturen wacht.
-        if (synced) {
-          const weg = [];
-          let totaal = 0;
-          for (const k of KINDS) {
-            const vast = new Set(verdw && !verdw.keuze ? verdwenenIds(k) : []);   // wacht nog op de vraag
-            for (const id of Object.keys(data[k])) {
-              totaal++;
-              const tag = k + '/' + id;
-              if (!raw[k][id] && !waiting.has(tag) && !vast.has(id)) weg.push([k, id]);
-            }
-          }
-          // Meer dan de helft in één keer weg (en niet maar een paar dingen): niets weggooien, eerst vragen.
-          if (weg.length >= 3 && weg.length * 2 > totaal) {
-            const per = {};
-            weg.forEach(([k, id]) => (per[k] = per[k] || []).push(id));
-            Object.entries(per).forEach(([k, ids]) => meldVerdwenen(k, ids));
-          } else {
-            weg.forEach(([k, id]) => { delete data[k][id]; delete seenV[k + '/' + id]; changed = true; });
-          }
-        }
-        if (full) { lastSync = Date.now(); D.set(K('samen-last'), lastSync); }
-        if (changed) saveData();
-        // widget Boodschappen: groen bolletje = net gelijk met de database (alleen je eerste Samen)
-        if (!slot && window.W2 && W2.vers) W2.vers('boodschappen');
-        emit(changed ? 'data' : 'sync');
-      }).catch(e => console.error(e));
-      return reconciling;
-    }
 
-    // ---------------------------------------------------------------- live verbinding
-    function startStream() {
-      stopStream();
-      if (!cfg || !keys) return;
-      if (navigator.onLine === false) { setStatus('offline'); return; }
-      if (esFails >= 3 || typeof EventSource !== 'function') { startPoll(); return; }
-      setStatus(status === 'live' ? 'live' : 'verbinden');
-      esGotData = false;
-      try { es = new EventSource(base() + '.json'); } catch (e) { esFails++; startPoll(); return; }
-      es.addEventListener('put', ev => {
-        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        esGotData = true; esFails = 0; backoff = 2000;
-        const full = m.path === '/';
-        applyPut(m.path, m.data);
-        if (full) synced = true;
-        setStatus('live');
-        reconcile(full);
-        if (full) flush();
-      });
-      es.addEventListener('patch', ev => {
-        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-        applyPatch(m.path, m.data);
-        reconcile(false);
-      });
-      es.addEventListener('keep-alive', () => { if (status !== 'live' && synced) setStatus('live'); });
-      es.addEventListener('cancel', () => { stopStream(); setStatus('fout', 'Geen toegang tot de database. Kloppen de regels in Firebase?'); });
-      es.onerror = () => {
-        if (!es) return;
-        if (es.readyState === 2 /* CLOSED */) {
-          stopStream();
-          if (!esGotData) esFails++;
-          setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
-          retry(startStream);
-        } else if (!esGotData) {
-          // Blijft hangen bij opnieuw verbinden zonder ooit iets te krijgen: na een paar keer overstappen op ophalen.
-          if (++esFails >= 3) { stopStream(); startPoll(); }
-          else setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
-        } else setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
-      };
-    }
-    function stopStream() {
-      if (es) { try { es.close(); } catch (e) {} es = null; }
-      clearTimeout(pollT); pollT = null;
-    }
-    function retry(fn) {
-      clearTimeout(retryT);
-      retryT = setTimeout(fn, backoff);
-      backoff = Math.min(backoff * 2, 60000);
-    }
-
-    async function fetchAll() {
-      const r = await fetch(base() + '.json', { cache: 'no-store' });
-      if (r.status === 401 || r.status === 403) throw Object.assign(new Error('Geen toegang tot de database. Kloppen de regels in Firebase?'), { fatal: true });
-      if (r.status === 404) throw Object.assign(new Error('Database niet gevonden. Klopt het adres?'), { fatal: true });
-      if (!r.ok) throw new Error('Database gaf fout ' + r.status);
-      return r.json();
-    }
-    function startPoll() {
-      stopStream();
-      const tick = async () => {
-        if (document.hidden || !keys) return;
-        try {
-          const all = await fetchAll();
-          applyPut('/', all); synced = true;
-          setStatus('live', 'ophalen');
-          await reconcile(true);
-          flush();
-          backoff = 2000;
-          pollT = setTimeout(tick, 4000);
-        } catch (e) {
-          if (e.fatal) { setStatus('fout', e.message); return; }
-          setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
-          pollT = setTimeout(tick, backoff); backoff = Math.min(backoff * 2, 60000);
-        }
-      };
-      tick();
-      // Af en toe toch weer de stream proberen
-      clearTimeout(retryT);
-      retryT = setTimeout(() => { esFails = 0; startStream(); }, 5 * 60000);
-    }
-
-    // ---------------------------------------------------------------- versturen
-    async function send(body) {
-      const r = await fetch(base() + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      return r.status;
-    }
-    async function flush() {
-      if (flushing || !keys || !queue.length || navigator.onLine === false) return;
-      flushing = true;
-      const batch = queue.slice();
-      try {
-        // Samen-lijsten en de rest apart versturen: als de regels in Firebase de nieuwe soorten nog niet kennen,
-        // blijven de lijsten gewoon werken.
-        const groups = [{}, {}], sentN = [new Set(), new Set()];
-        const seen = new Set();
-        for (const q of batch.slice().reverse()) {   // laatste wijziging per item telt
-          const tag = q.k + '/' + q.id, g = BASIC.has(q.k) ? 0 : 1;
-          sentN[g].add(q.n);
-          if (seen.has(tag)) continue;
-          seen.add(tag);
-          const obj = data[q.k] && data[q.k][q.id];
-          if (obj) {
-            const v = await seal(keys.key, obj);
-            // Te groot voor de database (regels: v < 1.000.000 tekens): niet versturen, anders blokkeert het alles
-            // wat in dezelfde zending zit. Wordt gemeld; bij de volgende wijziging wordt het opnieuw geprobeerd.
-            if (v.length >= MAX_V) { niet[tag] = { k: q.k, id: q.id, waarom: 'groot', grootte: v.length }; continue; }
-            delete niet[tag];
-            groups[g][tag] = { v, t: obj.t || Date.now() };
-            seenV[tag] = v;
-          } else if (q.del) { groups[g][tag] = null; delete niet[tag]; }
-          // anders: inhoud niet meer bekend (app herstart); deel.js stuurt het later opnieuw
-        }
-        const done = new Set();
-        let refused = '';
-        for (const g of [0, 1]) {
-          if (!sentN[g].size) continue;
-          if (g === 1 && rulesOld && Date.now() - rulesOld < 60000) continue;
-          if (Object.keys(groups[g]).length) {
-            let st = await send(groups[g]);
-            let ok = groups[g];
-            // Geweigerd en er zat meer dan één ding in: één voor één proberen, zodat één fout item (te groot,
-            // onbekend onderdeel) de rest niet tegenhoudt.
-            if (g === 1 && (st === 401 || st === 403 || st === 400) && Object.keys(groups[g]).length > 1) {
-              ok = {};
-              for (const [tag, val] of Object.entries(groups[g])) {
-                const s1 = await send({ [tag]: val });
-                if (s1 >= 200 && s1 < 300) { ok[tag] = val; delete niet[tag]; }
-                else if (s1 === 401 || s1 === 403 || s1 === 400) { const [k, id] = tag.split('/'); niet[tag] = { k, id, waarom: 'geweigerd' }; }
-                else throw new Error('fout ' + s1);
-              }
-              st = Object.keys(ok).length ? 200 : st;
-            }
-            if (st === 401 || st === 403 || st === 400) {
-              if (g === 1) { rulesOld = Date.now(); refused = 'De database-regels in Firebase kennen een nieuw onderdeel (bv. weekmenu of kosten) nog niet. Kopieer de nieuwe regels via Samen › tandwiel › database-regels kopiëren en plak ze in Firebase.'; continue; }
-              setStatus('fout', 'Opslaan geweigerd door de database. Kloppen de regels in Firebase?'); flushing = false; return;
-            }
-            if (st < 200 || st >= 300) throw new Error('fout ' + st);
-            if (g === 1) rulesOld = false;
-            Object.entries(ok).forEach(([tag, val]) => { const [k, id] = tag.split('/'); if (val) raw[k][id] = val; else delete raw[k][id]; });
-          }
-          sentN[g].forEach(n => done.add(n));
-        }
-        queue = queue.filter(q => !done.has(q.n));
-        saveQueue();
-        D.set(K('samen-niet'), niet);
-        flushing = false;
-        if (refused) { setStatus('fout', refused); clearTimeout(flush._t); flush._t = setTimeout(flush, 60000); }
-        emit('sync');
-        if (queue.some(q => BASIC.has(q.k) || !rulesOld)) flush();
-        else if (!refused && status !== 'live') startStream();
-      } catch (e) {
-        flushing = false;
-        setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
-        clearTimeout(flush._t);
-        flush._t = setTimeout(flush, backoff);
-      }
-    }
-
-    function put(kind, id, obj) {
-      // iets nieuws op een lijst gezet: de anderen (web-push) laten weten
-      if (kind === 'items' && obj && !obj.ok && !data.items[id] && obj.lijst) pushNieuw(obj.lijst);
-      obj = Object.assign({}, obj, { t: Date.now() });
-      data[kind][id] = obj;
-      queue.push({ k: kind, id, n: ++seq });
-      saveData(); saveQueue(); emit('data');
-      flush();
-      return obj;
-    }
-    function del(kind, id) {
-      if (!data[kind][id] && !PRIVATE.has(kind)) return;
-      delete data[kind][id];
-      queue.push({ k: kind, id, n: ++seq, del: true });
-      saveData(); saveQueue(); emit('data');
-      flush();
-    }
     const update = (kind, id, patch) => data[kind][id] ? put(kind, id, Object.assign({}, data[kind][id], patch)) : null;
 
     // ---------------------------------------------------------------- bestanden (documenten, foto's)
     const sbase = id => cfg.url + '/s/' + keys.room + '/' + id;
-    /** Bestand delen: inhoud (base64 of andere tekst) in versleutelde stukjes, daarna de beschrijving. */
-    async function uploadFile(id, meta, text) {
-      if (!keys) throw new Error('niet gekoppeld');
-      const n = Math.max(1, Math.ceil(text.length / CHUNK));
-      for (let i = 0; i < n; i++) {
-        const v = await seal(keys.key, { d: text.slice(i * CHUNK, (i + 1) * CHUNK) });
-        const r = await fetch(sbase(id) + '/' + i + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v, t: Date.now() }) });
-        if (r.status === 401 || r.status === 403 || r.status === 400) { rulesOld = Date.now(); throw new Error('regels'); }
-        if (!r.ok) throw new Error('fout ' + r.status);
-      }
-      put('bestanden', id, Object.assign({}, meta, { delen: n, lengte: text.length }));
-    }
-    async function downloadFile(id) {
-      const meta = data.bestanden[id];
-      if (!meta || !keys) return null;
-      const r = await fetch(sbase(id) + '.json', { cache: 'no-store' });
-      if (!r.ok) throw new Error('fout ' + r.status);
-      const parts = (await r.json()) || {};
-      let out = '';
-      for (let i = 0; i < meta.delen; i++) {
-        const node = Array.isArray(parts) ? parts[i] : parts[i] || parts[String(i)];
-        if (!node) return null;   // nog niet helemaal geüpload
-        out += (await open(keys.key, node.v)).d;
-      }
-      return out.length === meta.lengte ? out : null;
-    }
-    async function deleteFile(id) {
-      if (!keys) return;
-      del('bestanden', id);
-      try { await fetch(sbase(id) + '.json', { method: 'DELETE' }); } catch (e) {}
-    }
 
-    // ---------------------------------------------------------------- samenvatting voor startscherm
-    function summary() {
-      const lijsten = Object.entries(data.lijsten).map(([id, l]) => Object.assign({ id }, l))
-        .sort((a, b) => (a.pos || 0) - (b.pos || 0) || (a.gemaakt || 0) - (b.gemaakt || 0));
-      const items = Object.entries(data.items).map(([id, it]) => Object.assign({ id }, it));
-      const seen = D.get(K('samen-seen'), {}) || {};
-      const me = cfg && cfg.me ? cfg.me.id : '';
-      return {
-        lijsten: lijsten.map(l => {
-          const its = items.filter(i => i.lijst === l.id);
-          const open = its.filter(i => !i.ok && i.status !== 'nietnodig');
-          const t = D.date.today();
-          return {
-            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort, woord: l.woord || '',
-            open: open.length, klaar: its.filter(i => i.ok).length, voorstel: open.filter(i => i.status === 'potentieel').length,
-            laat: open.filter(i => i.datum && i.datum < t).length,
-            nieuw: open.filter(i => i.door !== me && (i.gemaakt || 0) > (seen[l.id] || 0)).length
-          };
-        }),
-        todo: items.filter(i => !i.ok && i.datum && (!i.wie || i.wie === 'samen' || i.wie === me))
-          .map(i => ({ id: i.id, lijst: i.lijst, tekst: i.tekst, datum: i.datum, wie: i.wie }))
-          .sort((a, b) => a.datum < b.datum ? -1 : 1).slice(0, 6),
-        leden: Object.values(data.leden).map(m => m.naam),
-        t: Date.now()
-      };
-    }
-    function saveDash() {
-      if (!cfg) return;
-      D.set(K('dash-samen'), summary());
-      if (slot) return;   // widget op het startscherm: alleen je eerste Samen
-      // widget op het startscherm: eerste boodschappenlijst met wat er nog open staat
-      try {
-        const l = Object.entries(data.lijsten || {}).map(([id, x]) => Object.assign({ id }, x)).filter(x => x.soort === 'boodschappen')
-          .sort((a, b) => (a.pos || 0) - (b.pos || 0) || (a.gemaakt || 0) - (b.gemaakt || 0))[0];
-        if (l && window.W2 && W2.publish) {
-          const open = Object.values(data.items || {}).filter(i => i.lijst === l.id && !i.ok && i.status !== 'nietnodig' && i.status !== 'potentieel').sort((a, b) => (a.gemaakt || 0) - (b.gemaakt || 0));
-          const sig = l.id + '|' + open.map(i => i.tekst + i.aantal).join('|');
-          if (sig !== saveDash.last) { saveDash.last = sig; W2.publish('boodschappen', { id: l.id, lijst: l.naam, emoji: l.emoji || '🛒', n: open.length, items: open.slice(0, 4).map(i => (i.aantal ? i.aantal + ' ' : '') + i.tekst) }); }
-        }
-      } catch (e) {}
-    }
 
     // ---------------------------------------------------------------- opstarten
     let started = false, wired = false;
-    async function start() {
-      if (!cfg || started) return !!cfg;
-      started = true;
-      keys = await derive(cfg.code);
-      syncWatch().catch(() => {});
-      if (wired) { startStream(); flush(); return true; }
-      wired = true;
-      addEventListener('online', () => { esFails = 0; backoff = 2000; startStream(); flush(); });
-      addEventListener('offline', () => { stopStream(); setStatus('offline'); });
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { stopStream(); clearTimeout(retryT); }
-        else { backoff = 2000; startStream(); flush(); }
-      });
-      startStream();
-      flush();
-      return true;
-    }
-    function stop() { stopStream(); clearTimeout(retryT); }
-
-    /** Eenmalig ophalen (startscherm): samenvatting bijwerken zonder live verbinding. */
-    async function peek() {
-      if (!cfg || navigator.onLine === false) return false;
-      try {
-        keys = keys || await derive(cfg.code);
-        const all = await fetchAll();
-        applyPut('/', all); synced = true;
-        await reconcile(true);
-        if (queue.length) await flush();
-        return true;
-      } catch (e) { return false; }
-    }
-
-    /** Vooraf kijken wat er bij een code staat (bij meedoen): wie er al lid zijn en hoeveel lijsten. */
-    async function preview(urlIn, code) {
-      const url = cleanUrl(urlIn || DEFAULT_URL);
-      if (!urlOk(url)) throw new Error('Dat database-adres klopt niet. Het eindigt op firebaseio.com of firebasedatabase.app.');
-      const k = await derive(code);
-      const r = await fetch(url + '/r/' + k.room + '.json', { cache: 'no-store' }).catch(() => null);
-      if (!r) throw new Error('Geen verbinding met de database. Heb je internet?');
-      if (r.status === 401 || r.status === 403) throw new Error('De database weigert toegang. Staan de regels in Firebase goed?');
-      if (r.status === 404) throw new Error('Database niet gevonden. Klopt het adres?');
-      if (!r.ok) throw new Error('De database gaf een fout (' + r.status + ').');
-      const all = (await r.json()) || {};
-      const leden = [];
-      for (const [id, node] of Object.entries(all.leden || {})) {
-        if (!ID_OK.test(id)) continue;
-        try { const m = schoon(await open(k.key, node.v)); leden.push(Object.assign({ id }, m)); } catch (e) {}
-      }
-      leden.sort((a, b) => (a.sinds || 0) - (b.sinds || 0));
-      return { url, leden, lijsten: Object.keys(all.lijsten || {}).length };
-    }
-
-    /** Koppelen. Nieuw: lege ruimte met een paar lijsten. Meedoen: eerst kijken of er iets staat. */
-    async function setup(opts) {
-      const url = cleanUrl(opts.url || DEFAULT_URL);
-      if (!urlOk(url)) throw new Error('Dat database-adres klopt niet. Het eindigt op firebaseio.com of firebasedatabase.app.');
-      const code = opts.code || newCode();
-      // Meedoen als iemand die al lid is (bv. dezelfde persoon op een tweede apparaat): zelfde id, naam en kleur.
-      const me = opts.als ? { id: opts.als.id, naam: opts.als.naam, kleur: opts.als.kleur || '#ffc83d' }
-        : { id: D.uid(), naam: (opts.naam || '').trim() || 'Ik', kleur: opts.kleur || '#ffc83d' };
-      const next = { url, code, me, sinds: Date.now() };
-      const k = await derive(code);
-      let found = null;
-      if (opts.check !== false) {
-        const r = await fetch(url + '/r/' + k.room + '.json', { cache: 'no-store' }).catch(() => null);
-        if (!r) throw new Error('Geen verbinding met de database. Heb je internet?');
-        if (r.status === 401 || r.status === 403) throw new Error('De database weigert toegang. Staan de regels in Firebase goed?');
-        if (r.status === 404) throw new Error('Database niet gevonden. Klopt het adres?');
-        if (!r.ok) throw new Error('De database gaf een fout (' + r.status + ').');
-        found = await r.json();
-      }
-      if (opts.join && opts.check !== false && !(found && found.lijsten)) {
-        const e = new Error('Bij deze code staan nog geen lijsten. Klopt de code?');
-        e.empty = true; throw e;
-      }
-      cfg = next; D.set(K('samen-cfg'), cfg);
-      data = emptyData(); queue = []; raw = emptyData(); synced = false;
-      saveData(); saveQueue();
-      keys = k;
-      if (!opts.als) put('leden', me.id, { naam: me.naam, kleur: me.kleur, sinds: Date.now() });
-      if (!opts.join) {
-        const now = Date.now();
-        if (!slot) put('lijsten', D.uid(), { naam: 'Boodschappen', soort: 'boodschappen', emoji: '🛒', kleur: '#5ee07a', pos: 1, door: me.id, gemaakt: now });
-        put('lijsten', D.uid(), { naam: "To-do's", soort: 'todo', emoji: '✅', kleur: '#4d8dff', pos: 2, door: me.id, gemaakt: now + 1 });
-      }
-      started = false;
-      await start();
-      return cfg;
-    }
-
-    function leave() {
-      stop();
-      try { if (canWatch()) N.samenWatch(JSON.stringify({ on: false })); } catch (e) {}
-      cfg = null; keys = null; started = false; synced = false;
-      data = emptyData(); queue = []; raw = emptyData();
-      verdw = null;
-      [K('samen-cfg'), K('samen-data'), K('samen-queue'), K('samen-niet'), K('samen-verdwenen'), 'dash-samen', K('samen-seen'), K('samen-last')].forEach(k => { try { localStorage.removeItem('w2d-' + k); } catch (e) {} });
-      setStatus('uit');
-    }
-
-    function setMe(patch) {
-      cfg.me = Object.assign({}, cfg.me, patch);
-      D.set(K('samen-cfg'), cfg);
-      update('leden', cfg.me.id, patch) || put('leden', cfg.me.id, Object.assign({ sinds: Date.now() }, { naam: cfg.me.naam, kleur: cfg.me.kleur }));
-    }
-
-    function invite() {
-      const groep = slot ? ruimteNaam(slot) : '';
-      return (groep ? 'Doe mee met de groep "' + groep + '" in W2 Apps: lijstjes en kosten delen.\n' : 'Doe mee met onze gedeelde lijstjes in W2 Apps.\n') +
-        'Code: ' + prettyCode(cfg.code) + '\n' +
-        (cfg.url !== DEFAULT_URL ? 'Server: ' + cfg.url + '\n' : '') +
-        'Android: W2 Apps › Samen › 🔑 Code invoeren, of deel dit bericht naar W2 Apps. App nog niet? ' + APK_LINK + '\n' +
-        'iPhone of laptop: open ' + WEB_LINK + ' in Safari of Chrome › Samen › Koppelen.';
-    }
-
-    /** Eerste van twee berichten: de uitleg, zonder code. De code gaat los erachteraan (prettyCode), zodat de ander hem
-        in één keer kan kopiëren. Bewust geen hij/zij: wie er meedoet kan iedereen zijn. */
-    function inviteIntro() {
-      const groep = slot ? ruimteNaam(slot) : '';
-      return (groep ? 'Doe mee met de groep "' + groep + '" in W2 Apps: lijstjes en kosten delen.\n' : 'Doe mee met onze gedeelde lijstjes in W2 Apps.\n') +
-        'In het volgende bericht staat de code. Houd dat bericht ingedrukt en kies Kopiëren.\n' +
-        (cfg.url !== DEFAULT_URL ? 'Server: ' + cfg.url + '\n' : '') +
-        'Android: W2 Apps › Samen › 🔑 Code invoeren › Plakken. App nog niet? ' + APK_LINK + '\n' +
-        'iPhone of laptop: open ' + WEB_LINK + ' in Safari of Chrome › Samen › Koppelen.';
-    }
+    // bewaken, pushberichten, ophalen, versturen, bestanden en uitnodigen: de functies staan in SYNC (buiten maak); cs geeft ze de gedeelde stand mee.
+    // (viaAsync: zoals de oude async-functies; een fout wordt dan een afgewezen belofte)
+    const via = n => (...a) => SYNC[n](cs, ...a), viaAsync = n => async (...a) => SYNC[n](cs, ...a);
+    const rawKey = viaAsync('rawKey'), syncWatch = viaAsync('syncWatch'), setWatch = viaAsync('setWatch'), zetStil = viaAsync('zetStil'),
+      webPush = viaAsync('webPush'), pushNieuw = via('pushNieuw'), pushStuur = viaAsync('pushStuur'), meldVerdwenen = via('meldVerdwenen'),
+      verdwenenKlaar = via('verdwenenKlaar'), kiesVerdwenen = via('kiesVerdwenen'), applyPut = via('applyPut'), applyPatch = via('applyPatch'),
+      reconcile = via('reconcile'), startStream = via('startStream'), stopStream = via('stopStream'), retry = via('retry'),
+      fetchAll = viaAsync('fetchAll'), startPoll = via('startPoll'), send = viaAsync('send'), flush = viaAsync('flush'), put = via('put'),
+      del = via('del'), uploadFile = viaAsync('uploadFile'), downloadFile = viaAsync('downloadFile'), deleteFile = viaAsync('deleteFile'),
+      summary = via('summary'), saveDash = via('saveDash'), start = viaAsync('start'), stop = via('stop'), peek = viaAsync('peek'),
+      preview = viaAsync('preview'), setup = viaAsync('setup'), leave = via('leave'), setMe = via('setMe'), invite = via('invite'),
+      inviteIntro = via('inviteIntro');
+    const cs = { applyPatch, applyPut, b64u, get backoff() { return backoff; }, set backoff(v) { backoff = v; },
+      base, canWatch, get cfg() { return cfg; }, set cfg(v) { cfg = v; },
+      get data() { return data; }, set data(v) { data = v; }, del, emit, emptyData,
+      get es() { return es; }, set es(v) { es = v; },
+      get esFails() { return esFails; }, set esFails(v) { esFails = v; },
+      get esGotData() { return esGotData; }, set esGotData(v) { esGotData = v; }, fetchAll, flush,
+      get flushing() { return flushing; }, set flushing(v) { flushing = v; }, isIos, K,
+      get keys() { return keys; }, set keys(v) { keys = v; },
+      get lastSync() { return lastSync; }, set lastSync(v) { lastSync = v; }, MAX_V, meldVerdwenen, N, niet,
+      opBeginscherm, get pollT() { return pollT; }, set pollT(v) { pollT = v; }, PUSH,
+      get pushBuf() { return pushBuf; }, set pushBuf(v) { pushBuf = v; }, pushNieuw, pushStuur,
+      get pushT() { return pushT; }, set pushT(v) { pushT = v; }, put,
+      get queue() { return queue; }, set queue(v) { queue = v; }, get raw() { return raw; }, set raw(v) { raw = v; },
+      rawKey, reconcile, get reconciling() { return reconciling; }, set reconciling(v) { reconciling = v; }, retry,
+      get retryT() { return retryT; }, set retryT(v) { retryT = v; },
+      get rulesOld() { return rulesOld; }, set rulesOld(v) { rulesOld = v; }, saveDash, saveData, saveQueue,
+      saveVerdw, sbase, seenV, send, get seq() { return seq; }, set seq(v) { seq = v; }, setStatus, slot, start,
+      get started() { return started; }, set started(v) { started = v; }, startPoll, startStream,
+      get status() { return status; }, set status(v) { status = v; }, stil, stop, stopStream, summary,
+      get synced() { return synced; }, set synced(v) { synced = v; }, syncWatch, update,
+      get verdw() { return verdw; }, set verdw(v) { verdw = v; }, verdwenenIds, verdwenenKlaar, webPush, webPushKan,
+      get wired() { return wired; }, set wired(v) { wired = v; } };
 
       const api = {
       DEFAULT_URL,
@@ -757,7 +586,7 @@
       canWatch, setWatch, get watching() { return !!(cfg && cfg.meldingen); },
       stil, zetStil, webPushKan, webPush, opBeginscherm, isIos, get webPushAan() { return !!(cfg && cfg.webpush); },
       watchStatus() { try { return JSON.parse(N.samenWatchStatus()); } catch (e) { return {}; } },
-      seen() { if (slot) return; try { N && N.samenSeen && N.samenSeen(); } catch (e) {} },
+      seen() { if (slot) return; try { N && N.samenSeen && N.samenSeen(); } catch (e) { meldStil(e, 'gegevens'); } },
       _derive: derive, _seal: seal, _open: open
     };
     return api;
@@ -806,7 +635,7 @@
   // Welke groep deze pagina gebruikt: alleen Samen-lijsten en Kosten delen kennen extra groepen (?r=<slot>).
   // De rest (reizen, recepten, aftellen, ...) houdt zijn eigen opslag op de telefoon en deelt alleen met je eerste Samen.
   let want = '';
-  try { if (window.W2_GROEPEN) want = new URLSearchParams(location.search).get('r') || ''; } catch (e) {}
+  try { if (window.W2_GROEPEN) want = new URLSearchParams(location.search).get('r') || ''; } catch (e) { /* vreemde adresregel: overslaan */ }
   if (want && !lijst().some(r => r.slot === want)) want = '';
   extra.schoon = schoon;
   window.Samen = Object.assign(ruimte(want), extra);

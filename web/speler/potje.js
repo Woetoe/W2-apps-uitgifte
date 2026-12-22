@@ -6,7 +6,7 @@
 
    Kasteelpunten (gerekend in kasteel/wereld.js, pcPunten): per dag +1 voor de eerste 5 gespeelde potjes, en +3 voor
    de eerste 10 gewonnen potjes (op het moeilijkste niveau +6).
-   Winstreeks: gewonnen potjes op rij per spel. Verlies, gelijkspel en opgeven breken de reeks.
+   Winstreeks: gewonnen potjes op rij per spel. Verlies en opgeven breken de reeks; een gelijkspel niet (dat telt niet mee).
 
    In de database (voor iedereen te lezen, net als de rest van /kas):
      /kas/pc/<speler-id>/<id> = { s: spel, d: datum, u: uitslag, m: 1 (moeilijk), n: je naam, t }
@@ -25,7 +25,7 @@
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
     tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', mijnenveger: 'Mijnenveger',
-    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk' };
+    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
@@ -35,7 +35,7 @@
   function reeksUit(lijst) {
     let nu = 0, best = 0;
     for (const x of lijst.slice().sort((a, b) => (+a.t || 0) - (+b.t || 0))) {
-      if (x && x.u === 'w') { nu++; if (nu > best) best = nu; } else nu = 0;
+      if (x && x.u === 'w') { nu++; if (nu > best) best = nu; } else if (!x || x.u !== 'g') nu = 0;
     }
     return { nu, best };
   }
@@ -53,9 +53,11 @@
   function localOpslag() {
     return {
       get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { stil(e, 'opslaan'); } }
     };
   }
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const nieuwId = () => { let s = ''; for (let i = 0; i < 14; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; return s; };
 
   function maak(env) {
@@ -72,25 +74,36 @@
     const staat = () => { const q = O.get(QKEY, null); return q && Array.isArray(q.lijst) ? q : { lijst: [], ids: {} }; };
 
     /** Een potje is klaar. Geeft { nieuw, punten, reeks: { nu, best } }. */
+    /** Is dit potje (zelfde id) al eens gemeld? Zo niet: onthouden. */
+    function alGemeld(q, spel, opts) {
+      if (!opts.id) return false;
+      const k = spel + ':' + String(opts.id).slice(0, 60);
+      if (q.ids[k]) return true;
+      q.ids[k] = 1;
+      return false;
+    }
+    /** Oude, al verstuurde uitslagen vergeten (de beste reeks per spel blijft in best) en oude meld-ids opruimen. */
+    function opruimen(q) {
+      if (q.lijst.length > 400) {
+        q.best = q.best || {};
+        for (const [s, r] of Object.entries(reeksPerSpel(q.lijst))) q.best[s] = Math.max(q.best[s] || 0, r.best);
+        q.lijst = q.lijst.filter((y, i) => !y.gemeld || i >= q.lijst.length - 300);
+      }
+      const ids = Object.keys(q.ids); if (ids.length > 300) ids.slice(0, ids.length - 200).forEach(k => { delete q.ids[k]; });
+    }
     function klaar(spel, u, opts) {
       opts = opts || {};
       if (!SPEL_OK(spel) || !UIT[u]) return { nieuw: false, punten: 0, reeks: reeks(spel) };
       const q = staat();
       q.ids = q.ids || {};
-      if (opts.id) { const k = spel + ':' + String(opts.id).slice(0, 60); if (q.ids[k]) return { nieuw: false, punten: 0, reeks: reeks(spel) }; q.ids[k] = 1; }
+      if (alGemeld(q, spel, opts)) return { nieuw: false, punten: 0, reeks: reeks(spel) };
       const t = nu(), d = datum(t);
       const vandaag = q.lijst.filter(x => x.d === d);
       const voor = puntenVanDag(vandaag);
       const x = { id: nieuwId(), s: spel, d, u, t, gemeld: false };
       if (opts.moeilijk) x.m = 1;
       q.lijst.push(x);
-      if (q.lijst.length > 400) {
-        // oude, al verstuurde uitslagen vergeten; de beste reeks per spel blijft in best
-        q.best = q.best || {};
-        for (const [s, r] of Object.entries(reeksPerSpel(q.lijst))) q.best[s] = Math.max(q.best[s] || 0, r.best);
-        q.lijst = q.lijst.filter((y, i) => !y.gemeld || i >= q.lijst.length - 300);
-      }
-      const ids = Object.keys(q.ids); if (ids.length > 300) ids.slice(0, ids.length - 200).forEach(k => { delete q.ids[k]; });
+      opruimen(q);
       O.set(QKEY, q);
       const punten = puntenVanDag(vandaag.concat([x])) - voor;
       const r = reeks(spel);
@@ -112,10 +125,12 @@
       return { nu: r.nu, best: Math.max(r.best, (q.best || {})[spel] || 0) };
     }
 
+    function reeksTekst(u, r) {
+      if (u === 'w') return r.nu >= 2 ? '🔥 ' + r.nu + ' op rij' + (r.nu === r.best && r.nu >= 3 ? ', record!' : '') : '🔥 Reeks: 1';
+      return r.best >= 2 ? 'Reeks voorbij (record ' + r.best + ')' : '';
+    }
     function melding(spel, u, punten, r) {
-      const delen = [];
-      if (u === 'w') delen.push(r.nu >= 2 ? '🔥 ' + r.nu + ' op rij' + (r.nu === r.best && r.nu >= 3 ? ', record!' : '') : '🔥 Reeks: 1');
-      else if (r.best >= 2) delen.push('Reeks voorbij (record ' + r.best + ')');
+      const delen = [reeksTekst(u, r)].filter(Boolean);
       if (punten > 0 && speler()) delen.push('+' + punten + (punten === 1 ? ' kasteelpunt' : ' kasteelpunten') + ' 🏰');
       if (!delen.length) return;
       const tekst = delen.join(' · ');
@@ -124,6 +139,18 @@
     }
 
     /** Wat nog niet in de database staat alsnog versturen. */
+    /** Eén uitslag versturen: 'ok', 'offline', of 'anders' (dan kijken of hij er toch al stond). */
+    async function stuurUitslag(ik, x) {
+      const p = url() + '/kas/pc/' + ik.id + '/' + x.id + '.json';
+      const body = { s: x.s, d: x.d, u: x.u, n: ik.naam, t: { '.sv': 'timestamp' } };
+      if (x.m) body.m = 1;
+      let r;
+      try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(p) : p), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+      catch (e) { return 'offline'; }
+      if (r.ok) { x.gemeld = true; return 'ok'; }
+      try { const g = await F(p); if (g.ok && await g.json()) x.gemeld = true; } catch (e) { stil(e, 'gegevens'); }
+      return 'anders';
+    }
     async function inhalen() {
       const ik = speler();
       if (!ik) return { verstuurd: 0, speler: false };
@@ -131,14 +158,9 @@
       let verstuurd = 0;
       for (const x of q.lijst) {
         if (x.gemeld) continue;
-        const p = url() + '/kas/pc/' + ik.id + '/' + x.id + '.json';
-        const body = { s: x.s, d: x.d, u: x.u, n: ik.naam, t: { '.sv': 'timestamp' } };
-        if (x.m) body.m = 1;
-        let r;
-        try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(p) : p), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-        catch (e) { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
-        if (r.ok) { x.gemeld = true; verstuurd++; continue; }
-        try { const g = await F(p); if (g.ok && await g.json()) x.gemeld = true; } catch (e) {}
+        const uit = await stuurUitslag(ik, x);
+        if (uit === 'offline') { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
+        if (uit === 'ok') verstuurd++;
       }
       O.set(QKEY, q);
       return { verstuurd, speler: true };
@@ -148,7 +170,7 @@
     /** Ranglijst van één spel uit de database: [{ pid, naam, best, nu, ik }], langste reeks eerst. */
     async function ranglijst(spel) {
       let alles = null;
-      try { const r = await F(url() + '/kas/pc.json', { cache: 'no-store' }); if (r.ok) alles = await r.json(); } catch (e) {}
+      try { const r = await F(url() + '/kas/pc.json', { cache: 'no-store' }); if (r.ok) alles = await r.json(); } catch (e) { stil(e, 'gegevens'); }
       const ik = speler();
       const uit = rangUit(alles || {}, spel, ik && ik.id);
       // eigen uitslagen die nog niet verstuurd zijn ook meetellen
@@ -221,7 +243,7 @@
       css();
       const blad = root.document.createElement('div'); blad.className = 'w2p-blad';
       const naam = NAMEN[spel] || spel;
-      blad.innerHTML = `<div role="dialog" aria-label="Ranglijst winstreeks"><h3>🔥 Langste winstreeks · ${esc(naam)}</h3><p>Gewonnen potjes op rij tegen de computer. Verlies, gelijkspel of opgeven breekt de reeks.</p><div class="w2p-lijst">Laden…</div><button class="dicht" type="button">Sluiten</button></div>`;
+      blad.innerHTML = `<div role="dialog" aria-label="Ranglijst winstreeks"><h3>🔥 Langste winstreeks · ${esc(naam)}</h3><p>Gewonnen potjes op rij tegen de computer. Verlies of opgeven breekt de reeks, een gelijkspel niet.</p><div class="w2p-lijst">Laden…</div><button class="dicht" type="button">Sluiten</button></div>`;
       const weg = () => blad.remove();
       blad.addEventListener('click', e => { if (e.target === blad || e.target.closest('button.dicht')) weg(); });
       root.document.body.appendChild(blad);

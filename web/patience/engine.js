@@ -35,8 +35,13 @@
     if (!n || n > T.length) return [];
     const deel = T.slice(T.length - n);
     if (!deel.every(c => c.op)) return [];
-    for (let i = 1; i < deel.length; i++) if (rood(deel[i].k) === rood(deel[i - 1].k) || waarde(deel[i].k) + 1 !== waarde(deel[i - 1].k)) return [];
+    if (!aflopend(deel)) return [];
     return deel.map(c => c.k);
+  }
+  /** Om en om rood en zwart, en elke kaart één lager dan die erboven. */
+  function aflopend(deel) {
+    for (let i = 1; i < deel.length; i++) if (rood(deel[i].k) === rood(deel[i - 1].k) || waarde(deel[i].k) + 1 !== waarde(deel[i - 1].k)) return false;
+    return true;
   }
   function geldig(s, z) {
     const ks = bron(s, z.van, z.n || 1);
@@ -74,16 +79,28 @@
     return uit;
   }
   /** Wat een tik op een kaart doet: liefst naar de basis, anders naar een plek in het tableau die iets oplevert. */
+  /** Eén kaart naar een eindstapel, als het kan. */
+  function naarStapel(s, van) {
+    for (let f = 0; f < 4; f++) { const z = { van, n: 1, naar: 'f' + f }; if (geldig(s, z)) return z; }
+    return null;
+  }
+  /** Hoe goed is het om n kaarten van 'van' naar tafelrij t te leggen? */
+  function zetGewicht(s, van, n, t) {
+    let w = s.tab[t].length ? 10 : 1;   // liever op een kaart dan een lege plek vullen
+    if (van[0] !== 't') return w;
+    const T = s.tab[+van[1]];
+    if (T.length > n && !T[T.length - n - 1].op) w += 20;
+    if (T.length === n && waarde(T[0].k) === 13) w -= 50;
+    return w;
+  }
   function besteZet(s, van, n) {
     n = n || 1;
-    if (n === 1 && van[0] !== 'f') for (let f = 0; f < 4; f++) { const z = { van, n: 1, naar: 'f' + f }; if (geldig(s, z)) return z; }
+    if (n === 1 && van[0] !== 'f') { const z = naarStapel(s, van); if (z) return z; }
     const opties = [];
     for (let t = 0; t < 7; t++) {
       const z = { van, n, naar: 't' + t };
       if (!geldig(s, z)) continue;
-      let w = s.tab[t].length ? 10 : 1;   // liever op een kaart dan een lege plek vullen
-      if (van[0] === 't') { const T = s.tab[+van[1]]; if (T.length > n && !T[T.length - n - 1].op) w += 20; if (T.length === n && waarde(T[0].k) === 13) w -= 50; }
-      opties.push([w, z]);
+      opties.push([zetGewicht(s, van, n, t), z]);
     }
     opties.sort((a, b) => b[0] - a[0]);
     return opties.length && opties[0][0] > -40 ? opties[0][1] : null;

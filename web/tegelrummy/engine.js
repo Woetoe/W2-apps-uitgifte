@@ -18,32 +18,37 @@
     try {
       const c = (typeof crypto !== 'undefined' && crypto.getRandomValues) ? crypto : null;
       if (c) { const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; let x; do { c.getRandomValues(a); x = a[0]; } while (x >= lim); return x % n; }
-    } catch (e) {}
+    } catch (e) { /* geen crypto: Math.random gebruiken */ }
     return Math.floor(Math.random() * n);
   }
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const newPool = () => shuffle(Array.from({ length: 106 }, (_, i) => i));
 
   /* ---------------- rijen ---------------- */
+  /** De rij als groep (zelfde cijfer, allemaal een andere kleur), of null. */
+  function alsGroep(set, real) {
+    const n = set.length;
+    if (n > 4) return null;
+    const nums = new Set(real.map(num)), cols = new Set(real.map(col));
+    if (nums.size !== 1 || cols.size !== real.length) return null;
+    const v = num(real[0]);
+    return { ok: true, kind: 'group', value: v * n, n: v, missing: [0, 1, 2, 3].filter(c => !cols.has(c)) };
+  }
+  /** De rij als reeks (één kleur, oplopend in deze volgorde, binnen 1..13), of null. */
+  function alsReeks(set, real) {
+    const n = set.length, c0 = col(real[0]);
+    if (n > N || !real.every(t => col(t) === c0)) return null;
+    let s = null, ok = true;
+    set.forEach((t, i) => { if (!isJ(t)) { const v = num(t) - i; if (s === null) s = v; else if (s !== v) ok = false; } });
+    if (!ok || !(s >= 1 && s + n - 1 <= N)) return null;
+    return { ok: true, kind: 'run', value: n * (2 * s + n - 1) / 2, start: s, color: c0 };
+  }
   // Geeft aan of een rij klopt in de volgorde waarin hij ligt, en wat de jokers voorstellen.
   function analyze(set) {
     const n = set.length;
     if (n < 3) return { ok: false, why: 'kort' };
     const real = set.filter(t => !isJ(t));
-    let group = null, run = null;
-    if (n <= 4) {
-      const nums = new Set(real.map(num)), cols = new Set(real.map(col));
-      if (nums.size === 1 && cols.size === real.length) {
-        const v = num(real[0]);
-        group = { ok: true, kind: 'group', value: v * n, n: v, missing: [0, 1, 2, 3].filter(c => !cols.has(c)) };
-      }
-    }
-    const c0 = col(real[0]);
-    if (n <= N && real.every(t => col(t) === c0)) {
-      let s = null, ok = true;
-      set.forEach((t, i) => { if (!isJ(t)) { const v = num(t) - i; if (s === null) s = v; else if (s !== v) ok = false; } });
-      if (ok && s >= 1 && s + n - 1 <= N) run = { ok: true, kind: 'run', value: n * (2 * s + n - 1) / 2, start: s, color: c0 };
-    }
+    const group = alsGroep(set, real), run = alsReeks(set, real);
     if (group && run) return run.value > group.value ? run : group;
     return group || run || { ok: false, why: real.length && new Set(real.map(num)).size === 1 ? 'groep' : 'rij' };
   }
@@ -85,8 +90,11 @@
     if (gaps > jk.length) return null;
     const J = jk.slice(), out = [];
     for (let v = lo, k = 0; v <= hi; v++) { if (k < s.length && num(s[k]) === v) out.push(s[k++]); else out.push(J.shift()); }
+    return J.length ? overigeJokers(out, J, lo, hi, preferLow) : out;
+  }
+  /** Jokers die over zijn na het vullen van de gaten: vooraan, achteraan of verdeeld. */
+  function overigeJokers(out, J, lo, hi, preferLow) {
     const extra = J.length, canHi = hi + extra <= N, canLo = lo - extra >= 1;
-    if (!extra) return out;
     if (canLo && (preferLow || !canHi)) return J.concat(out);
     if (canHi) return out.concat(J);
     const down = lo - 1, up = extra - down;  // aan beide kanten verdelen
@@ -109,32 +117,43 @@
   function checkTurn(before, after) {
     const out = { ok: false, msg: '', bad: [], played: [], rack: before.rack.slice(), meld: 0 };
     const table = after.table.filter(s => s.length);
-    const prev = new Set(before.table.flat()), now = table.flat(), nowSet = new Set(now), rackSet = new Set(before.rack);
-    if (nowSet.size !== now.length) { out.msg = 'Er ligt een steen dubbel.'; return out; }
-    for (const t of prev) if (!nowSet.has(t)) { out.msg = 'Stenen van tafel mogen niet terug naar je rek.'; return out; }
-    out.played = now.filter(t => !prev.has(t));
-    for (const t of out.played) if (!rackSet.has(t)) { out.msg = 'Die steen hoort niet bij jou.'; return out; }
+    const prev = new Set(before.table.flat()), now = table.flat(), nowSet = new Set(now);
+    out.msg = stenenFout(before, prev, now, nowSet, out);
+    if (out.msg) return out;
     out.rack = before.rack.filter(t => !nowSet.has(t));
     table.forEach((s, i) => { if (!analyze(s).ok) out.bad.push(i); });
     if (!out.played.length) { out.msg = 'Leg minstens één steen uit je rek.'; return out; }
     if (out.bad.length) { out.msg = out.bad.length === 1 ? 'Eén rij klopt nog niet.' : out.bad.length + ' rijen kloppen nog niet.'; return out; }
-    if (!before.melded) {
-      const sig = s => s.slice().sort((x, y) => x - y).join(',');
-      const old = new Map();
-      before.table.forEach(s => { const k = sig(s); old.set(k, (old.get(k) || 0) + 1); });
-      for (const s of table) {
-        const fromTable = s.filter(t => prev.has(t)).length;
-        if (fromTable === s.length) {
-          const k = sig(s), c = old.get(k) || 0;
-          if (!c) { out.msg = 'Bij je eerste uitkomst mag je de tafel nog niet veranderen.'; return out; }
-          old.set(k, c - 1);
-        } else if (fromTable) { out.msg = 'Bij je eerste uitkomst gebruik je alleen eigen stenen, in nieuwe rijen.'; return out; }
-        else out.meld += analyze(s).value;
-      }
-      if (out.meld < FIRST_MELD) { out.msg = `Je eerste uitkomst moet samen minstens ${FIRST_MELD} punten zijn (nu ${out.meld}).`; return out; }
-    }
+    if (!before.melded) { out.msg = eersteUitkomstFout(before, table, prev, out); if (out.msg) return out; }
     out.ok = true;
     return out;
+  }
+  /** Kloppen de stenen: niets dubbel, niets van tafel terug, alleen eigen stenen erbij? Zet out.played. */
+  function stenenFout(before, prev, now, nowSet, out) {
+    const rackSet = new Set(before.rack);
+    if (nowSet.size !== now.length) return 'Er ligt een steen dubbel.';
+    for (const t of prev) if (!nowSet.has(t)) return 'Stenen van tafel mogen niet terug naar je rek.';
+    out.played = now.filter(t => !prev.has(t));
+    for (const t of out.played) if (!rackSet.has(t)) return 'Die steen hoort niet bij jou.';
+    return '';
+  }
+  /** Eerste uitkomst: de tafel blijft zoals hij was, alleen nieuwe rijen van eigen stenen, samen minstens 30.
+      Telt de punten op in out.meld. Geeft de melding, of '' als het mag. */
+  function eersteUitkomstFout(before, table, prev, out) {
+    const sig = s => s.slice().sort((x, y) => x - y).join(',');
+    const old = new Map();
+    before.table.forEach(s => { const k = sig(s); old.set(k, (old.get(k) || 0) + 1); });
+    for (const s of table) {
+      const fromTable = s.filter(t => prev.has(t)).length;
+      if (fromTable === s.length) {
+        const k = sig(s), c = old.get(k) || 0;
+        if (!c) return 'Bij je eerste uitkomst mag je de tafel nog niet veranderen.';
+        old.set(k, c - 1);
+      } else if (fromTable) return 'Bij je eerste uitkomst gebruik je alleen eigen stenen, in nieuwe rijen.';
+      else out.meld += analyze(s).value;
+    }
+    if (out.meld < FIRST_MELD) return `Je eerste uitkomst moet samen minstens ${FIRST_MELD} punten zijn (nu ${out.meld}).`;
+    return '';
   }
 
   const rackValue = rack => rack.reduce((a, t) => a + value(t), 0);
@@ -195,65 +214,81 @@
   // tc/rc: aantallen per type (0..51) op tafel / in rek. tj/rj: jokers op tafel / in rek.
   // mode 'meld': waarde van alle gelegde stenen telt (alleen rek); anders weegt elke rekst. met w(n), rekjoker met jw.
   function dp(tc, rc, tj, rj, mode, w, jw, deadline) {
-    const JT = tj + rj;
+    const z = { tc, rc, JT: tj + rj, mode, w };
     let cur = new Map([[0, { s: 0 }]]);
     const layers = [];
     for (let n = 1; n <= N; n++) {
       const next = new Map();
       for (const [key, entry] of cur) {
         if (deadline && (n & 1) && Date.now() > deadline) return null;
-        const ju0 = key % 3; let pk = Math.floor(key / 3);
-        const pp = [0, 0, 0, 0];
-        for (let c = 3; c >= 0; c--) { pp[c] = pk % 10; pk = Math.floor(pk / 10); }
-        const np = [0, 0, 0, 0], g = [0, 0, 0, 0], dec = [null, null, null, null];
-        const rec = (c, ju, sc) => {
-          if (c === 4) {
-            if (!groupsOk(g)) return;
-            const k = (((np[0] * 10 + np[1]) * 10 + np[2]) * 10 + np[3]) * 3 + ju;
-            const ex = next.get(k);
-            if (!ex || ex.s < sc) next.set(k, { s: sc, prev: key, dec: dec.slice() });
-            return;
-          }
-          const [a, b] = PAIRS[pp[c]], ty = c * 13 + n - 1, t = tc[ty], r = rc[ty], left = JT - ju;
-          for (const oa of SLOT[a]) for (const ob of SLOT[b]) {
-            const need = oa[1] + ob[1];
-            for (let gg = 0; gg <= 2; gg++) {
-              const tot = need + gg;
-              if (tot > t + r + left || tot < t) continue;
-              for (let u = Math.min(tot, t + r); u >= Math.max(t, tot - left); u--) {
-                const j = tot - u;
-                np[c] = pidx(oa[0], ob[0]); g[c] = gg; dec[c] = [oa[2], ob[2], gg, u, j];
-                const gain = mode === 'meld' ? tot * n : (u - t) * w(n);
-                rec(c + 1, ju + j, sc + gain);
-              }
-            }
-          }
-        };
-        rec(0, ju0, entry.s);
+        dpStap(z, n, key, entry, next);
       }
       layers.push(next);
       cur = next;
       if (!cur.size) return null;
     }
-    let best = null, bestKey = -1;
-    for (const [key, e] of cur) {
-      const ju = key % 3; let pk = Math.floor(key / 3), ok = true;
-      for (let c = 0; c < 4; c++) { const [a, b] = PAIRS[pk % 10]; pk = Math.floor(pk / 10); if ((a !== 0 && a !== 3) || (b !== 0 && b !== 3)) ok = false; }
-      if (!ok || ju < tj) continue;
-      const s = e.s + (mode === 'meld' ? 0 : (ju - tj) * jw);
-      if (!best || s > best.s) { best = { s }; bestKey = key; }
-    }
+    const best = dpBeste(cur, mode, tj, jw);
     if (!best) return null;
     const path = [];
-    let k = bestKey;
+    let k = best.key;
     for (let n = N; n >= 1; n--) { const e = layers[n - 1].get(k); path[n - 1] = e.dec; k = e.prev; }
-    best.path = path;
+    return { s: best.s, path };
+  }
+  /** Eén stand van de DP bij cijfer n uitbreiden: per kleur alle keuzes, de goede in next. */
+  function dpStap(z, n, key, entry, next) {
+    const ju0 = key % 3; let pk = Math.floor(key / 3);
+    const pp = [0, 0, 0, 0];
+    for (let c = 3; c >= 0; c--) { pp[c] = pk % 10; pk = Math.floor(pk / 10); }
+    const st = { n, key, next, pp, np: [0, 0, 0, 0], g: [0, 0, 0, 0], dec: [null, null, null, null] };
+    dpKleur(z, st, 0, ju0, entry.s);
+  }
+  /** Keuzes voor kleur c (en dan de volgende kleuren); bij c = 4 is de stand compleet. */
+  function dpKleur(z, st, c, ju, sc) {
+    if (c === 4) { dpBewaar(st, ju, sc); return; }
+    const { n, pp } = st;
+    const [a, b] = PAIRS[pp[c]], ty = c * 13 + n - 1, t = z.tc[ty], r = z.rc[ty], left = z.JT - ju;
+    for (const oa of SLOT[a]) for (const ob of SLOT[b]) {
+      const need = oa[1] + ob[1];
+      for (let gg = 0; gg <= 2; gg++) {
+        const tot = need + gg;
+        if (tot > t + r + left || tot < t) continue;
+        for (let u = Math.min(tot, t + r); u >= Math.max(t, tot - left); u--) {
+          const j = tot - u;
+          st.np[c] = pidx(oa[0], ob[0]); st.g[c] = gg; st.dec[c] = [oa[2], ob[2], gg, u, j];
+          const gain = z.mode === 'meld' ? tot * n : (u - t) * z.w(n);
+          dpKleur(z, st, c + 1, ju + j, sc + gain);
+        }
+      }
+    }
+  }
+  function dpBewaar(st, ju, sc) {
+    const { np, next } = st;
+    if (!groupsOk(st.g)) return;
+    const k = (((np[0] * 10 + np[1]) * 10 + np[2]) * 10 + np[3]) * 3 + ju;
+    const ex = next.get(k);
+    if (!ex || ex.s < sc) next.set(k, { s: sc, prev: st.key, dec: st.dec.slice() });
+  }
+  /** Zijn alle reeksen aan het eind leeg of af (3+)? */
+  function reeksenAf(key) {
+    let pk = Math.floor(key / 3);
+    for (let c = 0; c < 4; c++) { const [a, b] = PAIRS[pk % 10]; pk = Math.floor(pk / 10); if ((a !== 0 && a !== 3) || (b !== 0 && b !== 3)) return false; }
+    return true;
+  }
+  /** Beste eindstand: alle reeksen af, alle jokers van tafel weer gebruikt. */
+  function dpBeste(cur, mode, tj, jw) {
+    let best = null;
+    for (const [key, e] of cur) {
+      const ju = key % 3;
+      if (!reeksenAf(key) || ju < tj) continue;
+      const s = e.s + (mode === 'meld' ? 0 : (ju - tj) * jw);
+      if (!best || s > best.s) best = { s, key };
+    }
     return best;
   }
 
   // Van het DP-pad terug naar echte rijen met echte stenen.
   function buildSets(path, tableIds, rackIds) {
-    const pools = {}, take = (src, ty, k) => src[ty].splice(0, k);
+    const take = (src, ty, k) => src[ty].splice(0, k);
     const tByType = {}, rByType = {};
     for (let ty = 0; ty <= 52; ty++) { tByType[ty] = []; rByType[ty] = []; }
     tableIds.forEach(t => tByType[typ(t)].push(t));
@@ -362,62 +397,82 @@
   }
   function scorePlay(played, w, jw) { return played.reduce((a, t) => a + (isJ(t) ? jw : w(num(t))), 0); }
 
+  /** Wat een joker uit het rek waard is: de sterke computer houdt hem liever, behalve vlak voor het uitgaan. */
+  function jokerWaarde(level, rack) {
+    if (level !== 'strong') return 50;
+    return rack.filter(t => !isJ(t)).length <= 3 ? 60 : -40;
+  }
+  /** De zet als hij mag, anders null. */
+  function geldigeZet(table, rack, melded, newTable) {
+    const ck = checkTurn({ table, rack, melded }, { table: newTable });
+    return ck.ok ? { kind: 'play', table: newTable.filter(s => s.length), played: ck.played, meld: ck.meld } : null;
+  }
   // Kies een zet. inp: { table, rack, melded, level }
   function choose(inp) {
     const { table, rack, melded, level } = inp;
     const deadline = Date.now() + (level === 'strong' ? 2500 : 1200);
-    const realLeft = rack.filter(t => !isJ(t)).length;
     const w = n => 100 + n;
-    const jw = level === 'strong' ? (realLeft <= 3 ? 60 : -40) : 50;
-    const valid = (newTable) => {
-      const ck = checkTurn({ table, rack, melded }, { table: newTable });
-      return ck.ok ? { kind: 'play', table: newTable.filter(s => s.length), played: ck.played, meld: ck.meld } : null;
-    };
+    const jw = jokerWaarde(level, rack);
+    const valid = newTable => geldigeZet(table, rack, melded, newTable);
 
-    if (!melded) {
-      const r = rackOnly(rack, 'meld', w, 0, deadline);
-      const val = r.sets.reduce((a, s) => a + analyze(s).value, 0);
-      if (val >= FIRST_MELD) { const mv = valid(table.concat(r.sets)); if (mv) return mv; }
-      return { kind: 'draw' };
+    if (!melded) return eersteZet(table, rack, w, deadline, valid);
+    const z = { table, rack, level, w, jw, deadline };
+    const { best, bestS } = besteKandidaat(z, kandidaten(z), valid);
+    if (best && bestS <= 0 && rack.length > 2) return { kind: 'draw' };
+    return best || { kind: 'draw' };
+  }
+  /** Nog niet uitgekomen: alleen nieuwe rijen uit het rek, samen minstens 30 punten (anders trekken). */
+  function eersteZet(table, rack, w, deadline, valid) {
+    const r = rackOnly(rack, 'meld', w, 0, deadline);
+    const val = r.sets.reduce((a, s) => a + analyze(s).value, 0);
+    if (val >= FIRST_MELD) { const mv = valid(table.concat(r.sets)); if (mv) return mv; }
+    return { kind: 'draw' };
+  }
+  /** De zetten die de computer overweegt (makkelijk: minder, normaal: soms de hele tafel opnieuw). */
+  function kandidaten(z) {
+    const cands = [kandidaatRekEerst(z)];
+    if (z.level !== 'easy') cands.push(kandidaatAanhangenEerst(z));
+    if (z.level === 'strong' || (z.level === 'normal' && rnd(100) < 60)) kandidaatOpnieuw(z, cands);
+    return cands;
+  }
+  /** A: eerst nieuwe rijen uit het rek, dan aanhangen (makkelijk vergeet soms het aanhangen). */
+  function kandidaatRekEerst(z) {
+    const { table, rack, level, w, jw, deadline } = z;
+    const r = rackOnly(rack, 'play', w, level === 'easy' ? 50 : jw, deadline);
+    let T = table.concat(r.sets), played = r.played.slice();
+    if (!(level === 'easy' && rnd(100) < 35)) {
+      const ap = appendGreedy(T, rack.filter(t => !played.includes(t)), level !== 'easy');
+      T = ap.table; played = played.concat(ap.played);
     }
-
-    const cands = [];
-    // A: eerst nieuwe rijen uit het rek, dan aanhangen
-    {
-      const r = rackOnly(rack, 'play', w, level === 'easy' ? 50 : jw, deadline);
-      let T = table.concat(r.sets), played = r.played.slice();
-      if (!(level === 'easy' && rnd(100) < 35)) {
-        const ap = appendGreedy(T, rack.filter(t => !played.includes(t)), level !== 'easy');
-        T = ap.table; played = played.concat(ap.played);
-      }
-      cands.push({ table: T, played });
-    }
-    // B: eerst aanhangen, dan nieuwe rijen
-    if (level !== 'easy') {
-      const ap = appendGreedy(table, rack, true);
-      const left = rack.filter(t => !ap.played.includes(t));
-      const r = rackOnly(left, 'play', w, jw, deadline);
-      cands.push({ table: ap.table.concat(r.sets), played: ap.played.concat(r.played) });
-    }
-    // C: de hele tafel opnieuw bouwen
-    if (level === 'strong' || (level === 'normal' && rnd(100) < 60)) {
-      const [tc, tj] = counts(table.flat()), [rc, rj] = counts(rack);
-      const r = dp(tc, rc, tj, rj, 'play', w, jw, deadline);
-      if (r) {
-        const b = buildSets(r.path, table.flat(), rack);
-        cands.push({ table: keepLayout(table, b.sets), played: b.played, full: true });
-      }
-    }
+    return { table: T, played };
+  }
+  /** B: eerst aanhangen, dan nieuwe rijen. */
+  function kandidaatAanhangenEerst(z) {
+    const { table, rack, w, jw, deadline } = z;
+    const ap = appendGreedy(table, rack, true);
+    const left = rack.filter(t => !ap.played.includes(t));
+    const r = rackOnly(left, 'play', w, jw, deadline);
+    return { table: ap.table.concat(r.sets), played: ap.played.concat(r.played) };
+  }
+  /** C: de hele tafel opnieuw bouwen (als dat binnen de tijd lukt). */
+  function kandidaatOpnieuw(z, cands) {
+    const { table, rack, w, jw, deadline } = z;
+    const [tc, tj] = counts(table.flat()), [rc, rj] = counts(rack);
+    const r = dp(tc, rc, tj, rj, 'play', w, jw, deadline);
+    if (!r) return;
+    const b = buildSets(r.path, table.flat(), rack);
+    cands.push({ table: keepLayout(table, b.sets), played: b.played, full: true });
+  }
+  function besteKandidaat(z, cands, valid) {
     let best = null, bestS = 0;
     for (const c of cands) {
       if (!c.played.length) continue;
-      let s = scorePlay(c.played, w, level === 'easy' ? 50 : jw);
-      if (c.played.length === rack.length) s += 100000;   // uitgaan wint altijd
+      let s = scorePlay(c.played, z.w, z.level === 'easy' ? 50 : z.jw);
+      if (c.played.length === z.rack.length) s += 100000;   // uitgaan wint altijd
       if (c.full) s -= 1;                                 // bij gelijke stand liever de tafel laten liggen
       if (!best || s > bestS) { const mv = valid(c.table); if (mv) { best = mv; bestS = s; } }
     }
-    if (best && bestS <= 0 && rack.length > 2) return { kind: 'draw' };
-    return best || { kind: 'draw' };
+    return { best, bestS };
   }
 
   const api = { N, RACK, FIRST_MELD, JOKER_PENALTY, isJ, col, num, typ, value, rnd, shuffle, newPool,

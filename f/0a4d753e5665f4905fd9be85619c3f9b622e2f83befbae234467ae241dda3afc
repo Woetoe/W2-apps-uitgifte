@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Taken</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff9671;--acc-ink:#2e0f05}
+.check{align-items:flex-start}
+.check .box{margin-top:1px;cursor:pointer}
+.check .t{cursor:pointer;min-width:0}
+.check .t b{display:block;font-weight:700;overflow-wrap:anywhere}
+.check .t small{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:13px;margin-top:4px}
+.check.on .t small{text-decoration:none}
+.check .t small .laat{color:var(--danger);font-weight:700}
+.check .t small .nu{color:var(--acc);font-weight:700}
+.check .t small .info{color:var(--muted)}
+.kop{display:flex;align-items:center;gap:10px;margin:18px 2px 8px}
+.kop h2{margin:0;flex:1}
+.kop .n{font:800 14px/1 var(--f-display);color:var(--muted)}
+.kop.laat h2{color:var(--danger)}
+.stand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stand div{background:var(--panel2);border-radius:14px;padding:10px 8px;text-align:center}
+.stand b{display:block;font:800 22px/1.1 var(--f-display)}
+.stand span{font-size:12px;color:var(--muted);font-weight:700}
+.stand .r b{color:var(--danger)}
+.stand .a b{color:var(--acc)}
+.meer{display:block;text-align:center;color:var(--acc);font-weight:700;text-decoration:none;padding:10px 4px 2px;background:none;border:0;width:100%;font-family:inherit;font-size:15px;cursor:pointer}
+.lhd{display:flex;align-items:center;gap:10px}
+.lhd .em{font-size:28px}
+.lhd h2{flex:1;margin:0;font:800 22px/1.2 var(--f-display)}
+.lhd .ib2{border:0;background:var(--panel2);color:var(--text);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.lhd .ib2 svg{width:22px;height:22px}
+details.klaar summary{cursor:pointer;color:var(--muted);font-weight:700;padding:10px 2px}
+.uitleg{white-space:pre-wrap;line-height:1.5}
+.prevl{max-height:40vh;overflow:auto;background:var(--panel2);border-radius:12px;padding:8px 12px;font-size:14px}
+.prevl div{padding:4px 0;border-bottom:1px solid var(--line)}
+.prevl div:last-child{border-bottom:0}
+.prevl em{font-style:normal;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tools .btn{flex:1 1 140px}
+.fab.mic{bottom:calc(env(safe-area-inset-bottom,0px) + 92px);right:max(23px,env(safe-area-inset-right,0px));width:52px;height:52px;border-radius:17px;background:var(--panel2);color:var(--text);font-size:22px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Taken</h1></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="overzicht" class="on">Overzicht</button><button type="button" data-v="lijsten">Lijsten</button></div>
+  <div id="app"></div>
+  <input type="file" id="bestand" accept=".xlsx,.txt,.md,.csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+</main>
+<button class="fab mic" id="micfab" type="button" aria-label="Taak inspreken" hidden>🎤</button>
+<button class="fab" id="fab" type="button" aria-label="Taak toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../ai.js"></script>
+<script src="../ontwikkeling/taken.dicht.js"></script>
+<script src="../ontwikkeling/slot.js"></script>
+<script src="../reizen/xlsx.js"></script>
+<script src="logica.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

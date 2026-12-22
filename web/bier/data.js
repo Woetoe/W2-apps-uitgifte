@@ -230,7 +230,14 @@
     return p;
   }
 
-  const api = { STIJLEN, STIJL, BIEREN, GERECHTEN, profielVan, prof };
+  // Bieren die je gewoonlijk in een Nederlandse supermarkt vindt (ruwe schatting; voor "Beter bier om te kopen").
+  const SUPER = new Set(['heineken', 'amstel', 'grolsch', 'bavaria', 'hertogjan', 'brand', 'gulpener', 'jupiler', 'stella', 'amstelbright',
+    'corona', 'desperados', 'heineken00', 'amstel00', 'bavaria00', 'amstelradler', 'hjweizener', 'hjgrandprestige', 'hjdubbel', 'hjtripel',
+    'latrappeblond', 'latrappedubbel', 'latrappetripel', 'latrappequad', 'latrappewit', 'westmalledubbel', 'westmalletripel', 'chimayblauw',
+    'duvel', 'leffeblond', 'leffebruin', 'affligemblond', 'affligemdubbel', 'affligemtripel', 'grimbergenblond', 'grimbergendubbel',
+    'hoegaarden', 'karmeliet', 'lachouffe', 'kasteelrouge', 'fruitesse', 'lindemanskriek', 'mortsubite', 'paulaner', 'erdinger', 'erdinger0',
+    'weihenstephaner', 'guinness', 'punkipa', 'hoppenbier', 'skuumkoppe', 'amstelbok', 'grolschbok']);
+  const api = { STIJLEN, STIJL, BIEREN, GERECHTEN, SUPER, profielVan, prof };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BierData = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -8,16 +8,18 @@
    XLSX.parse(arrayBuffer) geeft { trips: [...], warnings: [...] }. */
 (function () {
   // ---------------------------------------------------------------- zip
+  /** Waarom dit geen zip is, zo duidelijk mogelijk. */
+  function geenZip(u8) {
+    const head = new TextDecoder('latin1').decode(u8.subarray(0, 16));
+    if (head.includes('MSMAMARPCRYPT')) return new Error('Dit bestand is versleuteld door Microsoft-bedrijfsbeveiliging (Intune), bijvoorbeeld omdat het met een werkaccount in Excel is opgeslagen. Open het in Excel, kopieer alles naar een nieuw bestand onder je eigen account (of Google Sheets) en sla dat op als .xlsx.');
+    if (u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) return new Error('Dit is een oud .xls-bestand of een Excel-bestand met wachtwoord. Haal het wachtwoord eraf en sla het op als .xlsx.');
+    return new Error('Geen geldig Excel-bestand (.xlsx).');
+  }
   async function unzip(buf) {
     const u8 = new Uint8Array(buf), dv = new DataView(buf);
     let eocd = -1;
     for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) {
-      const head = new TextDecoder('latin1').decode(u8.subarray(0, 16));
-      if (head.includes('MSMAMARPCRYPT')) throw new Error('Dit bestand is versleuteld door Microsoft-bedrijfsbeveiliging (Intune), bijvoorbeeld omdat het met een werkaccount in Excel is opgeslagen. Open het in Excel, kopieer alles naar een nieuw bestand onder je eigen account (of Google Sheets) en sla dat op als .xlsx.');
-      if (u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) throw new Error('Dit is een oud .xls-bestand of een Excel-bestand met wachtwoord. Haal het wachtwoord eraf en sla het op als .xlsx.');
-      throw new Error('Geen geldig Excel-bestand (.xlsx).');
-    }
+    if (eocd < 0) throw geenZip(u8);
     const n = dv.getUint16(eocd + 10, true);
     let p = dv.getUint32(eocd + 16, true);
     const entries = {};
@@ -58,6 +60,13 @@
     return Array.from(el.childNodes).filter(c => c.nodeType === 1 && c.localName === 'r').map(r => { const x = child(r, 't'); return x ? x.textContent : ''; }).join('');
   }
 
+  const DATUM_NRS = [[14, 22], [45, 47], [27, 36], [50, 58]];
+  const ingebouwdeDatum = id => DATUM_NRS.some(([a, b]) => id >= a && id <= b);
+  /** Eigen opmaak met d, m, j/y (tekst tussen aanhalingstekens en [kleuren] tellen niet). */
+  function eigenDatum(code) {
+    code = (code || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
+    return /[dmyj]/i.test(code) && !/^[#0.,%\s]*$/.test(code);
+  }
   // Welke celopmaak is een datum? (ingebouwde nummers 14–22, 45–47 en eigen formaten met d/m/j)
   function dateStyles(stylesXml) {
     const set = new Set();
@@ -65,12 +74,7 @@
     const doc = xml(stylesXml);
     const custom = {};
     byTag(doc, 'numFmt').forEach(f => { custom[f.getAttribute('numFmtId')] = f.getAttribute('formatCode') || ''; });
-    const isDate = id => {
-      id = +id;
-      if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (id >= 27 && id <= 36) || (id >= 50 && id <= 58)) return true;
-      const code = (custom[id] || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
-      return /[dmyj]/i.test(code) && !/^[#0.,%\s]*$/.test(code);
-    };
+    const isDate = id => ingebouwdeDatum(+id) || eigenDatum(custom[+id]);
     const xfs = byTag(doc, 'cellXfs')[0];
     if (xfs) Array.from(xfs.childNodes).filter(c => c.nodeType === 1 && c.localName === 'xf').forEach((xf, i) => { if (isDate(xf.getAttribute('numFmtId'))) set.add(i); });
     return set;
@@ -106,19 +110,7 @@
         Array.from(row.childNodes).filter(c => c.nodeType === 1 && c.localName === 'c').forEach(c => {
           const ref = c.getAttribute('r');
           if (ref) ci = colNum(ref);
-          const t = c.getAttribute('t') || 'n', v = child(c, 'v');
-          let val = null;
-          if (t === 's') val = v ? shared[+v.textContent] : '';
-          else if (t === 'inlineStr') val = richText(child(c, 'is'));
-          else if (t === 'str') val = v ? v.textContent : '';
-          else if (t === 'b') val = v ? v.textContent === '1' : false;
-          else if (t === 'd') val = v ? { date: v.textContent.slice(0, 10) } : '';
-          else if (t === 'e') val = '';
-          else if (v) {
-            const num = +v.textContent;
-            val = dates.has(+(c.getAttribute('s') || 0)) ? { date: serialDate(num, date1904) } : num;
-          }
-          cells[ci++] = val;
+          cells[ci++] = celWaarde(c, { shared, dates, date1904 });
         });
         rows[r] = cells;
       });
@@ -127,6 +119,22 @@
     return sheets;
   }
 
+  /** Waarde van één cel, per celsoort (t): gedeelde tekst, losse tekst, ja/nee, datum, fout of getal. */
+  const CEL = {
+    s: (c, v, w) => (v ? w.shared[+v.textContent] : ''),
+    inlineStr: c => richText(child(c, 'is')),
+    str: (c, v) => (v ? v.textContent : ''),
+    b: (c, v) => (v ? v.textContent === '1' : false),
+    d: (c, v) => (v ? { date: v.textContent.slice(0, 10) } : ''),
+    e: () => '',
+  };
+  function celWaarde(c, w) {
+    const t = c.getAttribute('t') || 'n', v = child(c, 'v');
+    if (Object.prototype.hasOwnProperty.call(CEL, t)) return CEL[t](c, v, w);
+    if (!v) return null;
+    const num = +v.textContent;
+    return w.dates.has(+(c.getAttribute('s') || 0)) ? { date: serialDate(num, w.date1904) } : num;
+  }
   function serialDate(n, date1904) {
     const base = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
     return new Date(base + Math.round(n) * 86400000).toISOString().slice(0, 10);
@@ -145,25 +153,29 @@
   }
 
   // Datum uit een cel: Excel-datum, getal (serieel), 2027-03-12, 12-3-2027, 12/03/27, 12 maart 2027.
+  const pad2 = n => String(n).padStart(2, '0');
+  /** Bestaat deze datum echt? Dan als JJJJ-MM-DD (jaar met twee cijfers = 20..), anders null. */
+  function echteDatum(y, m, d) {
+    if (y < 100) y += 2000;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${pad2(m)}-${pad2(d)}` : null;
+  }
+  /** Datum uit tekst: 2027-03-12, 12-3-2027, 12/03/27 of 12 maart 2027; anders null. */
+  function tekstDatum(s) {
+    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
+    if (m) return echteDatum(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/.exec(s);
+    if (m) return echteDatum(+m[3], +m[2], +m[1]);
+    m = /^(?:[a-z]+\.?,?\s+)?(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})$/.exec(s);
+    if (m && MONTHS[m[2].slice(0, 3)]) return echteDatum(+m[3], MONTHS[m[2].slice(0, 3)], +m[1]);
+    return null;
+  }
   function toDate(v) {
     if (v == null || v === '') return '';
     if (typeof v === 'object' && v.date) return v.date;
     if (typeof v === 'number') return v > 20000 && v < 80000 ? serialDate(v, false) : null;
     const s = String(v).trim().toLowerCase();
-    if (!s) return '';
-    const pad = n => String(n).padStart(2, '0');
-    const ok = (y, m, d) => {
-      if (y < 100) y += 2000;
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null;
-    };
-    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
-    if (m) return ok(+m[1], +m[2], +m[3]);
-    m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/.exec(s);
-    if (m) return ok(+m[3], +m[2], +m[1]);
-    m = /^(?:[a-z]+\.?,?\s+)?(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})$/.exec(s);
-    if (m && MONTHS[m[2].slice(0, 3)]) return ok(+m[3], MONTHS[m[2].slice(0, 3)], +m[1]);
-    return null;
+    return s ? tekstDatum(s) : '';
   }
 
   const YES = /^(ja|j|yes|y|x|v|ok|true|waar|klaar|gedaan|ingepakt|1|✓|✔|✔️|☑|☑️|✅)$/i;
@@ -213,6 +225,36 @@
 
   const TPL_ALIAS = { basis: 'basis', zon: 'zon', zonstrand: 'zon', strand: 'zon', kou: 'kou', kousneeuw: 'kou', sneeuw: 'kou', winter: 'kou', stad: 'stad', stedentrip: 'stad', vliegen: 'vliegen', vlucht: 'vliegen' };
 
+  /** Een rij van het tabblad Reizen invullen in reis t (lege cellen laten wat er al stond). */
+  function reisRij(t, cell, where, warnings) {
+    t.emoji = text(cell('emoji')) || t.emoji;
+    t.bestemming = text(cell('bestemming')) || t.bestemming;
+    t.notities = text(cell('notities')) || t.notities;
+    for (const k of ['van', 'tot']) {
+      const d = toDate(cell(k));
+      if (d === null) warnings.push(`${where}: "${text(cell(k))}" is geen datum die ik snap (gebruik bv. 12-3-2027).`);
+      else if (d) t[k] = d;
+    }
+    text(cell('sjablonen')).split(/[,;+\n]|\sen\s/).map(norm).filter(Boolean).forEach(s => {
+      const k = TPL_ALIAS[s];
+      if (k) { if (!t.sjablonen.includes(k)) t.sjablonen.push(k); }
+      else warnings.push(`${where}: paklijst "${s}" ken ik niet (kies uit Basis, Zon & strand, Kou & sneeuw, Stedentrip, Vliegen).`);
+    });
+  }
+  /** Een rij van het tabblad Te doen als taak (of null als er geen taak staat). */
+  function todoRij(cell, where, warnings) {
+    const t = text(cell('taak'));
+    if (!t) return null;
+    const it = { t, ok: yes(cell('klaar')) };
+    const d = toDate(cell('dl'));
+    if (d === null) warnings.push(`${where}: "${text(cell('dl'))}" is geen datum die ik snap.`);
+    else if (d) it.dl = d;
+    const bij = text(cell('bij')), info = text(cell('info'));
+    const extra = bij && !/^[-—–]$/.test(bij) ? `Bij: ${bij}` : '';
+    if (info || extra) it.info = [info, extra].filter(Boolean).join('\n');
+    return it;
+  }
+
   async function parse(buf) {
     const sheets = await workbook(buf);
     const warnings = [];
@@ -241,19 +283,7 @@
     const hadTrips = each('reizen', ['reis', 'emoji', 'bestemming', 'van', 'tot', 'sjablonen', 'notities'], (naam, cell, where) => {
       const t = get(naam);
       listed.add(norm(naam));
-      t.emoji = text(cell('emoji')) || t.emoji;
-      t.bestemming = text(cell('bestemming')) || t.bestemming;
-      t.notities = text(cell('notities')) || t.notities;
-      for (const k of ['van', 'tot']) {
-        const d = toDate(cell(k));
-        if (d === null) warnings.push(`${where}: "${text(cell(k))}" is geen datum die ik snap (gebruik bv. 12-3-2027).`);
-        else if (d) t[k] = d;
-      }
-      text(cell('sjablonen')).split(/[,;+\n]|\sen\s/).map(norm).filter(Boolean).forEach(s => {
-        const k = TPL_ALIAS[s];
-        if (k) { if (!t.sjablonen.includes(k)) t.sjablonen.push(k); }
-        else warnings.push(`${where}: paklijst "${s}" ken ik niet (kies uit Basis, Zon & strand, Kou & sneeuw, Stedentrip, Vliegen).`);
-      });
+      reisRij(t, cell, where, warnings);
     });
     each('codes', ['reis', 'wat', 'waarde'], (naam, cell) => {
       const label = text(cell('wat')), waarde = text(cell('waarde'));
@@ -264,16 +294,8 @@
       if (t) get(naam).pak.push({ t, ok: yes(cell('klaar')) });
     });
     each('todo', ['reis', 'taak', 'klaar', 'dl', 'info', 'bij'], (naam, cell, where) => {
-      const t = text(cell('taak'));
-      if (!t) return;
-      const it = { t, ok: yes(cell('klaar')) };
-      const d = toDate(cell('dl'));
-      if (d === null) warnings.push(`${where}: "${text(cell('dl'))}" is geen datum die ik snap.`);
-      else if (d) it.dl = d;
-      const bij = text(cell('bij')), info = text(cell('info'));
-      const extra = bij && !/^[-—–]$/.test(bij) ? `Bij: ${bij}` : '';
-      if (info || extra) it.info = [info, extra].filter(Boolean).join('\n');
-      get(naam).todo.push(it);
+      const it = todoRij(cell, where, warnings);
+      if (it) get(naam).todo.push(it);
     });
 
     if (!hadTrips && !trips.size) throw new Error('Geen tabblad "Reizen" gevonden. Gebruik het invulbestand (knop "Invulbestand").');

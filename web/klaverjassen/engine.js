@@ -41,6 +41,17 @@
     return best;
   }
 
+  /** Heeft de maat van wie nu speelt de slag (Amsterdams: dan hoef je niet te troeven)? */
+  function maatWint(trick, trump) {
+    const me = (trick[0].p + trick.length) % 4;
+    return trick[winnerIdx(trick, trump)].p === partner(me);
+  }
+  /** Troef gevraagd: overtroeven als het kan; geen troef = alles mag. */
+  function troefBekennen(hand, follow, trump, topTrump) {
+    if (!follow.length) return hand.slice();
+    const higher = follow.filter(c => power(c, trump) > topTrump);
+    return higher.length ? higher : follow;
+  }
   /** Welke kaarten mag je spelen? */
   function legal(hand, trick, trump, variant) {
     if (!trick.length) return hand.slice();
@@ -48,18 +59,10 @@
     const follow = hand.filter(c => suit(c) === led);
     const trumps = hand.filter(c => suit(c) === trump);
     const topTrump = trick.filter(t => suit(t.c) === trump).reduce((m, t) => Math.max(m, power(t.c, trump)), -1);
-    if (led === trump) {
-      if (!follow.length) return hand.slice();
-      const higher = follow.filter(c => power(c, trump) > topTrump);
-      return higher.length ? higher : follow;
-    }
+    if (led === trump) return troefBekennen(hand, follow, trump, topTrump);
     if (follow.length) return follow;
     // niet kunnen bekennen
-    if (variant === 'amsterdams') {
-      const me = (trick[0].p + trick.length) % 4;
-      const w = trick[winnerIdx(trick, trump)].p;
-      if (w === partner(me)) return hand.slice();
-    }
+    if (variant === 'amsterdams' && maatWint(trick, trump)) return hand.slice();
     if (!trumps.length) return hand.slice();
     const higher = trumps.filter(c => power(c, trump) > topTrump);
     if (higher.length) return higher;
@@ -176,57 +179,95 @@
   };
 
   /** Snelle regels voor een kaart (gebruikt door de computer en in de simulaties van 'sterk'). */
-  function heuristic(R, p, rnd) {
-    const hand = R.hands[p], opts = legal(hand, R.trick, R.trump, R.variant);
-    if (opts.length === 1) return opts[0];
-    const T = R.trump, mine = team(p) === team(R.speler);
-    const { played } = seen(R);
-    const lowest = list => list.slice().sort((a, b) => points(a, T) - points(b, T) || power(a, T) - power(b, T))[0];
-    if (!R.trick.length) {
-      // uitkomen
-      const trumps = opts.filter(c => suit(c) === T);
-      if (mine && trumps.length) {
-        const top = highestLeft(T, R, played, []);
-        if (top && trumps.includes(top)) return top;                 // hoogste troef die nog in het spel is
-        const left = 8 - [...played].filter(c => suit(c) === T).length - trumps.length;
-        if (left > 0 && trumps.length >= 3 && p === R.speler) return trumps.sort((a, b) => power(b, T) - power(a, T))[0];
-      }
-      const winners = opts.filter(c => suit(c) !== T && highestLeft(suit(c), R, played, []) === c);
-      if (winners.length) return winners.sort((a, b) => points(b, T) - points(a, T))[0];
-      const side = opts.filter(c => suit(c) !== T);
-      if (side.length) {
-        // kort in een kleur: laag uitkomen, liefst geen tien zonder aas
-        const safe = side.filter(c => !(rank(c) === '10' && !played.has(suit(c) + 'A')));
-        return lowest(safe.length ? safe : side);
-      }
-      return lowest(opts);
-    }
+  const laagste = (list, T) => list.slice().sort((a, b) => points(a, T) - points(b, T) || power(a, T) - power(b, T))[0];
+  const meestePunten = (list, T) => list.sort((a, b) => points(b, T) - points(a, T))[0];
+  /** Uitkomen met troef (als het jouw spel is): de hoogste troef die nog in het spel is, of trekken met veel troef. */
+  function troefUitkomen(R, p, opts, played) {
+    const T = R.trump, trumps = opts.filter(c => suit(c) === T);
+    if (!(team(p) === team(R.speler) && trumps.length)) return null;
+    const top = highestLeft(T, R, played, []);
+    if (top && trumps.includes(top)) return top;
+    const left = 8 - [...played].filter(c => suit(c) === T).length - trumps.length;
+    if (left > 0 && trumps.length >= 3 && p === R.speler) return trumps.sort((a, b) => power(b, T) - power(a, T))[0];
+    return null;
+  }
+  function uitkomen(R, p, opts, played) {
+    const T = R.trump;
+    const troef = troefUitkomen(R, p, opts, played);
+    if (troef) return troef;
+    const winners = opts.filter(c => suit(c) !== T && highestLeft(suit(c), R, played, []) === c);
+    if (winners.length) return meestePunten(winners, T);
+    const side = opts.filter(c => suit(c) !== T);
+    if (!side.length) return laagste(opts, T);
+    // kort in een kleur: laag uitkomen, liefst geen tien zonder aas
+    const safe = side.filter(c => !(rank(c) === '10' && !played.has(suit(c) + 'A')));
+    return laagste(safe.length ? safe : side, T);
+  }
+  /** Is kaart wc de hoogste van zijn kleur die nog kan komen? */
+  function nietTeKloppen(R, wc, played, hand) {
+    const T = R.trump, h = highestLeft(suit(wc) === T ? T : suit(wc), R, played, hand);
+    return h === null || power(wc, T) > power(h, T);
+  }
+  /** Zo goedkoop mogelijk winnen; als laatste: met de meeste punten. */
+  function goedkoopWinnen(R, p, winning, played, trickPts, last) {
+    const T = R.trump, hand = R.hands[p];
+    if (last) return winning.slice().sort((a, b) => points(b, T) - points(a, T) || power(a, T) - power(b, T))[0];
+    const sorted = winning.slice().sort((a, b) => power(a, T) - power(b, T));
+    const top = sorted[sorted.length - 1];
+    const unbeatable = sorted.find(c => { const h = highestLeft(suit(c), R, played, hand); return !h || power(c, T) > power(h, T); });
+    return unbeatable || (trickPts >= 10 ? top : sorted[0]);
+  }
+  /** De maat heeft de slag veilig: punten bijgooien (geen troefboer of -negen). */
+  function bijgooien(R, opts) {
+    const T = R.trump, rich = opts.filter(c => suit(c) !== T || !['B', '9'].includes(rank(c)));
+    return meestePunten(rich.length ? rich : opts, T);
+  }
+  function bijspelen(R, p, opts, played) {
+    const T = R.trump;
     const wi = winnerIdx(R.trick, T), w = R.trick[wi].p;
     const last = R.trick.length === 3;
     const partnerWins = w === partner(p);
     const trickPts = R.trick.reduce((s, t) => s + points(t.c, T), 0);
-    const beats = c => winnerIdx(R.trick.concat({ p, c }), T) === R.trick.length;
-    if (partnerWins) {
-      // maat heeft hem: is dat veilig? Dan punten bijgooien
-      const wc = R.trick[wi].c;
-      const safe = last || (suit(wc) === T ? highestLeft(T, R, played, hand) === null || power(wc, T) > power(highestLeft(T, R, played, hand), T) : highestLeft(suit(wc), R, played, hand) === null || power(wc, T) > power(highestLeft(suit(wc), R, played, hand), T));
-      if (safe) {
-        const rich = opts.filter(c => suit(c) !== T || !['B', '9'].includes(rank(c)));
-        return (rich.length ? rich : opts).sort((a, b) => points(b, T) - points(a, T))[0];
-      }
-    }
-    const winning = opts.filter(beats);
-    if (winning.length && (last || trickPts >= 10 || !partnerWins)) {
-      // zo goedkoop mogelijk winnen; als laatste: met de meeste punten
-      const sorted = winning.slice().sort((a, b) => power(a, T) - power(b, T));
-      if (last) return winning.slice().sort((a, b) => points(b, T) - points(a, T) || power(a, T) - power(b, T))[0];
-      const top = sorted[sorted.length - 1];
-      const unbeatable = sorted.find(c => { const h = highestLeft(suit(c), R, played, hand); return !h || power(c, T) > power(h, T); });
-      return unbeatable || (trickPts >= 10 ? top : sorted[0]);
-    }
-    return lowest(opts);
+    if (partnerWins && (last || nietTeKloppen(R, R.trick[wi].c, played, R.hands[p]))) return bijgooien(R, opts);
+    const winning = opts.filter(c => winnerIdx(R.trick.concat({ p, c }), T) === R.trick.length);
+    if (winning.length && (last || trickPts >= 10 || !partnerWins)) return goedkoopWinnen(R, p, winning, played, trickPts, last);
+    return laagste(opts, T);
+  }
+  function heuristic(R, p) {
+    const opts = legal(R.hands[p], R.trick, R.trump, R.variant);
+    if (opts.length === 1) return opts[0];
+    const { played } = seen(R);
+    return R.trick.length ? bijspelen(R, p, opts, played) : uitkomen(R, p, opts, played);
   }
 
+  /** Onbekende kaarten verdelen over de anderen, zonder iemand een kleur te geven die hij niet heeft; null als het niet lukt. */
+  function raadHanden({ p, unknown, need, voids, rnd }) {
+    const pool = shuffle(unknown, rnd), out = [[], [], [], []];
+    const order = [0, 1, 2, 3].filter(q => q !== p).sort((a, b) => voids[b].size - voids[a].size);
+    for (const q of order) {
+      for (let i = 0; i < pool.length && out[q].length < need[q]; i++) {
+        if (pool[i] && !voids[q].has(suit(pool[i]))) { out[q].push(pool[i]); pool[i] = null; }
+      }
+      if (out[q].length < need[q]) return null;
+    }
+    return out;
+  }
+  function zomaarVerdelen({ p, unknown, need, rnd }) {
+    const pool = shuffle(unknown, rnd), out = [[], [], [], []];
+    let k = 0;
+    [0, 1, 2, 3].forEach(q => { if (q !== p) { out[q] = pool.slice(k, k + need[q]); k += need[q]; } });
+    return out;
+  }
+  /** Kaart c spelen en de rest van de ronde met de heuristiek uitspelen; geeft het puntverschil voor p's team. */
+  function doorspelen(R, p, c, hands, rnd) {
+    const S = JSON.parse(JSON.stringify(R));
+    S.hands = hands.map((h, q) => q === p ? R.hands[p].slice() : h);
+    play(S, p, c);
+    let guard = 0;
+    while (S.phase === 'play' && guard++ < 40) play(S, S.turn, heuristic(S, S.turn, rnd));
+    const sc = score(S);
+    return sc.total[team(p)] - sc.total[1 - team(p)];
+  }
   /** Sterk: kaarten van de anderen vaak raden (passend bij wat al bekend is) en elke keuze doorspelen. */
   function simulate(R, p, rnd, samples) {
     const opts = legal(R.hands[p], R.trick, R.trump, R.variant);
@@ -235,31 +276,13 @@
     const unknown = deck().filter(c => !played.has(c) && !R.hands[p].includes(c));
     const need = [0, 1, 2, 3].map(q => q === p ? 0 : R.hands[q].length);
     const tot = opts.map(() => 0);
+    const g = { p, unknown, need, voids, rnd };
     for (let s = 0; s < samples; s++) {
       // verdelen met respect voor renonces (eenvoudig: een paar keer proberen)
       let hands = null;
-      for (let tries = 0; tries < 30 && !hands; tries++) {
-        const pool = shuffle(unknown, rnd), out = [[], [], [], []];
-        let ok = true;
-        const order = [0, 1, 2, 3].filter(q => q !== p).sort((a, b) => voids[b].size - voids[a].size);
-        for (const q of order) {
-          for (let i = 0; i < pool.length && out[q].length < need[q]; i++) {
-            if (pool[i] && !voids[q].has(suit(pool[i]))) { out[q].push(pool[i]); pool[i] = null; }
-          }
-          if (out[q].length < need[q]) { ok = false; break; }
-        }
-        if (ok) hands = out;
-      }
-      if (!hands) hands = (() => { const pool = shuffle(unknown, rnd), out = [[], [], [], []]; let k = 0; [0, 1, 2, 3].forEach(q => { if (q !== p) { out[q] = pool.slice(k, k + need[q]); k += need[q]; } }); return out; })();
-      opts.forEach((c, i) => {
-        const S = JSON.parse(JSON.stringify(R));
-        S.hands = hands.map((h, q) => q === p ? R.hands[p].slice() : h);
-        play(S, p, c);
-        let guard = 0;
-        while (S.phase === 'play' && guard++ < 40) play(S, S.turn, heuristic(S, S.turn, rnd));
-        const sc = score(S);
-        tot[i] += sc.total[team(p)] - sc.total[1 - team(p)];
-      });
+      for (let tries = 0; tries < 30 && !hands; tries++) hands = raadHanden(g);
+      if (!hands) hands = zomaarVerdelen(g);
+      opts.forEach((c, i) => { tot[i] += doorspelen(R, p, c, hands, rnd); });
     }
     let bi = 0; tot.forEach((v, i) => { if (v > tot[bi]) bi = i; });
     return opts[bi];

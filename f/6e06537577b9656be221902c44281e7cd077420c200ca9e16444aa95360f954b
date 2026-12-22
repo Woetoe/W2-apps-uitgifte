@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Retrokelder</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Retrokelder: een oude computer uit de kelder. Start groen op zwart, daarna kleurrijke spellen. */
+:root{
+  --room:#0d0820; --room-2:#160f30; --panel:#1f1742; --line:#34286a;
+  --accent:#ffd23f; --accent-ink:#241a00; --text:#f4f0ff; --muted:#b3a9d6; --good:#5ee06a; --bad:#ff5b6b; --fosfor:#5dff7a;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif; --f-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none;overflow-x:hidden}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:800;padding:10px 16px;border-radius:12px;z-index:60;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+
+/* ---------- opstartscherm: groen op zwart, scanlijnen, bolle rand */
+#boot{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:18px}
+#boot .scherm{position:relative;width:min(560px,100%);aspect-ratio:4/3.3;max-height:92vh;background:radial-gradient(ellipse at center,#062b10 0%,#021407 70%,#000 100%);border-radius:28px/22px;box-shadow:0 0 0 10px #2a2622,0 0 0 14px #1a1714,0 0 60px #2dff6a33,inset 0 0 70px #000c;overflow:hidden;padding:22px 20px}
+#boot pre{margin:0;font:700 clamp(12px,3.6vw,17px)/1.45 var(--f-mono);color:var(--fosfor);text-shadow:0 0 6px #2dff6a99;white-space:pre-wrap;word-break:break-word}
+#boot .cursor{display:inline-block;width:.6em;height:1.05em;background:var(--fosfor);vertical-align:-.15em;animation:knipper .9s steps(1) infinite;box-shadow:0 0 6px #2dff6a}
+@keyframes knipper{50%{opacity:0}}
+.scan::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px);mix-blend-mode:multiply}
+#boot .sla{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:0;right:0;text-align:center;font:700 13px var(--f-mono);color:#2a8a3c}
+#boot.uit{animation:aanuit .45s ease-in forwards}
+@keyframes aanuit{0%{filter:brightness(1)}40%{filter:brightness(3) contrast(2)}100%{opacity:0;transform:scaleY(.01);filter:brightness(4)}}
+
+/* ---------- menu */
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(12px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top .ic{border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:44px;height:44px;font-size:20px}
+.titel{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 2px}
+.titel canvas{width:min(100%,440px);image-rendering:pixelated}
+.titel p{margin:0;color:var(--muted);font-size:14px;text-align:center}
+.carts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cart{position:relative;text-align:left;border:0;padding:0;border-radius:16px;background:var(--room-2);box-shadow:0 0 0 1px var(--line),0 6px 0 #07041299;display:flex;flex-direction:column;overflow:hidden}
+.cart .kop{height:6px;background:var(--k)}
+.cart .scherm{margin:8px 8px 0;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;position:relative}
+.cart .scherm canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.cart .info{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.cart b{font:800 16px var(--f-display);display:flex;gap:5px;align-items:center;white-space:nowrap;letter-spacing:-.02em}
+.cart small{color:var(--muted);font-size:12.5px;line-height:1.3}
+.cart .rec{font:700 12px var(--f-mono);color:var(--k)}
+.cart:active{transform:translateY(2px);box-shadow:0 0 0 1px var(--line),0 3px 0 #07041299}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kaart.klein{font-size:14px;color:var(--muted)}
+.kaart b{color:var(--text)}
+.rij{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}
+.rij .d{color:var(--muted);font-size:14px}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+
+/* ---------- spel */
+#spel{position:fixed;inset:0;display:flex;flex-direction:column;background:#06030f;
+  padding:calc(env(safe-area-inset-top,0px) + 4px) max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(8px,env(safe-area-inset-left,0px))}
+#spel .balk{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+#spel .balk .naam{font:800 17px var(--f-display);flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spel .balk button{border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:44px;height:40px;font-size:18px;color:var(--text)}
+.hud{display:flex;justify-content:space-between;gap:6px;font:800 13px var(--f-mono);letter-spacing:.04em;padding:2px 4px 6px}
+.hud span{display:flex;flex-direction:column;align-items:center;min-width:58px}
+.hud span i{font-style:normal;font-size:10px;color:var(--muted);letter-spacing:.12em}
+.hud span em{font-style:normal;font-size:16px;color:var(--k,#fff)}
+.podium{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.kast{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #2b2346,0 0 0 6px #120c24,0 0 40px color-mix(in srgb,var(--k,#7dff6a) 22%,transparent)}
+.kast canvas{display:block;image-rendering:pixelated;touch-action:none}
+.kast.scan::after{background:repeating-linear-gradient(0deg,#0000 0 2px,#0003 2px 3px)}
+.laag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#06030fcc;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.laag .doos{background:var(--room-2);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(380px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+.laag h2{font-size:26px}
+.laag ul{text-align:left;margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.laag li{margin:3px 0}
+.groot{font:800 40px var(--f-mono);color:var(--k,#fff);letter-spacing:.04em;line-height:1.1}
+.mini{display:flex;flex-direction:column;gap:2px;text-align:left;font-size:14px}
+.mini div{display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border-radius:8px}
+.mini div.ik{background:#ffd23f22}
+.mini span{color:var(--muted)}
+.mini b{font-family:var(--f-mono)}
+
+/* bediening zoals op de oude kasten en spelcomputers: joystick, kruis of draaiknop links, rode knoppen rechts.
+   Ruim van de zijkanten af: aan de rand van het scherm veeg je op een telefoon terug. */
+.pad{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;touch-action:none;
+  padding:8px max(34px,calc(env(safe-area-inset-right,0px) + 26px)) 14px max(34px,calc(env(safe-area-inset-left,0px) + 26px))}
+.pad.enkel{justify-content:center}
+.links{display:flex;flex-direction:column;align-items:center;gap:4px}
+.hint{font:700 11px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-align:center;min-height:14px}
+/* joystick: zwarte plaat, rode bol op een steel */
+.stick,.draai{position:relative;width:150px;height:150px;flex:none;touch-action:none}
+.stick .plaat,.draai .plaat{position:absolute;inset:8px;border-radius:24px;background:linear-gradient(#2a2346,#15112a);box-shadow:0 6px 0 #07040f,inset 0 1px 0 #ffffff1c}
+.stick .gat{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:radial-gradient(#050309 52%,#1f1938 54%,#2f2754)}
+.stick.twee .gat{width:108px;height:30px;margin:-15px -54px;border-radius:15px}
+.stick .p{position:absolute;color:#6c62a3;font-size:12px;line-height:1;pointer-events:none}
+.stick .p.u{left:50%;top:14px;transform:translateX(-50%)}.stick .p.d{left:50%;bottom:14px;transform:translateX(-50%)}
+.stick .p.l{left:14px;top:50%;transform:translateY(-50%)}.stick .p.r{right:14px;top:50%;transform:translateY(-50%)}
+.stick .steel{position:absolute;left:50%;top:50%;width:14px;height:0;margin-left:-7px;border-radius:7px;background:linear-gradient(90deg,#4a4a52,#c9c9d2,#4a4a52);transform-origin:50% 0;pointer-events:none}
+.stick .bol{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#ffb0b0,#e3262b 50%,#7d0b10);box-shadow:0 8px 12px #000a}
+.stick.vast .bol{transition:transform .09s ease-out}
+/* draaiknop (zoals de paddle van vroeger) */
+.draai .ring{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;border-radius:50%;background:#0b0816;box-shadow:inset 0 0 0 2px #3a3166}
+.draai .ring i{position:absolute;left:50%;top:4px;width:2px;height:8px;margin-left:-1px;background:#6c62a3;transform-origin:50% 52px}
+.draai .knop{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(#1c1c22 0 5deg,#34343e 5deg 10deg);box-shadow:0 7px 10px #000b}
+.draai .knop::before{content:"";position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4a56,#202028)}
+.draai .knop::after{content:"";position:absolute;left:50%;top:6px;width:5px;height:26px;margin-left:-2.5px;border-radius:3px;background:#f4f0ff}
+/* kruis (zoals op een handheld) */
+.kruis{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:0;filter:drop-shadow(0 5px 0 #07040f)}
+.kruis button{border:0;background:linear-gradient(#3a3350,#221d36);color:#c9c2ec;font-size:18px;font-weight:800;touch-action:none}
+.kruis [data-k=u]{grid-column:2;grid-row:1;border-radius:10px 10px 0 0}.kruis [data-k=l]{grid-column:1;grid-row:2;border-radius:10px 0 0 10px}
+.kruis [data-k=r]{grid-column:3;grid-row:2;border-radius:0 10px 10px 0}.kruis [data-k=d]{grid-column:2;grid-row:3;border-radius:0 0 10px 10px}
+.kruis .mid{grid-column:2;grid-row:2;background:#221d36}
+/* rode knoppen op een zwart voetstuk */
+.knoppen{display:flex;gap:14px;align-items:flex-end}
+.rk{display:flex;flex-direction:column;align-items:center;gap:5px}
+.rk small{font:800 11px var(--f-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.rk .voet{width:96px;height:96px;border-radius:24px;background:linear-gradient(#2a2346,#15112a);box-shadow:0 6px 0 #07040f,inset 0 1px 0 #ffffff1c;display:grid;place-items:center}
+.knoppen button{width:72px;height:72px;border-radius:50%;border:0;color:transparent;font-size:0;touch-action:none;
+  background:radial-gradient(circle at 35% 30%,#ffb0b0,#e3262b 50%,#7d0b10);box-shadow:0 6px 0 #4a0508,0 9px 10px #000a}
+.knoppen .klein .voet{width:80px;height:80px}.knoppen .klein button{width:58px;height:58px;background:radial-gradient(circle at 35% 30%,#e9d9ff,#8b62d9 50%,#3c2170);box-shadow:0 6px 0 #241040,0 9px 10px #000a}
+.pad.twee .kruis{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}
+.pad.twee .knoppen{gap:10px}.pad.twee .rk .voet{width:76px;height:76px}.pad.twee .knoppen button{width:58px;height:58px}
+.pad.twee .knoppen .klein .voet{width:66px;height:66px}.pad.twee .knoppen .klein button{width:48px;height:48px}
+@media (max-width:380px){.pad.twee .kruis{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}.pad.twee .rk .voet{width:66px;height:66px}.pad.twee .knoppen button{width:52px;height:52px}.pad.twee .knoppen .klein .voet{width:56px;height:56px}.pad.twee .knoppen .klein button{width:42px;height:42px}}
+.pad button.in{transform:translateY(4px);box-shadow:0 2px 0 #4a0508;filter:brightness(1.2)}
+.kruis button.in{transform:none;filter:brightness(1.5)}
+@media (max-height:680px){.stick,.draai{width:128px;height:128px}.stick .bol{width:50px;height:50px;margin:-25px}.draai .knop{width:80px;height:80px;margin:-40px}.draai .ring{width:98px;height:98px;margin:-49px}.draai .ring i{transform-origin:50% 45px}
+  .kruis{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px)}.rk .voet{width:82px;height:82px}.knoppen button{width:62px;height:62px}}
+
+/* onderblad (kelderrecords) */
+.blad{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.blad>div{background:var(--room-2);border-top:1px solid var(--line);width:min(620px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.tabs button.aan{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rang{display:flex;flex-direction:column;gap:4px}
+.rang div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--panel)}
+.rang div.ik{outline:2px solid var(--accent)}
+.rang .nr{font:800 16px var(--f-mono);width:28px;color:var(--muted)}
+.rang .nm{flex:1;font-weight:700}
+.rang .sc{font:800 16px var(--f-mono)}
+</style>
+</head>
+<body>
+<div id="boot" hidden><div class="scherm scan"><pre id="bootTekst"></pre></div><div class="sla">Tik om over te slaan</div></div>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="kern.js"></script>
+<script src="spel-python.js"></script>
+<script src="spel-blokken.js"></script>
+<script src="spel-ruimtevloot.js"></script>
+<script src="spel-tonnen.js"></script>
+<script src="spel-kaas.js"></script>
+<script src="spel-muur.js"></script>
+<script src="spel-eend.js"></script>
+<script src="spel-rotsen.js"></script>
+<script src="score.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

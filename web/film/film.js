@@ -14,13 +14,15 @@
     if (!leeg(j.imdbRating)) r.imdb = num(j.imdbRating);
     if (!leeg(j.imdbVotes)) r.stemmen = parseInt(String(j.imdbVotes).replace(/[^0-9]/g, ''), 10) || null;
     if (!leeg(j.Metascore)) r.mc = num(j.Metascore);
-    for (const x of j.Ratings || []) {
-      const v = String(x.Value || '');
-      if (x.Source === 'Internet Movie Database' && r.imdb == null) r.imdb = num(v.split('/')[0]);
-      else if (x.Source === 'Rotten Tomatoes') r.rt = num(v.replace('%', ''));
-      else if (x.Source === 'Metacritic' && r.mc == null) r.mc = num(v.split('/')[0]);
-    }
+    for (const x of j.Ratings || []) uitRating(r, x);
     return r;
+  }
+  /** Eén cijfer uit de lijst Ratings (IMDb en Metacritic alleen als ze er nog niet waren). */
+  function uitRating(r, x) {
+    const v = String(x.Value || '');
+    if (x.Source === 'Internet Movie Database' && r.imdb == null) r.imdb = num(v.split('/')[0]);
+    else if (x.Source === 'Rotten Tomatoes') r.rt = num(v.replace('%', ''));
+    else if (x.Source === 'Metacritic' && r.mc == null) r.mc = num(v.split('/')[0]);
   }
   /** Samen-score 0–100: gemiddelde van IMDb (×10) en Rotten Tomatoes; zonder een van beide de ander, met Metacritic als
       reserve. null als er niets is. */
@@ -61,11 +63,12 @@
   /** Eén titel uit een OMDb-antwoord (zoekresultaat of volledig). */
   function titel(j) {
     const c = cijfers(j);
+    const veld = v => (leeg(v) ? '' : v);
     return {
       id: j.imdbID, titel: j.Title || '', jaar: j.Year || '', soort: j.Type || '', poster: leeg(j.Poster) ? '' : String(j.Poster),
-      genre: leeg(j.Genre) ? '' : j.Genre, duur: leeg(j.Runtime) ? '' : j.Runtime, regie: leeg(j.Director) ? '' : j.Director,
-      spelers: leeg(j.Actors) ? '' : j.Actors, plot: leeg(j.Plot) ? '' : j.Plot, land: leeg(j.Country) ? '' : j.Country,
-      seizoenen: leeg(j.totalSeasons) ? '' : j.totalSeasons, keuring: leeg(j.Rated) ? '' : j.Rated,
+      genre: veld(j.Genre), duur: veld(j.Runtime), regie: veld(j.Director),
+      spelers: veld(j.Actors), plot: veld(j.Plot), land: veld(j.Country),
+      seizoenen: veld(j.totalSeasons), keuring: veld(j.Rated),
       c, s: samen(c)
     };
   }
@@ -75,9 +78,17 @@
   function foutTekst(status, j, viaCode) {
     const e = (j && (j.Error || (j.error && j.error.message))) || '';
     const type = j && j.error && j.error.type;
-    if (type === 'w2_geen_filmsleutel') return 'Het tussenstation van Wouter heeft nog geen filmsleutel. Vul zelf een gratis OMDb-sleutel in (tandwiel).';
-    if (type === 'w2_code') return 'De code van Wouter klopt niet. Kijk hem na bij Instellingen › Claude.';
     if (type === 'w2_limiet') return e;
+    if (Object.prototype.hasOwnProperty.call(TYPE_FOUT, type)) return TYPE_FOUT[type];
+    return omdbFout(status, e, viaCode);
+  }
+  /** Foutmeldingen van het tussenstation van Wouter. */
+  const TYPE_FOUT = {
+    w2_geen_filmsleutel: 'Het tussenstation van Wouter heeft nog geen filmsleutel. Vul zelf een gratis OMDb-sleutel in (tandwiel).',
+    w2_code: 'De code van Wouter klopt niet. Kijk hem na bij Instellingen › Claude.',
+  };
+  /** Foutmeldingen van OMDb zelf, in gewone taal. */
+  function omdbFout(status, e, viaCode) {
     if (/not found/i.test(e)) return 'Niets gevonden. Probeer de Engelse titel, of zonder jaartal.';
     if (/too many results/i.test(e)) return 'Te veel gevonden: typ wat meer van de titel.';
     if (/invalid api key|no api key/i.test(e) || status === 401) return viaCode ? 'Het tussenstation van Wouter heeft geen geldige filmsleutel.' : 'Je OMDb-sleutel klopt niet (of is nog niet geactiveerd via de mail).';

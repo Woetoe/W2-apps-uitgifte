@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Verzameling</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#c58cff;--acc-ink:#1d0b30}
+.cols{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.cols::-webkit-scrollbar{display:none}
+.cols button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cols button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tot b{display:block;font:800 22px/1.1 var(--f-display)}
+.tot span{font-size:12px;color:var(--muted);font-weight:700}
+.tot .upd{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.tot .upd .btn{padding:8px 14px;min-height:0}
+.tot .upd small{color:var(--muted);font-size:12px}
+.up{color:var(--ok)}.down{color:var(--danger)}
+.tools{display:flex;gap:8px}
+.tools .in{flex:1}
+.tools select.in{flex:none;width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cardi{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0;color:inherit}
+.cardi .ph{aspect-ratio:3/4;background:var(--panel2);display:grid;place-items:center;font-size:40px;position:relative}
+.cardi.lp .ph{aspect-ratio:1/1}
+.cardi .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.cardi .ph .w{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800}
+.cardi .ph .n{position:absolute;top:8px;right:8px;background:var(--acc);color:var(--acc-ink);border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800}
+.cardi .tx{padding:10px 12px}
+.cardi b{display:block;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cardi span{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cardi .v{color:var(--text);font-weight:700;margin-top:4px}
+.cardi .v em{font-style:normal;font-size:12px;margin-left:4px}
+.big{width:100%;max-height:52vh;object-fit:contain;border-radius:14px;background:var(--bg)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.fphoto{display:flex;gap:12px;align-items:center}
+.fphoto .pv{width:84px;height:84px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex:none;font-size:28px}
+.fphoto .pv img{width:100%;height:100%;object-fit:cover}
+.waarde{background:var(--panel2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.waarde b{font:800 24px/1.1 var(--f-display)}
+.waarde small{color:var(--muted)}
+.spark{display:block;width:100%;height:36px;margin-top:6px}
+.kies{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;width:100%;text-align:left;color:inherit}
+.kies img,.kies .ni{width:62px;height:62px;object-fit:contain;border-radius:8px;background:var(--bg);flex:none;display:grid;place-items:center;font-size:26px}
+.kies.kaart img,.kies.kaart .ni{height:86px}
+.kies .grow{flex:1;min-width:0}
+.kies b{display:block;font-weight:800;line-height:1.25}
+.kies span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.kies .p{color:var(--text);font-weight:700}
+.kies.top{border-color:var(--acc)}
+.busy{display:flex;align-items:center;gap:14px;padding:6px 0 10px}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.prog{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.hint{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1>Verzameling</h1><button class="ib" id="menu" type="button" aria-label="Meer"></button></div>
+<main class="page">
+  <div class="cols" id="cols"></div>
+  <div class="seg" id="seg"><button type="button" data-v="bezit" class="on">In bezit</button><button type="button" data-v="wens">Verlanglijst</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="zoek.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

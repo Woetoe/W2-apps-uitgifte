@@ -140,5 +140,5 @@ function remember(tekst, cat) {
     });
   }
 
-  window.Boodschappen = { CATS, CAT, guessCat, parseQty, cap, remember, fromRecipe, isStaple, addLines, lists, scaleText, combine, num, fmt };
+  window.Boodschappen = { CATS, CAT, guessCat, parseQty, cap, remember, fromRecipe, isStaple, addLines, lists, scaleText, combine, num, fmt, QTY };
 })();

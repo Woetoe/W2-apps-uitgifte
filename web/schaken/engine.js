@@ -16,120 +16,146 @@
   }
   const sqName = s => 'abcdefgh'[fl(s)] + (rk(s) + 1);
 
+  const opBord = (rr, ff) => rr >= 0 && rr < 8 && ff >= 0 && ff < 8;
+  /** Staat stuk st op een van de velden (r+dr, f+df)? */
+  function sprongRaak(b, r, f, richtingen, st) {
+    return richtingen.some(([dr, df]) => opBord(r + dr, f + df) && b[(r + dr) * 8 + f + df] === st);
+  }
+  /** Is het eerste stuk langs een van de richtingen a of c? */
+  function glijRaak(b, r, f, dirs, a, c) {
+    for (const [dr, df] of dirs) {
+      let rr = r + dr, ff = f + df;
+      while (opBord(rr, ff)) {
+        const p = b[rr * 8 + ff];
+        if (p !== '.') { if (p === a || p === c) return true; break; }
+        rr += dr; ff += df;
+      }
+    }
+    return false;
+  }
+  const ZET = c => (c === 'w' ? s => s : s => s.toLowerCase());
+
   function attacked(b, sq, by) {
     const r = rk(sq), f = fl(sq);
-    const W = by === 'w';
+    const W = by === 'w', z = ZET(by);
     // pion
-    const pr = W ? r - 1 : r + 1;
-    if (pr >= 0 && pr < 8) for (const df of [-1, 1]) {
-      const ff = f + df; if (ff < 0 || ff > 7) continue;
-      if (b[pr * 8 + ff] === (W ? 'P' : 'p')) return true;
-    }
-    for (const [dr, df] of KN) {
-      const rr = r + dr, ff = f + df; if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
-      if (b[rr * 8 + ff] === (W ? 'N' : 'n')) return true;
-    }
-    for (const [dr, df] of KG) {
-      const rr = r + dr, ff = f + df; if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
-      if (b[rr * 8 + ff] === (W ? 'K' : 'k')) return true;
-    }
-    const slide = (dirs, a, c) => {
-      for (const [dr, df] of dirs) {
-        let rr = r + dr, ff = f + df;
-        while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
-          const p = b[rr * 8 + ff];
-          if (p !== '.') { if (p === a || p === c) return true; break; }
-          rr += dr; ff += df;
-        }
-      }
-      return false;
-    };
-    if (slide(DIAG, W ? 'B' : 'b', W ? 'Q' : 'q')) return true;
-    if (slide(ORTH, W ? 'R' : 'r', W ? 'Q' : 'q')) return true;
-    return false;
+    if (sprongRaak(b, r, f, [[W ? -1 : 1, -1], [W ? -1 : 1, 1]], z('P'))) return true;
+    if (sprongRaak(b, r, f, KN, z('N')) || sprongRaak(b, r, f, KG, z('K'))) return true;
+    return glijRaak(b, r, f, DIAG, z('B'), z('Q')) || glijRaak(b, r, f, ORTH, z('R'), z('Q'));
   }
   function kingSq(b, c) { return b.indexOf(c === 'w' ? 'K' : 'k'); }
   function inCheck(pos, c) { c = c || pos.turn; return attacked(pos.b, kingSq(pos.b, c), c === 'w' ? 'b' : 'w'); }
 
+  const PION = { w: { dir: 1, start: 1, last: 7 }, b: { dir: -1, start: 6, last: 0 } };
+  /** Pionzetten: één of twee vooruit, schuin slaan, promotie en en passant. */
+  function pionZetten(pos, s, add) {
+    const b = pos.b, us = pos.turn, them = us === 'w' ? 'b' : 'w';
+    const r = rk(s), f = fl(s);
+    const { dir, start, last } = PION[us];
+    const r1 = r + dir;
+    if (r1 < 0 || r1 >= 8) return;
+    const naar = to => { if (r1 === last) for (const pr of 'QRBN') add(s, to, { promo: pr }); else add(s, to); };
+    const one = r1 * 8 + f;
+    if (b[one] === '.') {
+      naar(one);
+      const two = (r + 2 * dir) * 8 + f;
+      if (r1 !== last && r === start && b[two] === '.') add(s, two, { dbl: true });
+    }
+    pionSchuin(pos, s, r1, them, naar, add);
+  }
+  function pionSchuin(pos, s, r1, them, naar, add) {
+    const f = fl(s);
+    for (const df of [-1, 1]) {
+      const ff = f + df; if (ff < 0 || ff > 7) continue;
+      pionSlaat(pos, s, r1 * 8 + ff, them, naar, add);
+    }
+  }
+  /** Schuin slaan, of en passant. */
+  function pionSlaat(pos, s, to, them, naar, add) {
+    const b = pos.b;
+    if (b[to] !== '.' && colorOf(b[to]) === them) naar(to);
+    else if (to === pos.ep) add(s, to, { ep: true, cap: pos.turn === 'w' ? 'p' : 'P' });
+  }
+
+  /** Paard of koning: één sprong of stap in elke richting. */
+  function stapZetten(pos, s, richtingen, add) {
+    const b = pos.b, them = pos.turn === 'w' ? 'b' : 'w', r = rk(s), f = fl(s);
+    for (const [dr, df] of richtingen) {
+      const rr = r + dr, ff = f + df; if (!opBord(rr, ff)) continue;
+      const to = rr * 8 + ff;
+      if (b[to] === '.' || colorOf(b[to]) === them) add(s, to);
+    }
+  }
+
+  /** Rokade: koning en toren op hun plek, velden ertussen leeg en niet aangevallen. */
+  function rokades(pos, s, add) {
+    const b = pos.b, us = pos.turn, them = us === 'w' ? 'b' : 'w';
+    if (s !== (us === 'w' ? 4 : 60) || attacked(b, s, them)) return;
+    const z = ZET(us);
+    const kan = (kant, leeg, toren, door) => pos.castle.includes(z(kant)) && leeg.every(x => b[x] === '.') && b[toren] === z('R') && door.every(x => !attacked(b, x, them));
+    if (kan('K', [s + 1, s + 2], s + 3, [s + 1, s + 2])) add(s, s + 2, { castle: 'K' });
+    if (kan('Q', [s - 1, s - 2, s - 3], s - 4, [s - 1, s - 2])) add(s, s - 2, { castle: 'Q' });
+  }
+
+  /** Loper, toren of dame: doorschuiven tot de rand of het eerste stuk. */
+  function glijZetten(pos, s, richtingen, add) {
+    const b = pos.b, them = pos.turn === 'w' ? 'b' : 'w';
+    for (const [dr, df] of richtingen) {
+      let rr = rk(s) + dr, ff = fl(s) + df;
+      while (opBord(rr, ff)) {
+        const to = rr * 8 + ff;
+        if (b[to] === '.') add(s, to);
+        else { if (colorOf(b[to]) === them) add(s, to); break; }
+        rr += dr; ff += df;
+      }
+    }
+  }
+
+  const GLIJ = { B: DIAG, R: ORTH, Q: DIAG.concat(ORTH) };
+
   function pseudo(pos) {
-    const b = pos.b, us = pos.turn, them = us === 'w' ? 'b' : 'w', out = [];
+    const b = pos.b, us = pos.turn, out = [];
     const add = (from, to, extra) => out.push(Object.assign({ from, to, piece: b[from], cap: b[to] !== '.' ? b[to] : null }, extra || {}));
     for (let s = 0; s < 64; s++) {
       const p = b[s]; if (p === '.' || colorOf(p) !== us) continue;
-      const r = rk(s), f = fl(s), t = p.toUpperCase();
-      if (t === 'P') {
-        const dir = us === 'w' ? 1 : -1, start = us === 'w' ? 1 : 6, last = us === 'w' ? 7 : 0;
-        const r1 = r + dir;
-        if (r1 >= 0 && r1 < 8) {
-          const one = r1 * 8 + f;
-          if (b[one] === '.') {
-            if (r1 === last) for (const pr of 'QRBN') add(s, one, { promo: pr });
-            else {
-              add(s, one);
-              const two = (r + 2 * dir) * 8 + f;
-              if (r === start && b[two] === '.') add(s, two, { dbl: true });
-            }
-          }
-          for (const df of [-1, 1]) {
-            const ff = f + df; if (ff < 0 || ff > 7) continue;
-            const to = r1 * 8 + ff;
-            if (b[to] !== '.' && colorOf(b[to]) === them) {
-              if (r1 === last) for (const pr of 'QRBN') add(s, to, { promo: pr });
-              else add(s, to);
-            } else if (to === pos.ep) add(s, to, { ep: true, cap: us === 'w' ? 'p' : 'P' });
-          }
-        }
-      } else if (t === 'N' || t === 'K') {
-        for (const [dr, df] of t === 'N' ? KN : KG) {
-          const rr = r + dr, ff = f + df; if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
-          const to = rr * 8 + ff;
-          if (b[to] === '.' || colorOf(b[to]) === them) add(s, to);
-        }
-        if (t === 'K') {
-          const home = us === 'w' ? 4 : 60;
-          if (s === home && !attacked(b, s, them)) {
-            const K = us === 'w' ? 'K' : 'k', Q = us === 'w' ? 'Q' : 'q';
-            if (pos.castle.includes(K) && b[s + 1] === '.' && b[s + 2] === '.' && b[s + 3] === (us === 'w' ? 'R' : 'r')
-                && !attacked(b, s + 1, them) && !attacked(b, s + 2, them)) add(s, s + 2, { castle: 'K' });
-            if (pos.castle.includes(Q) && b[s - 1] === '.' && b[s - 2] === '.' && b[s - 3] === '.' && b[s - 4] === (us === 'w' ? 'R' : 'r')
-                && !attacked(b, s - 1, them) && !attacked(b, s - 2, them)) add(s, s - 2, { castle: 'Q' });
-          }
-        }
-      } else {
-        const dirs = t === 'B' ? DIAG : t === 'R' ? ORTH : DIAG.concat(ORTH);
-        for (const [dr, df] of dirs) {
-          let rr = r + dr, ff = f + df;
-          while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
-            const to = rr * 8 + ff;
-            if (b[to] === '.') add(s, to);
-            else { if (colorOf(b[to]) === them) add(s, to); break; }
-            rr += dr; ff += df;
-          }
-        }
-      }
+      const t = p.toUpperCase();
+      if (t === 'P') pionZetten(pos, s, add);
+      else if (t === 'N') stapZetten(pos, s, KN, add);
+      else if (t === 'K') { stapZetten(pos, s, KG, add); rokades(pos, s, add); }
+      else glijZetten(pos, s, GLIJ[t], add);
     }
     return out;
   }
 
-  function make(pos, m) {
+  /** Het bord na zet m (met en passant, promotie en de toren bij rokade). */
+  function nieuwBord(pos, m) {
     const a = pos.b.split('');
     const us = pos.turn;
     let p = a[m.from];
     a[m.from] = '.';
     if (m.ep) a[m.to + (us === 'w' ? -8 : 8)] = '.';
-    if (m.promo) p = us === 'w' ? m.promo : m.promo.toLowerCase();
+    if (m.promo) p = ZET(us)(m.promo);
     a[m.to] = p;
-    if (m.castle === 'K') { a[m.from + 1] = a[m.from + 3]; a[m.from + 3] = '.'; }
-    if (m.castle === 'Q') { a[m.from - 1] = a[m.from - 4]; a[m.from - 4] = '.'; }
+    const toren = ROKADE_TOREN[m.castle];
+    if (toren) { a[m.from + toren[0]] = a[m.from + toren[1]]; a[m.from + toren[1]] = '.'; }
+    return a.join('');
+  }
+  const ROKADE_TOREN = { K: [1, 3], Q: [-1, -4] };
+  /** Rokaderechten vervallen als de koning of een toren beweegt (of een toren geslagen wordt). */
+  const HOEK_ROKADE = { 0: 'Q', 7: 'K', 56: 'q', 63: 'k' };
+  const KONING_ROKADE = { K: 'KQ', k: 'kq' };
+  function rokadeNa(pos, m) {
     let castle = pos.castle;
-    const strip = ch => { castle = castle.replace(ch, ''); };
-    if (m.piece === 'K') { strip('K'); strip('Q'); }
-    if (m.piece === 'k') { strip('k'); strip('q'); }
-    for (const sq of [m.from, m.to]) {
-      if (sq === 0) strip('Q'); if (sq === 7) strip('K'); if (sq === 56) strip('q'); if (sq === 63) strip('k');
-    }
+    const weg = (KONING_ROKADE[m.piece] || '') + (HOEK_ROKADE[m.from] || '') + (HOEK_ROKADE[m.to] || '');
+    for (const ch of weg) castle = castle.replace(ch, '');
+    return castle;
+  }
+
+  function make(pos, m) {
+    const us = pos.turn;
+    const castle = rokadeNa(pos, m);
     return {
-      b: a.join(''), turn: us === 'w' ? 'b' : 'w', castle,
+      b: nieuwBord(pos, m), turn: us === 'w' ? 'b' : 'w', castle,
       ep: m.dbl ? (m.from + m.to) / 2 : -1,
       half: (m.piece.toUpperCase() === 'P' || m.cap) ? 0 : pos.half + 1,
       full: pos.full + (us === 'b' ? 1 : 0)
@@ -176,24 +202,22 @@
 
   // Notatie met Nederlandse letters: K koning, D dame, T toren, L loper, P paard
   const NL = { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'P' };
+  /** Kan een ander stuk van dezelfde soort ook naar dat veld? Dan lijn, rij of veld erbij. */
+  function onderscheid(pos, m) {
+    const others = legal(pos).filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
+    if (!others.length) return '';
+    if (!others.some(o => fl(o.from) === fl(m.from))) return 'abcdefgh'[fl(m.from)];
+    if (!others.some(o => rk(o.from) === rk(m.from))) return String(rk(m.from) + 1);
+    return sqName(m.from);
+  }
+  function zetTekst(pos, m) {
+    if (m.castle) return m.castle === 'K' ? 'O-O' : 'O-O-O';
+    const t = m.piece.toUpperCase();
+    if (t === 'P') return (m.cap ? 'abcdefgh'[fl(m.from)] + 'x' : '') + sqName(m.to) + (m.promo ? '=' + NL[m.promo] : '');
+    return NL[t] + onderscheid(pos, m) + (m.cap ? 'x' : '') + sqName(m.to);
+  }
   function san(pos, m) {
-    let s;
-    if (m.castle) s = m.castle === 'K' ? 'O-O' : 'O-O-O';
-    else {
-      const t = m.piece.toUpperCase();
-      if (t === 'P') {
-        s = (m.cap ? 'abcdefgh'[fl(m.from)] + 'x' : '') + sqName(m.to) + (m.promo ? '=' + NL[m.promo] : '');
-      } else {
-        const others = legal(pos).filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
-        let dis = '';
-        if (others.length) {
-          if (!others.some(o => fl(o.from) === fl(m.from))) dis = 'abcdefgh'[fl(m.from)];
-          else if (!others.some(o => rk(o.from) === rk(m.from))) dis = String(rk(m.from) + 1);
-          else dis = sqName(m.from);
-        }
-        s = NL[t] + dis + (m.cap ? 'x' : '') + sqName(m.to);
-      }
-    }
+    let s = zetTekst(pos, m);
     const nx = make(pos, m);
     if (inCheck(nx)) s += legal(nx).length ? '+' : '#';
     return s;
@@ -211,12 +235,17 @@
     K: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
     KE: [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50]
   };
+  /** Waarde van alle stukken behalve koningen en pionnen (laag = eindspel). */
+  function stukWaarde(b) {
+    let mat = 0;
+    for (let s = 0; s < 64; s++) { const t = b[s].toUpperCase(); if (b[s] !== '.' && t !== 'K' && t !== 'P') mat += VAL[t]; }
+    return mat;
+  }
   function evaluate(pos) {
     // score vanuit wie aan zet is
     const b = pos.b;
-    let mat = 0, w = 0, bl = 0;
-    for (let s = 0; s < 64; s++) { const p = b[s]; if (p !== '.' && p.toUpperCase() !== 'K' && p.toUpperCase() !== 'P') mat += VAL[p.toUpperCase()]; }
-    const endgame = mat <= 1600;
+    let w = 0, bl = 0;
+    const endgame = stukWaarde(b) <= 1600;
     for (let s = 0; s < 64; s++) {
       const p = b[s]; if (p === '.') continue;
       const t = p.toUpperCase(), white = p === t;
@@ -266,10 +295,8 @@
       }
       return alpha;
     }
-    const root = order(legal(pos));
-    if (!root.length) return null;
-    let best = root[0], bestList = root;
-    for (let d = 1; d <= maxDepth; d++) {
+    /** Alle zetten op diepte d een score geven (tot de knopen op zijn). */
+    function ronde(bestList, d) {
       const scored = [];
       let alpha = -Infinity;
       for (const m of bestList) {
@@ -279,11 +306,18 @@
         scored.push({ m, sc: sc + (noise ? Math.random() * noise : 0) });
         if (sc > alpha) alpha = sc;
       }
+      scored.sort((a, b) => b.sc - a.sc);
+      return scored;
+    }
+    const root = order(legal(pos));
+    if (!root.length) return null;
+    let best = root[0], bestList = root;
+    for (let d = 1; d <= maxDepth; d++) {
+      const scored = ronde(bestList, d);
       if (stop && scored.length < bestList.length) {
-        if (scored.length) { scored.sort((a, b) => b.sc - a.sc); if (scored[0].sc >= -Infinity) best = scored[0].m; }
+        if (scored.length && scored[0].sc >= -Infinity) best = scored[0].m;
         break;
       }
-      scored.sort((a, b) => b.sc - a.sc);
       best = scored[0].m;
       bestList = scored.map(x => x.m);
     }

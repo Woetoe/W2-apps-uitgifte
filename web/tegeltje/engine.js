@@ -105,12 +105,15 @@
     return { aantal: gepakt.length, vloer: naarVloer, start, rondeKlaar };
   }
   /** Punten voor een tegel op (r, k) van de muur (die er al op ligt). */
+  /** Aaneengesloten tegels vanaf (r, k) in richting (dr, dk), zonder (r, k) zelf. */
+  function opRij(muur, r, k, dr, dk) {
+    let n = 0;
+    for (let y = r + dr, x = k + dk; y >= 0 && y < 5 && x >= 0 && x < 5 && muur[y][x]; y += dr, x += dk) n++;
+    return n;
+  }
   function tegelPunten(muur, r, k) {
-    let h = 1, v = 1;
-    for (let x = k - 1; x >= 0 && muur[r][x]; x--) h++;
-    for (let x = k + 1; x < 5 && muur[r][x]; x++) h++;
-    for (let y = r - 1; y >= 0 && muur[y][k]; y--) v++;
-    for (let y = r + 1; y < 5 && muur[y][k]; y++) v++;
+    const h = 1 + opRij(muur, r, k, 0, -1) + opRij(muur, r, k, 0, 1);
+    const v = 1 + opRij(muur, r, k, -1, 0) + opRij(muur, r, k, 1, 0);
     if (h === 1 && v === 1) return 1;
     return (h > 1 ? h : 0) + (v > 1 ? v : 0);
   }
@@ -170,6 +173,23 @@
     normal: { dec: 0.22, part: 0.85, blok: 0.15, kol: 1.1, srt: 1.4, rij: 0.6, start: 0.8, gift: 0 },
     strong: { dec: 0.3, part: 0.6, blok: 0.5, kol: 1.1, srt: 3, rij: 0.6, start: 0.8, gift: 0.5 }
   };
+  /** Verwachte punten van een half gevulde patroonrij (min wat hij blokkeert voor andere soorten). */
+  function halveRij(muur, r, rij, T, w) {
+    const k = muurKolom(r, rij.s);
+    const tekort = r + 1 - rij.n;
+    const kans = Math.max(0.15, 1 - tekort * T.dec);
+    const tmp = muur.map(x => x.slice()); tmp[r][k] = true;
+    w += kans * tegelPunten(tmp, r, k) * T.part;
+    return w - tekort * T.blok;
+  }
+  /** Eindbonus in zicht: kolommen en soorten met minstens 3, rijen met minstens 4. */
+  function bonusInZicht(muur, M, T, w) {
+    const fase = Math.min(1, M.ronde / 5);
+    for (let k = 0; k < 5; k++) { const n = muur.filter(x => x[k]).length; w += fase * (n >= 3 ? (n - 2) * T.kol : 0); }
+    for (let s = 0; s < 5; s++) { let n = 0; for (let r = 0; r < 5; r++) if (muur[r][muurKolom(r, s)]) n++; w += fase * (n >= 3 ? (n - 2) * T.srt : 0); }
+    for (let r = 0; r < 5; r++) { const n = muur[r].filter(Boolean).length; w += n >= 4 ? T.rij : 0; }
+    return w;
+  }
   function waarde(B, M, lvl) {
     const T = TUNE[lvl] || TUNE.normal;
     const muur = B.muur.map(r => r.slice());
@@ -179,69 +199,62 @@
       const rij = B.rijen[r];
       if (rij.n === r + 1) { const k = muurKolom(r, rij.s); muur[r][k] = true; w += tegelPunten(muur, r, k); }
     }
-    const rondesNog = Math.max(1, 6 - M.ronde);
     for (let r = 0; r < RIJEN; r++) {
       const rij = B.rijen[r];
-      if (rij.n > 0 && rij.n < r + 1) {
-        const k = muurKolom(r, rij.s);
-        const tekort = r + 1 - rij.n;
-        const kans = Math.max(0.15, 1 - tekort * T.dec);
-        const tmp = muur.map(x => x.slice()); tmp[r][k] = true;
-        w += kans * tegelPunten(tmp, r, k) * T.part;
-        // half gevulde rij blokkeert die rij voor andere soorten
-        w -= tekort * T.blok;
-      }
+      if (rij.n > 0 && rij.n < r + 1) w = halveRij(muur, r, rij, T, w);
     }
-    // eindbonus in zicht (alleen als het spel er lang genoeg voor duurt)
-    if (T.kol || T.srt || T.rij) {
-      const fase = Math.min(1, M.ronde / 5);
-      for (let k = 0; k < 5; k++) { const n = muur.filter(x => x[k]).length; w += fase * (n >= 3 ? (n - 2) * T.kol : 0); }
-      for (let s = 0; s < 5; s++) { let n = 0; for (let r = 0; r < 5; r++) if (muur[r][muurKolom(r, s)]) n++; w += fase * (n >= 3 ? (n - 2) * T.srt : 0); }
-      for (let r = 0; r < 5; r++) { const n = muur[r].filter(Boolean).length; w += n >= 4 ? T.rij : 0; }
-    }
-    void rondesNog;
+    // eindbonus (alleen als het spel er lang genoeg voor duurt)
+    if (T.kol || T.srt || T.rij) w = bonusInZicht(muur, M, T, w);
     return w;
   }
   function computer(M, p, lvl, rnd) {
     rnd = rnd || Math.random; lvl = lvl || 'normal';
     const opties = zetten(M, p);
     if (!opties.length) return null;
-    const ruis = lvl === 'easy' ? 3 : lvl === 'normal' ? 0.6 : 0;   // eigen afstelling in TUNE
+    const ruis = RUIS[lvl] == null ? 0 : RUIS[lvl];   // eigen afstelling in TUNE
     const nu = waarde(M.borden[p], M, lvl);
     let beste = null, bw = -Infinity;
     for (const z of opties) {
-      const T = kloon(M);
-      // niet de ronde laten aflopen in de proef (de muur moet het bord van nu blijven)
-      const B = T.borden[p];
-      const tegels = z.bron === -1 ? T.midden : T.fabrieken[z.bron];
-      const n = tegels.filter(t => t === z.s).length;
-      if (z.bron === -1 && T.startInMidden) B.vloer.push(START);
-      if (z.rij === -1) for (let i = 0; i < n; i++) B.vloer.push(z.s);
-      else { const rij = B.rijen[z.rij], erin = Math.min(z.rij + 1 - rij.n, n); rij.s = z.s; rij.n += erin; for (let i = erin; i < n; i++) B.vloer.push(z.s); }
-      if (B.vloer.length > 7) B.vloer.length = 7;
-      let w = waarde(B, T, lvl) - nu;
-      const TT = TUNE[lvl] || TUNE.normal;
-      if (z.bron === -1 && M.startInMidden) w += TT.start;   // volgende ronde beginnen is wat waard
-      if (z.rij === -1) w -= 0.5;
-      // sterk: wat laat ik over voor de volgende speler?
-      if (TT.gift && M.spelers.length > 1) {
-        const q = (p + 1) % M.spelers.length;
-        if (z.bron !== -1) {
-          const rest = M.fabrieken[z.bron].filter(t => t !== z.s);
-          const midden = M.midden.concat(rest);
-          const Bq = M.borden[q];
-          let gift = 0;
-          for (let s = 0; s < 5; s++) {
-            const k = midden.filter(t => t === s).length; if (!k) continue;
-            for (let r = 0; r < 5; r++) if (past(Bq, r, s) && Bq.rijen[r].n + k === r + 1) { gift = Math.max(gift, 1.2 + r * 0.3); }
-          }
-          w -= gift * TT.gift;
-        }
-      }
+      let w = zetWaarde(M, p, z, lvl, nu);
       if (ruis) w += (rnd() - 0.5) * 2 * ruis;
       if (w > bw) { bw = w; beste = z; }
     }
     return beste;
+  }
+  const RUIS = { easy: 3, normal: 0.6 };
+  /** Zet z op een kopie uitproberen, zonder de ronde te laten aflopen (de muur moet het bord van nu blijven). */
+  function proefZet(M, p, z) {
+    const T = kloon(M);
+    const B = T.borden[p];
+    const tegels = z.bron === -1 ? T.midden : T.fabrieken[z.bron];
+    const n = tegels.filter(t => t === z.s).length;
+    if (z.bron === -1 && T.startInMidden) B.vloer.push(START);
+    if (z.rij === -1) for (let i = 0; i < n; i++) B.vloer.push(z.s);
+    else { const rij = B.rijen[z.rij], erin = Math.min(z.rij + 1 - rij.n, n); rij.s = z.s; rij.n += erin; for (let i = erin; i < n; i++) B.vloer.push(z.s); }
+    if (B.vloer.length > 7) B.vloer.length = 7;
+    return T;
+  }
+  /** Waarde van het bord na zet z, met wat vuistregels erbij. */
+  function zetWaarde(M, p, z, lvl, nu) {
+    const T = proefZet(M, p, z);
+    let w = waarde(T.borden[p], T, lvl) - nu;
+    const TT = TUNE[lvl] || TUNE.normal;
+    if (z.bron === -1 && M.startInMidden) w += TT.start;   // volgende ronde beginnen is wat waard
+    if (z.rij === -1) w -= 0.5;
+    // sterk: wat laat ik over voor de volgende speler?
+    if (TT.gift && M.spelers.length > 1 && z.bron !== -1) w -= cadeauVoorVolgende(M, p, z) * TT.gift;
+    return w;
+  }
+  /** Hoe mooi wordt het midden voor de volgende speler als ik deze werkplaats leeghaal? */
+  function cadeauVoorVolgende(M, p, z) {
+    const Bq = M.borden[(p + 1) % M.spelers.length];
+    const midden = M.midden.concat(M.fabrieken[z.bron].filter(t => t !== z.s));
+    let gift = 0;
+    for (let s = 0; s < 5; s++) {
+      const k = midden.filter(t => t === s).length; if (!k) continue;
+      for (let r = 0; r < 5; r++) if (past(Bq, r, s) && Bq.rijen[r].n + k === r + 1) { gift = Math.max(gift, 1.2 + r * 0.3); }
+    }
+    return gift;
   }
 
   const api = { SOORTEN, RIJEN, VLOER, START, muurKolom, muurSoort, werkplaatsen, nieuwSpel, zetten, geldig, past, doe, tegelPunten, vloerStraf, bonus, uitslag, opMuur, computer, waarde, TUNE };

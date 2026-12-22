@@ -14,32 +14,42 @@
   const https = u => u ? String(u).replace(/^http:\/\//, 'https://') : '';
 
   /** Eén boek uit een Open Library-zoekresultaat (search.json, docs[]). */
+  const rij = v => v || [];
+  const tekst = v => String(v || '');
+  const tal = v => num(v) || 0;
+  const eerste2 = l => schoon(rij(l).slice(0, 2).join(', '));
+  /** Liefst een ISBN-13, anders de eerste die er is. */
+  const olIsbn = l => rij(l).find(x => /^97[89]\d{10}$/.test(x)) || rij(l)[0] || '';
+  const olCijfers = d => ({ score: num(d.ratings_average), stemmen: tal(d.ratings_count), wil: tal(d.want_to_read_count), gelezen: tal(d.already_read_count), key: tekst(d.key) });
   function vanOL(d) {
     if (!d || !d.title) return null;
-    const isbn = (d.isbn || []).find(x => /^97[89]\d{10}$/.test(x)) || (d.isbn || [])[0] || '';
     return {
-      id: 'ol' + String(d.key || '').replace(/^\/works\//, '').toLowerCase(),
-      titel: schoon(d.title), auteur: schoon((d.author_name || []).slice(0, 2).join(', ')), jaar: d.first_publish_year ? String(d.first_publish_year) : '',
-      blz: num(d.number_of_pages_median) || null, isbn,
+      id: 'ol' + tekst(d.key).replace(/^\/works\//, '').toLowerCase(),
+      titel: schoon(d.title), auteur: eerste2(d.author_name), jaar: d.first_publish_year ? String(d.first_publish_year) : '',
+      blz: num(d.number_of_pages_median) || null, isbn: olIsbn(d.isbn),
       cover: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '',
-      ol: { score: num(d.ratings_average), stemmen: num(d.ratings_count) || 0, wil: num(d.want_to_read_count) || 0, gelezen: num(d.already_read_count) || 0, key: String(d.key || '') },
+      ol: olCijfers(d),
       gb: null
     };
   }
   /** Eén boek uit een Google Books-antwoord (volumes, items[]). */
+  function gbIsbn(ids) {
+    const x = ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {};
+    return x.identifier || '';
+  }
+  const gbCover = (l = {}) => https(l.thumbnail || l.smallThumbnail || '');
+  const gbCijfers = (v, it) => ({ score: num(v.averageRating), stemmen: tal(v.ratingsCount), id: tekst(it.id), link: https(v.infoLink || '') });
   function vanGB(it) {
     const v = it && it.volumeInfo;
     if (!v || !v.title) return null;
-    const ids = v.industryIdentifiers || [];
-    const isbn = ((ids.find(x => x.type === 'ISBN_13') || ids.find(x => x.type === 'ISBN_10') || {}).identifier) || '';
     return {
-      id: 'gb' + String(it.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, ''),
-      titel: schoon(v.title + (v.subtitle ? ': ' + v.subtitle : '')), auteur: schoon((v.authors || []).slice(0, 2).join(', ')), jaar: String(v.publishedDate || '').slice(0, 4),
-      blz: num(v.pageCount) || null, isbn, taal: v.language || '', genre: schoon((v.categories || []).join(', ')),
-      cover: https((v.imageLinks || {}).thumbnail || (v.imageLinks || {}).smallThumbnail || ''),
-      plot: schoon(String(v.description || '').replace(/<[^>]+>/g, ' ')).slice(0, 700),
+      id: 'gb' + tekst(it.id).toLowerCase().replace(/[^a-z0-9_-]/g, ''),
+      titel: schoon(v.title + (v.subtitle ? ': ' + v.subtitle : '')), auteur: eerste2(v.authors), jaar: tekst(v.publishedDate).slice(0, 4),
+      blz: num(v.pageCount) || null, isbn: gbIsbn(rij(v.industryIdentifiers)), taal: v.language || '', genre: schoon(rij(v.categories).join(', ')),
+      cover: gbCover(v.imageLinks || {}),
+      plot: schoon(tekst(v.description).replace(/<[^>]+>/g, ' ')).slice(0, 700),
       ol: null,
-      gb: { score: num(v.averageRating), stemmen: num(v.ratingsCount) || 0, id: String(it.id || ''), link: https(v.infoLink || '') }
+      gb: gbCijfers(v, it)
     };
   }
   /** Zelfde boek? (titel + achternaam eerste schrijver, of zelfde ISBN) */

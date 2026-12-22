@@ -14,15 +14,25 @@
       if (w <= o) return lon >= w - marge && lon <= o + marge;
       return lon >= w - marge || lon <= o + marge;           // over de datumgrens
     }
-    function landBij(pt, kust) {
-      const fs = features();
-      for (const f of fs) if (inRand(randVan(f), pt.lon, pt.lat, 0.01) && G.geoContains(f, [pt.lon, pt.lat])) return { f, naam: E.landNaam(f.properties.n), zee: false };
+    /** Het land waar het punt echt in ligt (of niets). */
+    function landOnder(fs, pt) {
+      return fs.find(f => inRand(randVan(f), pt.lon, pt.lat, 0.01) && G.geoContains(f, [pt.lon, pt.lat]));
+    }
+    /** Het dichtstbijzijnde land (rand) binnen een ruime marge om het punt. */
+    function dichtstbij(fs, pt) {
       let best = null, bd = Infinity;
       const marge = Math.min(20, 3 / Math.max(0.2, Math.cos(pt.lat * Math.PI / 180)));
       for (const f of fs) {
         if (!inRand(randVan(f), pt.lon, pt.lat, marge)) continue;
         const d = E.afstandTotRand(pt, f.geometry); if (d < bd) { bd = d; best = f; }
       }
+      return { best, bd };
+    }
+    function landBij(pt, kust) {
+      const fs = features();
+      const f = landOnder(fs, pt);
+      if (f) return { f, naam: E.landNaam(f.properties.n), zee: false };
+      const { best, bd } = dichtstbij(fs, pt);
       if (best && bd <= kust) return { f: best, naam: E.landNaam(best.properties.n), zee: false, kust: true };
       return { f: null, naam: '', zee: true, bij: best && bd < 400 ? E.landNaam(best.properties.n) : '' };
     }
@@ -31,17 +41,24 @@
     // Inkleuren: het gebied op de kaart als dat de plek zelf is (Groenland, Hongkong); anders de landen uit de tekst die
     // dichtbij liggen; anders het kaartgebied als het klein is (dus niet heel Spanje bij Gibraltar of heel Rusland bij Jalta).
     const SR_KLEIN = 20000 / (6371 * 6371);         // ± 20.000 km² in steradialen
+    /** De landen die bij de plek horen volgens de tekst van de puzzel (r.land, bv. "Frankrijk / Spanje"). */
+    function tekstLanden(r, nl, kaart) {
+      const delen = nl ? ['nederland'] : String(r.land || '').split(/[/(),]| en /).map(x => x.trim().toLowerCase()).filter(Boolean);
+      return features().filter(f => delen.includes(E.landNaam(f.properties.n).toLowerCase())
+        && (f === kaart.f || nl || G.geoContains(f, [r.lon, r.lat]) || E.afstandTotRand(r, f.geometry) < 300));
+    }
+    /** Welke landen oplichten: het kaartland als het zo heet, anders die uit de tekst, anders een klein kaartland. */
+    function oplichten(r, kaart, tekst) {
+      if (kaart.f && E.landNaam(kaart.f.properties.n).toLowerCase() === String(r.naam).toLowerCase()) return [kaart.f];
+      if (tekst.length) return tekst;
+      return kaart.f && G.geoArea(kaart.f) < SR_KLEIN ? [kaart.f] : [];
+    }
     function doelVan(r, puz, nl) {
       if (puz.landen) return { fs: [r.f], accept: [r.f], naam: r.naam, zee: false, eiland: false };
       const kaart = landBij(r, 60);
-      const delen = nl ? ['nederland'] : String(r.land || '').split(/[/(),]| en /).map(x => x.trim().toLowerCase()).filter(Boolean);
-      const tekst = features().filter(f => delen.includes(E.landNaam(f.properties.n).toLowerCase())
-        && (f === kaart.f || nl || G.geoContains(f, [r.lon, r.lat]) || E.afstandTotRand(r, f.geometry) < 300));
+      const tekst = tekstLanden(r, nl, kaart);
       const accept = tekst.slice(); if (kaart.f && !accept.includes(kaart.f)) accept.push(kaart.f);
-      let fs;
-      if (kaart.f && E.landNaam(kaart.f.properties.n).toLowerCase() === String(r.naam).toLowerCase()) fs = [kaart.f];
-      else if (tekst.length) fs = tekst;
-      else fs = kaart.f && G.geoArea(kaart.f) < SR_KLEIN ? [kaart.f] : [];
+      const fs = oplichten(r, kaart, tekst);
       return { fs, accept, naam: nl ? 'Nederland' : r.land, zee: !accept.length, eiland: !kaart.f };
     }
     // Oordeel over een klik: ok = true (goed land), false (fout land) of null (plek ligt ver van elk land op de kaart).

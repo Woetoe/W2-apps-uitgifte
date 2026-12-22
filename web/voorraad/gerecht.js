@@ -33,9 +33,8 @@
 
   /** Ingrediënten naast de voorraad leggen. Geeft {regels: [{regel, naam, status, item, tip, gelijk}], aanwezig, ontbreekt: [naam], vervangers, totaal, label, kleur}.
       status: aanwezig | synoniem (zelfde product, andere naam) | vervanger | basis (zout, peper …: heb je meestal) | ontbreekt. */
-  function controleer(ingr, items, opts) {
-    opts = opts || {};
-    const pool = opts.al ? items : bruikbaar(items, opts.vandaag);
+  /** Elke ingrediëntregel (één keer per naam) naast de voorraad. */
+  function controleRegels(ingr, pool, opts) {
     const regels = [];
     const gezien = new Set();
     for (const r of ingr || []) {
@@ -47,13 +46,24 @@
       if (status === 'ontbreekt' && isBasis(naam)) status = 'basis';
       regels.push({ regel: String(r), naam, status, item: v.item, tip: v.tip, gelijk: v.gelijk });
     }
+    return regels;
+  }
+  function controleLabel(echt, ontbreekt, vervangers) {
+    if (!echt) return 'Geen ingrediënten bekend';
+    if (!ontbreekt.length) return vervangers ? 'Alles aanwezig (met vervanger)' : 'Alle ingrediënten aanwezig';
+    return ontbreekt.length === 1 ? 'Bijna compleet · 1 ingrediënt ontbreekt' : `${ontbreekt.length} ingrediënten ontbreken`;
+  }
+  const controleKleur = (echt, ontbreekt) => (!echt ? 'grijs' : !ontbreekt.length ? 'groen' : ontbreekt.length <= 2 ? 'oranje' : 'rood');
+  function controleer(ingr, items, opts) {
+    opts = opts || {};
+    const pool = opts.al ? items : bruikbaar(items, opts.vandaag);
+    const regels = controleRegels(ingr, pool, opts);
     const ontbreekt = regels.filter(x => x.status === 'ontbreekt').map(x => x.naam);
     const vervangers = regels.filter(x => x.status === 'vervanger').length;
     const echt = regels.filter(x => x.status !== 'basis').length;
     const aanwezig = regels.filter(x => x.item).length;
-    const label = !echt ? 'Geen ingrediënten bekend' : !ontbreekt.length ? (vervangers ? 'Alles aanwezig (met vervanger)' : 'Alle ingrediënten aanwezig')
-      : ontbreekt.length === 1 ? 'Bijna compleet · 1 ingrediënt ontbreekt' : `${ontbreekt.length} ingrediënten ontbreken`;
-    const kleur = !echt ? 'grijs' : !ontbreekt.length ? 'groen' : ontbreekt.length <= 2 ? 'oranje' : 'rood';
+    const label = controleLabel(echt, ontbreekt, vervangers);
+    const kleur = controleKleur(echt, ontbreekt);
     return { regels, aanwezig, ontbreekt, vervangers, totaal: echt, label, kleur, compleet: echt > 0 && !ontbreekt.length };
   }
 
@@ -67,25 +77,36 @@
   const kort = x => `${x.item.naam.toLowerCase()} (${x.t.tekst.toLowerCase()})`;
 
   /** Recepten die nu goed uitkomen. recepten = [{id, titel, ingr: [regels], tijd, …}]. Geeft [{r, c, gebruikt: [{item, t}], score, waarom}]. */
+  const heeftIngr = r => r && r.ingr && r.ingr.length;
+  const metItem = (c, id) => c.regels.some(x => x.item && x.item.id === id);
+  const teVeelOntbreekt = (c, opts) => c.ontbreekt.length > (opts.maxOntbreekt == null ? 3 : opts.maxOntbreekt);
+  const voorstelScore = (w, frac, c, r) => w * 3 + frac * 8 - c.ontbreekt.length * 2.5 + (c.compleet ? 4 : 0) - c.vervangers * 0.5 + (r.fav ? 1.5 : 0);
+  function waaromVan(gebruikt, echtAanwezig) {
+    if (gebruikt.length) return 'Gebruikt ' + gebruikt.slice(0, 2).map(kort).join(' en ') + '.';
+    return echtAanwezig.length >= 2 ? 'Maakt gebruik van ' + echtAanwezig.slice(0, 3).map(x => x.item.naam.toLowerCase()).join(', ') + ' uit de voorraad.' : '';
+  }
+  /** Eén recept als voorstel, of null als het niet uitkomt. */
+  function voorstelVoor(r, pool, opId, opts) {
+    if (!heeftIngr(r)) return null;
+    const c = controleer(r.ingr, pool, { al: true });
+    if (!c.totaal) return null;
+    const echtAanwezig = c.regels.filter(x => x.item && x.status !== 'basis');
+    if (!echtAanwezig.length) return null;
+    if (opts.met && !metItem(c, opts.met)) return null;
+    const gebruikt = [...new Map(c.regels.filter(x => x.item && opId.has(x.item.id)).map(x => [x.item.id, opId.get(x.item.id)])).values()];
+    const w = gebruikt.reduce((s, x) => s + x.w, 0);
+    const score = voorstelScore(w, echtAanwezig.length / c.totaal, c, r);
+    if (teVeelOntbreekt(c, opts)) return null;
+    return { r, c, gebruikt, score, waarom: waaromVan(gebruikt, echtAanwezig) };
+  }
   function voorstellen(recepten, items, vandaag, opts) {
     opts = opts || {};
     const op = moetOp(items, vandaag), opId = new Map(op.map(x => [x.item.id, x]));
     const pool = bruikbaar(items, vandaag);
     const uit = [];
     for (const r of recepten || []) {
-      if (!r || !r.ingr || !r.ingr.length) continue;
-      const c = controleer(r.ingr, pool, { al: true });
-      if (!c.totaal) continue;
-      const echtAanwezig = c.regels.filter(x => x.item && x.status !== 'basis');
-      if (!echtAanwezig.length) continue;
-      if (opts.met && !c.regels.some(x => x.item && x.item.id === opts.met)) continue;
-      const gebruikt = [...new Map(c.regels.filter(x => x.item && opId.has(x.item.id)).map(x => [x.item.id, opId.get(x.item.id)])).values()];
-      const w = gebruikt.reduce((s, x) => s + x.w, 0);
-      const frac = echtAanwezig.length / c.totaal;
-      const score = w * 3 + frac * 8 - c.ontbreekt.length * 2.5 + (c.compleet ? 4 : 0) - c.vervangers * 0.5 + (r.fav ? 1.5 : 0);
-      if (c.ontbreekt.length > (opts.maxOntbreekt == null ? 3 : opts.maxOntbreekt)) continue;
-      const waarom = gebruikt.length ? 'Gebruikt ' + gebruikt.slice(0, 2).map(kort).join(' en ') + '.' : echtAanwezig.length >= 2 ? 'Maakt gebruik van ' + echtAanwezig.slice(0, 3).map(x => x.item.naam.toLowerCase()).join(', ') + ' uit de voorraad.' : '';
-      uit.push({ r, c, gebruikt, score, waarom });
+      const v = voorstelVoor(r, pool, opId, opts);
+      if (v) uit.push(v);
     }
     return uit.sort((a, b) => b.score - a.score || a.r.titel.localeCompare(b.r.titel, 'nl')).slice(0, opts.n || 30);
   }
@@ -99,22 +120,13 @@
     const pool = bruikbaar(items, vandaag);
     const opId = new Map(op.map(x => [x.item.id, x]));
     if (!op.length) return { op, plan: [], gered: 0, over: [], extra: [] };
-    const kand = (recepten || []).filter(r => r && r.ingr && r.ingr.length).map(r => {
+    const kand = (recepten || []).filter(heeftIngr).map(r => {
       const c = controleer(r.ingr, pool, { al: true });
       return { r, c, ids: new Set(c.regels.filter(x => x.item && opId.has(x.item.id)).map(x => x.item.id)) };
     }).filter(k => k.ids.size && k.c.ontbreekt.length <= 4);
     const gedekt = new Set(), plan = [], gekozen = new Set();
     for (let d = 0; d < dagen; d++) {
-      let best = null, bs = 0;
-      for (const k of kand) {
-        if (gekozen.has(k.r.id)) continue;
-        const nieuw = [...k.ids].filter(id => !gedekt.has(id));
-        if (!nieuw.length) continue;
-        const w = nieuw.reduce((s, id) => s + opId.get(id).w, 0);
-        const echt = k.c.regels.filter(x => x.item && x.status !== 'basis').length;
-        const s = w * 3 + nieuw.length * 2 - k.c.ontbreekt.length * 1.5 + (echt / Math.max(1, k.c.totaal)) * 2 + (k.r.fav ? 0.5 : 0);
-        if (s > bs) { bs = s; best = { k, nieuw }; }
-      }
+      const best = besteDag(kand, gekozen, gedekt, opId);
       if (!best) break;
       gekozen.add(best.k.r.id);
       best.nieuw.forEach(id => gedekt.add(id));
@@ -123,6 +135,21 @@
     }
     const extra = [...new Map(plan.flatMap(p => p.extra).map(x => [K.N(x), x])).values()];
     return { op, plan, gered: gedekt.size, over: op.filter(x => !gedekt.has(x.item.id)), extra };
+  }
+
+  /** "Wat moet er op?": het recept dat er vandaag het meeste bij opmaakt van wat nog niet gedekt is. */
+  function besteDag(kand, gekozen, gedekt, opId) {
+    let best = null, bs = 0;
+    for (const k of kand) {
+      if (gekozen.has(k.r.id)) continue;
+      const nieuw = [...k.ids].filter(id => !gedekt.has(id));
+      if (!nieuw.length) continue;
+      const w = nieuw.reduce((s, id) => s + opId.get(id).w, 0);
+      const echt = k.c.regels.filter(x => x.item && x.status !== 'basis').length;
+      const s = w * 3 + nieuw.length * 2 - k.c.ontbreekt.length * 1.5 + (echt / Math.max(1, k.c.totaal)) * 2 + (k.r.fav ? 0.5 : 0);
+      if (s > bs) { bs = s; best = { k, nieuw }; }
+    }
+    return best;
   }
 
   // ---------------------------------------------------------------- cocktails
@@ -134,14 +161,19 @@
     for (const c of K.COCKTAILS) {
       if (opts.alcoholvrij && !c.alcoholvrij) continue;
       const k = controleer(c.ingr, pool, { al: true });
-      const basis = k.regels[0];
-      if (!basis || !basis.item) continue;   // zonder de hoofddrank heeft het geen zin
-      const aanpassen = k.regels.filter(x => x.status === 'vervanger' && !x.gelijk).length;
-      if (!k.ontbreekt.length) (aanpassen ? uit.alternatief : uit.kan).push({ c, k });
-      else if (k.ontbreekt.length <= 2 && basis.status !== 'vervanger') uit.bijna.push({ c, k });
+      const bak = cocktailBak(k);
+      if (bak) uit[bak].push({ c, k });
     }
     uit.bijna.sort((a, b) => a.k.ontbreekt.length - b.k.ontbreekt.length);
     return uit;
+  }
+  /** Kan (alles er), alternatief (met een vervanger), bijna (1 of 2 ontbreken) of niets. */
+  function cocktailBak(k) {
+    const basis = k.regels[0];
+    if (!basis || !basis.item) return '';   // zonder de hoofddrank heeft het geen zin
+    const aanpassen = k.regels.filter(x => x.status === 'vervanger' && !x.gelijk).length;
+    if (!k.ontbreekt.length) return aanpassen ? 'alternatief' : 'kan';
+    return k.ontbreekt.length <= 2 && basis.status !== 'vervanger' ? 'bijna' : '';
   }
 
   // ---------------------------------------------------------------- Claude: welke ingrediënten horen bij een gerecht?
@@ -170,18 +202,25 @@
     };
   }
   /** Antwoord van Claude → {titel, personen, tijd, soort, ingr, stappen} of een Error. */
+  function leesBody(body) {
+    if (typeof body !== 'string') return body;
+    try { return JSON.parse(body); } catch (e) { return null; }
+  }
+  const lijstVan = x => (Array.isArray(x) ? x : []);
   function antwoordGerecht(status, body) {
-    let j = body;
-    if (typeof body === 'string') { try { j = JSON.parse(body); } catch (e) { j = null; } }
+    const j = leesBody(body);
     if (status !== 200 || !j) throw new Error(V.foutTekst(status, j));
     const blok = (j.content || []).find(b => b.type === 'tool_use' && b.name === 'recept');
     if (!blok || !blok.input) throw new Error('Claude gaf geen recept terug. Probeer het nog eens.');
     const x = blok.input;
     if (x.bestaat === false) throw new Error('Claude kent dit gerecht niet. Probeer een andere naam of plak een link naar het recept.');
-    const ingr = (Array.isArray(x.ingredienten) ? x.ingredienten : []).map(s => String(s).trim()).filter(Boolean).slice(0, 40);
+    const ingr = lijstVan(x.ingredienten).map(s => String(s).trim()).filter(Boolean).slice(0, 40);
     if (!ingr.length) throw new Error('Claude gaf geen ingrediënten terug.');
+    return receptUit(x, ingr);
+  }
+  function receptUit(x, ingr) {
     return { titel: V.N(x.titel) ? String(x.titel).slice(0, 80) : 'Gerecht', personen: +x.personen || null, tijd: +x.tijd || null, soort: String(x.soort || ''),
-      ingr, stappen: (Array.isArray(x.stappen) ? x.stappen : []).map(String).slice(0, 20) };
+      ingr, stappen: lijstVan(x.stappen).map(String).slice(0, 20) };
   }
 
   /** Recepten zoeken op naam (in de catalogus van het Weekmenu en je eigen recepten). */

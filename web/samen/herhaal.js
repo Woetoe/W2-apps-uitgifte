@@ -19,21 +19,19 @@
   const dim = (y, m) => new Date(y, m + 1, 0).getDate();   // dagen in maand m (0–11)
 
   /** Eén stap verder. `dag` = gewenste dag van de maand (voor maand/jaar, zodat 31 jan → 28 feb → 31 mrt). */
+  const PLUS_DAGEN = new Map([['dag', 1], ['week', 7], ['2week', 14]]);
   function stap(d, soort, dag) {
     const n = new Date(d.getTime());
-    switch (soort) {
-      case 'dag': n.setDate(n.getDate() + 1); break;
-      case 'werkdag': do { n.setDate(n.getDate() + 1); } while (n.getDay() === 0 || n.getDay() === 6); break;
-      case 'week': n.setDate(n.getDate() + 7); break;
-      case '2week': n.setDate(n.getDate() + 14); break;
-      case 'maand': case 'jaar': {
-        const y = n.getFullYear() + (soort === 'jaar' ? 1 : 0), m = n.getMonth() + (soort === 'maand' ? 1 : 0);
-        const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
-        return new Date(yy, mm, Math.min(dag || n.getDate(), dim(yy, mm)), 12);
-      }
-      default: return null;
-    }
-    return n;
+    if (PLUS_DAGEN.has(soort)) { n.setDate(n.getDate() + PLUS_DAGEN.get(soort)); return n; }
+    if (soort === 'werkdag') { do { n.setDate(n.getDate() + 1); } while (n.getDay() === 0 || n.getDay() === 6); return n; }
+    if (soort === 'maand' || soort === 'jaar') return maandStap(n, soort, dag);
+    return null;
+  }
+  /** Een maand of jaar verder, op dag `dag` (of de laatste dag van die maand als hij korter is). */
+  function maandStap(n, soort, dag) {
+    const y = n.getFullYear() + (soort === 'jaar' ? 1 : 0), m = n.getMonth() + (soort === 'maand' ? 1 : 0);
+    const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+    return new Date(yy, mm, Math.min(dag || n.getDate(), dim(yy, mm)), 12);
   }
 
   /**

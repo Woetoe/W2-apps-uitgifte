@@ -7,13 +7,15 @@
    Laden ná w2data.js en samen/sync.js. window.FitGroep. */
 (function () {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const S = () => window.Samen;
   const sleutels = {};
   function groepen() {
     const s = S(); if (!s || !s.groepen) return [];
     const uit = [];
     for (const g of s.groepen()) {
-      let r = null; try { r = s.ruimte(g.slot); } catch (e) {}
+      let r = null; try { r = s.ruimte(g.slot); } catch (e) { stil(e, 'gegevens'); }
       if (r && r.cfg && r.cfg.code && r.cfg.url) uit.push({ slot: g.slot, naam: g.slot ? g.naam : 'Samen', r, cfg: r.cfg });
     }
     return uit;
@@ -33,9 +35,13 @@
         const v = await g.r._seal(k.key, obj);
         const r = await fetch(pad(g, k, soort) + '/' + sid + '.json', { method: 'PUT', body: JSON.stringify({ v, t: Date.now() }) });
         if (r.ok) n++;
-      } catch (e) {}
+      } catch (e) { stil(e, 'verbinding'); }
     }
     return n;
+  }
+  /** Een ontsleuteld item met een maker, dat we nog niet hadden en dat door het filter komt. */
+  function nieuwItem(o, id, gezien, filter) {
+    return !!o && !!o.door && !gezien.has(id + '|' + o.door) && (!filter || !!filter(o));
   }
   async function haal(soort, filter) {
     const lijst = [], gezien = new Set();
@@ -49,13 +55,12 @@
         for (const [id, node] of Object.entries(alles)) {
           try {
             const o = await g.r._open(k.key, node.v);
-            if (!o || !o.door || gezien.has(id + '|' + o.door)) continue;
-            if (filter && !filter(o)) continue;
+            if (!nieuwItem(o, id, gezien, filter)) continue;
             gezien.add(id + '|' + o.door);
             lijst.push(Object.assign({}, o, { ik: o.door === mijn, groep: g.naam }));
-          } catch (e) {}
+          } catch (e) { stil(e, 'gegevens'); }
         }
-      } catch (e) {}
+      } catch (e) { stil(e, 'gegevens'); }
     }));
     return lijst;
   }

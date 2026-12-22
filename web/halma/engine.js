@@ -3,17 +3,24 @@
    twee grote driehoeken: alle coördinaten ≤ 4, of alle coördinaten ≥ -4.
    Zes hoeken (thuisvakken) van 10 gaatjes; hoek k staat tegenover hoek (k+3) % 6. */
 (function (root) {
-  const cells = [];       // {x,y,z,px,py,corner}
+  /** Ligt (x, y, z) op de ster? */
+  function opSter(x, y, z) {
+    if (z < -8 || z > 8) return false;
+    const a = x <= 4 && y <= 4 && z <= 4, b = x >= -4 && y >= -4 && z >= -4;
+    return a || b;
+  }
+  function maakGaatjes() {
+    const uit = [];
+    for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) {
+      const z = -x - y;
+      // scherm: q = x, r = z
+      if (opSter(x, y, z)) uit.push({ x, y, z, px: Math.sqrt(3) * (x + z / 2), py: 1.5 * z, corner: -1 });
+    }
+    return uit;
+  }
+  const cells = maakGaatjes();       // {x,y,z,px,py,corner}
   const index = new Map();
   const key = (x, y) => x + ',' + y;
-  for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) {
-    const z = -x - y;
-    if (z < -8 || z > 8) continue;
-    const a = x <= 4 && y <= 4 && z <= 4, b = x >= -4 && y >= -4 && z >= -4;
-    if (!a && !b) continue;
-    // scherm: q = x, r = z
-    cells.push({ x, y, z, px: Math.sqrt(3) * (x + z / 2), py: 1.5 * z, corner: -1 });
-  }
   // hoeken bepalen en op volgorde rond het bord zetten, hoek 0 = onderaan
   const preds = [c => c.z >= 5, c => c.z <= -5, c => c.x >= 5, c => c.x <= -5, c => c.y >= 5, c => c.y <= -5];
   const groups = preds.map(p => cells.filter(p));
@@ -54,10 +61,8 @@
     while (queue.length) {
       const [cur, path] = queue.shift();
       for (let d = 0; d < 6; d++) {
-        const mid = NB[cur][d]; if (mid < 0 || mid === from || board[mid] === '.') continue;
-        const land = NB[mid][d]; if (land < 0 || seen.has(land)) continue;
-        if (board[land] !== '.' && land !== from) continue;
-        if (land === from) continue;
+        const land = landing(board, from, cur, d);
+        if (land < 0 || seen.has(land)) continue;
         seen.add(land);
         const np = path.concat([land]);
         if (!out.has(land) || out.get(land).length > np.length) out.set(land, np);
@@ -65,6 +70,12 @@
       }
     }
     return out;
+  }
+  /** Waar je landt als je vanaf cur in richting d over een knikker springt (of -1). */
+  function landing(board, from, cur, d) {
+    const mid = NB[cur][d]; if (mid < 0 || mid === from || board[mid] === '.') return -1;
+    const land = NB[mid][d];
+    return land >= 0 && board[land] === '.' && land !== from ? land : -1;
   }
   function move(board, from, to) {
     const a = board.split(''); a[to] = a[from]; a[from] = '.'; return a.join('');
@@ -94,24 +105,30 @@
     if (!ms.length) return null;
     let best = null, bestSc = -Infinity;
     for (const m of ms) {
-      const gain = dist(m.from, apex) - dist(m.to, apex);
-      let sc = gain * 10;
-      // achterblijvers eerst meenemen, niet uit het doelvak stappen
-      sc += dist(m.from, apex) * 0.8;
-      if (tgt.has(m.from) && !tgt.has(m.to)) sc -= 40;
-      if (!tgt.has(m.from) && tgt.has(m.to)) sc += 6;
-      if (level === 'easy') sc += Math.random() * 25; else sc += Math.random() * 2;
-      if (level !== 'easy') {
-        // kijk één zet vooruit: hoeveel kun je daarna verder springen?
-        const nb = move(board, m.from, m.to);
-        let follow = 0;
-        for (const [to] of destinations(nb, m.to)) follow = Math.max(follow, dist(m.to, apex) - dist(to, apex));
-        sc += follow * 1.5;
-        if (hasWon(nb, p, seat)) sc += 10000;
-      }
+      let sc = moveScore(m, apex, tgt);
+      if (level === 'easy') sc += Math.random() * 25;
+      else sc = vooruitKijken(board, p, seat, m, apex, sc + Math.random() * 2);
       if (sc > bestSc) { bestSc = sc; best = m; }
     }
     return best;
+  }
+  /** Winst richting de punt; achterblijvers eerst meenemen, niet uit het doelvak stappen. */
+  function moveScore(m, apex, tgt) {
+    const gain = dist(m.from, apex) - dist(m.to, apex);
+    let sc = gain * 10;
+    sc += dist(m.from, apex) * 0.8;
+    if (tgt.has(m.from) && !tgt.has(m.to)) sc -= 40;
+    if (!tgt.has(m.from) && tgt.has(m.to)) sc += 6;
+    return sc;
+  }
+  /** Kijk één zet vooruit: hoeveel kun je daarna verder springen (en win je ermee)? */
+  function vooruitKijken(board, p, seat, m, apex, sc) {
+    const nb = move(board, m.from, m.to);
+    let follow = 0;
+    for (const [to] of destinations(nb, m.to)) follow = Math.max(follow, dist(m.to, apex) - dist(to, apex));
+    sc += follow * 1.5;
+    if (hasWon(nb, p, seat)) sc += 10000;
+    return sc;
   }
 
   const api = { cells, CORNER, APEX, NB, N, SEATS, target, setup, destinations, move, hasWon, progress, allMoves, chooseMove, dist };

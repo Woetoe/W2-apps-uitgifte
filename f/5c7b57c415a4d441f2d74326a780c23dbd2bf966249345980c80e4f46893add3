@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kluis</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#f2b53a;--acc-ink:#2b2414}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
+.chips button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
+.search .in{padding-left:40px}
+.item .ico{background:#4a3b16;color:#f8e3b0}
+.files{display:flex;flex-direction:column;gap:8px}
+.files .row{min-height:52px}
+.info{background:var(--bg);border-radius:12px;padding:12px;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+.lockcard{display:flex;gap:12px;align-items:center}
+.lockcard svg{width:28px;height:28px;color:var(--acc);flex:none}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Kluis</h1><button class="ib" id="lockbtn" type="button" aria-label="Slot" hidden></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Document toevoegen" hidden></button>
+<input type="file" id="pick" multiple accept="application/pdf,image/*,.doc,.docx,.txt,.pkpass">
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aftellen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff6b6b;--acc-ink:#2a0b0b}
+.ev{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;border-left:6px solid var(--c)}
+.ev .hd{display:flex;gap:12px;align-items:center;cursor:pointer}
+.ev .num{min-width:62px;text-align:center}
+.ev .num b{display:block;font:800 30px/1 var(--f-display);color:var(--c)}
+.ev .num span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.ev .t{flex:1;min-width:0}
+.ev .t b{display:block;font:800 18px/1.2 var(--f-display)}
+.ev .t span{color:var(--muted);font-size:14px}
+.ev .more{display:none;flex-direction:column;gap:8px}
+.ev.open .more{display:flex}
+.ev .note{white-space:pre-wrap;color:var(--muted);font-size:15px}
+.jr .ico{background:#3d1f2a;font-size:20px}
+.emojis,.colors{display:flex;gap:6px;flex-wrap:wrap}
+.emojis button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
+.emojis button.on,.colors button.on{outline:2px solid var(--text);outline-offset:2px}
+.colors button{width:34px;height:34px;border-radius:17px;border:0;cursor:pointer}
+.addline{display:flex;gap:8px}
+.addline .in{min-height:44px}
+.addline .btn{min-height:44px;padding:0 14px}
+.grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1>Aftellen</h1></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="events" class="on">Evenementen</button><button type="button" data-v="jarigen">Verjaardagen</button><button type="button" data-v="cadeaus">Cadeaus</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

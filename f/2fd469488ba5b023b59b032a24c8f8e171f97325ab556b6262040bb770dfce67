@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Judo</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#5b9bff;--acc-ink:#06122a}
+.hero{display:flex;gap:14px;align-items:center}
+.hero .num{min-width:74px;text-align:center}
+.hero .num b{display:block;font:800 34px/1 var(--f-display);color:var(--acc)}
+.hero .num span{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.hero .t{flex:1;min-width:0}
+.hero .t b{display:block;font:800 19px/1.2 var(--f-display)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin-top:10px}
+.stack i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.part{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.part>.hd{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.part>.hd .grow{flex:1;min-width:0}
+.part>.hd b{display:block;font:800 17px/1.2 var(--f-display)}
+.part>.hd .stack{margin-top:8px;height:6px}
+.part>.hd .cnt{font-weight:800;color:var(--muted);font-size:14px}
+.part .body{display:none;padding:0 16px 10px}
+.part.open .body{display:block}
+.part .uit{color:var(--muted);font-size:14px;margin:0 0 6px}
+.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.it .grow{flex:1;min-width:0}
+.it .grow b{display:block;font-weight:700}
+.it .grow span{display:block;color:var(--muted);font-size:13px}
+.it .grow em{display:block;font-style:normal;color:var(--text);opacity:.8;font-size:13px;white-space:pre-wrap}
+.st{border:0;border-radius:999px;padding:6px 12px;min-width:86px;font-weight:800;font-size:13px;cursor:pointer;background:var(--panel2);color:var(--muted)}
+.st.s1{background:#3a2f0e;color:#ffc83d}
+.st.s2{background:#173420;color:#5ee07a}
+.it .note{border:0;background:transparent;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;flex:none}
+.it .note svg{width:18px;height:18px}
+.focus .it:first-of-type{border-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.pick{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:2px}
+.pick h4{margin:4px 0 0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.faces{display:flex;gap:6px}
+.faces button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
+.faces button.on{outline:2px solid var(--acc);outline-offset:1px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.wk div{text-align:center;font-size:12px;color:var(--muted);font-weight:700}
+.wk i{display:block;height:34px;border-radius:9px;background:var(--panel2);margin-top:4px;font-style:normal;line-height:34px;font-size:15px}
+.wk i.on{background:var(--acc);color:var(--acc-ink)}
+.wk i.plan{outline:2px dashed var(--acc);outline-offset:-2px;background:transparent}
+.wk i.today{box-shadow:0 0 0 2px var(--text) inset}
+.mo{font:800 15px var(--f-display);color:var(--muted);margin:10px 0 -4px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Judo</h1><button class="ib" id="menu" type="button" aria-label="Meer"></button></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="examen">Examen</button><button type="button" data-v="training">Training</button><button type="button" data-v="log">Logboek</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Training bijschrijven"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="eisen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

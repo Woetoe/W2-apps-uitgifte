@@ -77,42 +77,40 @@
      'k' sleutel, 'D' dichte deur, 'C' kist, 'o' drukplaat, 'H' hek (open als op álle drukplaten een kist staat).
      Bewaker: { x, y, f: kijkrichting, path } — U/D/L/R = stap, u/d/l/r = alleen draaien, '.' = staan.
      De ronde moet terugkomen op de beginplek (de kijkrichting springt dan terug naar de eerste). */
+  /** Teken op de kaart: [veld in g, lijst?, wat er in het basisraster komt]. */
+  const KAART_VAK = {
+    S: ['start', false, '.'], E: ['exit', false, 'E'], P: ['art', false, '.'], $: ['purse', false, '.'],
+    k: ['keys', true, '.'], D: ['doors', true, 'D'], C: ['crates', true, '.'], o: ['plates', true, 'o'], H: ['gates', true, 'H']
+  };
+  /** De ronde van een bewaker uitschrijven: plek en kijkrichting per tik. ok = komt terug op de beginplek. */
+  function bewakerRonde(gd, w) {
+    let x = gd.x, y = gd.y, f = gd.f || 'D';
+    const pos = [], dir = [];
+    pos.push(y * w + x); dir.push(f);
+    for (const ch of gd.path) {
+      if (DIRS[ch]) { x += DIRS[ch][0]; y += DIRS[ch][1]; f = ch; }
+      else if (TURN[ch]) f = TURN[ch];
+      pos.push(y * w + x); dir.push(f);
+    }
+    const n = gd.path.length;
+    const ok = pos[n] === pos[0];
+    pos.pop(); dir.pop();
+    return { pos, dir, n, ok };
+  }
   function parseGrid(def) {
     const h = def.map.length, w = Math.max(...def.map.map(r => r.length));
     const base = new Array(w * h).fill(' ');
     const g = { w, h, range: def.range || 3, base, start: -1, exit: -1, art: -1, purse: -1, keys: [], doors: [], crates: [], plates: [], gates: [], guards: [] };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = def.map[y][x] || ' ', i = y * w + x;
-      let b = c;
-      if (c === 'S') { g.start = i; b = '.'; }
-      else if (c === 'E') { g.exit = i; b = 'E'; }
-      else if (c === 'P') { g.art = i; b = '.'; }
-      else if (c === '$') { g.purse = i; b = '.'; }
-      else if (c === 'k') { g.keys.push(i); b = '.'; }
-      else if (c === 'D') { g.doors.push(i); b = 'D'; }
-      else if (c === 'C') { g.crates.push(i); b = '.'; }
-      else if (c === 'o') { g.plates.push(i); b = 'o'; }
-      else if (c === 'H') { g.gates.push(i); b = 'H'; }
-      base[i] = b;
+      const vak = KAART_VAK[c];
+      if (!vak) { base[i] = c; continue; }
+      if (vak[1]) g[vak[0]].push(i); else g[vak[0]] = i;
+      base[i] = vak[2];
     }
     // bewakers: positie en kijkrichting per tik van de ronde
-    let period = 1;
-    g.guards = (def.guards || []).map(gd => {
-      let x = gd.x, y = gd.y, f = gd.f || 'D';
-      const pos = [], dir = [];
-      pos.push(y * w + x); dir.push(f);
-      for (const ch of gd.path) {
-        if (DIRS[ch]) { x += DIRS[ch][0]; y += DIRS[ch][1]; f = ch; }
-        else if (TURN[ch]) f = TURN[ch];
-        pos.push(y * w + x); dir.push(f);
-      }
-      const n = gd.path.length;
-      const ok = pos[n] === pos[0];
-      pos.pop(); dir.pop();
-      period = lcm(period, n);
-      return { pos, dir, n, ok };
-    });
-    g.period = period;
+    g.guards = (def.guards || []).map(gd => bewakerRonde(gd, w));
+    g.period = g.guards.reduce((period, gg) => lcm(period, gg.n), 1);
     // cellen waar een bewaker ooit staat: daar mag geen kist heen
     g.route = new Set();
     g.guards.forEach(gg => gg.pos.forEach(p => g.route.add(p)));
@@ -155,47 +153,66 @@
     const b = g.base[i];
     if (b !== '.' && b !== 'o') return false;
     if (s.crates.includes(i) || g.route.has(i)) return false;
-    if (i === g.art && !s.art) return false;
-    if (i === g.purse && !s.purse) return false;
-    if (g.keys.includes(i) && !s.taken.includes(i)) return false;
-    return true;
+    return !nogTePakken(g, s, i);
+  }
+  /** Ligt op vakje i nog iets om te pakken (het werk, de buidel of een sleutel)? */
+  function nogTePakken(g, s, i) {
+    return (i === g.art && !s.art) || (i === g.purse && !s.purse) || (g.keys.includes(i) && !s.taken.includes(i));
+  }
+  const buiten = (g, x, y) => x < 0 || y < 0 || x >= g.w || y >= g.h;
+  /** Waarom kun je niet naar vakje t? (null = het mag; [] = gewoon niet, zonder melding) */
+  function geblokt(g, s, t, tools, ev) {
+    const b = g.base[t];
+    if (b === '#' || b === ' ') return [];
+    if (b === 'H' && !gatesOpen(g, s)) return ['gate'];
+    if (b === 'D' && !s.opened.includes(t) && !deurOpen(s, t, tools, ev)) return ['locked'];
+    return null;
+  }
+  /** Op vakje t: het werk, de buidel of een sleutel oppakken. */
+  function oppakken(g, s, t, ev) {
+    if (t === g.art && !s.art) { s.art = true; ev.events.push('art'); }
+    if (t === g.purse && !s.purse) { s.purse = true; ev.events.push('purse'); }
+    if (g.keys.includes(t) && !s.taken.includes(t)) { s.taken.push(t); s.keys++; ev.events.push('key'); }
   }
 
+  /* Een stap in richting act (deel van gridStep). Geeft { s, ev } als de beurt daarmee klaar is, anders null. */
+  function gridMove(g, s0, s, act, tools, ev) {
+    const fout = (...e) => { ev.invalid = true; ev.events.push(...e); return { s: s0, ev }; };
+    const d = DIRS[act];
+    const x = s.pos % g.w + d[0], y = ((s.pos / g.w) | 0) + d[1];
+    if (buiten(g, x, y)) return fout();
+    const t = y * g.w + x;
+    const blok = geblokt(g, s, t, tools, ev);
+    if (blok) return fout(...blok);
+    const ci = s.crates.indexOf(t);
+    if (ci >= 0 && !kistDuw(g, s, ci, x + d[0], y + d[1], ev)) return fout('stuck');
+    s.pos = t;
+    if (guardsAt(g, s.gt).some(gu => gu.pos === t)) { s.status = 'caught'; s.moves++; ev.events.push('caught'); return { s, ev }; }
+    oppakken(g, s, t, ev);
+    return null;
+  }
+  /* Een dichte deur openen met een sleutel (gevonden of meegenomen). false = op slot. */
+  function deurOpen(s, t, tools, ev) {
+    if (s.keys > 0) { s.keys--; s.opened.push(t); ev.events.push('door'); return true; }
+    if (tools && tools.sleutel > 0) { tools.sleutel--; s.usedTools.push('sleutel'); s.opened.push(t); ev.events.push('door', 'tool:sleutel'); return true; }
+    return false;
+  }
+  /* Kist ci naar (x2, y2) duwen. false = zit vast. */
+  function kistDuw(g, s, ci, x2, y2, ev) {
+    const t2 = y2 * g.w + x2;
+    if (buiten(g, x2, y2) || !crateFree(g, s, t2) || guardsAt(g, s.gt).some(gu => gu.pos === t2)) return false;
+    const wasOpen = gatesOpen(g, s);
+    s.crates[ci] = t2; ev.events.push('push');
+    if (gatesOpen(g, s) !== wasOpen) ev.events.push(wasOpen ? 'gateclose' : 'gateopen');
+    return true;
+  }
   /* Eén beurt. act = 'U' | 'D' | 'L' | 'R' | 'W' (wachten). tools = { sleutel: aantal mee } (wordt bijgewerkt).
      Geeft { s, ev } terug; ev.invalid = beurt telde niet. */
   function gridStep(g, s0, act, tools) {
     const ev = { invalid: false, events: [] };
     if (s0.status !== 'play') return { s: s0, ev: Object.assign(ev, { invalid: true }) };
     const s = cloneState(s0);
-    if (act !== 'W') {
-      const d = DIRS[act];
-      const x = s.pos % g.w + d[0], y = ((s.pos / g.w) | 0) + d[1];
-      if (x < 0 || y < 0 || x >= g.w || y >= g.h) { ev.invalid = true; return { s: s0, ev }; }
-      const t = y * g.w + x, b = g.base[t];
-      if (b === '#' || b === ' ') { ev.invalid = true; return { s: s0, ev }; }
-      if (b === 'H' && !gatesOpen(g, s)) { ev.invalid = true; ev.events.push('gate'); return { s: s0, ev }; }
-      if (b === 'D' && !s.opened.includes(t)) {
-        if (s.keys > 0) { s.keys--; s.opened.push(t); ev.events.push('door'); }
-        else if (tools && tools.sleutel > 0) { tools.sleutel--; s.usedTools.push('sleutel'); s.opened.push(t); ev.events.push('door', 'tool:sleutel'); }
-        else { ev.invalid = true; ev.events.push('locked'); return { s: s0, ev }; }
-      }
-      const ci = s.crates.indexOf(t);
-      if (ci >= 0) {
-        const t2 = (y + d[1]) * g.w + (x + d[0]);
-        const x2 = x + d[0], y2 = y + d[1];
-        if (x2 < 0 || y2 < 0 || x2 >= g.w || y2 >= g.h || !crateFree(g, s, t2) || guardsAt(g, s.gt).some(gu => gu.pos === t2)) {
-          ev.invalid = true; ev.events.push('stuck'); return { s: s0, ev };
-        }
-        const wasOpen = gatesOpen(g, s);
-        s.crates[ci] = t2; ev.events.push('push');
-        if (gatesOpen(g, s) !== wasOpen) ev.events.push(wasOpen ? 'gateclose' : 'gateopen');
-      }
-      s.pos = t;
-      if (guardsAt(g, s.gt).some(gu => gu.pos === t)) { s.status = 'caught'; s.moves++; ev.events.push('caught'); return { s, ev }; }
-      if (t === g.art && !s.art) { s.art = true; ev.events.push('art'); }
-      if (t === g.purse && !s.purse) { s.purse = true; ev.events.push('purse'); }
-      if (g.keys.includes(t) && !s.taken.includes(t)) { s.taken.push(t); s.keys++; ev.events.push('key'); }
-    }
+    if (act !== 'W') { const r = gridMove(g, s0, s, act, tools, ev); if (r) return r; }
     s.moves++;
     if (litCells(g, s).has(s.pos)) { s.status = 'caught'; ev.events.push('caught'); return { s, ev }; }
     if (s.art && s.pos === g.exit) { s.status = 'won'; ev.events.push('won'); return { s, ev }; }
@@ -211,27 +228,32 @@
     const needPurse = !!opts.purse, limit = opts.limit || 400000;
     const start = from ? cloneState(from) : gridState(g);
     const key = s => s.pos + '|' + (s.art ? 1 : 0) + (needPurse && s.purse ? 1 : 0) + '|' + s.keys + '|' + s.taken.join(',') + '|' + s.opened.slice().sort().join(',') + '|' + s.crates.slice().sort((a, b) => a - b).join(',') + '|' + (s.gt % g.period) + '|' + s.frozen;
-    const seen = new Map([[key(start), null]]);
+    const zoek = { seen: new Map([[key(start), null]]), count: 0, limit, key, needPurse, start };
     let frontier = [{ s: start, path: '' }];
-    let count = 0;
     while (frontier.length) {
       const next = [];
       for (const node of frontier) {
-        for (const a of ['W', 'U', 'D', 'L', 'R']) {
-          const { s, ev } = gridStep(g, node.s, a, null);
-          if (ev.invalid || s.status === 'caught') continue;
-          const path = node.path + a;
-          if (s.status === 'won') { if (!needPurse || s.purse) return { moves: s.moves - start.moves, path }; continue; }
-          const k = key(s);
-          if (seen.has(k)) continue;
-          seen.set(k, null);
-          if (++count > limit) return null;
-          next.push({ s, path });
-        }
+        const r = gridBuren(g, zoek, node, next);
+        if (r !== undefined) return r;
       }
       frontier = next;
     }
     return null;
+  }
+  /** Alle beurten vanuit node proberen (deel van solveGrid). Geeft de oplossing, null (te veel standen) of undefined (zoek verder). */
+  function gridBuren(g, zoek, node, next) {
+    for (const a of ['W', 'U', 'D', 'L', 'R']) {
+      const { s, ev } = gridStep(g, node.s, a, null);
+      if (ev.invalid || s.status === 'caught') continue;
+      const path = node.path + a;
+      if (s.status === 'won') { if (!zoek.needPurse || s.purse) return { moves: s.moves - zoek.start.moves, path }; continue; }
+      const k = zoek.key(s);
+      if (zoek.seen.has(k)) continue;
+      zoek.seen.set(k, null);
+      if (++zoek.count > zoek.limit) return null;
+      next.push({ s, path });
+    }
+    return undefined;
   }
 
   /* ================================================================ schuif */
@@ -273,24 +295,44 @@
         if (bx !== x && by !== y) return null;
         const step = bx === x ? (y > by ? n : -n) : (x > bx ? 1 : -1);
         const ev = { moved: [], spotted: false, solved: false };
+        S.schuifNaar(i, step, ev);
+        if (S.gezien(ev)) return ev;
+        if (isSolvedArr(S.tiles)) { S.status = 'won'; ev.solved = true; }
+        return ev;
+      },
+      /** Het gat stap voor stap naar tegel i schuiven. */
+      schuifNaar(i, step, ev) {
         while (S.blank !== i) {
           const nx = S.blank + step;
           S.tiles[S.blank] = S.tiles[nx]; S.tiles[nx] = N - 1;
           ev.moved.push({ from: nx, to: S.blank, tile: S.tiles[S.blank] });
           S.blank = nx; S.moves++;
         }
-        if (S.lightState() === 'on' && S.inv <= 0) {
-          S.spotted++; S.inv = 99; ev.spotted = true;
-          if (S.spotted >= S.maxAlarm) { S.status = 'caught'; return ev; }
-        }
-        if (isSolvedArr(S.tiles)) { S.status = 'won'; ev.solved = true; }
-        return ev;
+      },
+      /** Schuiven terwijl het licht aan is: gezien (true = alarm, gepakt). */
+      gezien(ev) {
+        if (S.lightState() !== 'on' || S.inv > 0) return false;
+        S.spotted++; S.inv = 99; ev.spotted = true;
+        if (S.spotted >= S.maxAlarm) { S.status = 'caught'; return true; }
+        return false;
       },
       useZand() { S.lightOff = 20; S.usedTools.push('zand'); }
     };
     return S;
   }
   function isSolvedArr(t) { for (let i = 0; i < t.length; i++) if (t[i] !== i) return false; return true; }
+  /** De standen die één schuif van k af liggen (3×3, '8' is het gat). */
+  function schuifBuren(k) {
+    const b = k.indexOf('8'), bx = b % 3, by = (b / 3) | 0, uit = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = bx + dx, y = by + dy;
+      if (x < 0 || y < 0 || x > 2 || y > 2) continue;
+      const j = y * 3 + x, a = k.split('');
+      a[b] = a[j]; a[j] = '8';
+      uit.push(a.join(''));
+    }
+    return uit;
+  }
   // kleinste aantal zetten (3×3, breedte eerst over alle standen)
   function solveSlide3(tiles) {
     const goal = '012345678', startK = tiles.join('');
@@ -301,13 +343,7 @@
       d++;
       const next = [];
       for (const k of frontier) {
-        const b = k.indexOf('8'), bx = b % 3, by = (b / 3) | 0;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const x = bx + dx, y = by + dy;
-          if (x < 0 || y < 0 || x > 2 || y > 2) continue;
-          const j = y * 3 + x, a = k.split('');
-          a[b] = a[j]; a[j] = '8';
-          const nk = a.join('');
+        for (const nk of schuifBuren(k)) {
           if (nk === goal) return d;
           if (!seen.has(nk)) { seen.add(nk); next.push(nk); }
         }
@@ -374,17 +410,16 @@
         if (G.dark > 0) G.dark = Math.max(0, G.dark - dt);
         if (G.hold && G.inv <= 0) G.x = Math.min(G.len, G.x + G.speed * dt);
         if (G.x >= G.len) { G.status = 'won'; ev.push('won'); return ev; }
-        if (G.inv <= 0) {
-          for (const z of G.zones) {
-            if (G.x > z.a && G.x < z.b && G.zoneState(z) === 'on') {
-              G.spotted++; ev.push('spotted');
-              if (G.spotted >= G.maxAlarm) { G.status = 'caught'; ev.push('caught'); return ev; }
-              G.x = Math.max(0, z.a - 2); G.inv = 1.2; G.hold = false;
-              break;
-            }
-          }
-        }
+        if (G.inv <= 0) G.inHetLicht(ev);
         return ev;
+      },
+      /** In een verlichte zone: gezien, terug naar het begin ervan (of gepakt). */
+      inHetLicht(ev) {
+        const z = G.zones.find(zz => G.x > zz.a && G.x < zz.b && G.zoneState(zz) === 'on');
+        if (!z) return;
+        G.spotted++; ev.push('spotted');
+        if (G.spotted >= G.maxAlarm) { G.status = 'caught'; ev.push('caught'); return; }
+        G.x = Math.max(0, z.a - 2); G.inv = 1.2; G.hold = false;
       },
       useZand() { G.usedTools.push('zand'); G.slow = 1.6; },
       useFluit() { G.usedTools.push('fluit'); G.dark = 4; }

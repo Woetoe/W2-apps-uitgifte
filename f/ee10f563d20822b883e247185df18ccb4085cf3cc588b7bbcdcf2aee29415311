@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Moordoku</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Moordoku: een plattegrond van het kasteel op perkament, met een rechercheursnotitieboek ernaast. */
+:root{
+  --room:#17121c; --room-2:#211a28; --panel:#2a2233; --line:#3d3249;
+  --papier:#f4ead2; --inkt:#2b1f14; --bloed:#b3261e;
+  --accent:#b3261e; --accent-ink:#fff; --text:#f3ecf7; --muted:#b9abc6; --good:#4caf6a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.kaart{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.zaak{background:var(--papier);color:var(--inkt);border-radius:14px;padding:12px 14px;font-size:15px;box-shadow:0 8px 24px #0008}
+.zaak b{color:var(--bloed)}
+.plan{display:grid;background:var(--inkt);border:3px solid var(--inkt);border-radius:8px;aspect-ratio:1;width:100%;box-shadow:0 12px 30px #000a}
+.v{border:0;padding:0;position:relative;box-shadow:inset 0 0 0 1px #0000002a;display:grid;place-items:center;font-size:clamp(20px,7vw,34px);line-height:1;color:var(--inkt)}
+.v .d{position:absolute;left:2px;top:1px;font-size:clamp(11px,3.4vw,16px);opacity:.95}
+.v .k{position:absolute;left:3px;bottom:1px;font-size:9px;font-weight:800;opacity:.6;font-family:var(--f-body);white-space:nowrap;letter-spacing:.02em}
+.v .x{color:#7a6a5a;font-size:.7em;font-weight:800;font-family:var(--f-body)}
+.v.blok{filter:saturate(.6) brightness(.85)}
+.v.fout{outline:3px solid var(--bad);outline-offset:-3px}
+.v.dood::after{content:"";position:absolute;inset:3px;border:2px dashed var(--bloed);border-radius:6px}
+.mensen{display:flex;flex-wrap:wrap;gap:6px}
+.mens{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 10px 5px 6px;font-weight:700;font-size:14px;min-height:40px}
+.mens span{font-size:20px}
+.mens.aan{background:var(--papier);color:var(--inkt);border-color:var(--papier)}
+.mens.gezet{opacity:.55}
+.mens.dood{border-color:var(--bloed)}
+.aanw{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.aanw li{background:var(--papier);color:var(--inkt);border-radius:10px;padding:9px 12px;font-size:15px;line-height:1.35}
+.aanw li.af{opacity:.4;text-decoration:line-through}
+.balk{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--papier);color:var(--inkt);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

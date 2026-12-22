@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Legioen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Legioen: Romeins rood en goud, marmer en perkament. */
+:root{
+  --room:#1b1213; --room-2:#26191a; --panel:#321f20; --line:#4d3132;
+  --rood:#a8231e; --goud:#e0b84a; --marmer:#f3eee4; --inkt:#2a1a12;
+  --accent:#e0b84a; --accent-ink:#2a1a00; --text:#f7ede4; --muted:#c7aea0; --good:#6fd16a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 0,#3a1f1c,var(--room) 60%);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100%}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.blok{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.choice{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;min-height:58px;width:100%}
+.choice b{display:block;font-size:17px}.choice span{color:var(--muted);font-size:14px}
+.stat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:15px}
+.stat .ere{font-size:18px;letter-spacing:2px}
+/* kaart van de veldtocht */
+.route{position:relative;background:linear-gradient(#e9dcc0,#d9c59a);border-radius:16px;padding:10px 6px;color:var(--inkt);box-shadow:inset 0 0 30px #8a6a3a55}
+.route svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rij{display:flex;justify-content:space-around;position:relative;height:56px;align-items:center}
+.knoop{width:44px;height:44px;border-radius:50%;border:2px solid #8a6a3a;background:#f5ecd6;font-size:22px;display:grid;place-items:center;padding:0;position:relative;z-index:1}
+.knoop.kan{border-color:var(--rood);box-shadow:0 0 0 4px #a8231e55;animation:puls 1.2s infinite}
+.knoop.hier{background:var(--rood);border-color:var(--rood)}
+.knoop.geweest{filter:grayscale(.8) brightness(.8)}
+.knoop:disabled{filter:grayscale(.4) brightness(.93)}
+@keyframes puls{50%{box-shadow:0 0 0 8px #a8231e22}}
+/* gevecht */
+.vijanden{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;min-height:170px;align-items:flex-end}
+.vij{flex:1;max-width:170px;min-width:100px;border:2px solid transparent;border-radius:16px;padding:8px 6px;text-align:center;background:#0003}
+.vij.doel{border-color:var(--goud);background:#e0b84a22;cursor:pointer}
+.vij.dood{opacity:.25}
+.vij .e{font-size:48px;line-height:1.1}
+.vij .n{font-weight:800;font-size:13px}
+.plan{display:inline-block;background:var(--marmer);color:var(--inkt);border-radius:999px;padding:2px 10px;font-weight:800;font-size:14px;margin-bottom:4px;min-height:24px}
+.balk{height:10px;border-radius:5px;background:#0006;overflow:hidden;margin:4px 0 2px;position:relative}
+.balk i{display:block;height:100%;background:linear-gradient(90deg,#d0392b,#ef6a4b)}
+.hpt{font-size:12px;font-weight:800}
+.st{font-size:12px;color:var(--muted);min-height:18px}
+.ik{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0003;border-radius:14px;padding:8px 12px}
+.energie{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a0,var(--goud));color:var(--accent-ink);font-family:var(--f-display);font-weight:800;font-size:22px;display:grid;place-items:center;box-shadow:0 0 16px #e0b84a66;flex:none}
+.hand{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x mandatory}
+.k{flex:none;width:min(118px,calc((100vw - 44px) / 3.5));min-height:160px;border-radius:12px;border:2px solid #8a6a3a;background:var(--marmer);color:var(--inkt);padding:6px 7px;text-align:left;position:relative;display:flex;flex-direction:column;gap:3px;scroll-snap-align:start;box-shadow:0 4px 10px #0007}
+.k.aanval{border-color:#a8231e}.k.verdediging{border-color:#2b5fa8}.k.kunde{border-color:#5a8a3a}.k.kracht{border-color:#b8902a}
+.k .kost{position:absolute;top:-8px;left:-8px;width:28px;height:28px;border-radius:50%;background:var(--goud);color:var(--accent-ink);font-weight:800;display:grid;place-items:center;border:2px solid #8a6a3a}
+.k .kn{font-family:var(--f-display);font-weight:800;font-size:14px;line-height:1.15;padding-left:14px}
+.k .ke{font-size:26px;text-align:center}
+.k .kt{font-size:12px;line-height:1.3}
+.k.plus .kn::after{content:" +";color:#2a8a2a}
+.k.kan{transform:translateY(0)}
+.k:disabled{opacity:.5}
+.k.gekozen{transform:translateY(-8px);box-shadow:0 0 0 3px var(--goud),0 8px 16px #000a}
+.kaarten{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.stapels{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--marmer);color:var(--inkt);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.scrim{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.blad{background:var(--room-2);border-radius:20px 20px 0 0;padding:16px 14px calc(env(safe-area-inset-bottom,0px) + 16px);width:100%;max-width:560px;max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.uitleg{font-size:14px;color:var(--muted)}
+.uitleg li{margin:3px 0}
+.prijs{display:block;text-align:center;font-weight:800;color:var(--goud);font-size:14px;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

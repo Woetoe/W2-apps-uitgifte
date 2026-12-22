@@ -9,19 +9,9 @@
   const GELDIG = new Set(W.ANTWOORDEN.concat(W.TOEGESTAAN));
 
   // ------------------------------------------------------------------ datums
-  const pad = n => String(n).padStart(2, '0');
-  const datumVan = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const vandaag = () => datumVan(new Date());
-  const dagGetal = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
-  const plusDagen = (s, n) => { const t = new Date((dagGetal(s) + n) * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+  const DT = root.W2Datum || (typeof require !== 'undefined' ? require('../speler/datum.js') : null);
+  const { datumVan, vandaag, dagGetal, plusDagen, mooi } = DT;
   const nummer = s => dagGetal(s) - dagGetal(START) + 1;
-  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-  const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-  function mooi(s, metDag) {
-    const [y, m, d] = s.split('-').map(Number);
-    const wd = DAGEN[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    return (metDag ? wd + ' ' : '') + d + ' ' + MAANDEN[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : '');
-  }
 
   // ------------------------------------------------------------------ woorden
   const n = W.ANTWOORDEN.length;
@@ -67,14 +57,21 @@
 
   // ------------------------------------------------------------------ statistiek
   // dagen: { 'YYYY-MM-DD': { gokken, klaar, geraden, laat } }. Een reeks telt alleen dagen die op de dag zelf geraden zijn.
+  function huidigeReeks(dagen, opTijd, d) {
+    let reeks = 0;
+    if (!opTijd.has(d) && !(dagen[d] && dagen[d].klaar)) d = plusDagen(d, -1);   // vandaag nog niet gespeeld: reeks van gisteren telt nog
+    while (opTijd.has(d)) { reeks++; d = plusDagen(d, -1); }
+    return reeks;
+  }
+  function langsteReeks(opTijd) {
+    let langste = 0, run = 0, vorige = null;
+    for (const x of [...opTijd].sort()) { run = (vorige && dagGetal(x) - dagGetal(vorige) === 1) ? run + 1 : 1; langste = Math.max(langste, run); vorige = x; }
+    return langste;
+  }
   function statistiek(dagen, nu) {
     const klaar = Object.keys(dagen || {}).filter(d => dagen[d] && dagen[d].klaar).sort();
     const opTijd = new Set(klaar.filter(d => dagen[d].geraden && !dagen[d].laat));
-    let reeks = 0, d = nu || vandaag();
-    if (!opTijd.has(d) && !(dagen[d] && dagen[d].klaar)) d = plusDagen(d, -1);   // vandaag nog niet gespeeld: reeks van gisteren telt nog
-    while (opTijd.has(d)) { reeks++; d = plusDagen(d, -1); }
-    let langste = 0, run = 0, vorige = null;
-    for (const x of [...opTijd].sort()) { run = (vorige && dagGetal(x) - dagGetal(vorige) === 1) ? run + 1 : 1; langste = Math.max(langste, run); vorige = x; }
+    const reeks = huidigeReeks(dagen, opTijd, nu || vandaag()), langste = langsteReeks(opTijd);
     const verdeling = [0, 0, 0, 0, 0, 0, 0];   // 1..6 beurten, laatste = niet geraden
     klaar.forEach(x => { const r = dagen[x]; verdeling[r.geraden ? r.gokken.length - 1 : 6]++; });
     const geraden = klaar.filter(x => dagen[x].geraden).length;
@@ -91,25 +88,12 @@
   /** Stand uit de uitslagen van je groepen: regels [{naam, kleur, datum, beurten (0 = niet geraden), ik}].
       Vandaag: minste beurten bovenaan (niet geraden onderaan). Week: punten opgeteld (6 voor 1 beurt … 1 voor 6). */
   function stand(regels, nu) {
-    const vd = nu || vandaag(), van = plusDagen(vd, -6);
-    const per = new Map();
-    for (const r of regels || []) {
-      if (!r || !r.naam || !/^\d{4}-\d{2}-\d{2}$/.test(r.datum || '') || r.datum < van || r.datum > vd) continue;
-      const b = Math.max(0, Math.min(BEURTEN, Math.round(+r.beurten || 0)));
-      const k = r.naam.trim().toLowerCase();
-      const x = per.get(k) || { naam: r.naam.trim(), kleur: r.kleur || '', ik: false, dagen: {} };
-      x.ik = x.ik || !!r.ik; if (r.kleur && !x.kleur) x.kleur = r.kleur;
-      const oud = x.dagen[r.datum];
-      if (oud == null || (b && (!oud || b < oud))) x.dagen[r.datum] = b;
-      per.set(k, x);
-    }
     const pt = b => (b ? BEURTEN + 1 - b : 0);
-    const mensen = [...per.values()];
-    const vandaagL = mensen.filter(m => m.dagen[vd] != null).map(m => ({ naam: m.naam, kleur: m.kleur, ik: m.ik, beurten: m.dagen[vd], score: pt(m.dagen[vd]) }))
-      .sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam));
-    const week = mensen.map(m => ({ naam: m.naam, kleur: m.kleur, ik: m.ik, score: Object.values(m.dagen).reduce((a, b) => a + pt(b), 0), dagen: Object.keys(m.dagen).length }))
-      .sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam));
-    return { vandaag: vandaagL, week };
+    return DT.dagStand(regels, nu, {
+      dag(oud, r) { const b = Math.max(0, Math.min(BEURTEN, Math.round(+r.beurten || 0))); return oud == null || (b && (!oud || b < oud)) ? b : oud; },
+      vandaag: b => ({ beurten: b, score: pt(b) }),
+      punten: pt
+    });
   }
 
   // ------------------------------------------------------------------ invoer (idee van Wouter, 8 dec)

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Voorraadkast</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#8fd694;--acc-ink:#0b2a10;--groen:#5ee07a;--oranje:#ffb347;--rood:#ff6b5b;--grijs:#7d8196}
+body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
+.top .ib.r{margin-left:auto}
+section.v{display:flex;flex-direction:column;gap:12px}
+h2{font:800 18px var(--f-display);margin:10px 0 -2px;display:flex;align-items:center;gap:8px}
+h2 small{font:600 13px var(--f-body);color:var(--muted);margin-left:auto}
+.muted b{color:var(--text)}
+.claim{display:block;color:var(--oranje);font-weight:700;margin-top:2px}
+.zoekbalk{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;display:flex;gap:8px;background:var(--bg);padding:2px 0 6px}
+.zoekbalk .in{flex:1;padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3a6b9' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/20px no-repeat}
+/* onderbalk */
+nav.vt{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:rgba(20,22,31,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px)}
+nav.vt .in2{display:flex;width:100%;max-width:560px}
+nav.vt button{flex:1;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font:600 12px var(--f-body);cursor:pointer;position:relative}
+nav.vt button i{font-style:normal;font-size:22px;width:54px;height:30px;border-radius:15px;display:grid;place-items:center}
+nav.vt button.on{color:var(--text)}
+nav.vt button.on i{background:#1f3a24}
+nav.vt button .dot{position:absolute;top:2px;left:calc(50% + 12px);min-width:18px;height:18px;border-radius:9px;background:var(--rood);color:#fff;font:800 11px/18px var(--f-body);padding:0 4px}
+.fab{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* home */
+.hello{display:flex;flex-direction:column;gap:4px}
+.hello .hh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.hello .hh .pill{text-transform:none;letter-spacing:0}
+.hello b.g{font:800 26px/1.15 var(--f-display)}
+.meld{display:flex;flex-direction:column;gap:8px}
+.mk{font:800 13px var(--f-body);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px -2px;display:flex;gap:6px;align-items:center}
+.mk.rood{color:var(--rood)}.mk.oranje{color:var(--oranje)}.mk.blauw{color:#7fd1ff}
+.mr{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--k,var(--line));border-radius:16px;padding:10px 12px;cursor:pointer}
+.mr:active{background:var(--panel2)}
+.mr .e{font-size:26px;flex:none}
+.mr .grow{flex:1;min-width:0}
+.mr .grow b{display:block;font-size:16px}
+.mr .grow span{display:block;color:var(--muted);font-size:13px}
+.mr .act{flex:none;font:800 12px var(--f-body);padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--k) 22%,transparent);color:var(--k)}
+.rust{display:flex;gap:12px;align-items:center}
+.rust .e{font-size:30px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.teg{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--k) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--k) 40%,var(--line));cursor:pointer;position:relative;text-align:left;color:var(--text);font:inherit}
+.teg .e{font-size:30px}
+.teg b{font:800 16px var(--f-display)}
+.teg span{font-size:13px;color:var(--muted)}
+.teg em{position:absolute;top:10px;right:10px;font-style:normal;font:800 12px var(--f-body);background:var(--rood);color:#fff;border-radius:999px;padding:2px 8px}
+.teg em.o{background:var(--oranje);color:#2b1900}
+.bl{display:flex;align-items:center;gap:12px;cursor:pointer}
+.bl .e{font-size:28px}
+.bl .grow{flex:1}
+.bl .cnt{font:800 24px var(--f-display)}
+/* categorie */
+.cats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.cats::-webkit-scrollbar{display:none}
+.cat2{flex:none;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:700 14px var(--f-body);color:var(--text);cursor:pointer;white-space:nowrap}
+.cat2.on{background:color-mix(in srgb,var(--k) 26%,var(--panel));border-color:var(--k)}
+.cat2 .n{font-size:12px;color:var(--muted)}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit;display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.kop2{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--k) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--k) 40%,var(--line))}
+.kop2 .e{font-size:34px}
+.kop2 b{font:800 20px var(--f-display);display:block}
+.kop2 span{font-size:13px;color:var(--muted)}
+.kop2 .grow{flex:1;min-width:0}
+/* productkaarten */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pk{--s:var(--groen);display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--sk,var(--line));cursor:pointer;position:relative;min-width:0}
+.pk.oranje{--s:var(--oranje);background:color-mix(in srgb,var(--oranje) 10%,var(--panel))}
+.pk.rood{--s:var(--rood);background:color-mix(in srgb,var(--rood) 13%,var(--panel));border-color:color-mix(in srgb,var(--rood) 45%,var(--line))}
+.pk.grijs{--s:var(--grijs);opacity:.55}
+.pk .r1{display:flex;align-items:center;gap:8px}
+.pk .r1 .e{font-size:26px}
+.pk .st{font:800 11px var(--f-body);color:var(--s);text-transform:uppercase;letter-spacing:.03em;line-height:1.2}
+.pk b.nm{font:800 16px/1.2 var(--f-display);word-break:break-word}
+.pk .kv{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted)}
+.pk .kv span:last-child{color:var(--text);font-weight:600;text-align:right}
+.pk .n{display:flex;align-items:center;gap:6px;margin-top:4px}
+.pk .n button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer;flex:none}
+.pk .n b{flex:1;text-align:center;font-size:15px}
+.pk .x{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:9px;border:0;background:var(--panel2);color:var(--text);cursor:pointer}
+.pk.flits{animation:flits 1.4s ease-out}
+@keyframes flits{from{box-shadow:0 0 0 4px var(--acc)}to{box-shadow:0 0 0 0 transparent}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* zoeken */
+.zr{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.zr .e{font-size:26px}
+.zr .grow{flex:1;min-width:0}
+.zr .grow b{display:block}
+.zr .grow span{display:block;font-size:13px;color:var(--muted)}
+.badge{flex:none;font:800 12px var(--f-body);padding:5px 9px;border-radius:999px}
+.badge.ja{background:#173a1f;color:var(--groen)}
+.badge.nee{background:#3e1712;color:#ff8a7a}
+.badge.half{background:#3a2a10;color:#ffc83d}
+/* gerechten */
+.rk{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.rk b{font:800 17px/1.25 var(--f-display)}
+.rk .meta{font-size:13px;color:var(--muted)}
+.rk .why{font-size:14px}
+.pill2{align-self:flex-start;font:800 12px var(--f-body);padding:4px 10px;border-radius:999px}
+.pill2.groen{background:#173a1f;color:var(--groen)}.pill2.oranje{background:#3a2a10;color:#ffc83d}.pill2.rood{background:#3e1712;color:#ff8a7a}.pill2.grijs{background:var(--panel2);color:var(--muted)}
+.ing{display:flex;flex-direction:column;gap:6px}
+.ir{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--panel2)}
+.ir b{font-weight:700}
+.ir .s{font:800 12px var(--f-body);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.ir .s.aanwezig,.ir .s.synoniem{background:#173a1f;color:var(--groen)}
+.ir .s.vervanger{background:#3a2a10;color:#ffc83d}
+.ir .s.ontbreekt{background:#3e1712;color:#ff8a7a}
+.ir .s.basis{background:var(--bg);color:var(--muted)}
+.ir .d{grid-column:1/3;font-size:13px;color:var(--muted)}
+.ir .d button{margin-top:6px}
+.dag{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.dag .dk{font:800 13px var(--f-body);text-transform:uppercase;letter-spacing:.04em;color:var(--acc)}
+.dag b{font:800 17px var(--f-display)}
+.tab2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tab2::-webkit-scrollbar{display:none}
+.tab2 .chip{flex:none;white-space:nowrap}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td{padding:7px 4px;border-bottom:1px solid var(--line)}
+table.t td:last-child{text-align:right;color:var(--muted)}
+table.t td.ok{color:var(--groen)}
+.som{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.som div{background:var(--panel2);border-radius:14px;padding:10px;display:flex;flex-direction:column}
+.som b{font:800 22px var(--f-display)}
+.som span{font-size:12px;color:var(--muted)}
+/* boodschappen */
+.bi{display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.bi:last-child{border-bottom:0}
+.bi .box{width:26px;height:26px;border-radius:13px;border:2px solid var(--muted);flex:none;display:grid;place-items:center}
+.bi.ok .box{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.bi.ok .tx{text-decoration:line-through;color:var(--muted)}
+.bi .tx{flex:1;min-width:0}
+.bi .tx span{display:block;font-size:12px;color:var(--muted)}
+.bi .st2{display:flex;gap:6px;flex:none}
+.bi .st2 button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:6px 10px;font:700 13px var(--f-body);cursor:pointer}
+.bi .st2 button.ja{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.items{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+/* bladen */
+.herk{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.hr{display:grid;grid-template-columns:30px 1fr auto;gap:6px 10px;align-items:center;background:var(--panel2);border-radius:14px;padding:8px 10px}
+.hr.uit{opacity:.5}
+.hr .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;cursor:pointer;background:var(--bg)}
+.hr:not(.uit) .box{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.hr .nm{min-width:0}
+.hr .nm input{width:100%;border:0;background:transparent;color:var(--text);font:700 16px var(--f-body);padding:2px 0;border-bottom:1px dashed var(--line)}
+.hr .meta{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.hr .plek{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:3px 9px;font-size:13px;cursor:pointer}
+.hr .al{color:#ffc83d;font-weight:700}
+.hr .bon{font-family:ui-monospace,monospace;font-size:12px;opacity:.75}
+.n2{display:flex;align-items:center;gap:6px;flex:none}
+.n2 button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:19px;cursor:pointer}
+.n2 b{min-width:22px;text-align:center}
+.wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
+.wacht img{max-width:100%;max-height:34vh;border-radius:14px;opacity:.85}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.acties{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acties .btn{min-height:46px;font-size:14px;padding:0 10px}
+.acties .btn.wide2{grid-column:1/3}
+.info{display:flex;flex-direction:column;gap:2px;background:var(--panel2);border-radius:14px;padding:10px 12px;font-size:14px}
+.info div{display:flex;justify-content:space-between;gap:10px}
+.spel{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.spel:empty{display:none}
+.spel button{border:1px solid var(--acc);background:none;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px}
+.info div span:first-child{color:var(--muted)}
+.info div span:last-child{text-align:right}
+.voorstel{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel2);border-radius:16px;padding:14px;text-align:center}
+.voorstel b{font:800 34px var(--f-display);color:var(--acc)}
+.voorstel span{font-size:13px;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:6px 0;text-align:left}
+.snel{display:flex;flex-direction:column;gap:6px;max-height:22vh;overflow:auto}
+.snel div{display:flex;gap:8px;align-items:center;font-size:14px;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.snel div span{flex:1}
+.stap{display:flex;gap:10px;font-size:15px;padding:4px 0}
+.stap b{flex:none;width:24px;height:24px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Voorraad</h1><button class="ib r" id="inst" type="button" aria-label="Huishouden en instellingen"></button></div>
+<main class="page">
+  <div class="zoekbalk" id="zoekbalk"><input class="in" id="zoek" placeholder="Wat heb ik in huis?" autocomplete="off" type="search" aria-label="Zoeken in de voorraad"></div>
+  <section class="v" id="v-zoek" hidden></section>
+  <section class="v" id="v-home"></section>
+  <section class="v" id="v-voorraad" hidden></section>
+  <section class="v" id="v-gerechten" hidden></section>
+  <section class="v" id="v-boodschappen" hidden></section>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<nav class="vt" id="vt"><div class="in2">
+  <button type="button" data-tab="home"><i>🏠</i>Home<span class="dot" id="dot-home" hidden></span></button>
+  <button type="button" data-tab="voorraad"><i>📦</i>Voorraad</button>
+  <button type="button" data-tab="gerechten"><i>🍳</i>Gerechten</button>
+  <button type="button" data-tab="boodschappen"><i>🛒</i>Boodschappen<span class="dot" id="dot-bo" hidden></span></button>
+</div></nav>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="../bier/score.js"></script>
+<script src="../bier/data.js"></script>
+<script src="../recepten/web.js"></script>
+<script src="../ai.js"></script>
+<script src="kennis.js"></script>
+<script src="kast-claude.js"></script>
+<script src="kast-lijst.js"></script>
+<script src="kast.js"></script>
+<script src="kast-app.js"></script>
+<script src="gerecht.js"></script>
+<script src="pagina-lijsten.js"></script>
+<script src="pagina-recepten.js"></script>
+<script src="pagina-invoer.js"></script>
+<script src="pagina-actie.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

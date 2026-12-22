@@ -4,6 +4,8 @@
    het door (tools/feedback/LEESMIJ.md). */
 (function (root) {
   'use strict';
+  /** Fout die de gebruiker niet hoeft te zien, wel in het foutenlogboek. */
+  const stil = (e, waar) => { if (globalThis.W2 && W2.stil) W2.stil(e, waar); };
   const DEFAULT_URL = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
   const KEY = 'feedback';
   const SOORTEN = { idee: '💡 Idee', fout: '🐞 Fout', anders: '💬 Anders' };
@@ -25,7 +27,7 @@
     const r = await f(url + '/f/' + item.id + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ v, t: { '.sv': 'timestamp' } }) });
     if (!r.ok) {
       // Eerder toch aangekomen (alleen het antwoord niet)? Dan weigeren de regels een tweede keer; dat is goed.
-      try { const g = await f(url + '/f/' + item.id + '.json'); if (g.ok && await g.json()) return true; } catch (e) {}
+      try { const g = await f(url + '/f/' + item.id + '.json'); if (g.ok && await g.json()) return true; } catch (e) { stil(e, 'gegevens'); }
       const e = new Error('Firebase weigerde (' + r.status + ')'); e.status = r.status; throw e;
     }
     return true;

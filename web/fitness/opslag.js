@@ -67,9 +67,13 @@
     if (!p.length) { raw = empty(); if (val && typeof val === 'object') KINDS.forEach(k => { raw[k] = val[k] || {}; }); return; }
     if (!KINDS.includes(p[0])) return;
     if (p.length === 1) { raw[p[0]] = val || {}; return; }
-    if (p.length === 2) { if (val == null) delete raw[p[0]][p[1]]; else raw[p[0]][p[1]] = val; return; }
+    if (p.length === 2) { zetOfWis(raw[p[0]], p[1], val); return; }
     const node = raw[p[0]][p[1]] = Object.assign({}, raw[p[0]][p[1]] || {});
-    if (val == null) delete node[p[2]]; else node[p[2]] = val;
+    zetOfWis(node, p[2], val);
+  }
+  /** Waarde neerzetten; null of undefined haalt hem weg (zoals de database). */
+  function zetOfWis(obj, k, val) {
+    if (val == null) delete obj[k]; else obj[k] = val;
   }
   let rec = Promise.resolve();
   function reconcile(full) {
@@ -132,7 +136,7 @@
       else setStatus(navigator.onLine === false ? 'offline' : 'verbinden');
     };
   }
-  function stopStream() { if (es) { try { es.close(); } catch (e) {} es = null; } clearTimeout(pollT); pollT = null; }
+  function stopStream() { if (es) { try { es.close(); } catch (e) { /* was al gesloten: niet erg */ } es = null; } clearTimeout(pollT); pollT = null; }
   function retry(fn) { clearTimeout(retryT); retryT = setTimeout(fn, backoff); backoff = Math.min(backoff * 2, 60000); }
   async function fetchAll() {
     const r = await fetch(base() + '.json', { cache: 'no-store' });

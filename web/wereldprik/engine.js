@@ -38,19 +38,9 @@
   }
 
   // ------------------------------------------------------------------ datums
-  const pad = n => String(n).padStart(2, '0');
-  const datumVan = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const vandaag = () => datumVan(new Date());
-  const dagGetal = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
-  const plusDagen = (s, n) => { const t = new Date((dagGetal(s) + n) * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+  const DT = root.W2Datum || (typeof require !== 'undefined' ? require('../speler/datum.js') : null);
+  const { datumVan, vandaag, dagGetal, plusDagen, mooi } = DT;
   const nummer = s => dagGetal(s) - dagGetal(START) + 1;
-  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-  const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-  function mooi(s, metDag) {
-    const [y, m, d] = s.split('-').map(Number);
-    const wd = DAGEN[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    return (metDag ? wd + ' ' : '') + d + ' ' + MAANDEN[m - 1] + (y !== new Date().getFullYear() ? ' ' + y : '');
-  }
 
   // ------------------------------------------------------------------ toeval met zaadje (overal hetzelfde)
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -108,29 +98,36 @@
   function maakCode(puz, uit, naam) {
     return b64u(JSON.stringify({ v: 1, k: sleutel(puz), n: String(naam || 'Iemand').slice(0, 30), p: uit.map(u => (u ? u.p : 0)) }));
   }
+  /** De code uit een link of losse tekst halen. */
+  const CODE_IN = [/wereldprik\/(?:index\.html)?#u=([A-Za-z0-9_-]{8,600})/, /(?:^|\s)#?u=([A-Za-z0-9_-]{8,600})/, /^\s*([A-Za-z0-9_-]{20,600})\s*$/];
+  const codeUit = t => { for (const re of CODE_IN) { const m = re.exec(t); if (m) return m; } return null; };
+  const geldigeUitdaging = o => !!o && o.v === 1 && typeof o.k === 'string' && Array.isArray(o.p) && /^(dag|mix|oefen|reis|level):/.test(o.k);
   function leesCode(tekst) {
-    const t = String(tekst || '');
-    const m = /wereldprik\/(?:index\.html)?#u=([A-Za-z0-9_-]{8,600})/.exec(t) || /(?:^|\s)#?u=([A-Za-z0-9_-]{8,600})/.exec(t) || /^\s*([A-Za-z0-9_-]{20,600})\s*$/.exec(t);
+    const m = codeUit(String(tekst || ''));
     if (!m) return null;
     try {
       const o = JSON.parse(unb64u(m[1]));
-      if (!o || o.v !== 1 || typeof o.k !== 'string' || !Array.isArray(o.p) || !/^(dag|mix|oefen|reis|level):/.test(o.k)) return null;
+      if (!geldigeUitdaging(o)) return null;
       const p = o.p.slice(0, 20).map(x => Math.max(0, Math.min(100, Math.round(+x) || 0)));
       return { code: m[1], k: o.k, naam: String(o.n || 'Iemand').slice(0, 30), p };
     } catch (e) { return null; }
   }
   // Welke puzzel hoort bij een sleutel? (landen: lijst met landen meegeven)
-  function puzzelVan(k, landen) {
-    const d = k.split(':'), P = root.WP_PLEKKEN;
-    if (d[0] === 'dag' && /^\d{4}-\d{2}-\d{2}$/.test(d[1])) return dagPuzzel(d[1]);
-    if (d[0] === 'mix') return mixPuzzel(+d[1] >>> 0);
-    if (d[0] === 'oefen') { const t = P.themas.find(x => x.id === d[1]); return t ? Object.assign(oefenPuzzel(t, +d[2] >>> 0, landen), { seed: +d[2] >>> 0 }) : null; }
-    if (d[0] === 'reis') { const r = P.reizen.find(x => x.id === d[1]); return r ? reisPuzzel(r) : null; }
-    if (d[0] === 'level' && root.WP_LEVELS) {
-      const LV = root.WP_LEVELS, w = LV.wereld(String(d[1]).split('-')[0]); if (!w || (w.landen && !landen)) return null;
+  const PUZZEL_VAN = {
+    dag: d => (/^\d{4}-\d{2}-\d{2}$/.test(d[1]) ? dagPuzzel(d[1]) : null),
+    mix: d => mixPuzzel(+d[1] >>> 0),
+    oefen: (d, landen) => { const t = root.WP_PLEKKEN.themas.find(x => x.id === d[1]); return t ? Object.assign(oefenPuzzel(t, +d[2] >>> 0, landen), { seed: +d[2] >>> 0 }) : null; },
+    reis: d => { const r = root.WP_PLEKKEN.reizen.find(x => x.id === d[1]); return r ? reisPuzzel(r) : null; },
+    level: (d, landen) => {
+      const LV = root.WP_LEVELS; if (!LV) return null;
+      const w = LV.wereld(String(d[1]).split('-')[0]); if (!w || (w.landen && !landen)) return null;
       const lv = LV.levelsVan(w, landen).find(l => l.id === d[1]); return lv && lv.items ? LV.puzzel(lv, w, +d[2] >>> 0) : null;
-    }
-    return null;
+    },
+  };
+  function puzzelVan(k, landen) {
+    const d = k.split(':');
+    const f = Object.prototype.hasOwnProperty.call(PUZZEL_VAN, d[0]) ? PUZZEL_VAN[d[0]] : null;
+    return f ? f(d, landen) : null;
   }
   const somMaal = (puz, p) => p.reduce((s, x, i) => s + x * ((puz.rondes[i] && puz.rondes[i].maal) || 1), 0);
 
@@ -138,22 +135,11 @@
   // regels: [{naam, kleur, datum, totaal, ik}] (al ontsleuteld, uit alle groepen) → vandaag en de laatste 7 dagen.
   // Dezelfde naam in twee groepen telt als één persoon; per dag telt één uitslag per persoon.
   function stand(regels, nu) {
-    const vd = nu || vandaag(), van = plusDagen(vd, -6);
-    const per = new Map();
-    for (const r of regels || []) {
-      if (!r || !r.naam || !/^\d{4}-\d{2}-\d{2}$/.test(r.datum || '') || r.datum < van || r.datum > vd) continue;
-      const k = r.naam.trim().toLowerCase();
-      const x = per.get(k) || { naam: r.naam.trim(), kleur: r.kleur || '', ik: false, dagen: {} };
-      x.ik = x.ik || !!r.ik; if (r.kleur && !x.kleur) x.kleur = r.kleur;
-      x.dagen[r.datum] = Math.max(x.dagen[r.datum] || 0, Math.max(0, Math.min(1000, +r.totaal || 0)));
-      per.set(k, x);
-    }
-    const mensen = [...per.values()];
-    const vandaagL = mensen.filter(m => m.dagen[vd] != null).map(m => ({ naam: m.naam, kleur: m.kleur, ik: m.ik, score: m.dagen[vd] }))
-      .sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam));
-    const week = mensen.map(m => ({ naam: m.naam, kleur: m.kleur, ik: m.ik, score: Object.values(m.dagen).reduce((a, b) => a + b, 0), dagen: Object.keys(m.dagen).length }))
-      .sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam));
-    return { vandaag: vandaagL, week };
+    return DT.dagStand(regels, nu, {
+      dag: (oud, r) => Math.max(oud || 0, Math.max(0, Math.min(1000, +r.totaal || 0))),
+      vandaag: v => ({ score: v }),
+      punten: v => v
+    });
   }
 
   // Afstand van een punt tot de dichtstbijzijnde rand van een land (GeoJSON-geometrie, km). Binnen het land telt apart.
@@ -170,15 +156,24 @@
   const totaal = (rondes, uit) => uit.reduce((s, u, i) => s + (u ? u.p * (rondes[i].maal || 1) : 0), 0);
 
   // dagen: { 'YYYY-MM-DD': { klaar, laat, totaal } }. Een reeks telt alleen puzzels die op de dag zelf af waren.
-  function statistiek(dagen, nu) {
-    const op = Object.keys(dagen || {}).filter(d => dagen[d] && dagen[d].klaar && !dagen[d].laat).sort();
-    const alle = Object.keys(dagen || {}).filter(d => dagen[d] && dagen[d].klaar);
-    const set = new Set(op);
-    let reeks = 0, d = nu || vandaag();
+  /** Huidige reeks: tot vandaag (of gisteren, als vandaag nog niet gespeeld is). */
+  function reeksTot(set, d) {
+    let reeks = 0;
     if (!set.has(d)) d = plusDagen(d, -1);
     while (set.has(d)) { reeks++; d = plusDagen(d, -1); }
+    return reeks;
+  }
+  function langsteReeks(op) {
     let langste = 0, run = 0, vorige = null;
     for (const x of op) { run = (vorige && dagGetal(x) - dagGetal(vorige) === 1) ? run + 1 : 1; langste = Math.max(langste, run); vorige = x; }
+    return langste;
+  }
+  function statistiek(dagen, nu) {
+    dagen = dagen || {};
+    const op = Object.keys(dagen).filter(d => dagen[d] && dagen[d].klaar && !dagen[d].laat).sort();
+    const alle = Object.keys(dagen).filter(d => dagen[d] && dagen[d].klaar);
+    const reeks = reeksTot(new Set(op), nu || vandaag());
+    const langste = langsteReeks(op);
     const scores = alle.map(x => dagen[x].totaal || 0);
     const verdeling = [0, 0, 0, 0, 0];         // 0–199, 200–399, 400–599, 600–799, 800–1000
     scores.forEach(s => verdeling[Math.min(4, Math.floor(s / 200))]++);
@@ -252,7 +247,7 @@
     if (!geklikt || !doel) return false;
     if (geklikt === doel) return true;
     const t = String(landTekst || '').toLowerCase();
-    return !!t && t.split(/[\/(),]| en /).map(x => x.trim()).filter(Boolean).includes(geklikt.toLowerCase());
+    return !!t && t.split(/[/(),]| en /).map(x => x.trim()).filter(Boolean).includes(geklikt.toLowerCase());
   }
 
   root.WEPR = { START, MAAL, DAG_SCHAAL, LANDEN, afstand, punten, kmTekst, kleur, oordeel, vandaag, datumVan, dagGetal, plusDagen, nummer, mooi,

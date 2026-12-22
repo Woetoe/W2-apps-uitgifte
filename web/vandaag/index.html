@@ -52,6 +52,8 @@
 </main>
 <script src="../web.js"></script>
 <script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
 <script src="../w2data.js"></script>
 <script src="../w2ui.js"></script>
 <script src="../speler/avatar.js"></script>
@@ -61,51 +63,6 @@
 <script src="../raadwoord/engine.js"></script>
 <script src="../wistjedat/weetjes.js"></script>
 <script src="../wistjedat/engine.js"></script>
-<script>
-'use strict';
-(function () {
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const back = document.getElementById('back');
-  back.innerHTML = window.UI && UI.icon ? UI.icon('back') : '‹';
-  window.UIback = () => { location.href = '../index.html#spellen'; return true; };
-  const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
-  const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
-
-  function held() {
-    const L = W2Dag.dagelijks(), n = L.filter(x => x.klaar).length, nu = new Date();
-    const t = n === L.length ? 'Alles gedaan. Knap! Morgen weer nieuw.' : n === 0 ? 'Nog niets gedaan: ' + L.length + ' dingen wachten op je.' : n + ' van ' + L.length + ' gedaan';
-    document.getElementById('held').innerHTML = `<h2>☀️ De Dagelijkse Dosis</h2><p>${DAGEN[nu.getDay()]} ${nu.getDate()} ${MAANDEN[nu.getMonth()]}</p>
-      <div class="bar"><i style="width:${Math.round(100 * n / L.length)}%"></i></div><div class="t">${t}</div>`;
-  }
-  function extra() {
-    const L = W2Dag.dagelijks().filter(x => !x.highscore);
-    const R = window.RAADW, J = window.WJD;
-    const html = L.map(x => {
-      let sub = '', st = '';
-      if (x.id === 'raadwoord' && R) {
-        const b = R.blad(R.vandaag());
-        sub = 'Blaadje #' + b.nr + ' · ' + R.SOORTNAAM[b.soort];
-        st = x.klaar ? `<b>${x.score}</b><small>${x.score === '✅' ? 'goed' : 'geleerd'}</small>` : '<em>Raden ›</em>';
-      }
-      if (x.id === 'wistjedat' && J) {
-        const w = J.weetjeVan(J.vandaag());
-        sub = w.thema.emoji + ' ' + w.thema.naam + (x.klaar ? ' · ' + w.t : '');
-        st = x.klaar ? '<b>✓</b><small>gelezen</small>' : '<em>Lezen ›</em>';
-      }
-      if (x.id === 'huisdier') {
-        sub = x.sub + ' in de Royal Lounge Castle';
-        st = x.klaar ? '<b>✓</b><small>verzorgd</small>' : '<em>Verzorgen ›</em>';
-      }
-      return `<a class="kaart" href="../${x.href}" style="--c:${x.kleur}"><span class="em">${x.emoji}</span><span class="tx"><b>${esc(x.titel)}</b><small>${esc(sub)}</small></span><span class="st">${st}</span></a>`;
-    }).join('');
-    document.getElementById('extra').innerHTML = html;
-  }
-  function alles() { held(); extra(); }
-  W2Dag.mount(document.getElementById('challenges'), { basis: '../' });
-  alles();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) alles(); });
-  window.addEventListener('pageshow', alles);
-})();
-</script>
+<script src="pagina.js"></script>
 </body>
 </html>

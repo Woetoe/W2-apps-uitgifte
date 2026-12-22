@@ -283,21 +283,30 @@
   // Samen hooguit ±15. Zo valt een bier dat je 'te flauw' vond weg, en komt een stijl die je beter vond hoger.
   const ERV = { zelfde: 10, verwant: 6, max: 15, totaal: 20 };
   const BEHEERDER = 'Tessa';
+  const ERV_GEWICHT = new Map([['zelfde', ERV.zelfde], ['verwant', ERV.verwant]]);
+  const zelfdeGerecht = (e, ctx) => !!ctx.sleutel && e.gerecht === ctx.sleutel;
+  const zelfdeSoort = (e, ctx) => !!ctx.basis && e.basis === ctx.basis;
+  const zelfdeBier = (e, bier) => !!bier.naam && norm(e.bier) === norm(bier.naam);
+  const zelfdeStijl = (e, bier) => !!bier.stijl && e.stijl === bier.stijl;
+  /** Hoe een duim bij dit bier en gerecht hoort: 'zelfde' (dit bier bij dit gerecht), 'verwant' (zelfde bier of stijl
+      bij dit gerecht of dezelfde soort gerecht) of '' (telt niet mee). */
+  function verband(e, bier, ctx) {
+    const dit = zelfdeGerecht(e, ctx), ditBier = zelfdeBier(e, bier);
+    if (dit && ditBier) return 'zelfde';
+    return (dit || zelfdeSoort(e, ctx)) && (ditBier || zelfdeStijl(e, bier)) ? 'verwant' : '';
+  }
+  const gerechtNaamVan = e => e.gerechtNaam || e.basis || 'dit gerecht';
+  const echteDuim = e => e && (e.oordeel === 1 || e.oordeel === -1);
   function ervaringPunten(ervaring, bier, ctx, iedereen) {
     ctx = ctx || {};
     let punten = 0;
     const regels = [];
     const anderen = andermansPunten((iedereen && iedereen.e) || [], bier, ctx);
-    Object.values(ervaring || {}).forEach(e => {
-      if (!e || !(e.oordeel === 1 || e.oordeel === -1)) return;
-      const dit = !!ctx.sleutel && e.gerecht === ctx.sleutel, soort = !!ctx.basis && e.basis === ctx.basis;
-      const zelfdeBier = !!bier.naam && norm(e.bier) === norm(bier.naam), zelfdeStijl = !!bier.stijl && e.stijl === bier.stijl;
-      let w = 0;
-      if (dit && zelfdeBier) w = ERV.zelfde;
-      else if ((dit || soort) && (zelfdeBier || zelfdeStijl)) w = ERV.verwant;
+    Object.values(ervaring || {}).filter(echteDuim).forEach(e => {
+      const w = ERV_GEWICHT.get(verband(e, bier, ctx)) || 0;
       if (!w) return;
       punten += w * e.oordeel;
-      regels.push(`${e.oordeel > 0 ? '👍' : '👎'} ${e.bier} bij ${e.gerechtNaam || e.basis || 'dit gerecht'}: ${e.oordeel > 0 ? '+' : '−'}${w}`);
+      regels.push(`${e.oordeel > 0 ? '👍' : '👎'} ${e.bier} bij ${gerechtNaamVan(e)}: ${e.oordeel > 0 ? '+' : '−'}${w}`);
     });
     punten = clamp(punten, -ERV.max, ERV.max) + anderen.punten;
     return { punten: clamp(punten, -ERV.totaal, ERV.totaal), regels: regels.concat(anderen.regels), anderen: anderen.punten };
@@ -308,21 +317,25 @@
     let zelfde = 0, verwant = 0;
     const regels = [];
     lijst.forEach(e => {
-      const dit = !!ctx.sleutel && e.gerecht === ctx.sleutel, soort = !!ctx.basis && e.basis === ctx.basis;
-      const zelfdeBier = !!bier.naam && norm(e.bier) === norm(bier.naam), zelfdeStijl = !!bier.stijl && e.stijl === bier.stijl;
+      const v = verband(e, bier, ctx);
+      if (!v) return;
       const w = e.w || 1;   // goedgekeurd door de beheerder (Tessa) telt als 3 stemmen
-      if (dit && zelfdeBier) zelfde += e.oordeel * w;
-      else if ((dit || soort) && (zelfdeBier || zelfdeStijl)) verwant += e.oordeel * w;
-      else return;
-      if (e.tessa) regels.push(`✔ ${BEHEERDER} vindt dat ${e.bier} ${e.oordeel > 0 ? 'past' : 'niet past'} bij ${e.gerechtNaam || e.basis || 'dit gerecht'}`);
+      if (v === 'zelfde') zelfde += e.oordeel * w;
+      else verwant += e.oordeel * w;
+      if (e.tessa) regels.push(`✔ ${BEHEERDER} vindt dat ${e.bier} ${e.oordeel > 0 ? 'past' : 'niet past'} bij ${gerechtNaamVan(e)}`);
     });
     const punten = clamp(clamp(zelfde * 4, -12, 12) + clamp(verwant * 2, -6, 6), -12, 12);
     const tel = (pos, neg) => `${pos ? pos + '× 👍' : ''}${pos && neg ? ', ' : ''}${neg ? neg + '× 👎' : ''}`;
     const z = lijst.filter(e => !e.tessa && ctx.sleutel && e.gerecht === ctx.sleutel && norm(e.bier) === norm(bier.naam));
     if (z.length) regels.push(`Andere gebruikers bij dit bier en gerecht: ${tel(z.filter(e => e.oordeel > 0).length, z.filter(e => e.oordeel < 0).length)}`);
     if (verwant) regels.push(`Andere gebruikers bij dezelfde stijl of soort gerecht: per saldo ${verwant > 0 ? '+' : ''}${verwant}`);
-    if (punten) regels.push(`Samen ${punten > 0 ? '+' : '−'}${Math.abs(punten)} van ${lijst.some(e => e.tessa) ? BEHEERDER + (lijst.some(e => !e.tessa) ? ' en andere gebruikers' : '') : 'andere gebruikers'}`);
+    if (punten) regels.push(`Samen ${punten > 0 ? '+' : '−'}${Math.abs(punten)} van ${vanWie(lijst)}`);
     return { punten, regels };
+  }
+  /** Van wie de duimen komen: de beheerder, andere gebruikers of allebei. */
+  function vanWie(lijst) {
+    if (!lijst.some(e => e.tessa)) return 'andere gebruikers';
+    return BEHEERDER + (lijst.some(e => !e.tessa) ? ' en andere gebruikers' : '');
   }
   /** Score van een kandidaat bijstellen met jouw ervaring (totaal, label en of hij aangeboden wordt). */
   function metErvaring(k, ervaring, ctx, c, iedereen) {
@@ -355,6 +368,41 @@
       }
     }
     return out;
+  }
+
+  // ---------------------------------------------------------------- beter bier om te kopen (supermarkt + aanbiedingen)
+  // Namen van een bier (naam + alias), genormaliseerd.
+  const bierNamen = b => [b.naam].concat(b.alias || []).map(x => norm(x)).filter(x => x.length >= 3);
+
+  /** Welke aanbieding (uit Weekmenu: [{n, p, was, actie}]) bij welk bier hoort. Elke aanbieding gaat naar het bier met
+      de langste naam die erin voorkomt (zo hoort "Amstel 0.0 6-pack" bij Amstel 0.0 en niet bij Amstel). Geeft Map id → aanbieding. */
+  function aanbiedingenVoorBieren(bieren, aanb) {
+    const uit = new Map();
+    (aanb || []).forEach(a => {
+      const t = norm(a && a.n);
+      if (!t) return;
+      let best = null, len = 0;
+      (bieren || []).forEach(b => bierNamen(b).forEach(w => {
+        if (w.length > len && new RegExp('(^|[^a-z0-9])' + reEsc(w) + '($|[^a-z0-9])').test(t)) { best = b; len = w.length; }
+      }));
+      if (best && !uit.has(best.id)) uit.set(best.id, a);
+    });
+    return uit;
+  }
+
+  /** De beste 1–3 supermarktbieren die je nog niet hebt, met dezelfde scoring als het thuisadvies.
+      bieren = [{id, naam, alias, stijl, profiel, super}], opts = { kast: [namen in je voorraad], aanb, ervaring, gerecht, iedereen }.
+      Een bier in de aanbieding krijgt bij het sorteren 5 punten voorrang (de score zelf blijft gelijk). */
+  function superKoop(bieren, gerecht, c, opts) {
+    opts = opts || {};
+    const heb = (opts.kast || []).map(norm).filter(Boolean);
+    const hebIk = b => bierNamen(b).some(w => heb.some(h => h === w || h.includes(w)));
+    const aanb = aanbiedingenVoorBieren(bieren, opts.aanb);
+    const kand = (bieren || []).filter(b => b.super && b.profiel && !hebIk(b))
+      .map(b => ({ id: b.id, naam: b.naam, stijl: b.stijl, profiel: b.profiel, aanb: aanb.get(b.id) || null }));
+    return kies(kand, gerecht, c, 'thuis', null, opts).aangeboden
+      .sort((a, b) => (b.s.totaal + (b.aanb ? 5 : 0)) - (a.s.totaal + (a.aanb ? 5 : 0)))
+      .slice(0, 3);
   }
 
   // ---------------------------------------------------------------- tekst lezen (gerecht, bierkaart)
@@ -422,6 +470,49 @@
     return { naam, p, gevonden: hits.map(h => h.gr.naam), zeker: !!hits.length };
   }
 
+  // ---------------------------------------------------------------- aroma uit de Smaakmatrix
+  // De geurfamilies van de Smaakmatrix (smaak/data.js) vertaald naar de bier-aroma's hierboven. Families zonder
+  // goede tegenhanger in het biersmaakwiel (romig, look, hartig, zilt) doen niet mee. De scoring zelf verandert niet:
+  // de gevonden aroma's komen als gewone kenmerken bij het gerecht (net als 'citrus' of 'rook' uit de tekst).
+  const GEUR_AROMA = { ci: 'citrus', gr: 'gras', fr: 'roodfruit', bl: 'bloemig', aa: 'funky', no: 'noot', ge: 'koffie', wa: 'kruidig',
+    sc: 'kruidig', an: 'kruidig', mu: 'gras', rk: 'rook', ka: 'karamel', hz: 'hop' };
+
+  /** Aroma's van een gerecht uit zijn ingrediënten. ing = SmaakData.ING ([id, naam, emoji, groep, smaak, geur, ook]).
+      Per gevonden ingrediënt telt de eerste (sterkste) geurfamilie (granen met een nootachtige of geroosterde geur: graan); ingrediënten in de tekst zoeken zoals de Smaakmatrix.
+      Geeft [{ id, door: [ingrediëntnamen] }], hooguit max (standaard 3), meest genoemde eerst. */
+  function aromaUitSmaak(tekst, ing, max) {
+    const t = norm(tekst);
+    if (!t || !Array.isArray(ing)) return [];
+    const tel = new Map();
+    for (const r of ing) {
+      if (!Array.isArray(r) || !r[5]) continue;
+      const woorden = [r[1], r[0]].concat(String(r[6] || '').split(',')).map(norm).filter(w => w.length >= 3);
+      if (!woorden.some(w => new RegExp('(^|[^a-z])' + reEsc(w) + '(en|s|jes|tjes)?($|[^a-z])').test(t))) continue;
+      const fam = String(r[5]).trim().split(/\s+/)[0], a = r[3] === 'graan' && /^(no|ge)$/.test(fam) ? 'graan' : GEUR_AROMA[fam];
+      if (!a) continue;
+      const x = tel.get(a) || { id: a, door: [] };
+      if (!x.door.includes(r[1])) x.door.push(r[1]);
+      tel.set(a, x);
+    }
+    return [...tel.values()].sort((a, b) => b.door.length - a.door.length).slice(0, max || 3);
+  }
+
+  /** Gerecht van een recept (recept-link): de naam bepaalt het gerecht. Wordt die niet herkend, dan zoeken we ook in de
+      ingrediënten. Woorden in de ingrediënten die een gerecht bijsturen (room, citroen, chili …) tellen mee: een smaak
+      gaat dan hooguit één stap omhoog. */
+  function gerechtMetIngredienten(titel, ing, lijst) {
+    const r = gerechtUitTekst(titel, lijst);
+    if (!String(ing || '').trim()) return r;
+    if (!r.zeker) {
+      const mi = gerechtUitTekst(titel + ' ' + ing, lijst);
+      if (mi.zeker) return Object.assign(mi, { naam: r.naam });
+    }
+    const basis = gerechtUitTekst('', []).p, mods = gerechtUitTekst(ing, []).p;
+    SMAKEN.forEach(x => { if (mods[x] > basis[x]) r.p[x] = clamp(Math.max(r.p[x], Math.min(mods[x], r.p[x] + 1)), 0, 5); });
+    r.p.ken = [...new Set(r.p.ken.concat(mods.ken))];
+    return r;
+  }
+
   // ---------------------------------------------------------------- leren van jouw aanpassingen
   // Pas je het smaakprofiel van een gerecht aan, dan onthoudt de app dat (gedeeld via Samen):
   //  1. precies hetzelfde gerecht krijgt de volgende keer meteen jouw profiel;
@@ -432,18 +523,23 @@
   const gerechtSleutel = t => norm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 
   /** Aanpassing onthouden. auto = uitkomst van gerechtUitTekst (zonder leren), p = het profiel zoals jij het zette. */
+  /** De soort gerecht die gerechtUitTekst als eerste vond ('' als er geen is). */
+  const eersteSoort = auto => (auto.gevonden || [])[0] || '';
+  /** Wat er in x zit en niet in y. */
+  const zonder = (x, y) => x.filter(k => !y.includes(k));
   function leer(geleerd, tekst, auto, p, nu) {
     const id = gerechtSleutel(tekst);
-    if (!id || !auto || !auto.p || !p) return geleerd || {};
-    const q = gerechtP(p), a = auto.p, oud = (geleerd || {})[id] || {};
+    const al = geleerd || {};
+    if (!id || !auto || !auto.p || !p) return al;
+    const q = gerechtP(p), a = auto.p, oud = al[id] || {};
     const d = {};
     GVELD.forEach(f => { d[f] = q[f] - a[f]; });
     const e = {
-      id, tekst: String(tekst).trim(), basis: (auto.gevonden || [])[0] || '', p: q, d,
-      kenPlus: q.ken.filter(k => !a.ken.includes(k)), kenMin: a.ken.filter(k => !q.ken.includes(k)),
+      id, tekst: String(tekst).trim(), basis: eersteSoort(auto), p: q, d,
+      kenPlus: zonder(q.ken, a.ken), kenMin: zonder(a.ken, q.ken),
       n: (oud.n || 0) + 1, t: nu || Date.now()
     };
-    return Object.assign({}, geleerd || {}, { [id]: e });
+    return Object.assign({}, al, { [id]: e });
   }
 
   /** Gemiddelde bijstelling van een rij aanpassingen toepassen op het automatische profiel. Geeft {p, wat[]}. */
@@ -476,21 +572,28 @@
     if (eigen) return { p: gerechtP(eigen.p), bron: 'zelf', n: eigen.n || 1, basis: eigen.basis, wat: [], mensen: 0 };
     const leeg = { p: auto ? auto.p : gerechtP({}), bron: '', n: 0, basis: '', wat: [], mensen: 0 };
     if (!auto) return leeg;
-    const hierAlle = anderen.filter(e => e.gerecht === id);
+    return geleerdHier(auto, anderen.filter(e => e.gerecht === id)) || geleerdSoort(auto, lijst, anderen) || leeg;
+  }
+  /** Stap 2 van metGeleerd: wat anderen bij precies dit gerecht aanpasten (of null). */
+  function geleerdHier(auto, hierAlle) {
     const vanTessa = hierAlle.filter(e => e.tessa);
     const hier = vanTessa.length ? vanTessa : hierAlle;   // goedgekeurd door de beheerder gaat voor
-    if (hier.length) {
-      const b = bijstellen(auto.p, hier);
-      if (b.wat.length) return { p: b.p, bron: vanTessa.length ? 'tessa' : 'iedereen', n: hier.length, basis: (auto.gevonden || [])[0] || '', wat: b.wat, mensen: vanTessa.length ? 0 : hier.length };
-    }
-    const basis = auto.zeker ? (auto.gevonden || [])[0] : '';
-    const mijn = basis ? lijst.filter(e => e.basis === basis) : [];
-    const hunAlle = basis ? anderen.filter(e => e.basis === basis) : [];
+    if (!hier.length) return null;
+    const b = bijstellen(auto.p, hier);
+    if (!b.wat.length) return null;
+    return { p: b.p, bron: vanTessa.length ? 'tessa' : 'iedereen', n: hier.length, basis: eersteSoort(auto), wat: b.wat, mensen: vanTessa.length ? 0 : hier.length };
+  }
+  /** Stap 3 van metGeleerd: jouw en andermans aanpassingen bij dezelfde soort gerecht (of null). */
+  function geleerdSoort(auto, lijst, anderen) {
+    const basis = auto.zeker ? eersteSoort(auto) : '';
+    if (!basis) return null;
+    const mijn = lijst.filter(e => e.basis === basis);
+    const hunAlle = anderen.filter(e => e.basis === basis);
     const hun = hunAlle.some(e => e.tessa) ? hunAlle.filter(e => e.tessa) : hunAlle;
     const rel = mijn.concat(hun);
-    if (!rel.length) return leeg;
+    if (!rel.length) return null;
     const b = bijstellen(auto.p, rel);
-    if (!b.wat.length) return leeg;
+    if (!b.wat.length) return null;
     return { p: b.p, bron: 'soort', n: rel.length, basis, wat: b.wat, mensen: hun.filter(e => !e.tessa).length, tessa: hun.some(e => e.tessa), zelf: mijn.length };
   }
 
@@ -540,32 +643,34 @@
     const ruw = String(regel || '').replace(/\s+/g, ' ').trim();
     const t = norm(ruw);
     if (t.length < 2) return null;
-    const STIJL = Object.fromEntries((stijlen || []).map(s => [s.id, s]));
     const abv = abvUit(ruw);
+    const best = langsteTreffer(bieren || [], b => [b.naam].concat(b.alias || []), x => heeft(t, x, true));
+    if (best) return vanBekendBier(best, stijlen, abv);
+    const st = langsteTreffer(stijlen || [], s => s.w || [], x => heeft(t, x, x.length < 5));
+    if (!st) return null;
+    const prof = copy(st.p);
+    if (abv != null) prof.abv = abv;
+    return { naam: schoonNaam(ruw) || st.naam, stijl: st.id, profiel: bierP(prof), bron: 'stijl' };
+  }
+  /** Het item uit lijst met het langste woord (woorden(item)) dat in de regel past; null als er geen past. */
+  function langsteTreffer(lijst, woorden, past) {
     let best = null, bl = 0;
-    (bieren || []).forEach(b => [b.naam].concat(b.alias || []).forEach(n => {
+    lijst.forEach(item => woorden(item).forEach(n => {
       const x = norm(n);
-      if (x.length > bl && heeft(t, x, true)) { best = b; bl = x.length; }
+      if (x.length > bl && past(x)) { best = item; bl = x.length; }
     }));
-    const schoon = ruw.replace(/\s*[-–·|]?\s*(€|eur|ƒ|nafl|usd|\$)\s*\d+([.,]\d+)?\s*$/i, '').replace(/\s*\d+([.,]\d{2})\s*$/, '').replace(/\s*\d{1,2}([.,]\d)?\s*%\s*(vol\.?)?/i, '').replace(/[.…\s]+$/, '').trim();
-    if (best) {
-      const st = STIJL[best.stijl];
-      const prof = Object.assign(copy(st ? st.p : {}), copy(best.p || {}));
-      if (best.a) prof.aroma = Object.assign({}, prof.aroma || {}, best.a);
-      if (abv != null) prof.abv = abv;
-      return { naam: best.naam, stijl: best.stijl, bierId: best.id, profiel: bierP(prof), bron: 'bier' };
-    }
-    let st = null, sl = 0;
-    (stijlen || []).forEach(s => (s.w || []).forEach(w => {
-      const x = norm(w);
-      if (x.length > sl && heeft(t, x, x.length < 5)) { st = s; sl = x.length; }
-    }));
-    if (st) {
-      const prof = copy(st.p);
-      if (abv != null) prof.abv = abv;
-      return { naam: schoon || st.naam, stijl: st.id, profiel: bierP(prof), bron: 'stijl' };
-    }
-    return null;
+    return best;
+  }
+  /** Regel zonder prijs en alcoholpercentage: "Huisblond - € 4,50" → "Huisblond". */
+  const schoonNaam = ruw => ruw.replace(/\s*[-–·|]?\s*(€|eur|ƒ|nafl|usd|\$)\s*\d+([.,]\d+)?\s*$/i, '').replace(/\s*\d+([.,]\d{2})\s*$/, '').replace(/\s*\d{1,2}([.,]\d)?\s*%\s*(vol\.?)?/i, '').replace(/[.…\s]+$/, '').trim();
+  /** Een bier uit de lijst: profiel van zijn stijl met zijn eigen afwijkingen en het percentage van de kaart. */
+  function vanBekendBier(best, stijlen, abv) {
+    const STIJL = Object.fromEntries((stijlen || []).map(s => [s.id, s]));
+    const st = STIJL[best.stijl];
+    const prof = Object.assign(copy(st ? st.p : {}), copy(best.p || {}));
+    if (best.a) prof.aroma = Object.assign({}, prof.aroma || {}, best.a);
+    if (abv != null) prof.abv = abv;
+    return { naam: best.naam, stijl: best.stijl, bierId: best.id, profiel: bierP(prof), bron: 'bier' };
   }
 
   /** Bierkaart lezen: regels (getypt of van de foto) → bieren + overige regels (mogelijk gerechten). */
@@ -585,7 +690,7 @@
   }
 
   const api = { SMAKEN, SMAAK, AROMAS, AROMA, KENMERKEN, KENMERK, kenNaam, BRUGGEN, BOTSINGEN, STANDAARD, DELEN, paar, config, bierP, gerechtP, nodig,
-    score, kies, knockouts, gerechtUitTekst, bierUitRegel, leesKaart, abvUit, norm, gerechtSleutel, leer, metGeleerd, ervaringPunten, metErvaring, iedereenUit, naarIedereenG, naarIedereenE };
+    score, kies, knockouts, gerechtUitTekst, GEUR_AROMA, aromaUitSmaak, bierUitRegel, leesKaart, abvUit, norm, gerechtSleutel, leer, metGeleerd, ervaringPunten, metErvaring, iedereenUit, naarIedereenG, naarIedereenE, aanbiedingenVoorBieren, superKoop, gerechtMetIngredienten };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BierScore = api;
 })(typeof window !== 'undefined' ? window : this);

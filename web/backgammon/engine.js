@@ -28,29 +28,33 @@
     return true;
   }
 
-  function singleMoves(b, pl, d) {
-    const out = [];
-    if (b.bar[pl] > 0) {
-      const t = entry(pl, d);
-      if (opp(b, pl, t) <= 1) out.push({ from: BAR, to: t, die: d, hit: opp(b, pl, t) === 1 });
-      return out;
+  /** Een stap naar punt t, als daar hooguit één schijf van de ander staat (die wordt dan geslagen). */
+  function stap(b, pl, from, t, d) {
+    return opp(b, pl, t) <= 1 ? { from, to: t, die: d, hit: opp(b, pl, t) === 1 } : null;
+  }
+  /** Eraf spelen vanaf punt i met worp d (alleen als alles thuis staat). */
+  function afzet(b, pl, i, d) {
+    const pip = pipOf(pl, i);
+    if (pip > d) return null;
+    if (pip < d) {
+      // met een hoger getal mag je alleen eraf als er geen schijf verder weg staat
+      for (let j = 0; j < 24; j++) if (own(b, pl, j) && pipOf(pl, j) > pip) return null;
     }
-    const home = allHome(b, pl);
+    return { from: i, to: OFF, die: d, hit: false };
+  }
+  function singleMoves(b, pl, d) {
+    if (b.bar[pl] > 0) {
+      const m = stap(b, pl, BAR, entry(pl, d), d);
+      return m ? [m] : [];
+    }
+    const out = [], home = allHome(b, pl);
     for (let i = 0; i < 24; i++) {
       if (!own(b, pl, i)) continue;
       const t = dest(pl, i, d);
-      if (t >= 0 && t <= 23) {
-        if (opp(b, pl, t) <= 1) out.push({ from: i, to: t, die: d, hit: opp(b, pl, t) === 1 });
-      } else if (home) {
-        const pip = pipOf(pl, i);
-        if (pip === d) out.push({ from: i, to: OFF, die: d, hit: false });
-        else if (pip < d) {
-          // met een hoger getal mag je alleen eraf als er geen schijf verder weg staat
-          let further = false;
-          for (let j = 0; j < 24; j++) if (own(b, pl, j) && pipOf(pl, j) > pip) { further = true; break; }
-          if (!further) out.push({ from: i, to: OFF, die: d, hit: false });
-        }
-      }
+      let m = null;
+      if (t >= 0 && t <= 23) m = stap(b, pl, i, t, d);
+      else if (home) m = afzet(b, pl, i, d);
+      if (m) out.push(m);
     }
     return out;
   }
@@ -180,38 +184,52 @@
     score += b.bar[o] * 9 - b.bar[pl] * 9;
     score += b.off[pl] * 2;
 
-    // gemaakte punten, prime, ankers
+    score = puntenScore(score, b, pl);
+    return blootScore(score, b, pl, o);
+  }
+  /** Een gemaakt punt (c schijven op eigen punt n) telt mee in de score. */
+  function puntWaarde(score, n, c) {
+    score += 1.5;
+    if (n <= 6) score += 2.5;
+    if (n === 5 || n === 4 || n === 7) score += 2;
+    if (n >= 19) score += 2.5; // anker bij de tegenstander
+    if (c > 4) score -= (c - 4) * 0.6; // te hoge stapel
+    return score;
+  }
+  /** Gemaakte punten, prime, ankers. */
+  function puntenScore(score, b, pl) {
     let run = 0, bestRun = 0;
     for (let n = 1; n <= 24; n++) {
       const i = pl === 0 ? n - 1 : 24 - n; // n = eigen nummering
       const c = own(b, pl, i);
       if (c >= 2) {
-        score += 1.5;
-        if (n <= 6) score += 2.5;
-        if (n === 5 || n === 4 || n === 7) score += 2;
-        if (n >= 19) score += 2.5; // anker bij de tegenstander
-        if (c > 4) score -= (c - 4) * 0.6; // te hoge stapel
+        score = puntWaarde(score, n, c);
         run++; bestRun = Math.max(bestRun, run);
       } else run = 0;
     }
     score += bestRun >= 3 ? bestRun * bestRun * 0.9 : 0;
-
-    // losse schijven en hoe makkelijk ze geraakt worden
+    return score;
+  }
+  /** Op welke afstanden de ander een losse schijf op punt i kan raken. */
+  function schutters(b, pl, o, i) {
+    const shooters = [];
+    for (let j = 0; j < 24; j++) {
+      if (!opp(b, pl, j)) continue;
+      const d = pl === 0 ? i - j : j - i; // tegenstander beweegt de andere kant op
+      if (d > 0 && d < HIT.length) shooters.push(d);
+    }
+    if (b.bar[o]) {
+      const d = pl === 0 ? i + 1 : 24 - i; // tegenstander komt binnen vanaf de rand
+      if (d > 0 && d <= 6) shooters.push(d);
+    }
+    return [...new Set(shooters)];
+  }
+  /** Losse schijven en hoe makkelijk ze geraakt worden. */
+  function blootScore(score, b, pl, o) {
     for (let i = 0; i < 24; i++) {
       if (own(b, pl, i) !== 1) continue;
       let p = 0;
-      const shooters = [];
-      for (let j = 0; j < 24; j++) {
-        if (!opp(b, pl, j)) continue;
-        const d = pl === 0 ? i - j : j - i; // tegenstander beweegt de andere kant op
-        if (d > 0 && d < HIT.length) shooters.push(d);
-      }
-      if (b.bar[o]) {
-        const d = pl === 0 ? i + 1 : 24 - i; // tegenstander komt binnen vanaf de rand
-        if (d > 0 && d <= 6) shooters.push(d);
-      }
-      const uniq = [...new Set(shooters)];
-      for (const d of uniq) p += HIT[d];
+      for (const d of schutters(b, pl, o, i)) p += HIT[d];
       p = Math.min(1, p);
       const lost = 25 - pipOf(pl, i); // afgelegde weg die je kwijtraakt
       score -= p * (6 + lost * 0.35);

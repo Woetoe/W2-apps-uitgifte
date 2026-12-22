@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Backgammon</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Reisbackgammon: een leren koffertje met groen vilt, bot- en bloedrode punten, messing en ivoor schijven. */
+:root{
+  --room:#1c1310; --room-2:#271a15; --leather:#3b2419; --leather-2:#4a2e20; --stitch:#c99a5b;
+  --felt:#143d30; --felt-2:#1a4a3b; --bone:#e6d8b8; --blood:#8f2d2b;
+  --brass:#e3b04b; --brass-deep:#a97a22; --ivory:#f4ecda; --ivory-deep:#b9ad93;
+  --text:#f4ecda; --muted:#b9a68c; --line:#5b3d2c; --good:#7fd19b; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.small{font-size:14px}
+/* knoppen */
+.btn{border:0;border-radius:14px;padding:15px 18px;font-weight:700;font-size:17px;background:var(--brass);color:#2a1a08;
+  box-shadow:0 4px 0 var(--brass-deep);transition:transform .07s,box-shadow .07s;min-height:52px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--brass-deep)}
+.btn:disabled{opacity:.4;box-shadow:none}
+.btn.quiet{background:var(--leather-2);color:var(--text);box-shadow:0 4px 0 #2a1912}
+.btn.quiet:active{box-shadow:0 2px 0 #2a1912}
+.btn.ivory{background:var(--ivory);color:#2a1a08;box-shadow:0 4px 0 var(--ivory-deep)}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+/* ---------- startscherm ---------- */
+.home{gap:22px}
+.home-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+.hero h1{font-size:46px;line-height:.95}
+.rules-line{color:var(--muted)}
+.case-mini{height:110px;border-radius:16px;background:var(--leather);padding:9px;position:relative;
+  box-shadow:inset 0 0 0 1px #00000040}
+.case-mini::before{content:"";position:absolute;inset:4px;border-radius:12px;border:1.5px dashed var(--stitch);opacity:.55;pointer-events:none}
+.case-mini svg{width:100%;height:100%;display:block;border-radius:8px}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:76px}
+.choice .ic{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--leather-2)}
+.choice .ic svg{width:24px;height:24px}
+.resume{display:flex;gap:8px;margin-top:-2px}
+.resume .btn{flex:1;padding:11px;min-height:44px;font-size:15px}
+/* ---------- lobby ---------- */
+.lobby{gap:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700}
+.input{background:var(--room-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:17px;-webkit-user-select:text;user-select:text}
+.input:focus{outline:none;border-color:var(--brass)}
+.tip{background:var(--room-2);border-left:3px solid var(--stitch);border-radius:6px 12px 12px 6px;padding:12px 14px;color:var(--muted);font-size:15px}
+.tip b{color:var(--text)}
+.found{display:flex;flex-direction:column;gap:8px}
+.waiting{display:flex;align-items:center;gap:12px;padding:14px 0}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--brass);animation:pulse 1.2s ease-in-out infinite;flex:none}
+@keyframes pulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+.err{color:var(--warn);font-weight:600}
+/* ---------- spel ---------- */
+.game{gap:8px}
+.bar-top{display:flex;align-items:center;gap:8px}
+.bar-top .info{flex:1;text-align:center;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.player{display:flex;align-items:center;gap:10px;padding:6px 4px;font-variant-numeric:tabular-nums}
+.chk{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px #0000002a}
+.chk.me{background:var(--brass)}
+.chk.op{background:var(--ivory)}
+.player .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player .pip{color:var(--muted);font-size:14px}
+.player .sc{font-family:var(--f-display);font-weight:800;font-size:22px;min-width:1.4ch;text-align:right}
+.player.turn .nm::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-left:8px;vertical-align:middle}
+.cube{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border-radius:7px;background:var(--ivory);color:#2a1a08;font-weight:800;font-size:14px;box-shadow:0 2px 0 var(--ivory-deep)}
+.case{background:var(--leather);border-radius:18px;padding:8px;position:relative;box-shadow:0 10px 30px #00000066, inset 0 0 0 1px #00000040}
+.case::before{content:"";position:absolute;inset:4px;border-radius:14px;border:1.5px dashed var(--stitch);opacity:.5;pointer-events:none}
+#board{display:block;width:100%;height:auto;touch-action:manipulation}
+.controls{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.status{text-align:center;min-height:24px;font-weight:600}
+.status.wait{color:var(--muted);font-weight:500}
+.btnrow{display:flex;gap:10px}
+.btnrow .btn{flex:1}
+.netlost{background:#5a1f1a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15px}
+.netlost button{border:0;background:var(--ivory);color:#2a1a08;border-radius:10px;padding:9px 12px;font-weight:700}
+/* bord-svg */
+.pt-hit{fill:transparent}
+.target{fill:var(--brass);opacity:.38}
+.target-dot{fill:var(--brass)}
+.src-ring{fill:none;stroke:var(--good);stroke-width:2.5}
+.sel-ring{fill:none;stroke:#fff;stroke-width:3}
+.last-ring{fill:none;stroke:#ffffff;stroke-width:1.5;stroke-dasharray:3 3;opacity:.55}
+/* ---------- vellen ---------- */
+.scrim{position:fixed;inset:0;background:#0a0605b3;z-index:20;display:flex;align-items:flex-end;justify-content:center;
+  padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;
+  -webkit-user-select:none;user-select:none}
+.group{display:flex;flex-direction:column;gap:8px}
+.group > .t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#2a1a08}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--ivory);transition:transform .15s}
+.menu-list{display:flex;flex-direction:column;gap:8px}
+.menu-list .btn{width:100%}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:6px 0}
+.result h2{font-size:34px;line-height:1}
+.result .pts{font-family:var(--f-display);font-weight:800;font-size:56px;color:var(--brass);line-height:1}
+.scoreline{font-family:var(--f-display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.rules-help ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

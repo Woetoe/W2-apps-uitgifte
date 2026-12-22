@@ -61,6 +61,38 @@
   }
   function spook(s) { let t = Object.assign({}, s.stuk); while (past(s, Object.assign({}, t, { y: t.y + 1 }))) t.y++; return t; }
 
+  /** Volle rijen knipperen even en gaan dan weg. true = nog aan het knipperen. */
+  function rijenWeg(s) {
+    if (!s.weg) return false;
+    if (--s.weg.t > 0) return true;
+    for (const y of s.weg.rijen) { s.bord.splice(y, 1); s.bord.unshift(Array(BW).fill(null)); }
+    s.weg = null;
+    return false;
+  }
+  /** Links/rechts: één stap bij indrukken, na 10 tikken vanzelf herhalen. */
+  function schuiven(s, inv) {
+    for (const [k, dx] of [['l', -1], ['r', 1]]) {
+      if (!inv[k]) { s.herhaal[k] = 0; continue; }
+      const h = ++s.herhaal[k];
+      if ((h === 1 || (h > 10 && h % 3 === 0)) && beweeg(s, dx, 0)) s.ev.push('schuif');
+    }
+  }
+  /** Eén rij zakken als het tijd is (sneller met ↓, dat levert een punt per rij op). */
+  function vallen(s, snel) {
+    if (++s.vallen < (snel ? Math.min(2, val(s.level)) : val(s.level))) return;
+    s.vallen = 0;
+    if (beweeg(s, 0, 1)) { if (snel) s.score += 1; s.lig = 0; }
+  }
+  function blok(c, x, y, kl, alfa) {
+    if (y < 0) return;
+    c.globalAlpha = alfa || 1;
+    c.fillStyle = kl; c.fillRect(x * C, y * C, C - 1, C - 1);
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x * C, y * C, C - 1, 1); c.fillRect(x * C, y * C, 1, C - 1);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x * C, y * C + C - 2, C - 1, 1);
+    c.globalAlpha = 1;
+  }
+  /** Kleur van een vakje op het bord: wit knipperend als de rij weggaat. */
+  const rijKleur = (s, x, y) => s.weg && s.weg.rijen.includes(y) && s.weg.t % 4 < 2 ? '#ffffff' : VORMEN[s.bord[y][x]].k;
   const spel = {
     id: 'blokken', naam: 'Blokkenval', e: '🧱', k: '#47d7ff', b: BW * C + PANEEL, h: BH * C,
     zin: 'Vallende blokken: maak volle rijen voordat de put volloopt.',
@@ -75,26 +107,14 @@
     stap(s, inv) {
       s.ev = [];
       if (s.over) return;
-      if (s.weg) {
-        if (--s.weg.t > 0) return;
-        for (const y of s.weg.rijen) { s.bord.splice(y, 1); s.bord.unshift(Array(BW).fill(null)); }
-        s.weg = null;
-      }
+      if (rijenWeg(s)) return;
       if (!s.stuk) { nieuwStuk(s); return; }
-      // links/rechts: één stap bij indrukken, na 10 tikken vanzelf herhalen
-      for (const [k, dx] of [['l', -1], ['r', 1]]) {
-        if (inv[k]) { const h = ++s.herhaal[k]; if (h === 1 || (h > 10 && h % 3 === 0)) { if (beweeg(s, dx, 0)) s.ev.push('schuif'); } }
-        else s.herhaal[k] = 0;
-      }
+      schuiven(s, inv);
       if (inv.druk.a) draai(s, 1);
       if (inv.druk.b || inv.druk.u) {
         const t = spook(s); s.score += 2 * (t.y - s.stuk.y); s.stuk = t; vastzetten(s); return;
       }
-      const snel = inv.d;
-      if (++s.vallen >= (snel ? Math.min(2, val(s.level)) : val(s.level))) {
-        s.vallen = 0;
-        if (beweeg(s, 0, 1)) { if (snel) s.score += 1; s.lig = 0; }
-      }
+      vallen(s, inv.d);
       // ligt hij op iets? dan na een halve seconde (of te veel geschuif) vast
       const opGrond = !past(s, Object.assign({}, s.stuk, { y: s.stuk.y + 1 }));
       if (opGrond) { if (++s.lig > 30 || s.schuif > 15) vastzetten(s); } else s.lig = 0;
@@ -104,18 +124,10 @@
       c.fillStyle = '#10101e'; c.fillRect(0, 0, BW * C, BH * C);
       c.fillStyle = '#16162a';
       for (let x = 1; x < BW; x++) c.fillRect(x * C, 0, 1, BH * C);
-      const blok = (x, y, kl, alfa) => {
-        if (y < 0) return;
-        c.globalAlpha = alfa || 1;
-        c.fillStyle = kl; c.fillRect(x * C, y * C, C - 1, C - 1);
-        c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x * C, y * C, C - 1, 1); c.fillRect(x * C, y * C, 1, C - 1);
-        c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x * C, y * C + C - 2, C - 1, 1);
-        c.globalAlpha = 1;
-      };
-      for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (s.bord[y][x]) blok(x, y, s.weg && s.weg.rijen.includes(y) && s.weg.t % 4 < 2 ? '#ffffff' : VORMEN[s.bord[y][x]].k);
+      for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (s.bord[y][x]) blok(c, x, y, rijKleur(s, x, y));
       if (s.stuk && !s.over) {
         for (const [x, y] of cellen(spook(s))) { c.strokeStyle = VORMEN[s.stuk.v].k; c.globalAlpha = .45; c.strokeRect(x * C + .5, y * C + .5, C - 2, C - 2); c.globalAlpha = 1; }
-        for (const [x, y] of cellen(s.stuk)) blok(x, y, VORMEN[s.stuk.v].k);
+        for (const [x, y] of cellen(s.stuk)) blok(c, x, y, VORMEN[s.stuk.v].k);
       }
       // paneel: volgende, rijen, niveau
       const px = BW * C + 4;

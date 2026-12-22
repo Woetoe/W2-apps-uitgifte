@@ -19,6 +19,7 @@
   // Tab "Totaal" en de Totaalstand: alle challenges bij elkaar opgeteld
   const TOTAAL = { titel: 'Totaal', emoji: '🏆', kleur: '#8f7bff' };
   const MAAND = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const TOP_KAART = 3, TOP_BORD = 10;   // op de kaart de top 3, in het scorebord de top 10 (en dan "toon iedereen")
   const mooi = d => { const [, m, dd] = d.split('-').map(Number); return dd + ' ' + MAAND[m - 1]; };
   const dagGetal = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 
@@ -54,6 +55,18 @@
 .w2dag-lead .t{flex:1;min-width:0;font-size:14px;color:var(--muted,#a3a6b9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .w2dag-lead .t b{color:var(--text,#f2efe8)}
 .w2dag-lead .m{flex:none;font-weight:800;font-size:13px;color:var(--c)}
+.w2dag-pod{display:block;width:100%;border:0;border-top:1px solid var(--line,#30344a);background:rgba(0,0,0,.14);color:inherit;padding:6px 14px 8px 18px;font:inherit;text-align:left;cursor:pointer}
+.w2dag-pr{display:flex;align-items:center;gap:9px;padding:3px 0}
+.w2dag-pr .p{flex:none;width:24px;text-align:center;font:800 15px var(--f-display,system-ui);color:var(--muted,#a3a6b9)}
+.w2dag-pr svg{flex:none;border-radius:9px}
+.w2dag-pr .n{flex:1;min-width:0;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w2dag-pr .x{flex:none;font-size:12.5px;color:var(--muted,#a3a6b9)}
+.w2dag-pr .s{flex:none;min-width:40px;text-align:right;font:800 16px var(--f-display,system-ui);color:var(--c)}
+.w2dag-pr.ik .n{color:var(--c)}
+.w2dag-pod .sep{display:block;text-align:center;color:var(--muted,#a3a6b9);font-size:12px;line-height:1;padding:1px 0}
+.w2dag-pod .m{display:block;text-align:right;font-weight:800;font-size:13px;color:var(--c);padding-top:4px}
+.w2bord-meer{border:1px dashed var(--line,#30344a);background:none;color:var(--c,#ffc83d);border-radius:16px;padding:12px;font:inherit;font-weight:800;cursor:pointer}
+.w2bord-sep{margin:0;text-align:center;color:var(--muted,#a3a6b9);font-size:18px;line-height:.6}
 .w2dag-totk{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
 .w2dag-note{font-size:12.5px;color:var(--muted,#a3a6b9);margin:-2px 4px 0}
 .w2bord-scrim{position:fixed;inset:0;z-index:50;background:rgba(5,6,12,.6);opacity:0;transition:opacity .18s}
@@ -91,49 +104,97 @@
   // ---------------------------------------------------------------- wat de spellen zelf bewaren
   function status(spel, vd) {
     const H = SC(), van = H ? H.mijn(spel, vd) : null;
-    if (spel === 'wereldprik') {
-      const S = lees('wereldprik') || {}, r = (S.dagen || {})[vd];
-      const nr = dagGetal(vd) - dagGetal('2026-12-04') + 1;
-      return { sub: 'Wereldprik · #' + nr, klaar: !!(r && r.klaar), score: r && r.klaar ? r.totaal : null, bezig: !!(r && !r.klaar && (r.uit || []).some(Boolean)), open: true };
-    }
-    if (spel === 'kunstkamer') {
-      const P = lees('kunstkamer') || {};
-      const done = Object.entries(P.stars || {}).filter(([n, m]) => +n !== 15 && (m & 1)).length;
-      const hs = P.daily && P.daily.hs && P.daily.hs.day === vd ? P.daily.hs : null;
-      const open = done >= 3;
-      return { sub: open ? 'Kunstkamer · voor iedereen hetzelfde level' : 'Kunstkamer', klaar: !!(hs && hs.klaar) || !!van, score: hs && hs.klaar ? hs.s : van ? van.s : null, bezig: !!(hs && hs.bezig), open, slot: open ? '' : 'Haal eerst 3 levels' };
-    }
-    if (spel === 'dagwoord') {
-      const S = lees('dagwoord') || {}, r = (S.dagen || {})[vd];
-      const nr = dagGetal(vd) - dagGetal('2026-12-05') + 1;
-      const klaar = !!(r && r.klaar);
-      return { sub: '5 letters, 6 beurten · #' + nr, klaar, score: klaar ? (r.geraden ? r.gokken.length + '/6' : 'X/6') : null, bezig: !!(r && !r.klaar && (r.gokken || []).length), open: true };
-    }
+    if (spel === 'wereldprik') return statusWereldprik(vd);
+    if (spel === 'kunstkamer') return statusKunstkamer(vd, van);
+    if (spel === 'dagwoord') return statusDagwoord(vd);
     return { sub: '', klaar: !!van, score: van ? van.s : null, open: true };
+  }
+  function statusWereldprik(vd) {
+    const S = lees('wereldprik') || {}, r = (S.dagen || {})[vd];
+    const nr = dagGetal(vd) - dagGetal('2026-12-04') + 1;
+    return { sub: 'Wereldprik · #' + nr, klaar: !!(r && r.klaar), score: r && r.klaar ? r.totaal : null, bezig: !!(r && !r.klaar && (r.uit || []).some(Boolean)), open: true };
+  }
+  function statusKunstkamer(vd, van) {
+    const P = lees('kunstkamer') || {};
+    const done = Object.entries(P.stars || {}).filter(([n, m]) => +n !== 15 && (m & 1)).length;
+    const hs = (P.daily && P.daily.hs && P.daily.hs.day === vd && P.daily.hs) || {};
+    const open = done >= 3;
+    return { sub: open ? 'Kunstkamer · voor iedereen hetzelfde level' : 'Kunstkamer', klaar: !!hs.klaar || !!van, score: kunstkamerScore(hs, van), bezig: !!hs.bezig, open, slot: open ? '' : 'Haal eerst 3 levels' };
+  }
+  const kunstkamerScore = (hs, van) => (hs.klaar ? hs.s : van ? van.s : null);
+  function statusDagwoord(vd) {
+    const S = lees('dagwoord') || {}, r = (S.dagen || {})[vd];
+    const nr = dagGetal(vd) - dagGetal('2026-12-05') + 1;
+    const klaar = !!(r && r.klaar);
+    return { sub: '5 letters, 6 beurten · #' + nr, klaar, score: klaar ? (r.geraden ? r.gokken.length + '/6' : 'X/6') : null, bezig: !!(r && !r.klaar && (r.gokken || []).length), open: true };
   }
   /** Woord van de dag als highscore: 600 voor 1 beurt … 100 voor 6, niet geraden 0; uitleg = de blokjes. */
   function dagwoordScore(r) { return r.geraden ? (7 - r.gokken.length) * 100 : 0; }
 
+  const wereldprikBlokje = u => { const p = u ? u.p : 0; return p >= 90 ? '🟩' : p >= 70 ? '🟨' : p >= 40 ? '🟧' : '🟥'; };
   // Uitslagen van Wereldprik die nog niet gemeld zijn (bv. gespeeld vóór deze versie, of zonder internet)
   function inhalen() {
     const H = SC(); if (!H) return Promise.resolve();
-    const S = lees('wereldprik') || {}, vd = H.vandaag(), klus = [];
-    for (let i = 0; i < 7; i++) {
-      const d = H.plusDagen(vd, -i), r = (S.dagen || {})[d];
-      if (r && r.klaar && !r.laat && !H.mijn('wereldprik', d)) {
-        const blok = (r.uit || []).map(u => { const p = u ? u.p : 0; return p >= 90 ? '🟩' : p >= 70 ? '🟨' : p >= 40 ? '🟧' : '🟥'; }).join('');
-        klus.push(H.meld('wereldprik', d, r.totaal, blok));
+    const vd = H.vandaag(), klus = [];
+    const nogMelden = (spel, dagen, meld) => {
+      for (let i = 0; i < 7; i++) {
+        const d = H.plusDagen(vd, -i), r = (dagen || {})[d];
+        if (r && r.klaar && !r.laat && !H.mijn(spel, d)) klus.push(meld(d, r));
       }
-    }
-    const W = lees('dagwoord') || {};
-    for (let i = 0; i < 7; i++) {
-      const d = H.plusDagen(vd, -i), r = (W.dagen || {})[d];
-      if (r && r.klaar && !r.laat && !H.mijn('dagwoord', d)) klus.push(H.meld('dagwoord', d, dagwoordScore(r), (r.geraden ? r.gokken.length : 'X') + '/6'));
-    }
+    };
+    nogMelden('wereldprik', (lees('wereldprik') || {}).dagen, (d, r) => H.meld('wereldprik', d, r.totaal, (r.uit || []).map(wereldprikBlokje).join('')));
+    nogMelden('dagwoord', (lees('dagwoord') || {}).dagen, (d, r) => H.meld('dagwoord', d, dagwoordScore(r), (r.geraden ? r.gokken.length : 'X') + '/6'));
     return Promise.all(klus).then(() => H.inhalen()).catch(() => {});
   }
 
   // ---------------------------------------------------------------- blok
+  const standTekst = () => `<span class="t">${navigator.onLine === false ? 'Geen internet: stand volgt' : 'Stand nu niet op te halen'}</span>`;
+  const spelersTekst = n => n + ' ' + (n === 1 ? 'speler' : 'spelers');
+  /** Rechts op de kaart van een challenge: op slot, je score, of spelen/verder. */
+  function kaartRechts(st) {
+    if (!st.open) return `<em class="uit">${esc(st.slot)}</em>`;
+    if (st.klaar) return `<b>${st.score != null ? st.score : '✓'}</b><small>${st.score != null ? 'jouw score' : 'gespeeld'}</small>`;
+    return `<em>${st.bezig ? 'Verder' : 'Spelen'} ›</em>`;
+  }
+  /** Wie er vandaag bovenaan staat bij een challenge (of waarom dat er nog niet is). */
+  function kaartLead(A, L) {
+    if (L === undefined) return '<span class="t">Stand ophalen…</span>';
+    if (L === null) return standTekst();
+    if (!L.length) return '<span class="t">Nog niemand vandaag. Wie wint hem?</span>';
+    const top = L[0], mij = L.find(m => m.ik);
+    return `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mij && !top.ik ? ' · jij #' + mij.plek : ''} · ${spelersTekst(L.length)}</span>`;
+  }
+  function spelKaart(A, spel, g, st, L) {
+    const href = BASIS + (st.open ? g.href : g.href.split('#')[0]);
+    return `<div class="w2dag-k" style="--c:${esc(g.kleur)}">
+        <a class="w2dag-top" href="${esc(href)}"><span class="em">${esc(g.emoji)}</span><span class="tx"><b>${esc(g.titel)}</b><small>${esc(st.sub)}</small></span><span class="w2dag-st">${kaartRechts(st)}</span></a>
+        ${kaartPodium(A, spel, g, L) || `<button class="w2dag-lead" type="button" data-bord="${spel}">${kaartLead(A, L)}<span class="m">Scorebord ›</span></button>`}</div>`;
+  }
+  /** Top 3 van vandaag meteen op de kaart (plus jezelf als je lager staat); doortikken = het hele scorebord. Leeg als er nog geen stand is. */
+  function kaartPodium(A, spel, g, L) {
+    if (!L || !L.length) return '';
+    const pr = m => `<span class="w2dag-pr${m.ik ? ' ik' : ''}"><span class="p">${medaille(m.plek)}</span>${A.svg(m.av, 26)}<span class="n">${esc(m.naam)}${m.ik ? ' (jij)' : ''}</span>${spel === 'dagwoord' && m.x ? `<span class="x">${esc(m.x)}</span>` : ''}<span class="s">${m.s}</span></span>`;
+    const mi = L.findIndex(m => m.ik);
+    const meer = L.length > TOP_KAART ? `Alle ${L.length} spelers ›` : `${L.length} ${L.length === 1 ? 'speler' : 'spelers'} · Scorebord ›`;
+    return `<button class="w2dag-pod" type="button" data-bord="${spel}" aria-label="Scorebord ${esc(g.titel)}: ${L.length} ${L.length === 1 ? 'speler' : 'spelers'}">${L.slice(0, TOP_KAART).map(pr).join('')}${mi >= TOP_KAART ? (mi > TOP_KAART ? '<span class="sep">⋯</span>' : '') + pr(L[mi]) : ''}<span class="m">${meer}</span></button>`;
+  }
+  /** Totaalstand van vandaag uit de lijsten per challenge: { totLead, totPlek } (jouw plek, 0 = niet meegedaan). */
+  function totaalLead(A, Ls) {
+    if (Ls.some(L => L === undefined)) return { totLead: '<span class="t">Stand ophalen…</span>', totPlek: 0 };
+    if (Ls.some(L => L === null)) return { totLead: standTekst(), totPlek: 0 };
+    const T = {};
+    Ls.forEach(L => L.forEach(m => { const p = T[m.id] || (T[m.id] = { naam: m.naam, av: m.av, s: 0, ik: m.ik, t: 0 }); p.s += m.s; if (m.t > p.t) { p.t = m.t; p.naam = m.naam; p.av = m.av; } }));
+    const R = Object.values(T).sort((a, b) => b.s - a.s || a.naam.localeCompare(b.naam));
+    if (!R.length) return { totLead: '<span class="t">Nog niemand vandaag. Wie pakt de meeste punten?</span>', totPlek: 0 };
+    const top = R[0], mi = R.findIndex(m => m.ik), mijPlek = mi < 0 ? 0 : R.findIndex(m => m.s === R[mi].s) + 1;
+    return { totLead: `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mijPlek > 1 ? ' · jij #' + mijPlek : ''} · ${spelersTekst(R.length)}</span>`, totPlek: mijPlek };
+  }
+  /** Kop van het blok; de highscorelijst (totaalstand van alle challenges) zit als icoontje naast je avatar. */
+  function dagKop(A, ik, totLead, totPlek) {
+    const trofee = `<button class="w2dag-trofee" type="button" data-bord="totaal" aria-label="Highscorelijst: totaalstand van vandaag${totPlek ? ', jij staat ' + totPlek + 'e' : ''}" title="${esc(totLead.replace(/<[^>]*>/g, '').trim())}">🏆${totPlek ? `<small>#${totPlek}</small>` : ''}</button>`;
+    return `<div class="w2dag-h"><h2>Dagelijkse challenges</h2>${trofee}${ik ? `<a class="w2dag-ik" href="${SPELER_URL}" aria-label="Jouw speler aanpassen">${A.svg(ik.av, 30)}<span>${esc(ik.naam)}</span></a>` : ''}</div>`;
+  }
+  const wachtNote = H => `<p class="w2dag-note">${H.regelsOntbreken() ? '⚠️ De highscorelijst staat nog niet aan in de database (regels).' : '⏳ ' + H.aantalWacht() + ' uitslag(en) gaan mee zodra er internet is.'}</p>`;
   let host = null;
   const lijsten = {};   // spel → lijst van vandaag (of null bij fout)
   function teken() {
@@ -142,45 +203,11 @@
     if (!H || !A) { host.innerHTML = ''; return; }
     const vd = H.vandaag();
     const join = ik ? '' : `<a class="w2dag-join" href="${SPELER_URL}"><span class="avs">${[A.chaos(), A.random(), A.chaos()].map(a => A.svg(a, 46)).join('')}</span><span><b>Doe mee met de highscores</b><span>Maak je speler: naam + avatar, zo gek als je wilt. Dan ziet iedereen elke dag wie wint.</span></span></a>`;
-    const kaarten = Object.entries(H.SPELLEN).map(([spel, g]) => {
-      const st = status(spel, vd), L = lijsten[spel];
-      let rechts;
-      if (!st.open) rechts = `<em class="uit">${esc(st.slot)}</em>`;
-      else if (st.klaar) rechts = `<b>${st.score != null ? st.score : '✓'}</b><small>${st.score != null ? 'jouw score' : 'gespeeld'}</small>`;
-      else rechts = `<em>${st.bezig ? 'Verder' : 'Spelen'} ›</em>`;
-      const href = BASIS + (st.open ? g.href : g.href.split('#')[0]);
-      let lead;
-      if (L === undefined) lead = '<span class="t">Stand ophalen…</span>';
-      else if (L === null) lead = `<span class="t">${navigator.onLine === false ? 'Geen internet: stand volgt' : 'Stand nu niet op te halen'}</span>`;
-      else if (!L.length) lead = '<span class="t">Nog niemand vandaag. Wie wint hem?</span>';
-      else {
-        const top = L[0], mij = L.find(m => m.ik);
-        lead = `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mij && !top.ik ? ' · jij #' + mij.plek : ''} · ${L.length} ${L.length === 1 ? 'speler' : 'spelers'}</span>`;
-      }
-      return `<div class="w2dag-k" style="--c:${g.kleur}">
-        <a class="w2dag-top" href="${href}"><span class="em">${g.emoji}</span><span class="tx"><b>${esc(g.titel)}</b><small>${esc(st.sub)}</small></span><span class="w2dag-st">${rechts}</span></a>
-        <button class="w2dag-lead" type="button" data-bord="${spel}">${lead}<span class="m">Scorebord ›</span></button></div>`;
-    }).join('');
+    const kaarten = Object.entries(H.SPELLEN).map(([spel, g]) => spelKaart(A, spel, g, status(spel, vd), lijsten[spel])).join('');
     // Totaalstand van vandaag: alle challenges opgeteld, uit de lijsten die we toch al hebben
-    const Ls = Object.keys(H.SPELLEN).map(k => lijsten[k]);
-    let totLead, totPlek = 0;
-    if (Ls.some(L => L === undefined)) totLead = '<span class="t">Stand ophalen…</span>';
-    else if (Ls.some(L => L === null)) totLead = `<span class="t">${navigator.onLine === false ? 'Geen internet: stand volgt' : 'Stand nu niet op te halen'}</span>`;
-    else {
-      const T = {};
-      Ls.forEach(L => L.forEach(m => { const p = T[m.id] || (T[m.id] = { naam: m.naam, av: m.av, s: 0, ik: m.ik, t: 0 }); p.s += m.s; if (m.t > p.t) { p.t = m.t; p.naam = m.naam; p.av = m.av; } }));
-      const R = Object.values(T).sort((a, b) => b.s - a.s || a.naam.localeCompare(b.naam));
-      if (!R.length) totLead = '<span class="t">Nog niemand vandaag. Wie pakt de meeste punten?</span>';
-      else {
-        const top = R[0], mi = R.findIndex(m => m.ik), mijPlek = mi < 0 ? 0 : R.findIndex(m => m.s === R[mi].s) + 1;
-        totPlek = mijPlek;
-        totLead = `${A.svg(top.av, 30)}<span class="t">👑 <b>${esc(top.naam)}</b> ${top.s}${mijPlek > 1 ? ' · jij #' + mijPlek : ''} · ${R.length} ${R.length === 1 ? 'speler' : 'spelers'}</span>`;
-      }
-    }
-    // De highscorelijst (totaalstand van alle challenges) zit als icoontje naast je avatar, niet meer als kaart in de lijst.
-    const trofee = `<button class="w2dag-trofee" type="button" data-bord="totaal" aria-label="Highscorelijst: totaalstand van vandaag${totPlek ? ', jij staat ' + totPlek + 'e' : ''}" title="${esc(totLead.replace(/<[^>]*>/g, '').trim())}">🏆${totPlek ? `<small>#${totPlek}</small>` : ''}</button>`;
-    const kop = `<div class="w2dag-h"><h2>Dagelijkse challenges</h2>${trofee}${ik ? `<a class="w2dag-ik" href="${SPELER_URL}" aria-label="Jouw speler aanpassen">${A.svg(ik.av, 30)}<span>${esc(ik.naam)}</span></a>` : ''}</div>`;
-    const note = ik && H.aantalWacht() ? `<p class="w2dag-note">${H.regelsOntbreken() ? '⚠️ De highscorelijst staat nog niet aan in de database (regels).' : '⏳ ' + H.aantalWacht() + ' uitslag(en) gaan mee zodra er internet is.'}</p>` : '';
+    const { totLead, totPlek } = totaalLead(A, Object.keys(H.SPELLEN).map(k => lijsten[k]));
+    const kop = dagKop(A, ik, totLead, totPlek);
+    const note = ik && H.aantalWacht() ? wachtNote(H) : '';
     host.innerHTML = `<section class="w2dag" aria-label="Dagelijkse challenges">${kop}${join}${kaarten}${note}</section>`;
   }
 
@@ -197,7 +224,7 @@
   let bord = null;
   function openBord(spel) {
     const H = SC(); if (!H) return;
-    bord = { spel, periode: 'vandaag' };
+    bord = { spel, periode: 'vandaag', alles: false };
     const scrim = document.createElement('div'); scrim.className = 'w2bord-scrim';
     const el = document.createElement('div'); el.className = 'w2bord'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Scorebord');
     document.body.append(scrim, el);
@@ -207,6 +234,7 @@
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.x != null) return sluitBord();
+      bord.alles = b.dataset.alles != null;   // "Toon alle … spelers"; een ander tabblad begint weer bij de top 10
       if (b.dataset.spel) bord.spel = b.dataset.spel;
       if (b.dataset.per) bord.periode = b.dataset.per;
       tekenBord();
@@ -224,6 +252,55 @@
     setTimeout(() => { el.remove(); scrim.remove(); }, 230);
   }
   const PERIODES = [['vandaag', 'Vandaag'], ['gisteren', 'Gisteren'], ['week', '7 dagen'], ['altijd', 'Altijd']];
+  /** Scorebord: totaal van één dag (vandaag of gisteren). */
+  async function bordDagTotaal(c) {
+    const { H, per, vd, gist, leeg, meedoen, winKaart, verdeling, rij, lijst } = c;
+    const dag = per === 'gisteren' ? gist : vd;
+    const L = await H.totaal(dag, dag, { vers: per === 'vandaag' });
+    let win = '';
+    if (per === 'vandaag') {
+      const G = await H.totaal(gist, gist).catch(() => []);
+      if (G.length) win = winKaart(G[0], 'Totaalwinnaar van gisteren', G[0].totaal);
+    } else if (L.length) win = winKaart(L[0], 'Totaalwinnaar van ' + mooi(dag), L[0].totaal);
+    let html = win + (lijst(L, m => rij(m, m.plek, verdeling(m), m.totaal)) || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`);
+    if (L.length) html += `<p class="w2dag-note" style="text-align:center">Alle ${Object.keys(H.SPELLEN).length} challenges van de dag bij elkaar opgeteld. Wie er één overslaat, krijgt daar 0.</p>`;
+    return html;
+  }
+  /** Scorebord: meerdere dagen (week of altijd). */
+  async function bordMeerdagen(c) {
+    const { H, spel, per, vd, tot, leeg, meedoen, verdeling, rij, lijst } = c;
+    // meerdere dagen: 7 dagen of sinds het begin; Totaal = alle challenges, anders alleen deze
+    const van = per === 'week' ? H.plusDagen(vd, -6) : null;
+    const W = await H.totaal(van, vd, tot ? {} : { spellen: [spel] });
+    let html = lijst(W, m => {
+      const dagen = m.dagen + (m.dagen === 1 ? ' dag' : ' dagen') + (m.winst ? ' · 👑 ' + m.winst + '×' : '');
+      const sub = tot ? [verdeling(m), dagen] : dagen;
+      return rij(m, m.plek, sub, m.totaal);
+    }) || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`;
+    if (W.length && tot) html += `<p class="w2dag-note" style="text-align:center">👑 telt elke challenge die je op een dag won.</p>`;
+    return html;
+  }
+  /** Scorebord: één challenge, deze week. */
+  async function bordWeek(c) {
+    const { H, spel, vd, leeg, meedoen, rij, lijst } = c;
+    const W = await H.week(spel, vd);
+    return W.length ? lijst(W, (m, i) => rij(m, i + 1, m.dagen + '× gespeeld' + (m.winst ? ' · 👑 ' + m.winst + '× gewonnen' : ''), m.totaal))
+      : `<p class="w2bord-leeg">${leeg}${meedoen}</p>`;
+  }
+  /** Scorebord: één challenge, één dag. */
+  async function bordDag(c) {
+    const { H, spel, per, vd, gist, leeg, meedoen, winKaart, rij, lijst } = c;
+    const dag = per === 'gisteren' ? gist : vd;
+    const L = await H.haal(spel, dag, { vers: per === 'vandaag' });
+    let win = '';
+    if (per === 'vandaag') {
+      const G = await H.haal(spel, gist).catch(() => []);
+      if (G.length) win = winKaart(G[0], 'Winnaar van gisteren', G[0].s);
+    } else if (L.length) win = winKaart(L[0], 'Winnaar van ' + mooi(dag), L[0].s);
+    let html = win + (lijst(L, m => rij(m, m.plek, m.x, m.s)) || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`);
+    if (per === 'vandaag' && L.length) html += `<p class="w2dag-note" style="text-align:center">Alleen de eerste poging van de dag telt. Morgen om middernacht begint een nieuwe.</p>`;
+    return html;
+  }
   async function tekenBord() {
     if (!bord) return;
     const H = SC(), A = AV(), tot = bord.spel === 'totaal', g = tot ? TOTAAL : H.SPELLEN[bord.spel], vd = H.vandaag(), gist = H.plusDagen(vd, -1);
@@ -231,59 +308,41 @@
     bord.el.style.setProperty('--c', g.kleur);
     const tabs = [['totaal', TOTAAL]].concat(Object.entries(H.SPELLEN));
     const kop = `<div class="w2bord-h"><h3>Scorebord</h3><button class="w2bord-x" type="button" data-x aria-label="Sluiten">✕</button></div>
-      <div class="w2bord-seg">${tabs.map(([k, x]) => `<button type="button" data-spel="${k}" aria-pressed="${k === spel}">${x.emoji} ${esc(x.titel)}</button>`).join('')}</div>
+      <div class="w2bord-seg">${tabs.map(([k, x]) => `<button type="button" data-spel="${k}" aria-pressed="${k === spel}">${esc(x.emoji)} ${esc(x.titel)}</button>`).join('')}</div>
       <div class="w2bord-seg">${PERIODES.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}">${t}</button>`).join('')}</div>`;
     bord.el.innerHTML = kop + '<div class="w2bord-l"><p class="w2bord-leeg">Ophalen…</p></div>';
     let html;
     try {
-      const ik = SP().get();
-      const meedoen = ik ? '' : ` <a href="${SPELER_URL}">Maak je speler</a> om erbij te komen.`;
-      const medaille = p => (p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p);
-      const leeg = { vandaag: 'Nog niemand heeft vandaag gespeeld. Wie wint hem?', gisteren: 'Gisteren speelde niemand.', week: 'Deze week heeft nog niemand gespeeld.', altijd: 'Er heeft nog niemand gespeeld.' }[per];
-      const winKaart = (m, wanneer, punten) => `<div class="w2bord-win">${A.svg(m.av, 64)}<div><small>${wanneer}</small><b>${esc(m.naam)}${m.ik ? ' (jij!)' : ''}</b><span>${punten} punten</span></div></div>`;
-      // per challenge wat iemand haalde: "🌍 812 · 🖼️ 640 · 🔤 400"
-      const verdeling = m => Object.entries(H.SPELLEN).filter(([k]) => m.per[k] != null).map(([k, x]) => x.emoji + ' ' + m.per[k]).join(' · ');
-      const rij = (m, plek, sub, score) => `<div class="w2bord-r${m.ik ? ' ik' : ''}"><span class="p">${medaille(plek)}</span>${A.svg(m.av, 44)}<span class="n"><b>${esc(m.naam)}${m.ik ? ' (jij)' : ''}</b>${[].concat(sub || []).filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</span><span class="s">${score}</span></div>`;
-      if (tot && (per === 'vandaag' || per === 'gisteren')) {
-        const dag = per === 'gisteren' ? gist : vd;
-        const L = await H.totaal(dag, dag, { vers: per === 'vandaag' });
-        let win = '';
-        if (per === 'vandaag') {
-          const G = await H.totaal(gist, gist).catch(() => []);
-          if (G.length) win = winKaart(G[0], 'Totaalwinnaar van gisteren', G[0].totaal);
-        } else if (L.length) win = winKaart(L[0], 'Totaalwinnaar van ' + mooi(dag), L[0].totaal);
-        html = win + (L.map(m => rij(m, m.plek, verdeling(m), m.totaal)).join('') || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`);
-        if (L.length) html += `<p class="w2dag-note" style="text-align:center">Alle ${Object.keys(H.SPELLEN).length} challenges van de dag bij elkaar opgeteld. Wie er één overslaat, krijgt daar 0.</p>`;
-      } else if (tot || per === 'altijd') {
-        // meerdere dagen: 7 dagen of sinds het begin; Totaal = alle challenges, anders alleen deze
-        const van = per === 'week' ? H.plusDagen(vd, -6) : null;
-        const W = await H.totaal(van, vd, tot ? {} : { spellen: [spel] });
-        html = W.map(m => {
-          const dagen = m.dagen + (m.dagen === 1 ? ' dag' : ' dagen') + (m.winst ? ' · 👑 ' + m.winst + '×' : '');
-          const sub = tot ? [verdeling(m), dagen] : dagen;
-          return rij(m, m.plek, sub, m.totaal);
-        }).join('') || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`;
-        if (W.length && tot) html += `<p class="w2dag-note" style="text-align:center">👑 telt elke challenge die je op een dag won.</p>`;
-      } else if (per === 'week') {
-        const W = await H.week(spel, vd);
-        html = W.length ? W.map((m, i) => rij(m, i + 1, m.dagen + '× gespeeld' + (m.winst ? ' · 👑 ' + m.winst + '× gewonnen' : ''), m.totaal)).join('')
-          : `<p class="w2bord-leeg">${leeg}${meedoen}</p>`;
-      } else {
-        const dag = per === 'gisteren' ? gist : vd;
-        const L = await H.haal(spel, dag, { vers: per === 'vandaag' });
-        let win = '';
-        if (per === 'vandaag') {
-          const G = await H.haal(spel, gist).catch(() => []);
-          if (G.length) win = winKaart(G[0], 'Winnaar van gisteren', G[0].s);
-        } else if (L.length) win = winKaart(L[0], 'Winnaar van ' + mooi(dag), L[0].s);
-        html = win + (L.map(m => rij(m, m.plek, m.x, m.s)).join('') || `<p class="w2bord-leeg">${leeg}${meedoen}</p>`);
-        if (per === 'vandaag' && L.length) html += `<p class="w2dag-note" style="text-align:center">Alleen de eerste poging van de dag telt. Morgen om middernacht begint een nieuwe.</p>`;
-      }
+      html = await bordInhoud({ H, spel, per, vd, gist, tot }, A);
     } catch (e) {
       html = `<p class="w2bord-leeg">${navigator.onLine === false ? 'Geen internet. Het scorebord komt zodra je weer online bent.' : 'Het scorebord is nu niet op te halen.'}</p>`;
     }
     if (bord !== my || !bord || bord.periode !== per || bord.spel !== spel) return;
     const l = bord.el.querySelector('.w2bord-l'); if (l) l.innerHTML = html;
+  }
+  const medaille = p => (p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : p);
+  const BORD_LEEG = { vandaag: 'Nog niemand heeft vandaag gespeeld. Wie wint hem?', gisteren: 'Gisteren speelde niemand.', week: 'Deze week heeft nog niemand gespeeld.', altijd: 'Er heeft nog niemand gespeeld.' };
+  /** Top 10; sta jij lager, dan kom je er los onder. Knop eronder = iedereen (alles = die knop is ingedrukt). */
+  function bordLijst(L, maak, alles) {
+    if (alles || L.length <= TOP_BORD + 1) return L.map(maak).join('');
+    const mi = L.findIndex(m => m.ik);
+    return L.slice(0, TOP_BORD).map(maak).join('') + (mi >= TOP_BORD ? (mi > TOP_BORD ? '<p class="w2bord-sep">⋯</p>' : '') + maak(L[mi], mi) : '')
+      + `<button type="button" class="w2bord-meer" data-alles>Toon alle ${L.length} spelers</button>`;
+  }
+  /** De lijst van het scorebord voor de gekozen challenge en periode (c: { H, spel, per, vd, gist, tot }). */
+  function bordInhoud(c, A) {
+    const { H, per, tot } = c;
+    const ik = SP().get();
+    c.meedoen = ik ? '' : ` <a href="${SPELER_URL}">Maak je speler</a> om erbij te komen.`;
+    c.leeg = BORD_LEEG[per];
+    c.lijst = (L, maak) => bordLijst(L, maak, !!(bord && bord.alles));
+    c.winKaart = (m, wanneer, punten) => `<div class="w2bord-win">${A.svg(m.av, 64)}<div><small>${wanneer}</small><b>${esc(m.naam)}${m.ik ? ' (jij!)' : ''}</b><span>${punten} punten</span></div></div>`;
+    // per challenge wat iemand haalde: "🌍 812 · 🖼️ 640 · 🔤 400"
+    c.verdeling = m => Object.entries(H.SPELLEN).filter(([k]) => m.per[k] != null).map(([k, x]) => x.emoji + ' ' + m.per[k]).join(' · ');
+    c.rij = (m, plek, sub, score) => `<div class="w2bord-r${m.ik ? ' ik' : ''}"><span class="p">${medaille(plek)}</span>${A.svg(m.av, 44)}<span class="n"><b>${esc(m.naam)}${m.ik ? ' (jij)' : ''}</b>${[].concat(sub || []).filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</span><span class="s">${score}</span></div>`;
+    if (tot && (per === 'vandaag' || per === 'gisteren')) return bordDagTotaal(c);
+    if (tot || per === 'altijd') return bordMeerdagen(c);
+    return per === 'week' ? bordWeek(c) : bordDag(c);
   }
 
   function mount(el, opts) {
@@ -309,13 +368,23 @@
     const H = SC(), uit = [];
     vd = vd || (H ? H.vandaag() : new Date().toISOString().slice(0, 10));
     if (H) for (const [id, g] of Object.entries(H.SPELLEN)) { const st = status(id, vd); uit.push({ id, titel: g.titel, emoji: g.emoji, href: g.href, kleur: g.kleur, klaar: st.klaar, open: st.open, score: st.score, highscore: true }); }
-    const rw = (lees('raadwoord') || {}).dagen || {}, wj = lees('wistjedat') || {};
-    uit.push(Object.assign({ id: 'raadwoord', klaar: !!(rw[vd] && rw[vd].klaar), open: true, score: rw[vd] && rw[vd].klaar ? (rw[vd].goed ? '✅' : '❌') : null }, EXTRA.raadwoord));
+    const wj = lees('wistjedat') || {};
+    uit.push(raadwoordVandaag(vd));
     uit.push(Object.assign({ id: 'wistjedat', klaar: wj.laatsteDag === vd, open: true }, EXTRA.wistjedat));
     // wie een huisdier heeft in de Royal Lounge Castle, moet hem elke dag verzorgen
-    const kas = lees('w2-kasteel') || {}, dier = kas.dier;
-    if (dier && /^[a-z0-9]{16}$/.test(dier.kamer || '')) uit.push({ id: 'huisdier', titel: 'Huisdier verzorgen', emoji: '🐾', href: 'kasteel/index.html#k-' + dier.kamer, kleur: '#a77bff', klaar: dier.klaar === vd, open: true, sub: String(dier.naam || 'Je huisdier').slice(0, 30) });
+    const dier = huisdierVandaag(vd);
+    if (dier) uit.push(dier);
     return uit;
+  }
+  function raadwoordVandaag(vd) {
+    const r = ((lees('raadwoord') || {}).dagen || {})[vd];
+    const klaar = !!(r && r.klaar);
+    return Object.assign({ id: 'raadwoord', klaar, open: true, score: klaar ? (r.goed ? '✅' : '❌') : null }, EXTRA.raadwoord);
+  }
+  function huisdierVandaag(vd) {
+    const dier = (lees('w2-kasteel') || {}).dier;
+    if (!dier || !/^[a-z0-9]{16}$/.test(dier.kamer || '')) return null;
+    return { id: 'huisdier', titel: 'Huisdier verzorgen', emoji: '🐾', href: 'kasteel/index.html#k-' + dier.kamer, kleur: '#a77bff', klaar: dier.klaar === vd, open: true, sub: String(dier.naam || 'Je huisdier').slice(0, 30) };
   }
   const TCSS = `
 .w2dosis{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:#1a1208;border-radius:24px;padding:16px 16px 14px;margin-bottom:8px;position:relative;overflow:hidden;
@@ -340,7 +409,7 @@
     const tekst = n === L.length ? 'Alles gedaan vandaag. Morgen weer nieuw!' : n === 0 ? L.length + ' dingen die vandaag nieuw zijn' : n + ' van ' + L.length + ' gedaan vandaag';
     thost.innerHTML = `<a class="w2dosis" href="vandaag/index.html" aria-label="De Dagelijkse Dosis: ${tekst}">
       <div class="w2dosis-h"><span class="zon">☀️</span><div><b>De Dagelijkse Dosis</b><span>Puzzels, woorden en een weetje: elke dag nieuw</span></div><i>›</i></div>
-      <div class="w2dosis-r">${L.map(x => `<span class="${x.klaar ? 'ok' : ''}" title="${esc(x.titel)}">${x.emoji}</span>`).join('')}</div>
+      <div class="w2dosis-r">${L.map(x => `<span class="${x.klaar ? 'ok' : ''}" title="${esc(x.titel)}">${esc(x.emoji)}</span>`).join('')}</div>
       <div class="w2dosis-bar"><i style="width:${Math.round(100 * n / L.length)}%"></i></div>
       <div class="w2dosis-t">${tekst}</div></a>`;
   }

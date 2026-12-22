@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Hofkaarten</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Hofkaarten: groen speelkleed, perkament en goud; jij blauw, de computer rood. */
+:root{
+  --room:#0f1c17; --room-2:#16271f; --panel:#1d3328; --line:#2f4d3e; --kleed:#1f4a36;
+  --goud:#e8c25a; --perk:#f4ecd8; --inkt:#2a2012; --jij:#3d7be0; --ander:#d2493f;
+  --accent:#e8c25a; --accent-ink:#2a1f00; --text:#eef5ef; --muted:#a9c2b3; --good:#6fd16a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% 0,#21402f,var(--room) 65%);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100%}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.blok{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.choice{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;min-height:58px;width:100%;display:flex;gap:12px;align-items:center}
+.choice .em{font-size:30px;flex:none}
+.choice div{flex:1;min-width:0}
+.choice small{color:var(--goud);font-weight:800;white-space:nowrap}
+.uitleg{font-size:14px;color:var(--muted)}.uitleg li{margin:3px 0}
+/* een kaart */
+.k{--s:64px;width:var(--s);height:calc(var(--s) * 1.25);border-radius:10px;background:var(--perk);color:var(--inkt);position:relative;flex:none;border:3px solid #8a7448;box-shadow:0 3px 8px #0008;padding:0;display:block;transition:transform .15s,box-shadow .15s}
+.k.jij{border-color:var(--jij);background:linear-gradient(#e6efff,#c9dbfb)}
+.k.ander{border-color:var(--ander);background:linear-gradient(#ffe9e6,#f6c8c2)}
+.k .e{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:calc(var(--s) * .42);line-height:1}
+.k .g{position:absolute;font-family:var(--f-display);font-weight:800;font-size:calc(var(--s) * .22);line-height:1;text-shadow:0 1px 0 #fff8}
+.k .g0{top:3px;left:50%;transform:translateX(-50%)}.k .g2{bottom:3px;left:50%;transform:translateX(-50%)}
+.k .g1{right:4px;top:50%;transform:translateY(-50%)}.k .g3{left:4px;top:50%;transform:translateY(-50%)}
+.k .nv{position:absolute;right:3px;top:2px;font-size:9px;font-weight:800;opacity:.55}
+.k.gekozen{transform:translateY(-10px);box-shadow:0 0 0 3px var(--goud),0 8px 16px #000a}
+.k.om{animation:om .45s}
+@keyframes om{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+.k.nieuw{animation:neer .25s}
+@keyframes neer{from{transform:scale(1.25);opacity:.4}}
+/* spel */
+.score{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.score .p{display:flex;align-items:center;gap:6px}
+.score .n{font-family:var(--f-display);font-size:26px}
+.score .jij .n{color:#8fb6ff}.score .ander .n{color:#ff9c94}
+.hand{display:flex;gap:5px;justify-content:center;min-height:calc(var(--hs) * 1.25 + 14px);padding-top:10px}
+.hand .k{--s:var(--hs)}
+.hand.dicht .k{opacity:.9}
+.bord{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--kleed);border-radius:16px;padding:8px;box-shadow:inset 0 0 30px #0007;width:min(100%,calc(var(--bs) * 3 + 28px));margin:0 auto}
+.vak{aspect-ratio:4/5;border-radius:10px;background:#0002;border:2px dashed #ffffff22;display:grid;place-items:center;padding:0}
+.vak.kan{border-color:var(--goud);background:#e8c25a18}
+.vak .k{--s:var(--bs)}
+.beurt{text-align:center;font-weight:800;min-height:24px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--perk);color:var(--inkt);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.raster{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.raster .k{--s:58px}
+.raster .k.uit{filter:grayscale(1) brightness(.45)}
+.raster .tel{position:absolute;left:3px;top:2px;font-size:10px;font-weight:800;background:var(--goud);color:var(--inkt);border-radius:6px;padding:0 4px}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.uitslag .groot{font-size:56px;line-height:1}
+:root{--hs:min(58px,calc((100vw - 60px) / 5));--bs:min(96px,calc((100vw - 64px) / 3))}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const H = window.Hofkaarten, app = document.getElementById('app');
+const KEY = 'w2-hofkaarten';
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) {} };
+if (!opslag.coll || !Object.keys(opslag.coll).length) { opslag.coll = H.startVerzameling((Math.random() * 2 ** 32) >>> 0); opslag.versl = 0; bewaar(); }
+opslag.versl = opslag.versl | 0;
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let stopT = 0, view = opslag.spel ? 'spel' : 'menu', gekozen = -1, toastT = null, bezig = false, laatst = { om: [], nieuw: -1 }, stapelKeuze = null;
+function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
+
+const stapel = () => { const s = (opslag.stapel || []).filter(id => (opslag.coll[id] || 0) > 0); return s.length === 5 ? s : H.beste5(opslag.coll); };
+function kaartHtml(id, cls, attrs) {
+  const k = H.KAART[id]; if (!k) return '';
+  return `<button type="button" class="k ${cls || ''}" ${attrs || ''} aria-label="${esc(k.naam)}: ${k.w.map(H.tekst).join(', ')}">${k.w.map((v, i) => `<span class="g g${i}">${H.tekst(v)}</span>`).join('')}<span class="e">${k.e}</span><span class="nv">${'★'.repeat(Math.ceil(k.n / 2))}</span></button>`;
+}
+
+// ------------------------------------------------------------------ menu
+function vMenu() {
+  const aantal = Object.keys(opslag.coll).filter(id => opslag.coll[id] > 0).length;
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🃏 Hofkaarten</h1>
+    <p class="muted">Een kaartspel op een bord van 3 bij 3. Leg je kaarten slim neer en neem de kaarten van de ander over. Versla de tien hovelingen van het kasteel en verzamel alle 110 kaarten.</p>
+    ${window.W2Potje ? W2Potje.regel('hofkaarten') : ''}
+    ${opslag.spel ? `<button class="choice" data-a="verder"><span class="em">▶️</span><div><b>Verder met je potje</b><span class="muted">tegen ${esc(H.TEGEN[opslag.spel.t].naam)}</span></div></button>` : ''}
+    <h3>Tegenstanders</h3>
+    ${H.TEGEN.map((t, i) => {
+      const open = i <= opslag.versl, gewonnen = i < opslag.versl;
+      return `<button class="choice" data-a="tegen" data-i="${i}" ${open ? '' : 'disabled'}><span class="em">${open ? t.e : '🔒'}</span><div><b>${esc(t.naam)}</b><span class="muted">Kaarten van niveau ${t.n} · ${t.ai === 'slim' ? 'denkt vooruit' : t.ai === 'normaal' ? 'pakt wat hij kan' : 'speelt los'}</span></div>${gewonnen ? '<small>✓ verslagen</small>' : ''}</button>`;
+    }).join('')}
+    <div class="btnrow"><button class="btn quiet" data-a="coll">📚 Verzameling (${aantal}/110)</button><button class="btn quiet" data-a="stapel">🃏 Je stapel</button></div>
+    <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Elke kaart heeft vier getallen: boven, rechts, onder en links (A = 10).</li>
+      <li>Om de beurt leg je een kaart op een leeg vak. Ligt hij naast een kaart van de ander en is jouw getal aan die kant hoger, dan wordt die kaart van jou.</li>
+      <li>Als het bord vol is, telt het: jouw kaarten op het bord plus wat je nog in je hand hebt. Wie de meeste heeft, wint.</li>
+      <li>Win je, dan kies je één kaart van de ander voor je verzameling. Verliezen kost niets.</li>
+      <li>Versla een tegenstander om de volgende vrij te spelen.</li></ul></div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ verzameling en stapel
+function vColl() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Terug</button></div>
+    <h2>📚 Verzameling</h2>
+    <p class="muted">${Object.keys(opslag.coll).filter(id => opslag.coll[id] > 0).length} van de 110 kaarten. Grijze kaarten heb je nog niet: win ze van een tegenstander.</p>
+    ${H.NIVEAUS.map((_, n) => `<h3 style="font-size:16px">Niveau ${n + 1}</h3><div class="raster">${H.KAARTEN.filter(k => k.n === n + 1).map(k => {
+      const heb = opslag.coll[k.id] || 0;
+      return heb ? kaartHtml(k.id, '', `data-a="info" data-id="${k.id}"`).replace('</button>', heb > 1 ? `<span class="tel">×${heb}</span></button>` : '</button>') : `<button type="button" class="k uit" aria-label="Nog niet gevonden"><span class="e">❔</span></button>`;
+    }).join('')}</div>`).join('')}
+  </div>`;
+}
+function vStapel() {
+  stapelKeuze = stapelKeuze || stapel().slice();
+  const ids = Object.keys(opslag.coll).filter(id => opslag.coll[id] > 0 && H.KAART[id]).sort((a, b) => H.kracht(b) - H.kracht(a));
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Terug</button></div>
+    <h2>🃏 Je stapel</h2>
+    <p class="muted">Kies de 5 kaarten waarmee je speelt (${stapelKeuze.length}/5).</p>
+    <div class="raster">${stapelKeuze.map(id => kaartHtml(id, 'jij', `data-a="uitstapel" data-id="${id}"`)).join('')}</div>
+    <div class="btnrow"><button class="btn quiet" data-a="beste">⭐ Sterkste 5</button><button class="btn" data-a="bewaarstapel" ${stapelKeuze.length === 5 ? '' : 'disabled'}>Bewaar</button></div>
+    <h3 style="font-size:16px">Je kaarten</h3>
+    <div class="raster">${ids.map(id => kaartHtml(id, stapelKeuze.includes(id) ? 'gekozen' : '', `data-a="instapel" data-id="${id}"`)).join('')}</div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ het spel
+function start(i) {
+  const t = H.TEGEN[i];
+  if (opslag.spel && opslag.spel.st.zetten > 0 && window.W2Potje) W2Potje.klaar('hofkaarten', 'o', { id: opslag.spel.id });
+  const st = H.nieuw([stapel(), H.handVan(t, (Math.random() * 2 ** 32) >>> 0)], Math.random() < 0.5 ? 1 : 0);
+  opslag.spel = { t: i, st, id: 'h' + Date.now().toString(36), hunHand: st.hand[1].slice() };
+  bewaar(); view = 'spel'; gekozen = -1; laatst = { om: [], nieuw: -1 }; render();
+  if (st.beurt === 1) setTimeout(computer, 700);
+}
+function vSpel() {
+  const S = opslag.spel, st = S.st, t = H.TEGEN[S.t], [a, b] = H.stand(st), mijnBeurt = st.beurt === 0 && !H.klaar(st);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="stop">${IC.back} Stoppen</button><b>${t.e} ${esc(t.naam)}</b></div>
+    <div class="score"><span class="p ander"><span class="n">${b}</span> ${t.e}</span><span class="beurt">${H.klaar(st) ? '' : mijnBeurt ? (gekozen < 0 ? 'Jouw beurt: kies een kaart' : 'Tik op een leeg vak') : t.naam.split(' ')[0] + ' denkt na…'}</span><span class="p jij">🙂 <span class="n">${a}</span></span></div>
+    <div class="hand dicht">${st.hand[1].map(id => kaartHtml(id, 'ander', 'disabled')).join('')}</div>
+    <div class="bord">${st.bord.map((c, v) => c ? `<div class="vak">${kaartHtml(c.id, (c.van ? 'ander' : 'jij') + (laatst.om.includes(v) ? ' om' : '') + (laatst.nieuw === v ? ' nieuw' : ''), 'tabindex="-1"')}</div>`
+      : `<button type="button" class="vak${mijnBeurt && gekozen >= 0 ? ' kan' : ''}" data-a="vak" data-v="${v}" aria-label="Leeg vak ${v + 1}"></button>`).join('')}</div>
+    <div class="hand">${st.hand[0].map((id, h) => kaartHtml(id, 'jij' + (h === gekozen ? ' gekozen' : ''), `data-a="kaart" data-h="${h}" ${mijnBeurt ? '' : 'disabled'}`)).join('')}</div>
+  </div>`;
+}
+function zet(h, v) {
+  const st = opslag.spel.st;
+  const r = H.leg(st, h, v);
+  if (!r.ok) return;
+  laatst = { om: r.om, nieuw: v };
+  bewaar(); render();
+  if (r.om.length) toast(st.beurt === 1 ? `${r.om.length === 1 ? 'Een kaart' : r.om.length + ' kaarten'} omgedraaid!` : `${H.TEGEN[opslag.spel.t].naam.split(' ')[0]} pakt er ${r.om.length}`);
+  if (H.klaar(st)) { setTimeout(einde, 900); return; }
+  if (st.beurt === 1) setTimeout(computer, 750);
+}
+function computer() {
+  const S = opslag.spel; if (!S || view !== 'spel' || S.st.beurt !== 1 || H.klaar(S.st)) return;
+  const z = H.computerZet(S.st, H.TEGEN[S.t].ai);
+  if (z) zet(z[0], z[1]);
+}
+function einde() {
+  const S = opslag.spel; if (!S) return;
+  const u = H.uitslag(S.st), t = H.TEGEN[S.t];
+  if (window.W2Potje) W2Potje.klaar('hofkaarten', u, { id: S.id, moeilijk: t.n >= 8 });
+  opslag.stats = opslag.stats || { w: 0, v: 0, g: 0 }; opslag.stats[u]++;
+  if (u === 'w' && S.t === opslag.versl && opslag.versl < H.TEGEN.length) opslag.versl++;
+  opslag.uitslag = { u, t: S.t, stand: H.stand(S.st), buit: u === 'w' ? S.hunHand.slice() : null };
+  opslag.spel = null; bewaar(); view = 'einde'; render();
+}
+function vEinde() {
+  const E = opslag.uitslag, t = H.TEGEN[E.t];
+  return `<div class="wrap">
+    <div class="uitslag blok"><span class="groot">${E.u === 'w' ? '🏆' : E.u === 'g' ? '🤝' : '😓'}</span>
+      <h2>${E.u === 'w' ? 'Gewonnen!' : E.u === 'g' ? 'Gelijkspel' : 'Verloren'}</h2>
+      <p class="muted">${E.stand[0]} tegen ${E.stand[1]} · ${t.e} ${esc(t.naam)}</p>
+      ${E.u === 'w' && E.t + 1 === opslag.versl && opslag.versl < H.TEGEN.length ? `<p>🔓 Nieuwe tegenstander: <b>${esc(H.TEGEN[opslag.versl].naam)}</b></p>` : ''}
+      ${E.u === 'w' && opslag.versl >= H.TEGEN.length && E.t === H.TEGEN.length - 1 ? '<p>👑 Je hebt de Koning van het Kasteel verslagen!</p>' : ''}
+    </div>
+    ${E.buit ? `<h3>Kies een kaart van ${esc(t.naam.split(' ').slice(-1)[0])}</h3><div class="raster">${E.buit.map(id => kaartHtml(id, opslag.coll[id] ? '' : 'jij', `data-a="buit" data-id="${id}"`)).join('')}</div>
+      <p class="muted small" style="text-align:center">Blauw = die heb je nog niet.</p>`
+      : `<div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="tegen" data-i="${E.t}">Nog een keer</button></div>`}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ tekenen en tikken
+function render() {
+  if (view === 'spel' && !opslag.spel) view = 'menu';
+  if (view === 'einde' && !opslag.uitslag) view = 'menu';
+  app.innerHTML = view === 'spel' ? vSpel() : view === 'coll' ? vColl() : view === 'stapel' ? vStapel() : view === 'einde' ? vEinde() : vMenu();
+  if (view === 'spel') laatst = { om: [], nieuw: -1 };
+}
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a === 'exit') { location.href = '../index.html#spellen'; return; }
+  if (a === 'menu') { view = 'menu'; stapelKeuze = null; render(); return; }
+  if (a === 'verder') { view = 'spel'; render(); if (opslag.spel.st.beurt === 1) setTimeout(computer, 600); return; }
+  if (a === 'tegen') { start(+b.dataset.i); return; }
+  if (a === 'coll') { view = 'coll'; render(); return; }
+  if (a === 'stapel') { view = 'stapel'; stapelKeuze = null; render(); return; }
+  if (a === 'info') { const k = H.KAART[b.dataset.id]; toast(`${k.e} ${k.naam} · niveau ${k.n} · ${k.w.map(H.tekst).join(' ')}`); return; }
+  if (a === 'instapel') { const id = b.dataset.id; if (stapelKeuze.includes(id)) stapelKeuze = stapelKeuze.filter(x => x !== id); else if (stapelKeuze.length < 5) stapelKeuze.push(id); else toast('Je stapel is vol: tik eerst een kaart bovenin weg'); render(); return; }
+  if (a === 'uitstapel') { stapelKeuze = stapelKeuze.filter(x => x !== b.dataset.id); render(); return; }
+  if (a === 'beste') { stapelKeuze = H.beste5(opslag.coll); render(); return; }
+  if (a === 'bewaarstapel') { opslag.stapel = stapelKeuze.slice(); bewaar(); toast('Stapel bewaard'); view = 'menu'; stapelKeuze = null; render(); return; }
+  if (a === 'kaart') { const h = +b.dataset.h; gekozen = gekozen === h ? -1 : h; render(); return; }
+  if (a === 'vak') { if (gekozen < 0 || opslag.spel.st.beurt !== 0) { toast('Kies eerst een kaart onderin'); return; } const h = gekozen; gekozen = -1; zet(h, +b.dataset.v); return; }
+  if (a === 'buit') {
+    const id = b.dataset.id, k = H.KAART[id];
+    opslag.coll[id] = (opslag.coll[id] || 0) + 1; opslag.uitslag.buit = null; bewaar();
+    toast(`${k.e} ${k.naam} zit nu in je verzameling`); render(); return;
+  }
+  if (a === 'stop') {
+    const S = opslag.spel;
+    if (S && S.st.zetten > 0 && !H.klaar(S.st)) {
+      if (!(stopT && Date.now() - stopT < 3000)) { stopT = Date.now(); toast('Stoppen telt als opgeven. Tik nog een keer op Stoppen.'); return; }
+      if (window.W2Potje) W2Potje.klaar('hofkaarten', 'o', { id: S.id });
+    }
+    opslag.spel = null; bewaar(); view = 'menu'; render();
+  }
+});
+window.UIback = () => { if (view !== 'menu' && view !== 'spel') { view = 'menu'; stapelKeuze = null; render(); return true; } return false; };
+render();
+if (view === 'spel' && opslag.spel && opslag.spel.st.beurt === 1) setTimeout(computer, 700);
+</script>
+</body>
+</html>

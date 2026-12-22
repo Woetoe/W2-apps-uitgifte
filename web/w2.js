@@ -9,14 +9,27 @@
   const native = window.W2Native || null;
   const versOp = {};   // W2.vers: wanneer elke widget voor het laatst als bijgewerkt is gemeld
 
+  // Een fout die we bewust opvangen (opslag vol, geen netwerk, oude app) maar wel willen kunnen terugzien:
+  // één regel in het logboek van de app. Hooguit 30 per pagina en elke melding één keer, zodat een lus het logboek niet vult.
+  const stilGezien = new Set();
+  function stil(e, waar) {
+    try {
+      const pagina = location.pathname.split('/').filter(Boolean).slice(-2, -1)[0] || 'start';
+      const tekst = 'fout in ' + pagina + ' (' + waar + '): ' + String((e && e.name ? e.name + ': ' + e.message : e)).slice(0, 160);
+      if (stilGezien.has(tekst) || stilGezien.size >= 30) return;
+      stilGezien.add(tekst);
+      native && native.logNote && native.logNote(tekst);
+    } catch (x) { /* logboek zelf niet bereikbaar */ }
+  }
+
   // navigator.vibrate laten werken binnen de app
   if (native) {
     try {
       Object.defineProperty(navigator, 'vibrate', {
         configurable: true,
-        value: function (p) { try { native.vibrate(JSON.stringify(p)); } catch (e) {} return true; }
+        value: function (p) { try { native.vibrate(JSON.stringify(p)); } catch (e) { /* trillen kan niet op dit toestel: niet erg */ } return true; }
       });
-    } catch (e) {}
+    } catch (e) { /* trillen kan niet op dit toestel: niet erg */ }
   }
 
   const listeners = new Set();
@@ -33,7 +46,7 @@
   // ------------------------------------------------------------------ database-regels
   // De regels voor Wouters eigen Firebase-database (zelfde als tools/firebase/regels.json; een test bewaakt dat).
   // Te kopiëren vanuit Instellingen, Ontwikkeling, Samen en het blad dat een spel laat zien als ze nog ontbreken.
-const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,\n    \"r\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \".write\": \"$ruimte.length == 32\",\n        \"$soort\": {\n          \".validate\": \"$soort.matches(/^[a-z]{3,16}$/)\",\n          \"$id\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 1000000 && newData.child('t').isNumber()\"\n          }\n        }\n      }\n    },\n    \"g\": {\n      \"$kamer\": {\n        \".read\": \"$kamer.length == 32\",\n        \".write\": \"$kamer.length == 32\",\n        \"$soort\": {\n          \".validate\": \"$soort == 'p' || $soort == 'm'\",\n          \"$id\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 200000 && newData.child('t').isNumber()\"\n          }\n        }\n      }\n    },\n    \"s\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \".write\": \"$ruimte.length == 32\",\n        \"$bestand\": {\n          \"$deel\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 3000000\"\n          }\n        }\n      }\n    },\n    \"b\": {\n      \".read\": true,\n      \"g\": {\n        \"$gerecht\": {\n          \"$apparaat\": {\n            \".write\": \"$gerecht.matches(/^[a-z0-9-]{1,80}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n            \"basis\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"d\": {\n              \"$veld\": { \".validate\": \"$veld.matches(/^(i|zoet|zuur|zout|pikant|vet|bitter)$/) && newData.isNumber() && newData.val() >= -5 && newData.val() <= 5\" }\n            },\n            \"kp\": { \"$n\": { \".validate\": \"newData.isString() && newData.val().length < 30\" } },\n            \"km\": { \"$n\": { \".validate\": \"newData.isString() && newData.val().length < 30\" } },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"e\": {\n        \"$paar\": {\n          \"$apparaat\": {\n            \".write\": \"$paar.matches(/^[a-z0-9-]{1,170}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['bier', 'o', 't']) && newData.child('t').val() == now && (newData.child('o').val() == 1 || newData.child('o').val() == -1)\",\n            \"bier\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"stijl\": { \".validate\": \"newData.isString() && newData.val().length < 40\" },\n            \"gerecht\": { \".validate\": \"newData.isString() && newData.val().length < 90\" },\n            \"gnaam\": { \".validate\": \"newData.isString() && newData.val().length < 80\" },\n            \"basis\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length < 310\" },\n            \"o\": { \".validate\": true },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"p\": {\n        \"$bier\": {\n          \"$apparaat\": {\n            \".write\": \"$bier.matches(/^[bn]-[a-z0-9-]{1,80}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['naam', 'p', 't']) && newData.child('t').val() == now\",\n            \"naam\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"stijl\": { \".validate\": \"newData.isString() && newData.val().length < 32\" },\n            \"id\": { \".validate\": \"newData.isString() && newData.val().length < 32\" },\n            \"nieuw\": { \".validate\": \"newData.isNumber()\" },\n            \"p\": {\n              \"aroma\": { \"$a\": { \".validate\": \"$a.matches(/^[a-z]{2,16}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 3\" } },\n              \"$veld\": { \".validate\": \"$veld.matches(/^(abv|body|koolzuur|zoet|zuur|zout|pikant|vet|bitter)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" }\n            },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"s\": {\n        \"$apparaat\": {\n          \".write\": \"$apparaat.matches(/^[a-z0-9]{16}$/)\",\n          \".validate\": \"newData.hasChildren(['inst', 't']) && newData.child('inst').isString() && newData.child('inst').val().length < 6100 && newData.child('t').val() == now\",\n          \"$veld\": { \".validate\": \"$veld == 'inst' || $veld == 't'\" }\n        }\n      },\n      \"n\": {\n        \"$apparaat\": {\n          \"$id\": {\n            \".write\": \"$apparaat.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{6,40}$/)\",\n            \".validate\": \"newData.hasChildren(['tekst', 't']) && newData.child('t').val() == now\",\n            \"tekst\": { \".validate\": \"newData.isString() && newData.val().length < 500\" },\n            \"bier\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"gerecht\": { \".validate\": \"newData.isString() && newData.val().length < 80\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"k\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^k[a-z0-9]{8,30}$/) && !data.exists() && newData.exists()\",\n          \".validate\": \"newData.hasChildren(['d', 's', 't']) && newData.child('d').isString() && newData.child('d').val().length < 20000 && newData.child('s').isString() && newData.child('s').val().length < 200 && newData.child('t').val() == now\",\n          \"$veld\": { \".validate\": \"$veld == 'd' || $veld == 's' || $veld == 't'\" }\n        }\n      }\n    },\n    \"f\": {\n      \".read\": true,\n      \"$id\": {\n        \".write\": \"$id.matches(/^[a-z0-9]{8,40}$/) && !data.exists() && newData.exists()\",\n        \".validate\": \"newData.hasChildren(['v', 't']) && newData.child('v').isString() && newData.child('v').val().length < 20000 && newData.child('t').val() == now\",\n        \"$veld\": {\n          \".validate\": \"$veld == 'v' || $veld == 't'\"\n        }\n      }\n    },\n    \"h\": {\n      \".read\": true,\n      \"$spel\": {\n        \"$datum\": {\n          \"$speler\": {\n            \".write\": \"$spel.matches(/^[a-z]{3,16}$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $speler.matches(/^[a-z0-9]{16}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $speler + '/s').exists() || (auth != null && root.child('eig/' + $speler + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['naam', 'av', 's', 't']) && newData.child('t').val() == now\",\n            \"naam\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"av\": { \".validate\": \"newData.isString() && newData.val().length < 64\" },\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n            \"x\": { \".validate\": \"newData.isString() && newData.val().length <= 100\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      }\n    },\n    \"p\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \"$soort\": {\n          \"$id\": {\n            \".write\": \"$ruimte.length == 32 && $soort.matches(/^[a-z]{3,16}$/) && $id.length <= 64 && !data.exists() && newData.exists()\",\n            \".validate\": \"newData.hasChildren(['v', 't']) && newData.child('v').isString() && newData.child('v').val().length < 1000000 && newData.child('t').val() == now\",\n            \"$veld\": {\n              \".validate\": \"$veld == 'v' || $veld == 't'\"\n            }\n          }\n        }\n      }\n    },\n    \"kas\": {\n      \".read\": true,\n      \"on\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['n', 'r', 't']) && newData.child('t').isNumber() && newData.child('t').val() <= now\",\n          \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().length < 64\" },\n          \"z\": { \".validate\": \"newData.isString() && newData.val().length <= 80\" },\n          \"r\": { \".validate\": \"newData.isString() && newData.val().matches(/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|weg|k-[a-z0-9]{16})$/)\" },\n          \"e\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{0,8}$/)\" },\n          \"ti\": { \".validate\": \"newData.isString() && newData.val().length <= 24\" },\n          \"j\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" },\n          \"sp\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{0,12}$/)\" },\n          \"sc\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999999\" },\n          \"x\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 40\" },\n          \"y\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 40\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"chat\": {\n        \"$zaal\": {\n          \"$datum\": {\n            \"$id\": {\n              \".write\": \"$zaal.matches(/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $id.matches(/^[a-z0-9]{10,20}$/) && !data.exists() && newData.exists()\",\n              \".validate\": \"newData.hasChildren(['p', 'n', 'm', 't']) && newData.child('t').val() == now\",\n              \"p\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + newData.val() + '/s').exists() || (auth != null && root.child('eig/' + newData.val() + '/u/' + auth.uid).exists()))\" },\n              \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n              \"m\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 120\" },\n              \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n              \"t\": { \".validate\": true },\n              \"$anders\": { \".validate\": false }\n            }\n          }\n        }\n      },\n      \"kamer\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \"n\": { \".validate\": \"newData.isString() && newData.val().length <= 30\" },\n          \"v\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"mu\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"j\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"m\": {\n            \"$slot\": { \".validate\": \"$slot.matches(/^[a-z0-9]{1,8}$/) && newData.isString() && newData.val().length <= 40\" }\n          },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"koop\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['i', 't']) && newData.child('t').val() == now\",\n            \"i\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n            \"w\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-w[0-9][0-9]$/)\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"zeld\": {\n        \"$week\": {\n          \"$item\": {\n            \"$p\": {\n              \".write\": \"$week.matches(/^20[0-9][0-9]-w[0-9][0-9]$/) && $item.matches(/^[a-z]{2,24}$/) && $p.matches(/^[a-z0-9]{16}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n              \".validate\": \"newData.val() == now\"\n            }\n          }\n        }\n      },\n      \"ruil\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^[a-z0-9]{10,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + newData.child('v').val() + '/s').exists() || (auth != null && root.child('eig/' + newData.child('v').val() + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['v', 'n', 't'])\",\n          \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"n\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"vn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"nn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"gi\": { \".validate\": \"newData.isString() && newData.val().length <= 200\" },\n          \"wi\": { \".validate\": \"newData.isString() && newData.val().length <= 200\" },\n          \"gp\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n          \"wp\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n          \"a\": {\n            \".write\": \"!data.exists() && newData.exists() && ((!root.child('eig/' + root.child('kas/ruil/' + $id + '/v').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/ruil/' + $id + '/v').val() + '/u/' + auth.uid).exists())) || (!root.child('eig/' + root.child('kas/ruil/' + $id + '/n').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/ruil/' + $id + '/n').val() + '/u/' + auth.uid).exists())))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'j' || newData.val() == 'n' || newData.val() == 'w')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          },\n          \"t\": { \".validate\": \"(!data.exists() && newData.val() == now) || newData.val() == data.val()\" },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"bez\": {\n        \"$k\": {\n          \"$b\": {\n            \".write\": \"$k.matches(/^[a-z0-9]{16}$/) && $b.matches(/^[a-z0-9]{16}$/) && $k != $b && (!root.child('eig/' + $b + '/s').exists() || (auth != null && root.child('eig/' + $b + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.val() == now\"\n          }\n        }\n      },\n      \"schat\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isNumber()\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"rad\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isNumber()\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"potje\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['d', 's', 't']) && newData.child('t').val() == now\",\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'bke' || newData.val() == 'vier')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"dier\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^[a-z]{2,24}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \"e\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"w\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n            \"x\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"l\": { \".validate\": \"newData.isString() && newData.val().length <= 10\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"zorg\": {\n        \"$p\": {\n          \"$datum\": {\n            \"$w\": {\n              \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $w.matches(/^[a-z0-9]{16}$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $w + '/s').exists() || (auth != null && root.child('eig/' + $w + '/u/' + auth.uid).exists()))\",\n              \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n              \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n              \"t\": { \".validate\": true },\n              \"$anders\": { \".validate\": false }\n            }\n          }\n        }\n      },\n      \"oppas\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^[a-z0-9]{10,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + newData.child('v').val() + '/s').exists() || (auth != null && root.child('eig/' + newData.child('v').val() + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['v', 'n', 'd', 'p', 'van', 'tot', 't'])\",\n          \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"n\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"vn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"nn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n          \"p\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100\" },\n          \"van\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n          \"tot\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n          \"a\": {\n            \".write\": \"!data.exists() && newData.exists() && ((!root.child('eig/' + root.child('kas/oppas/' + $id + '/v').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/oppas/' + $id + '/v').val() + '/u/' + auth.uid).exists())) || (!root.child('eig/' + root.child('kas/oppas/' + $id + '/n').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/oppas/' + $id + '/n').val() + '/u/' + auth.uid).exists())))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'j' || newData.val() == 'n' || newData.val() == 'w')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          },\n          \"t\": { \".validate\": \"(!data.exists() && newData.val() == now) || newData.val() == data.val()\" },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"asiel\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"arc\": {\n        \"$spel\": {\n          \"$p\": {\n            \".write\": \"$spel.matches(/^(python|blokken|ruimtevloot|tonnen|kaas|muur|eend|rotsen)$/) && $p.matches(/^[a-z0-9]{16}$/) && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 'n', 't']) && newData.child('t').val() == now && (!data.exists() || newData.child('s').val() > data.child('s').val())\",\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999999\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"pc\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 'd', 'u', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{3,16}$/)\" },\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n            \"u\": { \".validate\": \"newData.isString() && newData.val().matches(/^[wvgo]$/)\" },\n            \"m\": { \".validate\": \"newData.val() == 1\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"doe\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^([a-z]{3,10}|p[0-9]{1,2})-[a-z0-9]{6,40}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['a', 't']) && newData.child('t').val() == now && (!newData.child('m').exists() || newData.child('a').val() == 'medaille')\",\n            \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^(film|boek|vereffen|kosten|weekmenu|voorraad|bier|training|run|taak|recept|wijn|drank|kroon|medaille|arcade|arcadetop|p1|p2|p3|p5|p10|p15)$/)\" },\n            \"t\": { \".validate\": true },\n            \"m\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)\" },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"cc\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['u', 't']) && newData.child('t').val() == now\",\n          \"u\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{3,25}$/)\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"media\": {\n        \"$p\": {\n          \"$s\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && ($s == 'tv' || $s == 'kast' || $s == 'bank') && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['l', 't']) && newData.child('t').val() == now\",\n            \"l\": { \".validate\": \"newData.isString() && newData.val().length <= 6000\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"tafel\": {\n        \"$tafel\": {\n          \".write\": \"$tafel.matches(/^[a-z]{3,10}-(bke|vier)$/)\",\n          \".validate\": \"newData.hasChildren(['s', 'z', 't']) && newData.child('t').val() == now\",\n          \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'bke' || newData.val() == 'vier')\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"b\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"bn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"z\": { \".validate\": \"newData.isString() && newData.val().length <= 42\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"judo\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['b', 't']) && newData.child('t').val() == now\",\n          \"b\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" },\n          \"c\": { \".validate\": \"newData.isString() && newData.val().length <= 40\" },\n          \"f\": { \".validate\": \"newData.isString() && newData.val().length <= 40\" },\n          \"x\": { \".validate\": \"newData.isString() && newData.val().length <= 300\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"vriend\": {\n        \"$p\": {\n          \"$q\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $q.matches(/^[a-z0-9]{16}$/) && $p != $q && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.val() == now\"\n          }\n        }\n      },\n      \"lob\": {\n        \"$spel\": {\n          \".write\": \"$spel.matches(/^[a-z]{3,12}$/)\",\n          \".validate\": \"newData.hasChildren(['s', 'a', 't']) && newData.child('t').val() == now\",\n          \"s\": { \".validate\": \"newData.isString() && newData.val() == $spel\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"b\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"bn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"c\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Z0-9]{6}$/)\" },\n          \"g\": { \".validate\": \"newData.isNumber() && newData.val() <= now\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"klob\": {\n        \"$kamer\": {\n          \".validate\": \"$kamer.matches(/^[a-z0-9]{16}$/)\",\n          \"$spel\": {\n            \".write\": \"$spel.matches(/^[a-z]{3,12}$/)\",\n            \".validate\": \"newData.hasChildren(['s', 'a', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && newData.val() == $spel\" },\n            \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n            \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n            \"m\": {\n              \"$p\": { \".validate\": \"$p.matches(/^[a-z0-9]{16}$/) && newData.isString() && newData.val().length <= 20\" }\n            },\n            \"c\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Z0-9]{6}$/)\" },\n            \"n\": { \".validate\": \"newData.isNumber() && newData.val() >= 2 && newData.val() <= 8\" },\n            \"g\": { \".validate\": \"newData.isNumber() && newData.val() <= now\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      }\n    },\n    \"eig\": {\n      \"$p\": {\n        \".validate\": \"$p.matches(/^[a-z0-9]{16}$/)\",\n        \"s\": { \".write\": \"auth != null && !data.exists() && newData.exists()\", \".validate\": \"newData.isString() && newData.val().length >= 24 && newData.val().length <= 64\" },\n        \"u\": {\n          \"$uid\": { \".write\": \"auth != null && auth.uid == $uid && !data.exists() && newData.val() == root.child('eig/' + $p + '/s').val()\", \".validate\": \"newData.isString()\" }\n        },\n        \"$anders\": { \".validate\": false }\n      }\n    }\n  }\n}\n";
+const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,\n    \"r\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \".write\": \"$ruimte.length == 32\",\n        \"$soort\": {\n          \".validate\": \"$soort.matches(/^[a-z]{3,16}$/)\",\n          \"$id\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 1000000 && newData.child('t').isNumber()\"\n          }\n        }\n      }\n    },\n    \"g\": {\n      \"$kamer\": {\n        \".read\": \"$kamer.length == 32\",\n        \".write\": \"$kamer.length == 32\",\n        \"$soort\": {\n          \".validate\": \"$soort == 'p' || $soort == 'm'\",\n          \"$id\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 200000 && newData.child('t').isNumber()\"\n          }\n        }\n      }\n    },\n    \"s\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \".write\": \"$ruimte.length == 32\",\n        \"$bestand\": {\n          \"$deel\": {\n            \".validate\": \"newData.child('v').isString() && newData.child('v').val().length < 3000000\"\n          }\n        }\n      }\n    },\n    \"b\": {\n      \".read\": true,\n      \"g\": {\n        \"$gerecht\": {\n          \"$apparaat\": {\n            \".write\": \"$gerecht.matches(/^[a-z0-9-]{1,80}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n            \"basis\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"d\": {\n              \"$veld\": { \".validate\": \"$veld.matches(/^(i|zoet|zuur|zout|pikant|vet|bitter)$/) && newData.isNumber() && newData.val() >= -5 && newData.val() <= 5\" }\n            },\n            \"kp\": { \"$n\": { \".validate\": \"newData.isString() && newData.val().length < 30\" } },\n            \"km\": { \"$n\": { \".validate\": \"newData.isString() && newData.val().length < 30\" } },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"e\": {\n        \"$paar\": {\n          \"$apparaat\": {\n            \".write\": \"$paar.matches(/^[a-z0-9-]{1,170}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['bier', 'o', 't']) && newData.child('t').val() == now && (newData.child('o').val() == 1 || newData.child('o').val() == -1)\",\n            \"bier\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"stijl\": { \".validate\": \"newData.isString() && newData.val().length < 40\" },\n            \"gerecht\": { \".validate\": \"newData.isString() && newData.val().length < 90\" },\n            \"gnaam\": { \".validate\": \"newData.isString() && newData.val().length < 80\" },\n            \"basis\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length < 310\" },\n            \"o\": { \".validate\": true },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"p\": {\n        \"$bier\": {\n          \"$apparaat\": {\n            \".write\": \"$bier.matches(/^[bn]-[a-z0-9-]{1,80}$/) && $apparaat.matches(/^[a-z0-9]{16}$/)\",\n            \".validate\": \"newData.hasChildren(['naam', 'p', 't']) && newData.child('t').val() == now\",\n            \"naam\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"stijl\": { \".validate\": \"newData.isString() && newData.val().length < 32\" },\n            \"id\": { \".validate\": \"newData.isString() && newData.val().length < 32\" },\n            \"nieuw\": { \".validate\": \"newData.isNumber()\" },\n            \"p\": {\n              \"aroma\": { \"$a\": { \".validate\": \"$a.matches(/^[a-z]{2,16}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 3\" } },\n              \"$veld\": { \".validate\": \"$veld.matches(/^(abv|body|koolzuur|zoet|zuur|zout|pikant|vet|bitter)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" }\n            },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"s\": {\n        \"$apparaat\": {\n          \".write\": \"$apparaat.matches(/^[a-z0-9]{16}$/)\",\n          \".validate\": \"newData.hasChildren(['inst', 't']) && newData.child('inst').isString() && newData.child('inst').val().length < 6100 && newData.child('t').val() == now\",\n          \"$veld\": { \".validate\": \"$veld == 'inst' || $veld == 't'\" }\n        }\n      },\n      \"n\": {\n        \"$apparaat\": {\n          \"$id\": {\n            \".write\": \"$apparaat.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{6,40}$/)\",\n            \".validate\": \"newData.hasChildren(['tekst', 't']) && newData.child('t').val() == now\",\n            \"tekst\": { \".validate\": \"newData.isString() && newData.val().length < 500\" },\n            \"bier\": { \".validate\": \"newData.isString() && newData.val().length < 60\" },\n            \"gerecht\": { \".validate\": \"newData.isString() && newData.val().length < 80\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"k\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^k[a-z0-9]{8,30}$/) && !data.exists() && newData.exists()\",\n          \".validate\": \"newData.hasChildren(['d', 's', 't']) && newData.child('d').isString() && newData.child('d').val().length < 20000 && newData.child('s').isString() && newData.child('s').val().length < 200 && newData.child('t').val() == now\",\n          \"$veld\": { \".validate\": \"$veld == 'd' || $veld == 's' || $veld == 't'\" }\n        }\n      }\n    },\n    \"f\": {\n      \".read\": true,\n      \"$id\": {\n        \".write\": \"$id.matches(/^[a-z0-9]{8,40}$/) && !data.exists() && newData.exists()\",\n        \".validate\": \"newData.hasChildren(['v', 't']) && newData.child('v').isString() && newData.child('v').val().length < 20000 && newData.child('t').val() == now\",\n        \"$veld\": {\n          \".validate\": \"$veld == 'v' || $veld == 't'\"\n        }\n      }\n    },\n    \"h\": {\n      \".read\": true,\n      \"$spel\": {\n        \"$datum\": {\n          \"$speler\": {\n            \".write\": \"$spel.matches(/^[a-z]{3,16}$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $speler.matches(/^[a-z0-9]{16}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $speler + '/s').exists() || (auth != null && root.child('eig/' + $speler + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['naam', 'av', 's', 't']) && newData.child('t').val() == now\",\n            \"naam\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"av\": { \".validate\": \"newData.isString() && newData.val().length < 64\" },\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n            \"x\": { \".validate\": \"newData.isString() && newData.val().length <= 100\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      }\n    },\n    \"p\": {\n      \"$ruimte\": {\n        \".read\": \"$ruimte.length == 32\",\n        \"$soort\": {\n          \"$id\": {\n            \".write\": \"$ruimte.length == 32 && $soort.matches(/^[a-z]{3,16}$/) && $id.length <= 64 && !data.exists() && newData.exists()\",\n            \".validate\": \"newData.hasChildren(['v', 't']) && newData.child('v').isString() && newData.child('v').val().length < 1000000 && newData.child('t').val() == now\",\n            \"$veld\": {\n              \".validate\": \"$veld == 'v' || $veld == 't'\"\n            }\n          }\n        }\n      }\n    },\n    \"kas\": {\n      \".read\": true,\n      \"on\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['n', 'r', 't']) && newData.child('t').isNumber() && newData.child('t').val() <= now\",\n          \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().length < 64\" },\n          \"z\": { \".validate\": \"newData.isString() && newData.val().length <= 80\" },\n          \"r\": { \".validate\": \"newData.isString() && newData.val().matches(/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|weg|k-[a-z0-9]{16})$/)\" },\n          \"e\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{0,8}$/)\" },\n          \"ti\": { \".validate\": \"newData.isString() && newData.val().length <= 24\" },\n          \"j\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" },\n          \"sp\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{0,12}$/)\" },\n          \"sc\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999999\" },\n          \"x\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 40\" },\n          \"y\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 40\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"chat\": {\n        \"$zaal\": {\n          \"$datum\": {\n            \"$id\": {\n              \".write\": \"$zaal.matches(/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $id.matches(/^[a-z0-9]{10,20}$/) && !data.exists() && newData.exists()\",\n              \".validate\": \"newData.hasChildren(['p', 'n', 'm', 't']) && newData.child('t').val() == now\",\n              \"p\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + newData.val() + '/s').exists() || (auth != null && root.child('eig/' + newData.val() + '/u/' + auth.uid).exists()))\" },\n              \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n              \"m\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 120\" },\n              \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n              \"t\": { \".validate\": true },\n              \"$anders\": { \".validate\": false }\n            }\n          }\n        }\n      },\n      \"kamer\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \"n\": { \".validate\": \"newData.isString() && newData.val().length <= 30\" },\n          \"v\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"mu\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"j\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() < 20\" },\n          \"m\": {\n            \"$slot\": { \".validate\": \"$slot.matches(/^[a-z0-9]{1,8}$/) && newData.isString() && newData.val().length <= 40\" }\n          },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"koop\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['i', 't']) && newData.child('t').val() == now\",\n            \"i\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n            \"w\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-w[0-9][0-9]$/)\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"zeld\": {\n        \"$week\": {\n          \"$item\": {\n            \"$p\": {\n              \".write\": \"$week.matches(/^20[0-9][0-9]-w[0-9][0-9]$/) && $item.matches(/^[a-z]{2,24}$/) && $p.matches(/^[a-z0-9]{16}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n              \".validate\": \"newData.val() == now\"\n            }\n          }\n        }\n      },\n      \"ruil\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^[a-z0-9]{10,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + newData.child('v').val() + '/s').exists() || (auth != null && root.child('eig/' + newData.child('v').val() + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['v', 'n', 't'])\",\n          \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"n\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"vn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"nn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"gi\": { \".validate\": \"newData.isString() && newData.val().length <= 200\" },\n          \"wi\": { \".validate\": \"newData.isString() && newData.val().length <= 200\" },\n          \"gp\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n          \"wp\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\" },\n          \"a\": {\n            \".write\": \"!data.exists() && newData.exists() && ((!root.child('eig/' + root.child('kas/ruil/' + $id + '/v').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/ruil/' + $id + '/v').val() + '/u/' + auth.uid).exists())) || (!root.child('eig/' + root.child('kas/ruil/' + $id + '/n').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/ruil/' + $id + '/n').val() + '/u/' + auth.uid).exists())))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'j' || newData.val() == 'n' || newData.val() == 'w')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          },\n          \"t\": { \".validate\": \"(!data.exists() && newData.val() == now) || newData.val() == data.val()\" },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"bez\": {\n        \"$k\": {\n          \"$b\": {\n            \".write\": \"$k.matches(/^[a-z0-9]{16}$/) && $b.matches(/^[a-z0-9]{16}$/) && $k != $b && (!root.child('eig/' + $b + '/s').exists() || (auth != null && root.child('eig/' + $b + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.val() == now\"\n          }\n        }\n      },\n      \"schat\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isNumber()\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"rad\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isNumber()\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"potje\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['d', 's', 't']) && newData.child('t').val() == now\",\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'bke' || newData.val() == 'vier')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"dier\": {\n        \"$p\": {\n          \"$d\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $d.matches(/^[a-z]{2,24}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \"e\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"w\": { \".validate\": \"newData.isNumber() && newData.val() <= now\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n            \"x\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"l\": { \".validate\": \"newData.isString() && newData.val().length <= 10\", \".write\": \"root.child('kas/dier/' + $p + '/' + $d).exists() && newData.exists()\" },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"zorg\": {\n        \"$p\": {\n          \"$datum\": {\n            \"$w\": {\n              \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $w.matches(/^[a-z0-9]{16}$/) && $datum.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $w + '/s').exists() || (auth != null && root.child('eig/' + $w + '/u/' + auth.uid).exists()))\",\n              \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n              \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n              \"t\": { \".validate\": true },\n              \"$anders\": { \".validate\": false }\n            }\n          }\n        }\n      },\n      \"oppas\": {\n        \"$id\": {\n          \".write\": \"$id.matches(/^[a-z0-9]{10,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + newData.child('v').val() + '/s').exists() || (auth != null && root.child('eig/' + newData.child('v').val() + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['v', 'n', 'd', 'p', 'van', 'tot', 't'])\",\n          \"v\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"n\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"vn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"nn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n          \"p\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 100\" },\n          \"van\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n          \"tot\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n          \"a\": {\n            \".write\": \"!data.exists() && newData.exists() && ((!root.child('eig/' + root.child('kas/oppas/' + $id + '/v').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/oppas/' + $id + '/v').val() + '/u/' + auth.uid).exists())) || (!root.child('eig/' + root.child('kas/oppas/' + $id + '/n').val() + '/s').exists() || (auth != null && root.child('eig/' + root.child('kas/oppas/' + $id + '/n').val() + '/u/' + auth.uid).exists())))\",\n            \".validate\": \"newData.hasChildren(['s', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'j' || newData.val() == 'n' || newData.val() == 'w')\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          },\n          \"t\": { \".validate\": \"(!data.exists() && newData.val() == now) || newData.val() == data.val()\" },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"asiel\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['d', 't']) && newData.child('t').val() == now\",\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{2,24}$/)\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"arc\": {\n        \"$spel\": {\n          \"$p\": {\n            \".write\": \"($spel.matches(/^(python|blokken|ruimtevloot|tonnen|kaas|muur|eend|rotsen)$/) && $p.matches(/^[a-z0-9]{16}$/) && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))) || (auth != null && root.child('beheer/' + auth.uid).exists() && !newData.exists())\",\n            \".validate\": \"newData.hasChildren(['s', 'n', 't']) && newData.child('t').val() == now && (!data.exists() || newData.child('s').val() > data.child('s').val())\",\n            \"s\": { \".validate\": \"newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999999\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"pc\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^[a-z0-9]{8,24}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['s', 'd', 'u', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z]{3,16}$/)\" },\n            \"d\": { \".validate\": \"newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)\" },\n            \"u\": { \".validate\": \"newData.isString() && newData.val().matches(/^[wvgo]$/)\" },\n            \"m\": { \".validate\": \"newData.val() == 1\" },\n            \"n\": { \".validate\": \"newData.isString() && newData.val().length >= 1 && newData.val().length <= 20\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"doe\": {\n        \"$p\": {\n          \"$id\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $id.matches(/^([a-z]{3,10}|p[0-9]{1,2})-[a-z0-9]{6,40}$/) && !data.exists() && newData.exists() && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['a', 't']) && newData.child('t').val() == now && (!newData.child('m').exists() || newData.child('a').val() == 'medaille')\",\n            \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^(film|boek|vereffen|kosten|weekmenu|voorraad|bier|training|run|taak|recept|wijn|drank|kroon|medaille|arcade|arcadetop|p1|p2|p3|p5|p10|p15)$/)\" },\n            \"t\": { \".validate\": true },\n            \"m\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{2,20}$/)\" },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"cc\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['u', 't']) && newData.child('t').val() == now\",\n          \"u\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{3,25}$/)\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"media\": {\n        \"$p\": {\n          \"$s\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $s.matches(/^(tv|kast|bank|tap|reis|klok|wijn)$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.hasChildren(['l', 't']) && newData.child('t').val() == now\",\n            \"l\": { \".validate\": \"newData.isString() && newData.val().length <= 6000\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      },\n      \"tafel\": {\n        \"$tafel\": {\n          \".write\": \"$tafel.matches(/^[a-z]{3,10}-(bke|vier)$/)\",\n          \".validate\": \"newData.hasChildren(['s', 'z', 't']) && newData.child('t').val() == now\",\n          \"s\": { \".validate\": \"newData.isString() && (newData.val() == 'bke' || newData.val() == 'vier')\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"b\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"bn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"z\": { \".validate\": \"newData.isString() && newData.val().length <= 42\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"judo\": {\n        \"$p\": {\n          \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n          \".validate\": \"newData.hasChildren(['b', 't']) && newData.child('t').val() == now\",\n          \"b\": { \".validate\": \"newData.isNumber() && newData.val() >= 0 && newData.val() <= 20\" },\n          \"c\": { \".validate\": \"newData.isString() && newData.val().length <= 40\" },\n          \"f\": { \".validate\": \"newData.isString() && newData.val().length <= 40\" },\n          \"x\": { \".validate\": \"newData.isString() && newData.val().length <= 300\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"vriend\": {\n        \"$p\": {\n          \"$q\": {\n            \".write\": \"$p.matches(/^[a-z0-9]{16}$/) && $q.matches(/^[a-z0-9]{16}$/) && $p != $q && (!root.child('eig/' + $p + '/s').exists() || (auth != null && root.child('eig/' + $p + '/u/' + auth.uid).exists()))\",\n            \".validate\": \"newData.val() == now\"\n          }\n        }\n      },\n      \"lob\": {\n        \"$spel\": {\n          \".write\": \"$spel.matches(/^[a-z]{3,12}$/)\",\n          \".validate\": \"newData.hasChildren(['s', 'a', 't']) && newData.child('t').val() == now\",\n          \"s\": { \".validate\": \"newData.isString() && newData.val() == $spel\" },\n          \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n          \"b\": { \".validate\": \"newData.isString() && newData.val().length <= 16\" },\n          \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"bn\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n          \"c\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Z0-9]{6}$/)\" },\n          \"g\": { \".validate\": \"newData.isNumber() && newData.val() <= now\" },\n          \"t\": { \".validate\": true },\n          \"$anders\": { \".validate\": false }\n        }\n      },\n      \"klob\": {\n        \"$kamer\": {\n          \".validate\": \"$kamer.matches(/^[a-z0-9]{16}$/)\",\n          \"$spel\": {\n            \".write\": \"$spel.matches(/^[a-z]{3,12}$/)\",\n            \".validate\": \"newData.hasChildren(['s', 'a', 't']) && newData.child('t').val() == now\",\n            \"s\": { \".validate\": \"newData.isString() && newData.val() == $spel\" },\n            \"a\": { \".validate\": \"newData.isString() && newData.val().matches(/^[a-z0-9]{16}$/)\" },\n            \"an\": { \".validate\": \"newData.isString() && newData.val().length <= 20\" },\n            \"m\": {\n              \"$p\": { \".validate\": \"$p.matches(/^[a-z0-9]{16}$/) && newData.isString() && newData.val().length <= 20\" }\n            },\n            \"c\": { \".validate\": \"newData.isString() && newData.val().matches(/^[A-Z0-9]{6}$/)\" },\n            \"n\": { \".validate\": \"newData.isNumber() && newData.val() >= 2 && newData.val() <= 8\" },\n            \"g\": { \".validate\": \"newData.isNumber() && newData.val() <= now\" },\n            \"t\": { \".validate\": true },\n            \"$anders\": { \".validate\": false }\n          }\n        }\n      }\n    },\n    \"eig\": {\n      \"$p\": {\n        \".write\": \"auth != null && root.child('beheer/' + auth.uid).exists() && !newData.exists()\",\n        \".validate\": \"$p.matches(/^[a-z0-9]{16}$/)\",\n        \"s\": { \".write\": \"auth != null && !data.exists() && newData.exists()\", \".validate\": \"newData.isString() && newData.val().length >= 24 && newData.val().length <= 64\" },\n        \"u\": {\n          \"$uid\": { \".write\": \"auth != null && auth.uid == $uid && !data.exists() && newData.val() == root.child('eig/' + $p + '/s').val()\", \".validate\": \"newData.isString()\" }\n        },\n        \"$anders\": { \".validate\": false }\n      }\n    }\n  }\n}\n";
   /** Tekst naar het klembord; geeft een Promise met true als het lukte. */
   function copy(text) {
     const old = () => {
@@ -42,12 +55,12 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         const ta = document.createElement('textarea');
         ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
         document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
-      } catch (e) {}
+      } catch (e) { /* oude WebView: niet erg */ }
       return ok;
     };
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => old());
-    } catch (e) {}
+    } catch (e) { /* kopieren kan niet: niet erg */ }
     return Promise.resolve(old());
   }
 
@@ -55,7 +68,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   const GAME_NAMES = { dampoe: 'Dampoe Wars', pressure: 'High Pressure', schaken: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', vijfworp: 'Vijfworp', kudde: 'Eenhoornkudde', tekenen: 'Teken & Raad', weerwolven: 'Weerwolven der Royalen', verbinding: 'Verbinding testen' };
   const pageDir = (function () { const p = location.pathname.split('/').filter(Boolean); if (p.length && !/\.html?$/.test(p[p.length - 1])) return p[p.length - 1]; return p.length > 1 ? p[p.length - 2] : ''; })();
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { stil(e, 'opslaan'); } };
 
   let via = null;        // welke verbinding nu loopt: 'near' | 'inet' | null
   let multi = false;     // groepsspel?
@@ -87,56 +100,74 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
 
   /** Kaartje uit de speelzaal van het kasteel (Royal Lounge Castle): beide spelers kregen dezelfde spelcode, dus het spel
       verbindt meteen via internet, zonder code overtypen. Geldt alleen voor dit spel en twee minuten lang. */
+  /** Een kaartje voor dit spel, met een goede rol en code, van de laatste twee minuten. */
+  function geldigTicket(t) {
+    return !!t && t.spel === pageDir && (t.rol === 'host' || t.rol === 'join') && /^[A-Z0-9]{6}$/.test(t.code || '') && Date.now() - (+t.at || 0) < 120000;
+  }
   function lobbyTicket() {
     try {
       const t = JSON.parse(lsGet('w2-lobby') || 'null');
-      if (t && t.spel === pageDir && (t.rol === 'host' || t.rol === 'join') && /^[A-Z0-9]{6}$/.test(t.code || '') && Date.now() - (+t.at || 0) < 120000) return t;
-    } catch (e) {}
+      if (geldigTicket(t)) return t;
+    } catch (e) { /* kapotte of lege opslag: standaard houden */ }
     return null;
   }
   /** Spel maken of meedoen, op de gekozen manier. */
+  /** Internet of dichtbij: wat gevraagd is, of wat er wel kan. */
+  function kiesManier(mode, m) {
+    if (mode === 'inet' && !inetOK()) mode = 'near';
+    if (mode === 'near' && !nearOK(m)) mode = inetOK() ? 'inet' : 'near';
+    return mode;
+  }
   function start(fn, m, name, mode) {
     name = name || 'Speler';
     stopTok++;
     // Kaartje uit het kasteel: speelzaal (twee telefoons) of een speltafel in een kamer (ook groepsspellen, multi).
     const ticket = lobbyTicket();
-    if (ticket && ticket.rol === fn && !!ticket.multi === !!m && inetOK()) {
-      try { localStorage.removeItem('w2-lobby'); } catch (e) {}
-      last = { fn, multi: !!m, name };
-      multi = !!m;
-      if (via === 'near' && native) { try { native.stop(); } catch (e) {} }
-      via = 'inet';
-      if (fn === 'host') INET.host(name, { multi: !!m, game: pageDir, code: ticket.code });
-      else { deliver({ type: 'searching' }); INET.join(name, ticket.code, { multi: !!m, game: pageDir }); }
-      drawBadges();
-      return;
-    }
+    if (ticket && ticket.rol === fn && !!ticket.multi === !!m && inetOK()) { startTicket(fn, m, name, ticket); return; }
     last = { fn, multi: m, name };
     multi = m;
-    if (mode === 'inet' && !inetOK()) mode = 'near';
-    if (mode === 'near' && !nearOK(m)) mode = inetOK() ? 'inet' : 'near';
-    if (mode === 'inet') {
-      if (via === 'near' && native) { try { native.stop(); } catch (e) {} }   // de "gestopt" van dichtbij komt er niet meer doorheen
-      via = 'inet';
-      if (fn === 'host') {
-        const was = INET.info();
-        INET.host(name, { multi: m, game: pageDir });
-        // Bij twee spelers is de code het volgende wat je nodig hebt: meteen laten zien. Bij een groepsspel staat hij in het balkje.
-        if (!m && !(was.active && was.role === 'host')) showHostSheet();
-      } else {
-        deliver({ type: 'searching' });
-        showCodeSheet();
-      }
-    } else {
-      if (via === 'inet' && INET) INET.stop(true);
-      closeSheet();
-      via = 'near';
-      if (native) {
-        if (fn === 'host') (m ? native.hostMulti : native.host).call(native, name);
-        else (m ? native.joinMulti : native.join).call(native, name);
-      }
-    }
+    if (kiesManier(mode, m) === 'inet') startInet(fn, m, name);
+    else startNear(fn, m, name);
     drawBadges();
+  }
+  // dichtbij stoppen als we via internet verder gaan (de "gestopt" van dichtbij komt er niet meer doorheen)
+  function stopNear() {
+    if (via === 'near' && native) { try { native.stop(); } catch (e) { /* was al gesloten: niet erg */ } }
+  }
+  /** Met het kaartje uit het kasteel meteen via internet, met de code van het kaartje. */
+  function startTicket(fn, m, name, ticket) {
+    try { localStorage.removeItem('w2-lobby'); } catch (e) { stil(e, 'opslaan'); }
+    last = { fn, multi: !!m, name };
+    multi = !!m;
+    stopNear();
+    via = 'inet';
+    if (fn === 'host') INET.host(name, { multi: !!m, game: pageDir, code: ticket.code });
+    else { deliver({ type: 'searching' }); INET.join(name, ticket.code, { multi: !!m, game: pageDir }); }
+    drawBadges();
+  }
+  /** Via internet: maken (en de code laten zien) of meedoen (code intypen). */
+  function startInet(fn, m, name) {
+    stopNear();
+    via = 'inet';
+    if (fn === 'host') {
+      const was = INET.info();
+      INET.host(name, { multi: m, game: pageDir });
+      // Bij twee spelers is de code het volgende wat je nodig hebt: meteen laten zien. Bij een groepsspel staat hij in het balkje.
+      if (!m && !(was.active && was.role === 'host')) showHostSheet();
+    } else {
+      deliver({ type: 'searching' });
+      showCodeSheet();
+    }
+  }
+  /** Dichtbij (Nearby, alleen in de app). */
+  function startNear(fn, m, name) {
+    if (via === 'inet' && INET) INET.stop(true);
+    closeSheet();
+    via = 'near';
+    if (native) {
+      if (fn === 'host') (m ? native.hostMulti : native.host).call(native, name);
+      else (m ? native.joinMulti : native.join).call(native, name);
+    }
   }
   function switchTo(mode) {
     lsSet('w2-net-via', mode);
@@ -215,7 +246,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         if (!html) { el.remove(); return; }
         if (el.outerHTML !== html) { const t = document.createElement('template'); t.innerHTML = html; el.replaceWith(t.content.firstChild); }
       });
-    } catch (e) {}
+    } catch (e) { stil(e, 'knopje bijwerken'); }
   }
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest ? e.target.closest('[data-w2net]') : null;
@@ -331,14 +362,14 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       else if (b.dataset.w === 'near') switchTo('near');
     });
     input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-    try { input.focus(); input.select(); } catch (e) {}
+    try { input.focus(); input.select(); } catch (e) { /* oude WebView: niet erg */ }
   }
   function showCodeError(text) {
     if (sheet.kind !== 'code' || !sheet.el) return;
     const input = sheet.el.querySelector('#w2n-code'), go = sheet.el.querySelector('[data-w=go]'), err = sheet.el.querySelector('#w2n-err');
     err.hidden = false; err.textContent = text;
     go.disabled = false; go.textContent = 'Opnieuw proberen'; input.disabled = false;
-    try { input.focus(); } catch (e) {}
+    try { input.focus(); } catch (e) { /* oude WebView: niet erg */ }
   }
   function showModeSheet() {
     const cur = via || pref(multi);
@@ -365,37 +396,45 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         get() { return function () { if (sheet.kind) { sheet.cancel(); return true; } return pageBack ? pageBack() : false; }; },
         set(fn) { pageBack = fn; }
       });
-    } catch (e) {}
+    } catch (e) { /* terugknop kan hier niet worden ingesteld: niet erg */ }
   })();
 
   // Uitleg bij foutcodes van Nearby, in gewone taal
+  // Uitleg bij foutcodes van Nearby en internet, in gewone taal (vaste teksten; de rest staat in explain)
+  const UITLEG = {
+    'bt-off': 'Bluetooth staat uit. Zet Bluetooth aan (in vliegtuigmodus mag dat) en probeer opnieuw.',
+    'location-off': 'Locatie staat uit. Zonder locatie vindt Android geen telefoons in de buurt. Zet Locatie aan en probeer opnieuw.',
+    'gms': 'Google Play-services ontbreekt of moet worden bijgewerkt. Werk het bij via de Play Store; zonder Play-services werkt spelen met meer telefoons niet.',
+    'permission-blocked': 'De app mag geen telefoons in de buurt zoeken. Zet bij Rechten "Apparaten in de buurt" en "Locatie" aan (ongeveer is genoeg); het scherm daarvoor is net geopend.',
+    'nearby-timeout': 'De verbinding in de buurt reageert niet. Probeer het nog eens; helpt dat niet, zet Bluetooth even uit en aan of herstart de telefoon.',
+    'too-big': 'Er ging iets mis bij het versturen (bericht te groot). Meld dit even.',
+    'inet-rules': 'Spelen via internet staat nog niet aan: de database-regels in Firebase moeten eerst worden bijgewerkt (in de app: Instellingen › Samen › Database-regels kopiëren).',
+    'inet-nohost': 'Geen spel gevonden met deze code. Klopt de code, en staat het spel bij de ander nog open?',
+    'inet-busy': 'Dat spel is al begonnen of zit vol.',
+    'inet-code': 'Die code klopt niet. Een spelcode heeft 6 letters en cijfers.',
+    'inet-crypto': 'Deze browser kan niet via internet spelen (te oud, of de pagina is niet beveiligd geopend).',
+    'permission': 'Zonder toestemming voor Apparaten in de buurt en Locatie (ongeveer is genoeg) kan de app geen andere telefoon vinden. Zet die aan via Instellingen › Apps › W2 Apps › Rechten.',
+    '8007': 'Bluetooth of wifi lijkt uit te staan. Zet Bluetooth aan (in vliegtuigmodus mag dat) en probeer opnieuw.',
+    '8008': 'De verbinding was nog bezig. Ga terug, open het spel opnieuw en probeer nog een keer.',
+    '8050': 'Een andere app gebruikt de verbinding in de buurt al. Sluit die app en probeer opnieuw.',
+    '8011': 'Kon geen verbinding maken. Houd de telefoons dicht bij elkaar en probeer opnieuw.',
+    '8012': 'De andere telefoon is net buiten bereik of gestopt. Probeer opnieuw.',
+    '13': 'Er ging iets mis met Google Play-services. Herstart de app en probeer opnieuw.',
+  };
+  // codes met dezelfde uitleg
+  [['17', '8007'], ['8001', '8008'], ['8002', '8008'], ['8', '13']].forEach(([n, z]) => { UITLEG[n] = UITLEG[z]; });
   function explain(ev) {
     const c = String(ev.code || '');
-    if (c === 'bt-off') return 'Bluetooth staat uit. Zet Bluetooth aan (in vliegtuigmodus mag dat) en probeer opnieuw.';
-    if (c === 'location-off') return 'Locatie staat uit. Zonder locatie vindt Android geen telefoons in de buurt. Zet Locatie aan en probeer opnieuw.';
-    if (c === 'gms') return 'Google Play-services ontbreekt of moet worden bijgewerkt. Werk het bij via de Play Store; zonder Play-services werkt spelen met meer telefoons niet.';
-    if (c === 'permission-blocked') return 'De app mag geen telefoons in de buurt zoeken. Zet bij Rechten "Apparaten in de buurt" en "Locatie" aan (ongeveer is genoeg); het scherm daarvoor is net geopend.';
-    if (c === 'nearby-timeout') return 'De verbinding in de buurt reageert niet. Probeer het nog eens; helpt dat niet, zet Bluetooth even uit en aan of herstart de telefoon.';
-    if (c === 'too-big') return 'Er ging iets mis bij het versturen (bericht te groot). Meld dit even.';
     if (c === 'inet-offline') return 'Geen internet, dus via internet spelen kan nu niet.' + (native ? ' Zit je bij elkaar? Kies dan Dichtbij (Bluetooth en wifi).' : ' Samen op één telefoon of tegen de computer kan wel.');
-    if (c === 'inet-rules') return 'Spelen via internet staat nog niet aan: de database-regels in Firebase moeten eerst worden bijgewerkt (in de app: Instellingen › Samen › Database-regels kopiëren).';
-    if (c === 'inet-nohost') return 'Geen spel gevonden met deze code. Klopt de code, en staat het spel bij de ander nog open?';
-    if (c === 'inet-busy') return 'Dat spel is al begonnen of zit vol.';
     if (c === 'inet-other') return 'Deze code is van een ander spel' + (GAME_NAMES[ev.game] ? ' (' + GAME_NAMES[ev.game] + ')' : '') + '. Open hetzelfde spel als de ander en probeer het daar.';
-    if (c === 'inet-code') return 'Die code klopt niet. Een spelcode heeft 6 letters en cijfers.';
-    if (c === 'inet-crypto') return 'Deze browser kan niet via internet spelen (te oud, of de pagina is niet beveiligd geopend).';
-    if (c === 'permission') return 'Zonder toestemming voor Apparaten in de buurt en Locatie (ongeveer is genoeg) kan de app geen andere telefoon vinden. Zet die aan via Instellingen › Apps › W2 Apps › Rechten.';
-    if (c === '8007' || c === '17') return 'Bluetooth of wifi lijkt uit te staan. Zet Bluetooth aan (in vliegtuigmodus mag dat) en probeer opnieuw.';
+    if (Object.prototype.hasOwnProperty.call(UITLEG, c)) return UITLEG[c];
     if (/^80(29|3\d)$/.test(c)) return 'De app mist toestemming (' + c + '). Geef W2 Apps toestemming voor Apparaten in de buurt én Locatie (ongeveer is genoeg) via Instellingen › Apps › W2 Apps › Rechten, en probeer opnieuw.';
-    if (c === '8008' || c === '8001' || c === '8002') return 'De verbinding was nog bezig. Ga terug, open het spel opnieuw en probeer nog een keer.';
-    if (c === '8050') return 'Een andere app gebruikt de verbinding in de buurt al. Sluit die app en probeer opnieuw.';
-    if (c === '8011') return 'Kon geen verbinding maken. Houd de telefoons dicht bij elkaar en probeer opnieuw.';
-    if (c === '8012') return 'De andere telefoon is net buiten bereik of gestopt. Probeer opnieuw.';
-    if (c === '13' || c === '8') return 'Er ging iets mis met Google Play-services. Herstart de app en probeer opnieuw.';
     return 'Er ging iets mis (' + (ev.where || '') + ' ' + c + '). Check of Bluetooth, wifi en locatie aanstaan en probeer opnieuw.';
   }
 
   window.W2 = {
+    /** Bewust opgevangen fout in het logboek zetten: W2.stil(e, 'opslaan'). */
+    stil,
     inApp: !!native,
     net: {
       available: () => !!native || inetOK(),
@@ -453,7 +492,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       diag() { try { return native && native.diag ? JSON.parse(native.diag()) : null; } catch (e) { return null; } },
       fix(kind) { native && native.openSettings && native.openSettings(kind); },
       askPerms() { native && native.requestPerms && native.requestPerms(); },
-      note(t) { try { native && native.logNote && native.logNote(String(t)); } catch (e) {} },
+      note(t) { try { native && native.logNote && native.logNote(String(t)); } catch (e) { /* logboek zelf niet bereikbaar */ } },
       explain
     },
     /** Database-regels (voor Firebase) en ze kopiëren. */
@@ -473,7 +512,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     },
     // Gegevens doorgeven aan de app zelf (widgets op het startscherm, herinneringen). Vanaf native 9; daarvoor doet het niets.
     publish(key, obj) {
-      if (native && native.publish) { try { native.publish(String(key), JSON.stringify(obj)); } catch (e) {} }
+      if (native && native.publish) { try { native.publish(String(key), JSON.stringify(obj)); } catch (e) { stil(e, 'app-koppeling'); } }
     },
     // De widget van dit onderdeel is weer bij (ook als er niets veranderde): groen statusbolletje. Vanaf native 17;
     // hooguit eens per minuut per widget.
@@ -482,17 +521,17 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       const nu = Date.now(), k = String(key);
       if (nu - (versOp[k] || 0) < 60000) return;
       versOp[k] = nu;
-      try { native.widgetVers(k); } catch (e) {}
+      try { native.widgetVers(k); } catch (e) { stil(e, 'app-koppeling'); }
     },
     // Scherm aan houden zolang deze pagina het nodig heeft (hardlooptrainer, kookmodus). Vanaf native 8;
     // in de browser via de Wake Lock-API. Spellen houden het scherm vanzelf aan.
     awake(on) {
-      if (native && native.keepAwake) { try { native.keepAwake(!!on); } catch (e) {} return; }
+      if (native && native.keepAwake) { try { native.keepAwake(!!on); } catch (e) { stil(e, 'app-koppeling'); } return; }
       awakeWant = !!on;
       try {
         if (on && navigator.wakeLock && !awakeLock) navigator.wakeLock.request('screen').then(l => { awakeLock = l; if (!awakeWant) { l.release(); awakeLock = null; } }).catch(() => {});
         else if (!on && awakeLock) { awakeLock.release(); awakeLock = null; }
-      } catch (e) {}
+      } catch (e) { /* scherm aan houden lukt niet: niet erg */ }
     },
     // Meldingen (vanaf native 8): toestemming vragen. Geeft 'ok', 'blocked', 'off', 'ask' of 'n/a'.
     notify: {
@@ -550,7 +589,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
           const timers = [];
           const sr = new SR();
           sr.lang = 'nl-NL'; sr.interimResults = false; sr.maxAlternatives = 1; sr.continuous = false;
-          const opruimen = () => { try { sr.abort(); } catch (e) {} };
+          const opruimen = () => { try { sr.abort(); } catch (e) { /* was al gesloten: niet erg */ } };
           const af = r => {
             if (klaar) return; klaar = true;
             timers.forEach(clearTimeout);
@@ -565,7 +604,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
           let startTimer = null;
           const stopNu = stil => {
             clearTimeout(startTimer);   // zelf gestopt: dan geen melding dat het niet startte
-            try { sr.stop(); } catch (e) {}
+            try { sr.stop(); } catch (e) { /* was al gesloten: niet erg */ }
             if (stil) { opruimen(); af(metTekst('geannuleerd')); return; }
             timers.push(setTimeout(() => { opruimen(); af(metTekst('geannuleerd')); }, T.STOP_MS));
           };
@@ -581,7 +620,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     },
     // Scherm op volle helderheid (ticket laten scannen). Vanaf native 12; in de browser kan het niet.
     helder(on) {
-      if (native && native.brightness) { try { native.brightness(!!on); } catch (e) {} }
+      if (native && native.brightness) { try { native.brightness(!!on); } catch (e) { stil(e, 'app-koppeling'); } }
     },
     // Iets ophalen bij een van de vaste diensten van de Verzameling (TCGdex, MusicBrainz, Discogs…).
     // In de app via de app zelf (native 10), anders gewoon fetch. Geeft {status, body} of {status, b64, type}; status 0 = mislukt.
@@ -619,11 +658,11 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     async sendText(text) {
       text = String(text || '');
       if (!text) return false;
-      if (native && native.shareText) { try { if (native.shareText(text)) return 'menu'; } catch (e) {} }
+      if (native && native.shareText) { try { if (native.shareText(text)) return 'menu'; } catch (e) { stil(e, 'app-koppeling'); } }
       if (!native && navigator.share) {
         try { await navigator.share({ text }); return 'deel'; } catch (e) { if (e && e.name === 'AbortError') return false; }
       }
-      if (native && native.openLink) { try { if (native.openLink('https://wa.me/?text=' + encodeURIComponent(text))) return 'whatsapp'; } catch (e) {} }
+      if (native && native.openLink) { try { if (native.openLink('https://wa.me/?text=' + encodeURIComponent(text))) return 'whatsapp'; } catch (e) { stil(e, 'app-koppeling'); } }
       return (await copy(text)) ? 'klembord' : false;
     },
     // Delen naar W2 (native 11): wat je in een andere app via Delen naar W2 Apps stuurde.
@@ -649,7 +688,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         } catch (e) { return null; }
       },
       files() { const s = W2.shared.info(); return ((s && s.files) || []).filter(f => !f.fout).map(f => W2.shared.file(f.i)).filter(Boolean); },
-      clear() { try { native && native.shareClear && native.shareClear(); } catch (e) {} }
+      clear() { try { native && native.shareClear && native.shareClear(); } catch (e) { stil(e, 'app-koppeling'); } }
     }
   };
   let awakeLock = null, awakeWant = false, seq = 0;
@@ -659,10 +698,10 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   });
   // In een spel blijft het scherm aan (de app deed dat zelf al voor de oudste spellen; zo geldt het overal).
   const GAME_DIRS = ['backgammon', 'halma', 'schaken', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'verbinding', 'klaverjassen', 'dammen', 'zeeslag', 'pressure', 'explosie', 'infiltrant'];
-  if (GAME_DIRS.includes(pageDir)) { try { W2.awake(true); } catch (e) {} }
+  if (GAME_DIRS.includes(pageDir)) { try { W2.awake(true); } catch (e) { /* scherm aan houden lukt niet: niet erg */ } }
   // Liep er een spel via internet op de vorige pagina (ander spel geopend), dan gaat dat hier verder.
-  if (INET) { try { if (INET.resume()) { via = 'inet'; const i = INET.info(); multi = !!i.multi; last = { fn: i.role, multi, name: '' }; } } catch (e) {} }
-  if (!via) { try { if (native && native.isConnected()) via = 'near'; } catch (e) {} }
+  if (INET) { try { if (INET.resume()) { via = 'inet'; const i = INET.info(); multi = !!i.multi; last = { fn: i.role, multi, name: '' }; } } catch (e) { stil(e, 'verbinding'); } }
+  if (!via) { try { if (native && native.isConnected()) via = 'near'; } catch (e) { stil(e, 'app-koppeling'); } }
   // Native vraag met antwoord via een gebeurtenis {type, id, json}
   function ask(type, timeout, start) {
     return new Promise(res => {
@@ -678,146 +717,4 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       try { start(id); } catch (e) { listeners.delete(f); clearTimeout(t); res(null); }
     });
   }
-})();
-
-// ---------------------------------------------------------------- gebruik van de app (alleen voor Wouter)
-// Per dag: hoe vaak de app geopend werd, welke onderdelen en welke spellen. Geen inhoud, geen scores.
-// Af en toe (hooguit elke 3 uur) gaat een samenvatting naar het tussenstation van Wouter (/stat).
-// Uit te zetten in Instellingen › Privacy (W2Stat.uit). Wouter ziet het in Ontwikkeling › Beheer.
-(function () {
-  'use strict';
-  const URL_STAT = 'https://w2-claude.boschwouter92.workers.dev/stat';
-  const KEY = 'w2-stat', UIT = 'w2-stat-uit', SESSIE = 'w2-sessie', WEG = 'w2-weg';
-  // Mappen die een spel zijn (de rest telt als onderdeel). Een test houdt dit gelijk aan de Spellen-tegels.
-  const SPELLEN = ['backgammon', 'schaken', 'halma', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'klaverjassen', 'dammen',
-    'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
-    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'legioen', 'bolwerk', 'retro', 'explosie', 'infiltrant'];
-  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const pad = n => String(n).padStart(2, '0');
-  const vandaag = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-  const uit = () => !!ls.get(UIT, false);
-
-  function onderdeel() {
-    const delen = location.pathname.split('/').filter(Boolean);
-    const map = delen.length >= 2 ? delen[delen.length - 2] : '';
-    if (!map || map === 'www' || map === 'web' || /^w2-apps/i.test(map) || !/^[a-z0-9-]{1,24}$/.test(map)) return 'start';
-    return map;
-  }
-  function staat() {
-    const s = ls.get(KEY, null) || {};
-    if (!/^[a-z0-9]{16}$/.test(s.id || '')) {
-      const sp = ls.get('w2-speler', null);
-      s.id = sp && /^[a-z0-9]{16}$/.test(sp.id || '') ? sp.id : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-    }
-    s.dagen = s.dagen || {}; s.gestuurd = s.gestuurd || {};
-    return s;
-  }
-  function tel(wat) {
-    if (uit()) return;
-    const s = staat(), d = vandaag(), x = s.dagen[d] = s.dagen[d] || { b: 0, d: {}, s: {} };
-    if (wat === 'bezoek') x.b++;
-    else (SPELLEN.includes(wat) ? x.s : x.d)[wat] = ((SPELLEN.includes(wat) ? x.s : x.d)[wat] || 0) + 1;
-    Object.keys(s.dagen).sort().slice(0, -8).forEach(k => { delete s.dagen[k]; delete s.gestuurd[k]; });
-    ls.set(KEY, s);
-  }
-  async function stuur(nu) {
-    if (uit() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
-    if (/^(localhost|127\.|\[::1\])/.test(location.hostname)) return;   // tests en lokaal proberen: niets versturen
-    const s = staat();
-    if (!nu && Date.now() - (s.laatst || 0) < 3 * 3600e3) return;
-    const dagen = {};
-    for (const [d, v] of Object.entries(s.dagen)) if (s.gestuurd[d] !== JSON.stringify(v)) dagen[d] = v;
-    if (!Object.keys(dagen).length) return;
-    const sp = ls.get('w2-speler', null), ai = ls.get('w2d-voorraad-ai', null);
-    const code = ai && /^\s*w2ai\s*[:\/\s]\s*[a-z0-9-]+\s*[:\/\s]\s*([a-z0-9-]{6,48})\s*$/i.exec(String(ai.code || ''));
-    let v = '';
-    try { v = String((window.W2 && W2.update && W2.update.info().build) || ''); } catch (e) {}
-    const p = window.W2 && W2.inApp ? 'android' : /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : 'web';
-    s.laatst = Date.now(); ls.set(KEY, s);
-    try {
-      const r = await fetch(URL_STAT, { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: s.id, naam: sp && sp.naam || '', c: code ? code[1].toLowerCase() : '', p, v, dagen }) });
-      if (r.ok) { const t = staat(); for (const [d, x] of Object.entries(dagen)) t.gestuurd[d] = JSON.stringify(x); t.laatst = Date.now(); ls.set(KEY, t); }
-    } catch (e) { /* volgende keer */ }
-  }
-
-  try {
-    if (location.protocol !== 'file:' || window.W2 && W2.inApp) {
-      let nieuw = false;
-      try { nieuw = !sessionStorage.getItem(SESSIE); sessionStorage.setItem(SESSIE, '1'); } catch (e) {}
-      if (nieuw) tel('bezoek');
-      tel(onderdeel());
-      // terug na een half uur weg = nieuw bezoek
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) ls.set(WEG, Date.now());
-        else if (Date.now() - (ls.get(WEG, 0) || 0) > 30 * 60e3 && ls.get(WEG, 0)) { tel('bezoek'); ls.set(WEG, 0); stuur(); }
-      });
-      setTimeout(() => stuur(), 4000);
-    }
-  } catch (e) { /* tellen mag nooit iets breken */ }
-
-  window.W2Stat = { SPELLEN, tel, stuur, uit, zet: aan => { ls.set(UIT, !aan); if (!aan) localStorage.removeItem(KEY); }, onderdeel };
-})();
-
-// ---------------------------------------------------------------- eigen kasteel (V7)
-// Alleen jij mag jouw kasteel, punten en scores wijzigen. Elk apparaat logt anoniem in bij Firebase
-// (geen naam, geen mail) en koppelt die inlog aan jouw speler met een geheime sleutel die alleen op
-// jouw apparaten staat (in 'w2-speler', gaat mee met reservekopie en snelkoppeling).
-// Zolang API_KEY leeg is, of Firebase de anonieme inlog nog niet aan heeft, blijft alles werken zoals
-// vroeger: de regels laten een speler die nog niet geclaimd is gewoon door.
-(function () {
-  'use strict';
-  const API_KEY = '';   // Firebase › Projectinstellingen › Web API-sleutel (Wouter)
-  const DB = 'https://w2-samen-default-rtdb.europe-west1.firebasedatabase.app';
-  const KEY = 'w2-eigen', SP = 'w2-speler';
-  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-  const willekeurig = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-  const aan = () => !!API_KEY && typeof fetch === 'function' && !(location.protocol === 'file:' && !(window.W2 && W2.inApp));
-  let bezig = null, mislukt = 0;
-
-  function sleutel() {
-    const s = ls.get(SP, null);
-    if (!s || !/^[a-z0-9]{16}$/.test(s.id || '')) return null;
-    if (!/^[a-z0-9]{24,64}$/.test(s.sl || '')) { s.sl = willekeurig(32); ls.set(SP, s); }
-    return { pid: s.id, sl: s.sl };
-  }
-  async function inlog() {
-    const e = ls.get(KEY, null) || {};
-    if (e.tok && e.tot > Date.now() + 60e3) return e;
-    let r, j;
-    if (e.ref) {
-      r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + API_KEY, { method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(e.ref) });
-      if (r.ok) { j = await r.json(); Object.assign(e, { tok: j.id_token, ref: j.refresh_token, uid: j.user_id, tot: Date.now() + (+j.expires_in || 3600) * 1000 }); ls.set(KEY, e); return e; }
-    }
-    r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + API_KEY, { method: 'POST',
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
-    if (!r.ok) throw new Error('inlog ' + r.status);
-    j = await r.json();
-    const n = { tok: j.idToken, ref: j.refreshToken, uid: j.localId, tot: Date.now() + (+j.expiresIn || 3600) * 1000, eig: {} };
-    ls.set(KEY, n); return n;
-  }
-  async function claim(e, k) {
-    const q = '.json?auth=' + encodeURIComponent(e.tok), put = (p, v) => fetch(String(window.W2_SAMEN_URL || DB).replace(/\/+$/, '') + p + q, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) });
-    await put('/eig/' + k.pid + '/s', k.sl);                       // mag mislukken: dan was hij al geclaimd
-    const r = await put('/eig/' + k.pid + '/u/' + e.uid, k.sl);   // dit apparaat erbij (kan alleen met de juiste sleutel)
-    if (!r.ok && r.status !== 401 && r.status !== 403) throw new Error('claim ' + r.status);
-    e.eig = e.eig || {}; e.eig[k.pid] = r.ok ? 1 : -1; ls.set(KEY, e);
-  }
-  /** '?auth=…' om achter een schrijfadres te zetten, of '' (overgangstijd, of geen verbinding met de inlog). */
-  async function q() {
-    if (!aan() || mislukt > 2) return '';
-    const k = sleutel();
-    if (!k) return '';
-    try {
-      if (!bezig) bezig = (async () => { const e = await inlog(); if (!e.eig || !e.eig[k.pid]) await claim(e, k); return e; })().finally(() => { bezig = null; });
-      const e = await bezig;
-      return '?auth=' + encodeURIComponent(e.tok);
-    } catch (x) { mislukt++; return ''; }
-  }
-  /** Plakt de inlog achter een adres dat al op .json eindigt. */
-  async function url(u) { const a = await q(); return a ? u + (u.includes('?') ? '&' + a.slice(1) : a) : u; }
-  window.W2Eigen = { q, url, aan, sleutel, API_KEY };
 })();

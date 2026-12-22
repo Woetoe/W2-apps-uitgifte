@@ -24,11 +24,12 @@
     return v[n];
   }
   /** 'goed', 'bijna' (één of twee letters fout) of 'mis'. Meervoud of verkleinwoord telt als goed. */
+  const VERVOEGD = ['s', 'en', 'n', 'je', 'tje', 'jes', 'tjes'];
   function nakijken(gok, woord) {
     const g = schoon(gok), w = schoon(woord);
     if (!g) return 'mis';
     if (g === w) return 'goed';
-    if (w.length >= 4 && (g === w + 's' || g === w + 'en' || g === w + 'n' || g === w + 'je' || g === w + 'tje' || g === w + 'jes' || g === w + 'tjes')) return 'goed';
+    if (w.length >= 4 && VERVOEGD.some(x => g === w + x)) return 'goed';
     const d = afstand(g, w);
     if (w.length >= 5 && d <= 1) return 'bijna';
     if (w.length >= 9 && d <= 2) return 'bijna';

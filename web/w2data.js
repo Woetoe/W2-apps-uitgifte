@@ -23,24 +23,32 @@
   // Opslaan mislukt (meestal: opslag vol). Geen van de aanroepen kijkt naar de uitkomst, dus hier één keer per
   // pagina een duidelijke melding, en in het logboek (Instellingen › Ontwikkeling) een notitie.
   let volGemeld = false;
+  const VOL_TEKST = 'Opslag vol: niet bewaard. Ruim iets op (bv. oude foto\'s of reizen) of maak een back-up.';
+  /** De melding: als toast, of (zonder w2ui.js) een eigen rode balk onderin. */
+  function toonOpslagVol() {
+    if (window.UI && UI.toast) { UI.toast(VOL_TEKST, 8000); return; }
+    if (!document.body) return;
+    const el = document.createElement('div');
+    el.setAttribute('role', 'alert');
+    el.textContent = VOL_TEKST;
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+    el.onclick = () => el.remove();
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 9000);
+  }
+  const stil = (x, waar) => globalThis.W2 && W2.stil && W2.stil(x, waar);
+  /** In het logboek van de verbinding (voor Ontwikkeling), als dat er is. */
+  function opslaanMisluktNoteren(k, e) {
+    if (!(window.W2 && W2.net && W2.net.note)) return;
+    W2.net.note('opslaan mislukt: ' + k + ' (' + ((e && e.name) || 'fout') + ')');
+  }
   function nietBewaard(k, e) {
-    try { if (window.W2 && W2.net && W2.net.note) W2.net.note('opslaan mislukt: ' + k + ' (' + ((e && e.name) || 'fout') + ')'); } catch (x) {}
-    try { localStorage.setItem('w2-opslag-vol', String(Date.now())); } catch (x) {}
+    try { opslaanMisluktNoteren(k, e); } catch (x) { stil(x, 'verbinding'); }
+    try { localStorage.setItem('w2-opslag-vol', String(Date.now())); } catch (x) { stil(x, 'opslaan'); }
     if (volGemeld) return;
     volGemeld = true;
-    const tekst = 'Opslag vol: niet bewaard. Ruim iets op (bv. oude foto\'s of reizen) of maak een back-up.';
-    const toon = () => {
-      if (window.UI && UI.toast) { UI.toast(tekst, 8000); return; }
-      if (!document.body) return;
-      const el = document.createElement('div');
-      el.setAttribute('role', 'alert');
-      el.textContent = tekst;
-      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4)';
-      el.onclick = () => el.remove();
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 9000);
-    };
-    try { (document.readyState === 'loading' ? addEventListener('DOMContentLoaded', toon) : setTimeout(toon, 0)); } catch (x) {}
+    const toon = toonOpslagVol;
+    try { (document.readyState === 'loading' ? addEventListener('DOMContentLoaded', toon) : setTimeout(toon, 0)); } catch (x) { /* melding tonen kan niet: niet erg */ }
   }
   const set = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { nietBewaard(k, e); return false; } };
 
@@ -229,6 +237,56 @@
   const roundsOf = kdf => { const m = /^PBKDF2-SHA256-(\d+)$/.exec(kdf || ''); return m ? +m[1] : 210000; };
   // Alles uit localStorage behalve wat alleen voor deze telefoon/sessie telt.
   const SKIP_LOCAL = /^w2-upd-(last|new)$/;
+  function lokaalErin(data) {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !SKIP_LOCAL.test(k)) data.local[k] = localStorage.getItem(k);
+    }
+  }
+  /** De geheime gegevens en bestanden van één onderdeel (Kluis, Reizen …) in de back-up. */
+  async function kluisErin(data, a, progress) {
+    data.secret[a] = await secret.get(a, null);
+    data.files[a] = {};
+    const ids = await files.list(a);
+    for (let i = 0; i < ids.length; i++) {
+      progress(`Bestanden ${a}: ${i + 1} van ${ids.length}`);
+      data.files[a][ids[i]] = await files.get(a, ids[i]);
+    }
+  }
+  /** Versleutelen met het wachtwoord (PBKDF2 + AES-GCM); geeft de inhoud van het back-upbestand. */
+  async function versleutel(data, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    if (String(password || '').length < MIN_PASS) throw new Error('Kies een wachtwoord van minstens ' + MIN_PASS + ' tekens.');
+    const key = await passKey(password, salt, ROUNDS);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data))));
+    return JSON.stringify({ w2backup: 1, kdf: 'PBKDF2-SHA256-' + ROUNDS, salt: b64u(salt), iv: b64u(iv), data: b64u(ct) });
+  }
+  /** Back-upbestand openen met het wachtwoord: de gegevens, of een fout. */
+  async function ontsleutel(file, password) {
+    const outer = JSON.parse(await file.text());
+    if (!outer || outer.w2backup !== 1) throw new Error('Dit is geen W2-back-up.');
+    const key = await passKey(password, u8b(outer.salt), roundsOf(outer.kdf));
+    let plain;
+    try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8b(outer.iv) }, key, u8b(outer.data)); }
+    catch (e) { throw new Error('Wachtwoord klopt niet.'); }
+    return JSON.parse(dec.decode(plain));
+  }
+  /** Geheime gegevens en bestanden van één onderdeel terugzetten. */
+  async function kluisTerug(data, a, progress) {
+    if (data.secret && data.secret[a] != null) await secret.set(a, data.secret[a]);
+    const fs = (data.files || {})[a] || {};
+    const ids = Object.keys(fs);
+    for (let i = 0; i < ids.length; i++) { progress(`Bestanden ${a}: ${i + 1} van ${ids.length}`); await files.putRaw(a, ids[i], fs[ids[i]]); }
+  }
+  async function idbTerug(data, name, progress) {
+    const rows = (data.idb || {})[name];
+    if (rows && rows.length) { progress(name.includes('verzameling') ? 'Verzameling…' : 'Recepten…'); await idb(name).putMany(rows); }
+  }
+  /** Status van de automatische back-up uit de app, of null (geen app of kapot). */
+  function autoStatusVan() {
+    if (!native || !N.autoBackupStatus) return null;
+    try { return JSON.parse(N.autoBackupStatus()); } catch (e) { return null; }
+  }
   const backup = {
     /** Alles verzamelen, versleutelen en laten bewaren. Geeft 'ok' | 'cancel' | 'error'. */
     async make(password, progress) {
@@ -236,19 +294,8 @@
       if (AREAS.some(a => lock.needed(a)) && !(await lock.unlock('Back-up maken'))) return 'cancel';
       const data = { v: 1, made: new Date().toISOString(), local: {}, secret: {}, files: {}, idb: {} };
       progress('Gegevens verzamelen…');
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && !SKIP_LOCAL.test(k)) data.local[k] = localStorage.getItem(k);
-      }
-      for (const a of AREAS) {
-        data.secret[a] = await secret.get(a, null);
-        data.files[a] = {};
-        const ids = await files.list(a);
-        for (let i = 0; i < ids.length; i++) {
-          progress(`Bestanden ${a}: ${i + 1} van ${ids.length}`);
-          data.files[a][ids[i]] = await files.get(a, ids[i]);
-        }
-      }
+      lokaalErin(data);
+      for (const a of AREAS) await kluisErin(data, a, progress);
       data.idb = {};
       for (const name of IDBS) {
         progress('Recepten…');
@@ -256,11 +303,7 @@
         data.idb[name] = keys.map((k, i) => [k, vals[i]]);
       }
       progress('Versleutelen…');
-      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-      if (String(password || '').length < MIN_PASS) throw new Error('Kies een wachtwoord van minstens ' + MIN_PASS + ' tekens.');
-      const key = await passKey(password, salt, ROUNDS);
-      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data))));
-      const file = JSON.stringify({ w2backup: 1, kdf: 'PBKDF2-SHA256-' + ROUNDS, salt: b64u(salt), iv: b64u(iv), data: b64u(ct) });
+      const file = await versleutel(data, password);
       const d = new Date(), name = `W2-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.w2backup`;
       progress('Kies waar je hem bewaart…');
       const st = await saveAs(name, 'application/octet-stream', b64u(enc.encode(file)));
@@ -270,18 +313,14 @@
     /** Automatische back-up (vanaf native 9): de gewone gegevens verzamelen; de app voegt Kluis en Reizen toe,
         versleutelt met het opgeslagen wachtwoord en schrijft naar het gekozen bestand. Alleen als het tijd is. */
     async auto(force) {
-      if (!native || !N.autoBackupStatus) return 'n/a';
-      let st = {};
-      try { st = JSON.parse(N.autoBackupStatus()); } catch (e) { return 'n/a'; }
+      const st = autoStatusVan();
+      if (!st) return 'n/a';
       if (!force && !st.due) return 'not-due';
       if (!st.hasFile || !st.hasPass) return 'setup';
       const data = { v: 1, made: new Date().toISOString(), local: {}, secret: {}, files: {}, idb: {} };
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && !SKIP_LOCAL.test(k)) data.local[k] = localStorage.getItem(k);
-      }
+      lokaalErin(data);
       for (const name of IDBS) {
-        try { const db = idb(name), keys = await db.keys(), vals = await db.all(); data.idb[name] = keys.map((k, i) => [k, vals[i]]); } catch (e) {}
+        try { const db = idb(name), keys = await db.keys(), vals = await db.all(); data.idb[name] = keys.map((k, i) => [k, vals[i]]); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'gegevens'); }
       }
       N.autoBackupRun(JSON.stringify(data), !!force);
       return 'started';
@@ -290,26 +329,12 @@
     /** Back-upbestand terugzetten. Gooit een fout bij verkeerd wachtwoord. */
     async restore(file, password, progress) {
       progress = progress || (() => {});
-      const outer = JSON.parse(await file.text());
-      if (!outer || outer.w2backup !== 1) throw new Error('Dit is geen W2-back-up.');
-      const key = await passKey(password, u8b(outer.salt), roundsOf(outer.kdf));
-      let plain;
-      try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8b(outer.iv) }, key, u8b(outer.data)); }
-      catch (e) { throw new Error('Wachtwoord klopt niet.'); }
-      const data = JSON.parse(dec.decode(plain));
+      const data = await ontsleutel(file, password);
       if (AREAS.some(a => lock.needed(a)) && !(await lock.unlock('Back-up terugzetten'))) return 'cancel';
       progress('Gegevens terugzetten…');
-      Object.entries(data.local || {}).forEach(([k, v]) => { if (SKIP_LOCAL.test(k)) return; try { localStorage.setItem(k, v); } catch (e) {} });
-      for (const a of AREAS) {
-        if (data.secret && data.secret[a] != null) await secret.set(a, data.secret[a]);
-        const fs = (data.files || {})[a] || {};
-        const ids = Object.keys(fs);
-        for (let i = 0; i < ids.length; i++) { progress(`Bestanden ${a}: ${i + 1} van ${ids.length}`); await files.putRaw(a, ids[i], fs[ids[i]]); }
-      }
-      for (const name of IDBS) {
-        const rows = (data.idb || {})[name];
-        if (rows && rows.length) { progress(name.includes('verzameling') ? 'Verzameling…' : 'Recepten…'); await idb(name).putMany(rows); }
-      }
+      Object.entries(data.local || {}).forEach(([k, v]) => { if (SKIP_LOCAL.test(k)) return; try { localStorage.setItem(k, v); } catch (e) { stil(e, 'opslaan'); } });
+      for (const a of AREAS) await kluisTerug(data, a, progress);
+      for (const name of IDBS) await idbTerug(data, name, progress);
       return 'ok';
     }
   };
@@ -354,122 +379,156 @@
   // Hier en niet in start.js, zodat de widget op het startscherm ook bijwerkt als je iets afvinkt in een
   // onderdeel en de app daarna dichtdoet (zonder eerst terug naar het overzicht te gaan).
   const DASH_KEYS = new Set(['dash-reizen', 'aftellen', 'cadeaus', 'dash-kluis', 'dash-samen', 'dash-judo', 'dash-huis', 'dash-rai', 'weekmenu']);
+  /** Het grote getal links: zoveel dagen (of iets anders op de dag zelf / als het te laat is). */
+  const dagenGroot = d => `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`;
+  const grootOfVandaag = (d, vandaag) => (d === 0 ? vandaag : dagenGroot(d));
+  /** Wat er bij een reis als eerstvolgende te regelen staat. */
+  function volgendeTaak(D, r) {
+    const nd = D.date.days(r.next.dl), tx = r.next.t.length > 34 ? r.next.t.slice(0, 32) + '…' : r.next.t;
+    return `${nd === 0 ? 'Vandaag' : nd === 1 ? 'Morgen' : 'Uiterlijk ' + D.date.nice(r.next.dl, { day: 'numeric', month: 'short' })}: ${tx}`;
+  }
+  function reisChips(D, r, pack) {
+    const chips = [];
+    if (pack[1]) chips.push(`${pack[0]}/${pack[1]} ingepakt`);
+    if (r.docs) chips.push(`${r.docs} document${r.docs === 1 ? '' : 'en'}`);
+    if (r.todo && r.todo[1]) chips.push(`${r.todo[0]}/${r.todo[1]} geregeld`);
+    if (r.late) chips.push(`${r.late} te regelen te laat`);
+    else if (r.next) chips.push(volgendeTaak(D, r));
+    return chips;
+  }
+  /** Overzicht: Reizen */
+  function dashReizen(D, items) {
+    (D.get('dash-reizen', []) || []).forEach(r => {
+      const dv = D.date.days(r.van), dt = D.date.days(r.tot || r.van);
+      if (dt == null || dt < 0) return;
+      const pack = r.pack || [0, 0];
+      const chips = reisChips(D, r, pack);
+      const now = dv <= 0;
+      const len = D.date.days(r.tot) - D.date.days(r.van) + 1;
+      items.push({
+        days: now ? 0 : dv, href: 'reizen/index.html#' + r.id, c: '#2ec4b6', ci: '#06231f',
+        big: now ? `<b>${1 - dv}</b><small>van ${len}</small>` : dagenGroot(dv),
+        title: `${r.emoji || '✈️'} ${r.naam}`,
+        sub: now ? 'Nu op reis · tot ' + D.date.nice(r.tot) : reisWanneer(D, r),
+        meter: pack[1] ? pack[0] / pack[1] : null, chips
+      });
+    });
+  }
+  const reisWanneer = (D, r) => D.date.nice(r.van, { weekday: 'long', day: 'numeric', month: 'long' }) + (r.tot && r.tot !== r.van ? ' – ' + D.date.nice(r.tot, { day: 'numeric', month: 'short' }) : '');
+  /** Overzicht: Aftellen: evenementen en verjaardagen */
+  function dashAftellen(D, items) {
+    const af = D.get('aftellen', { events: [], jarigen: [] }) || {};
+    (af.events || []).forEach(ev => {
+      const d = D.date.days(ev.datum);
+      if (d == null || d < 0) return;
+      const done = (ev.lijst || []).filter(x => x.ok).length, tot = (ev.lijst || []).length;
+      items.push({
+        days: d, href: 'aftellen/index.html#' + ev.id, c: ev.kleur || '#ff6b6b', ci: '#fff',
+        big: grootOfVandaag(d, '<b>!</b><small>vandaag</small>'),
+        title: `${ev.emoji || '📅'} ${ev.naam}`,
+        sub: D.date.nice(ev.datum, { weekday: 'long', day: 'numeric', month: 'long' }) + (ev.waar ? ' · ' + ev.waar : ''),
+        meter: tot ? done / tot : null, chips: tot ? [`${done}/${tot} klaar`] : []
+      });
+    });
+    const cad = (D.get('cadeaus', null) || {}).ideeen || [];
+    (af.jarigen || []).forEach(j => jarige(D, items, j, cad));
+  }
+  /** Iemand die binnen 30 dagen jarig is, met of er al een cadeau(-idee) is. */
+  function jarige(D, items, j, cad) {
+    const nb = D.date.nextBirthday(j.datum);
+    if (!nb) return;
+    const d = D.date.days(nb.date);
+    if (d > 30) return;
+    const ideeen = cad.filter(i => String(i.voor || '').trim().toLowerCase() === String(j.naam).trim().toLowerCase() && i.status !== 'gegeven');
+    items.push({
+      days: d, href: 'aftellen/index.html#jarigen', c: '#ffb3c7', ci: '#3d0f1c',
+      big: grootOfVandaag(d, '<b>🎉</b><small>vandaag</small>'),
+      title: `🎂 ${j.naam}${nb.age ? ' wordt ' + nb.age : ' is jarig'}`,
+      sub: d === 0 ? 'Vandaag jarig!' : D.date.nice(nb.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+      chips: cadeauChips(ideeen, d)
+    });
+  }
+  function cadeauChips(ideeen, d) {
+    if (ideeen.length) return [ideeen.some(i => i.status === 'gekocht') ? '🛍️ cadeau gekocht' : `💡 ${ideeen.length} cadeau-idee${ideeen.length === 1 ? '' : 'ën'}`];
+    return d <= 14 ? ['nog geen cadeau-idee'] : [];
+  }
+  /** Overzicht: Kluis: documenten die bijna verlopen */
+  function dashKluis(D, items) {
+    (D.get('dash-kluis', []) || []).forEach(k => {
+      const d = D.date.days(k.verloopt);
+      if (d == null || d > 60) return;
+      items.push({
+        days: Math.max(d, 0), href: 'kluis/index.html', c: '#f2b53a', ci: '#2b2414',
+        big: d < 0 ? '<b>!</b><small>verlopen</small>' : dagenGroot(d),
+        title: `🔐 ${k.titel}`, sub: d < 0 ? 'Verlopen op ' + D.date.nice(k.verloopt) : 'Verloopt ' + D.date.nice(k.verloopt, { day: 'numeric', month: 'long', year: 'numeric' }), chips: []
+      });
+    });
+  }
+  const klusGroot = d => (d < 0 ? '<b>!</b><small>te laat</small>' : grootOfVandaag(d, '<b>✓</b><small>vandaag</small>'));
+  /** Overzicht: Samen: to-do's met een datum (voor mij, samen of niemand in het bijzonder) */
+  function dashSamen(D, items) {
+    const sm = D.get('dash-samen', null);   // weg na ontkoppelen
+    ((sm && sm.todo) || []).forEach(td => {
+      const d = D.date.days(td.datum);
+      if (d == null || d > 7) return;
+      const l = (sm.lijsten || []).find(x => x.id === td.lijst) || {};
+      items.push({
+        days: Math.max(d, 0), href: 'samen/index.html#l=' + td.lijst, c: l.kleur || '#4d8dff', ci: '#0c1530',
+        big: klusGroot(d),
+        title: `${l.emoji || '✅'} ${td.tekst}`, sub: (l.naam || 'To-do') + (td.wie === 'samen' ? ' · samen' : ''), chips: []
+      });
+    });
+  }
+  /** Overzicht: Judo: examen */
+  function dashJudo(D, items) {
+    const ju = D.get('dash-judo', null);
+    if (ju && ju.examen) {
+      const d = D.date.days(ju.examen);
+      if (d != null && d >= 0) items.push({
+        days: d, href: 'judo/index.html', c: '#5b9bff', ci: '#06122a',
+        big: grootOfVandaag(d, '<b>🥋</b><small>vandaag</small>'),
+        title: `🥋 Examen ${ju.naam}`, sub: D.date.nice(ju.examen, { weekday: 'long', day: 'numeric', month: 'long' }),
+        meter: ju.pct, chips: [`${ju.klaar}/${ju.tot} zit erin`, ju.week + '/' + ju.doel + ' trainingen deze week']
+      });
+    }
+  }
+  /** Overzicht: RAI-examen: aftellen, paraatheid en of de dagchallenge al gedaan is */
+  function dashRai(D, items) {
+    const rai = D.get('dash-rai', null);
+    if (rai && rai.examen) {
+      const d = D.date.days(rai.examen);
+      if (d != null && d >= 0) items.push({
+        days: d, href: 'rai/index.html', c: '#9d8cff', ci: '#120b33',
+        big: grootOfVandaag(d, '<b>🎓</b><small>vandaag</small>'),
+        title: '🎓 RAI-examen', sub: `${rai.label} · readiness ${Math.round((rai.ready || 0) * 100)}%`,
+        meter: rai.ready, chips: [`${rai.done}/${rai.total} lessen`, rai.vandaag ? '✓ challenge van vandaag gedaan' : '🎯 challenge van vandaag staat klaar', ...(rai.streak ? [`🔥 ${rai.streak} ${rai.streak === 1 ? 'dag' : 'dagen'}`] : [])]
+      });
+    }
+  }
+  /** Overzicht: Huis: klusjes die (bijna) moeten */
+  function dashHuis(D, items) {
+    (D.get('dash-huis', []) || []).forEach(k => {
+      const d = D.date.days(k.datum);
+      if (d == null || d > 3) return;
+      items.push({
+        days: Math.max(d, 0), href: 'huis/index.html', c: '#7fd1ff', ci: '#04202e',
+        big: klusGroot(d),
+        title: `${k.emoji} ${k.naam}`, sub: d < 0 ? `${-d} ${d === -1 ? 'dag' : 'dagen'} te laat` : 'Klusje in huis', chips: []
+      });
+    });
+  }
+  /** Overzicht: Vanavond op het menu */
+  function dashMenu(D, items, t) {
+    const wmd = ((D.get('weekmenu', null) || {}).dagen || {})[t];
+    const wm = wmd ? { titel: wmd.recept || wmd.opt ? wmd.titel : String(wmd.tekst || '').replace(/^\S{1,2}\s/, ''), id: wmd.recept } : null;
+    if (wm && wm.titel) items.push({ days: 0.5, href: wm.id ? 'recepten/index.html#' + wm.id : 'weekmenu/index.html#dag=' + t, c: '#ffb347', ci: '#2b1500', big: '<b>🍲</b><small>vanavond</small>', title: wm.titel, sub: 'Op het weekmenu', chips: [] });
+  }
   const dash = {
     items() {
       const D = window.W2D;
       const t = D.date.today();
       const items = [];
-      // Reizen
-      (D.get('dash-reizen', []) || []).forEach(r => {
-        const dv = D.date.days(r.van), dt = D.date.days(r.tot || r.van);
-        if (dt == null || dt < 0) return;
-        const pack = r.pack || [0, 0];
-        const chips = [];
-        if (pack[1]) chips.push(`${pack[0]}/${pack[1]} ingepakt`);
-        if (r.docs) chips.push(`${r.docs} document${r.docs === 1 ? '' : 'en'}`);
-        if (r.todo && r.todo[1]) chips.push(`${r.todo[0]}/${r.todo[1]} geregeld`);
-        if (r.late) chips.push(`${r.late} te regelen te laat`);
-        else if (r.next) {
-          const nd = D.date.days(r.next.dl), tx = r.next.t.length > 34 ? r.next.t.slice(0, 32) + '…' : r.next.t;
-          chips.push(`${nd === 0 ? 'Vandaag' : nd === 1 ? 'Morgen' : 'Uiterlijk ' + D.date.nice(r.next.dl, { day: 'numeric', month: 'short' })}: ${tx}`);
-        }
-        const now = dv <= 0;
-        const len = D.date.days(r.tot) - D.date.days(r.van) + 1;
-        items.push({
-          days: now ? 0 : dv, href: 'reizen/index.html#' + r.id, c: '#2ec4b6', ci: '#06231f',
-          big: now ? `<b>${1 - dv}</b><small>van ${len}</small>` : `<b>${dv}</b><small>${dv === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `${r.emoji || '✈️'} ${r.naam}`,
-          sub: now ? 'Nu op reis · tot ' + D.date.nice(r.tot) : D.date.nice(r.van, { weekday: 'long', day: 'numeric', month: 'long' }) + (r.tot && r.tot !== r.van ? ' – ' + D.date.nice(r.tot, { day: 'numeric', month: 'short' }) : ''),
-          meter: pack[1] ? pack[0] / pack[1] : null, chips
-        });
-      });
-      // Aftellen: evenementen en verjaardagen
-      const af = D.get('aftellen', { events: [], jarigen: [] }) || {};
-      (af.events || []).forEach(ev => {
-        const d = D.date.days(ev.datum);
-        if (d == null || d < 0) return;
-        const done = (ev.lijst || []).filter(x => x.ok).length, tot = (ev.lijst || []).length;
-        items.push({
-          days: d, href: 'aftellen/index.html#' + ev.id, c: ev.kleur || '#ff6b6b', ci: '#fff',
-          big: d === 0 ? '<b>!</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `${ev.emoji || '📅'} ${ev.naam}`,
-          sub: D.date.nice(ev.datum, { weekday: 'long', day: 'numeric', month: 'long' }) + (ev.waar ? ' · ' + ev.waar : ''),
-          meter: tot ? done / tot : null, chips: tot ? [`${done}/${tot} klaar`] : []
-        });
-      });
-      const cad = (D.get('cadeaus', null) || {}).ideeen || [];
-      (af.jarigen || []).forEach(j => {
-        const nb = D.date.nextBirthday(j.datum);
-        if (!nb) return;
-        const d = D.date.days(nb.date);
-        if (d > 30) return;
-        const ideeen = cad.filter(i => String(i.voor || '').trim().toLowerCase() === String(j.naam).trim().toLowerCase() && i.status !== 'gegeven');
-        items.push({
-          days: d, href: 'aftellen/index.html#jarigen', c: '#ffb3c7', ci: '#3d0f1c',
-          big: d === 0 ? '<b>🎉</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `🎂 ${j.naam}${nb.age ? ' wordt ' + nb.age : ' is jarig'}`,
-          sub: d === 0 ? 'Vandaag jarig!' : D.date.nice(nb.date, { weekday: 'long', day: 'numeric', month: 'long' }),
-          chips: ideeen.length ? [ideeen.some(i => i.status === 'gekocht') ? '🛍️ cadeau gekocht' : `💡 ${ideeen.length} cadeau-idee${ideeen.length === 1 ? '' : 'ën'}`] : (d <= 14 ? ['nog geen cadeau-idee'] : [])
-        });
-      });
-      // Kluis: documenten die bijna verlopen
-      (D.get('dash-kluis', []) || []).forEach(k => {
-        const d = D.date.days(k.verloopt);
-        if (d == null || d > 60) return;
-        items.push({
-          days: Math.max(d, 0), href: 'kluis/index.html', c: '#f2b53a', ci: '#2b2414',
-          big: d < 0 ? '<b>!</b><small>verlopen</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `🔐 ${k.titel}`, sub: d < 0 ? 'Verlopen op ' + D.date.nice(k.verloopt) : 'Verloopt ' + D.date.nice(k.verloopt, { day: 'numeric', month: 'long', year: 'numeric' }), chips: []
-        });
-      });
-      // Samen: to-do's met een datum (voor mij, samen of niemand in het bijzonder)
-      const sm = D.get('dash-samen', null);   // weg na ontkoppelen
-      ((sm && sm.todo) || []).forEach(td => {
-        const d = D.date.days(td.datum);
-        if (d == null || d > 7) return;
-        const l = (sm.lijsten || []).find(x => x.id === td.lijst) || {};
-        items.push({
-          days: Math.max(d, 0), href: 'samen/index.html#l=' + td.lijst, c: l.kleur || '#4d8dff', ci: '#0c1530',
-          big: d < 0 ? '<b>!</b><small>te laat</small>' : d === 0 ? '<b>✓</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `${l.emoji || '✅'} ${td.tekst}`, sub: (l.naam || 'To-do') + (td.wie === 'samen' ? ' · samen' : ''), chips: []
-        });
-      });
-      // Judo: examen
-      const ju = D.get('dash-judo', null);
-      if (ju && ju.examen) {
-        const d = D.date.days(ju.examen);
-        if (d != null && d >= 0) items.push({
-          days: d, href: 'judo/index.html', c: '#5b9bff', ci: '#06122a',
-          big: d === 0 ? '<b>🥋</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `🥋 Examen ${ju.naam}`, sub: D.date.nice(ju.examen, { weekday: 'long', day: 'numeric', month: 'long' }),
-          meter: ju.pct, chips: [`${ju.klaar}/${ju.tot} zit erin`, ju.week + '/' + ju.doel + ' trainingen deze week']
-        });
-      }
-      // RAI-examen: aftellen, paraatheid en of de dagchallenge al gedaan is
-      const rai = D.get('dash-rai', null);
-      if (rai && rai.examen) {
-        const d = D.date.days(rai.examen);
-        if (d != null && d >= 0) items.push({
-          days: d, href: 'rai/index.html', c: '#9d8cff', ci: '#120b33',
-          big: d === 0 ? '<b>🎓</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: '🎓 RAI-examen', sub: `${rai.label} · readiness ${Math.round((rai.ready || 0) * 100)}%`,
-          meter: rai.ready, chips: [`${rai.done}/${rai.total} lessen`, rai.vandaag ? '✓ challenge van vandaag gedaan' : '🎯 challenge van vandaag staat klaar', ...(rai.streak ? [`🔥 ${rai.streak} ${rai.streak === 1 ? 'dag' : 'dagen'}`] : [])]
-        });
-      }
-      // Huis: klusjes die (bijna) moeten
-      (D.get('dash-huis', []) || []).forEach(k => {
-        const d = D.date.days(k.datum);
-        if (d == null || d > 3) return;
-        items.push({
-          days: Math.max(d, 0), href: 'huis/index.html', c: '#7fd1ff', ci: '#04202e',
-          big: d < 0 ? '<b>!</b><small>te laat</small>' : d === 0 ? '<b>✓</b><small>vandaag</small>' : `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`,
-          title: `${k.emoji} ${k.naam}`, sub: d < 0 ? `${-d} ${d === -1 ? 'dag' : 'dagen'} te laat` : 'Klusje in huis', chips: []
-        });
-      });
-      // Vanavond op het menu
-      const wmd = ((D.get('weekmenu', null) || {}).dagen || {})[t];
-      const wm = wmd ? { titel: wmd.recept || wmd.opt ? wmd.titel : String(wmd.tekst || '').replace(/^\S{1,2}\s/, ''), id: wmd.recept } : null;
-      if (wm && wm.titel) items.push({ days: 0.5, href: wm.id ? 'recepten/index.html#' + wm.id : 'weekmenu/index.html#dag=' + t, c: '#ffb347', ci: '#2b1500', big: '<b>🍲</b><small>vanavond</small>', title: wm.titel, sub: 'Op het weekmenu', chips: [] });
+      [dashReizen, dashAftellen, dashKluis, dashSamen, dashJudo, dashRai, dashHuis, dashMenu].forEach(f => f(D, items, t));
       items.sort((a, b) => a.days - b.days);
       return items;
     },
@@ -484,7 +543,7 @@
         const sig = JSON.stringify(w);
         if (sig !== dash.last) { dash.last = sig; W2.publish('overzicht', w); }
         else if (W2.vers) W2.vers('overzicht');
-      } catch (e) {}
+      } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'widget bijwerken'); }
     },
     last: null
   };

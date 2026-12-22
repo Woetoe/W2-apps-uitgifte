@@ -5,6 +5,25 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-22', titel: 'Nieuw kaartspel Hofkaarten, slimmere Bierkeuze en een grotere kamer',
+      punten: [
+        ['🃏', 'Hofkaarten', 'Nieuw kaartspel op een bord van 3 bij 3: leg je kaart naast die van de ander, en is jouw getal aan die kant hoger, dan wordt zijn kaart van jou. Versla tien hovelingen, van Staljongen Pim tot de Koning van het Kasteel, en verzamel alle 110 kaarten.'],
+        ['🍺', 'Bierkeuze', 'Bij je gerecht kijkt de app nu ook naar de geuren uit de Smaakmatrix, zoals citroen, kruiden of noot. Je ziet ze als knopjes die je zelf uit kunt zetten.'],
+        ['🛒', 'Bierkeuze', 'Onder het advies thuis staat welk supermarktbier nog beter past, en of het in de aanbieding is bij de Vomar.'],
+        ['🔗', 'Bierkeuze', 'Plak een link van een recept en krijg er meteen een bier bij (in de app).'],
+        ['🕵️', 'Infiltrant', 'Na het kijken tik je eerst zelf op Klaar, pas dan geef je de telefoon door.'],
+        ['🏆', 'De Dagelijkse Dosis', 'Je ziet nu meteen de top 3 per challenge. Tik door voor de top 10 en iedereen die meedeed.'],
+        ['📷', 'Bierkeuze en Voorraadkast', 'Na een foto kun je een verkeerd herkend product nu op 0 zetten.'],
+        ['🏰', 'Royal Lounge Castle', 'Een biertap, aftelklok, wijnrek of reiskoffers in je kamer laat bezoekers iets van jou zien. Per meubel zet je zelf aan of uit wat ze zien; de reiskoffers staan standaard uit.'],
+        ['📐', 'Royal Lounge Castle', 'Kamer te klein? Bij Inrichten koop je voor 500 kasteelpunten een uitbreiding naar 11 bij 11 vakjes, met ruimte voor 80 dingen.'],
+        ['🔥', 'Spellen', 'Een gelijkspel tegen de computer breekt je winstreeks niet meer. Verliezen en opgeven nog wel.'],
+        ['🧺', 'Voorraadkast', 'Opgelost: bij "Gekocht: in de voorraad" gaf de knop onderaan een foutmelding. Nu gaat wat aan staat gewoon de voorraad in.'],
+        ['🍽️', 'Weekmenu', 'Opgelost: bij Weekplan maken zette de knop Maken soms per ongeluk een avond aan of uit.'],
+        ['🏰', 'Royal Lounge Castle', 'Is je kasteel op een ander toestel geclaimd, dan zie je dat nu in een melding en kan Wouter het vrijgeven.'],
+        ['🧹', 'App', 'Achter de schermen opgeruimd: de app werkt hetzelfde, maar fouten komen nu in het logboek en de code is beter te onderhouden.']
+      ]
+    },
+    {
       datum: '2026-12-20', titel: 'Nieuw feestspel Infiltrant, en Bolwerk met acht nieuwe torens en meesters',
       punten: [
         ['🕵️', 'Infiltrant', 'Nieuw feestspel op één telefoon: iedereen krijgt een geheim woord, maar de infiltrant heeft een net ander woord en Blanco helemaal geen. Zeg om de beurt één woord, stem wie eruit moet en ontmasker de infiltrant. Met ruim 300 woordparen, ook voor kinderen, en je eigen woorden.'],

@@ -18,6 +18,29 @@
   /** Tikken per stap: begint rustig en wordt sneller met elke 5 appels (nooit sneller dan 4). */
   const tempo = s => Math.max(4, 10 - Math.floor(s.gegeten / 5));
 
+  /** Richtingen onthouden (hooguit drie vooruit), maar nooit rechtsomkeert. */
+  function onthoud(s, inv) {
+    for (const k of ['l', 'r', 'u', 'd']) if (inv.druk[k]) {
+      const laatste = s.rij.length ? s.rij[s.rij.length - 1] : s.richting;
+      if (k !== laatste && k !== TEGEN[laatste] && s.rij.length < 3) s.rij.push(k);
+    }
+  }
+  /** Kop op een appel (groeien, punten, soms verschijnt goud) of op het goud (extra punten). */
+  function eet(s, nx, ny) {
+    if (s.appel && nx === s.appel[0] && ny === s.appel[1]) {
+      s.gegeten++; s.groei += 2; s.score += 10 * (11 - tempo(s)); s.level = 1 + Math.floor(s.gegeten / 5); s.ev.push('eet');
+      s.appel = vrijeplek(s);
+      if (!s.goud && s.gegeten % 4 === 0) { const p = vrijeplek(s); if (p) s.goud = { x: p[0], y: p[1], t: 60 * 6 }; }
+    }
+    if (s.goud && nx === s.goud.x && ny === s.goud.y) { s.score += 50 * s.level; s.groei += 1; s.goud = null; s.flits = 20; s.ev.push('bonus'); }
+  }
+  /** Tegen de muur of tegen jezelf (de staart schuift net op, die mag). */
+  const botst = (s, nx, ny, staart) => nx < 0 || ny < 0 || nx >= N || ny >= N || s.slang.some(p => p[0] === nx && p[1] === ny && p !== staart);
+  /** Kop een vakje verder; de staart blijft staan zolang de slang nog groeit. */
+  function kruip(s, nx, ny) {
+    s.slang.unshift([nx, ny]);
+    if (s.groei > 0) s.groei--; else s.slang.pop();
+  }
   const spel = {
     id: 'python', naam: 'Python', e: '🐍', k: '#3fd16a', b: N * C, h: N * C,
     zin: 'De klassieke slang: eet appels en word steeds langer.',
@@ -33,27 +56,18 @@
       s.ev = [];
       if (s.over) return;
       s.tik++;
-      for (const k of ['l', 'r', 'u', 'd']) if (inv.druk[k]) {
-        const laatste = s.rij.length ? s.rij[s.rij.length - 1] : s.richting;
-        if (k !== laatste && k !== TEGEN[laatste] && s.rij.length < 3) s.rij.push(k);
-      }
+      onthoud(s, inv);
       if (s.goud && --s.goud.t <= 0) s.goud = null;
       if (++s.wacht < tempo(s)) return;
       s.wacht = 0;
       if (s.rij.length) s.richting = s.rij.shift();
       const [dx, dy] = RICHT[s.richting], kop = s.slang[0], nx = kop[0] + dx, ny = kop[1] + dy;
       const staart = s.groei > 0 ? null : s.slang[s.slang.length - 1];
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N || s.slang.some(p => p[0] === nx && p[1] === ny && p !== staart)) {
+      if (botst(s, nx, ny, staart)) {
         s.over = true; s.ev.push('boem'); return;
       }
-      s.slang.unshift([nx, ny]);
-      if (s.groei > 0) s.groei--; else s.slang.pop();
-      if (s.appel && nx === s.appel[0] && ny === s.appel[1]) {
-        s.gegeten++; s.groei += 2; s.score += 10 * (11 - tempo(s)); s.level = 1 + Math.floor(s.gegeten / 5); s.ev.push('eet');
-        s.appel = vrijeplek(s);
-        if (!s.goud && s.gegeten % 4 === 0) { const p = vrijeplek(s); if (p) s.goud = { x: p[0], y: p[1], t: 60 * 6 }; }
-      }
-      if (s.goud && nx === s.goud.x && ny === s.goud.y) { s.score += 50 * s.level; s.groei += 1; s.goud = null; s.flits = 20; s.ev.push('bonus'); }
+      kruip(s, nx, ny);
+      eet(s, nx, ny);
       if (s.flits) s.flits--;
       if (s.slang.length >= N * N) s.over = true;
     },

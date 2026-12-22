@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bierkeuze</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#f4b400;--acc-ink:#2b1d00}
+.top .ib.r{margin-left:auto}
+section{display:flex;flex-direction:column;gap:12px}
+h2{font:800 18px var(--f-display);margin:6px 0 0}
+.gq{display:flex;gap:8px}
+.gq .in{flex:1}
+.gq .btn{flex:none;padding:10px 14px}
+.prof{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sm{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:13px;font-weight:700;background:var(--panel2)}
+.sm i{width:10px;height:10px;border-radius:5px;display:inline-block}
+.sm.leeg{opacity:.4}
+.koopsuper summary{cursor:pointer;list-style:none}.koopsuper summary::-webkit-details-marker{display:none}.koopbier{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.kens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.gtitel{display:flex;align-items:center;gap:8px}
+.gtitel b{flex:1;font:800 17px var(--f-display)}
+.lnk{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:6px 0}
+.res{display:flex;flex-direction:column;gap:10px}
+.bc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.bc.best{border-color:var(--acc)}
+.bc.nood{border-color:#6b5a12}
+.bc .kop{display:flex;align-items:center;gap:12px}
+.bc .kop .grow{flex:1;min-width:0}
+.bc .kop b{display:block;font-weight:800;font-size:17px}
+.bc .kop span{display:block;color:var(--muted);font-size:13px}
+.sc{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none;font:800 22px/1 var(--f-display);background:var(--panel2)}
+.sc small{display:block;font:700 10px var(--f-body);opacity:.8;text-align:center}
+.sc.l-top{background:var(--acc);color:var(--acc-ink)}
+.sc.l-goed{background:#3d3410;color:#ffd75e}
+.sc.l-matig,.sc.l-nee{background:var(--panel2);color:var(--muted)}
+.sc.l-ko{background:#3a1616;color:#ff8a7a}
+.delen{display:grid;grid-template-columns:78px 1fr 44px;gap:4px 8px;align-items:center;margin-top:10px;font-size:13px}
+.delen .bar{height:7px}
+.delen em{font-style:normal;color:var(--muted);text-align:right}
+.why{margin-top:8px;font-size:14px}
+.why h4{margin:10px 0 2px;font-size:14px}
+.why ul{margin:0;padding-left:18px;color:var(--muted)}
+.ko{color:#ff8a7a;font-size:14px;margin-top:6px}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts .btn{flex:1;min-height:42px}
+.kast .row .n{display:flex;align-items:center;gap:6px;flex:none}
+.kast .row .n button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer}
+.kast .row .n b{min-width:22px;text-align:center}
+.kaartb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kaartb .chip{display:inline-flex;align-items:center;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer;color:inherit}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.chip.rood{background:#3a1616;border-color:#7a2a2a;color:#ffb3a8}
+.chip .x{opacity:.6;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.rng{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:8px;font-size:14px}
+.rng input{width:100%;accent-color:var(--acc)}
+.rng output{text-align:right;font-weight:800}
+.ar{display:inline-flex;align-items:center;gap:6px}
+.ar .dots{letter-spacing:1px;font-size:10px}
+.hex{width:100%;max-width:340px;display:block;margin:0 auto}
+.paar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.paar:last-child{border-bottom:0}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;cursor:pointer}
+.stp b{min-width:38px;text-align:center}
+.stp b.pos{color:#8bc34a}.stp b.neg{color:#ff7a66}
+.gew{display:grid;grid-template-columns:1fr 84px;align-items:center;gap:8px;padding:4px 0}
+.ar-row{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ar-row:last-child{border-bottom:0}
+.ar-row b{display:block}
+.ar-row span{display:block;font-size:13px;color:var(--muted)}
+.hist{font-size:14px}
+.hist div{padding:6px 0;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.hist div span{flex:1}
+.hist div:last-child{border-bottom:0}
+details summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 0}
+[hidden]{display:none!important}
+.advies{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 12%,var(--panel));color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.advies span{flex:1;min-width:0}
+.advies em{flex:none;font-style:normal;font-weight:700;color:var(--acc);font-size:14px}
+.res{scroll-margin-top:76px}
+.duim{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
+.duim span{flex:1;min-width:0}
+.duim button{flex:none;width:44px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:18px;cursor:pointer;filter:grayscale(1);opacity:.75}
+.duim button.on{filter:none;opacity:1;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--panel2))}
+.erv{margin-top:6px;font-size:13px;font-weight:700;color:var(--acc)}
+.gl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.gl .grow{flex:1;min-width:0}
+.gl b{display:block;font-weight:700}
+.gl span{display:block;color:var(--muted);font-size:13px}
+.bh .bh-t{margin:6px 0 4px}.bh .bh-t>b{display:block}.bh .bh-t>span{display:block;color:var(--muted);font-size:13px;margin-top:2px}.bh .pill{font-size:11px;padding:2px 8px;vertical-align:middle}
+label.toggle .grow>b,label.toggle .grow>span{display:block}
+#tabs{gap:2px}#tabs button{font-size:13px;padding:0 2px;white-space:nowrap}
+.iz-rij{display:grid;grid-template-columns:1fr 92px 34px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.iz-rij:last-child{border-bottom:0}
+.iz-rij b{display:block;font-size:15px}.iz-rij small{display:block;color:var(--muted);font-size:12px}
+.iz-rij em{font-style:normal;font-weight:800;text-align:right;font-family:var(--f-display)}.iz-rij em.l-top{color:var(--acc)}.iz-rij em.l-ko,.iz-rij em.l-nee{color:#ff8a7a}.iz-rij em.l-matig{color:var(--muted)}
+.iz-open{padding:4px 0 12px;border-bottom:1px solid var(--line)}
+.iz-wie{font-size:13px;color:var(--muted);margin:6px 0}
+.iz-duim{display:flex;gap:8px;align-items:center;margin-top:8px}.iz-duim span{flex:1;font-size:14px}
+.iz-duim button{width:48px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:19px;cursor:pointer}
+.iz-duim button.on{background:var(--acc);border-color:var(--acc)}
+.iz-prof{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.iz-prof div{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--muted)}.iz-prof b{display:block;color:var(--text);font-size:16px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Bierkeuze</h1><button class="ib r" id="inst" type="button" aria-label="Scoring"></button></div>
+<main class="page">
+  <div class="seg" id="tabs"><button type="button" data-tab="thuis" class="on">🏠 Thuis</button><button type="button" data-tab="rest">🍽️ Restaurant</button><button type="button" data-tab="kast">🗄️ Voorraad</button><button type="button" data-tab="inzicht">📊 Inzicht</button></div>
+
+  <section id="t-thuis">
+    <div class="card" id="g-thuis"></div>
+    <div class="res" id="r-thuis"></div>
+  </section>
+
+  <section id="t-rest" hidden>
+    <div class="card" id="kaart"></div>
+    <div class="card" id="g-rest"></div>
+    <div class="res" id="r-rest"></div>
+  </section>
+
+  <section id="t-kast" class="kast" hidden>
+    <div class="btns" id="kast-ai"></div>
+    <div class="list" id="kastlijst"></div>
+    <button class="btn wide" id="kast-plus" type="button"></button>
+    <div id="hist"></div>
+  </section>
+
+  <section id="t-inzicht" hidden></section>
+  <section id="t-score" hidden></section>
+  <section id="t-beheer" hidden></section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<datalist id="gerechten"></datalist>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../samen/boodschappen.js"></script>
+<script src="score.js"></script>
+<script src="../smaak/data.js"></script>
+<script src="../recepten/web.js"></script>
+<script src="data.js"></script>
+<script src="../ai.js"></script>
+<script src="claude.js"></script>
+<script src="beheer.js"></script>
+<script src="../voorraad/kennis.js"></script>
+<script src="../voorraad/kast-claude.js"></script>
+<script src="../voorraad/kast-lijst.js"></script>
+<script src="../voorraad/kast.js"></script>
+<script src="../voorraad/kast-app.js"></script>
+<script src="pagina-claude.js"></script>
+<script src="pagina-beheer.js"></script>
+<script src="pagina-kaart.js"></script>
+<script src="pagina-inzicht.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

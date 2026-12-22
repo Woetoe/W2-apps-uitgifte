@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kosten delen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#4fd1a5;--acc-ink:#03261a}
+.gcard .end b{display:block;font:800 17px/1.1 var(--f-display);color:var(--text)}
+.plus{color:var(--ok)}.min{color:var(--danger)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.sum b{display:block;font:800 22px/1.1 var(--f-display)}
+.sum span{font-size:12px;color:var(--muted);font-weight:700}
+.u .end b{display:block;font-weight:800;color:var(--text)}
+.u.terug .ico{background:#173420}
+.day{font:800 14px var(--f-display);color:var(--muted);margin:8px 0 -4px}
+.bal{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bal:last-child{border-bottom:0}
+.bal .grow{flex:1}
+.bt{display:grid;gap:6px;margin-top:6px}
+.bt span{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.bt b{display:block;font:800 15px/1.2 var(--f-display);white-space:nowrap}
+.bal .bar2{height:8px;border-radius:4px;background:var(--line);position:relative;margin-top:6px}
+.bal .bar2 i{position:absolute;top:0;bottom:0;border-radius:4px}
+.tr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tr:last-child{border-bottom:0}
+.tr .grow{flex:1}
+.who{display:flex;flex-wrap:wrap;gap:6px}
+.who button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;cursor:pointer;font-size:15px}
+.who button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.amt{display:grid;grid-template-columns:1fr 96px;gap:8px}
+.amt .in:first-child{font:800 24px var(--f-display)}
+.amt .munt{font-weight:800;cursor:pointer;text-align:center}
+.mens{display:flex;flex-direction:column;gap:6px}
+.mens div{display:flex;gap:8px}
+.mens .in{flex:1}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cats button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:20px;cursor:pointer}
+.cats button.on{outline:2px solid var(--acc);outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="title">Kosten delen</h1><button class="ib" id="menu" type="button" aria-label="Meer" hidden></button></div>
+<main class="page">
+  <div class="seg" id="seg" hidden><button type="button" data-v="uit" class="on">Uitgaven</button><button type="button" data-v="saldo">Wie krijgt wat</button></div>
+  <div id="app"></div>
+</main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script>window.W2_GROEPEN = 1;   // ?r=<groep>: kosten met een extra groep (bv. een maat)</script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="reken.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

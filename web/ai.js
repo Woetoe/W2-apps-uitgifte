@@ -19,32 +19,43 @@
 
   /** "W2AI:woetoe:tessa-7f3k9q" (of met spaties / kleine letters) → {sub, code} of null. */
   function leesCode(s) {
-    const m = /^\s*w2ai\s*[:\/\s]\s*([a-z0-9][a-z0-9-]{0,62})\s*[:\/\s]\s*([a-z0-9][a-z0-9-]{5,47})\s*$/i.exec(String(s || ''));
+    const m = /^\s*w2ai\s*[:/\s]\s*([a-z0-9][a-z0-9-]{0,62})\s*[:/\s]\s*([a-z0-9][a-z0-9-]{5,47})\s*$/i.exec(String(s || ''));
     return m ? { sub: m[1].toLowerCase(), code: m[2].toLowerCase() } : null;
   }
   const proxyUrl = sub => `https://${WORKER}.${sub}.workers.dev`;
 
   /** Fout van Claude of het tussenstation → Nederlandse uitleg. viaCode = via de code van Wouter. */
+  /** Fouten van het tussenstation zelf (via de code van Wouter). */
+  const W2_FOUT = {
+    w2_code: () => 'De code van Wouter klopt niet (meer). Vraag hem om een nieuwe en vul die in bij Instellingen › Claude.',
+    w2_limiet: msg => msg || 'De daglimiet van je code is bereikt. Morgen kan het weer.',
+    w2_te_groot: () => 'De foto of tekst is te groot voor het tussenstation. Probeer een kleinere foto.',
+  };
+  /** Fouten van Claude op volgorde: [status, fouttype, tekst met eigen sleutel, tekst via de code]. */
+  const CLAUDE_FOUT = [
+    [401, 'authentication_error', 'De API-sleutel klopt niet. Kijk hem na bij Instellingen › Claude.', 'Het tussenstation van Wouter heeft geen geldige sleutel. Laat het Wouter weten.'],
+    ['tegoed', '', 'Er staat geen tegoed meer op je Claude-account. Vul het aan op console.anthropic.com › Billing.', 'Het tegoed van Wouter bij Claude is op. Laat het hem weten.'],
+    [403, 'permission_error', 'Deze sleutel mag dit model niet gebruiken. Kies een ander model of maak een nieuwe sleutel.'],
+    [413, 'request_too_large', 'De foto is te groot. Probeer het met een kleinere foto.'],
+    [429, 'rate_limit_error', 'Even te veel tegelijk (of de maandlimiet is bereikt). Probeer het zo opnieuw.'],
+    [529, 'overloaded_error', 'Claude is even erg druk. Probeer het over een minuutje opnieuw.'],
+    [404, 'not_found_error', 'Dat model bestaat niet (meer). Kies een ander model bij Instellingen › Claude.', 'Het tussenstation van Wouter is (nog) niet bereikbaar. Laat het hem weten.'],
+  ];
+  const isTegoed = msg => /credit balance|billing|purchase credits/i.test(msg);
+  const pastBij = (st, type, status, e, msg) => (st === 'tegoed' ? isTegoed(msg) : status === st || e.type === type);
   function foutTekst(status, j, viaCode) {
     const e = (j && j.error) || {}, msg = String(e.message || '');
     if (status === 0) return 'Geen verbinding met Claude. Heb je internet?';
-    if (e.type === 'w2_code') return 'De code van Wouter klopt niet (meer). Vraag hem om een nieuwe en vul die in bij Instellingen › Claude.';
-    if (e.type === 'w2_limiet') return msg || 'De daglimiet van je code is bereikt. Morgen kan het weer.';
-    if (e.type === 'w2_te_groot') return 'De foto of tekst is te groot voor het tussenstation. Probeer een kleinere foto.';
-    if (status === 401 || e.type === 'authentication_error') return viaCode ? 'Het tussenstation van Wouter heeft geen geldige sleutel. Laat het Wouter weten.' : 'De API-sleutel klopt niet. Kijk hem na bij Instellingen › Claude.';
-    if (/credit balance|billing|purchase credits/i.test(msg)) return viaCode ? 'Het tegoed van Wouter bij Claude is op. Laat het hem weten.' : 'Er staat geen tegoed meer op je Claude-account. Vul het aan op console.anthropic.com › Billing.';
-    if (status === 403 || e.type === 'permission_error') return 'Deze sleutel mag dit model niet gebruiken. Kies een ander model of maak een nieuwe sleutel.';
-    if (status === 413 || e.type === 'request_too_large') return 'De foto is te groot. Probeer het met een kleinere foto.';
-    if (status === 429 || e.type === 'rate_limit_error') return 'Even te veel tegelijk (of de maandlimiet is bereikt). Probeer het zo opnieuw.';
-    if (status === 529 || e.type === 'overloaded_error') return 'Claude is even erg druk. Probeer het over een minuutje opnieuw.';
-    if (status === 404 || e.type === 'not_found_error') return viaCode ? 'Het tussenstation van Wouter is (nog) niet bereikbaar. Laat het hem weten.' : 'Dat model bestaat niet (meer). Kies een ander model bij Instellingen › Claude.';
-    return 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
+    if (Object.prototype.hasOwnProperty.call(W2_FOUT, e.type)) return W2_FOUT[e.type](msg);
+    const f = CLAUDE_FOUT.find(([st, type]) => pastBij(st, type, status, e, msg));
+    return f ? (viaCode && f[3]) || f[2] : algemeneFout(status, msg);
   }
+  const algemeneFout = (status, msg) => 'Claude gaf een fout' + (status ? ' (' + status + ')' : '') + (msg ? ': ' + msg : '') + '.';
 
   /** Antwoord (tekst of object) → input van de tool-aanroep `naam`. Gooit een Error met uitleg. */
+  const alsJson = body => { if (typeof body !== 'string') return body; try { return JSON.parse(body); } catch (e) { return null; } };
   function toolInput(status, body, naam, viaCode) {
-    let j = body;
-    if (typeof body === 'string') { try { j = JSON.parse(body); } catch (e) { j = null; } }
+    const j = alsJson(body);
     if (status !== 200 || !j || j.type === 'error') throw new Error(foutTekst(status, j, viaCode));
     const blok = (j.content || []).find(b => b.type === 'tool_use' && b.name === naam);
     if (!blok || !blok.input) throw new Error('Claude gaf geen antwoord in de goede vorm. Probeer het nog eens.');
@@ -69,19 +80,23 @@
   // er een die elk model aankan: tool_choice auto + de opdracht in de vraag zelf. Komt er toch geen
   // tool-aanroep terug, dan vraagt nogEens() het één keer opnieuw. Hetzelfde staat in het tussenstation.
   const DENKT = /^claude-sonnet-([5-9]|\d\d)/;
+  const eersteTool = b => ((b.tools || [])[0] || {}).name || '';
+  const gedwongenTool = (tc, b) => tc && (tc.type === 'tool' || tc.type === 'any') && Array.isArray(b.messages) && b.messages.length;
+  /** Gedwongen tool → tool_choice auto, met de opdracht in de laatste vraag. Geeft de naam van de tool ('' = maakt niet uit). */
+  function nietDwingen(b, tc) {
+    const gedwongen = tc.type === 'tool' && tc.name ? tc.name : '';
+    b.tool_choice = { type: 'auto' };
+    const naam = gedwongen || eersteTool(b);
+    const l = b.messages[b.messages.length - 1];
+    const inhoud = typeof l.content === 'string' ? [{ type: 'text', text: l.content }] : (l.content || []).slice();
+    inhoud.push({ type: 'text', text: `Geef je antwoord alleen door de tool "${naam}" aan te roepen, zonder losse tekst ernaast.` });
+    b.messages = b.messages.slice(0, -1).concat([Object.assign({}, l, { content: inhoud })]);
+    return gedwongen;
+  }
   function geschikt(body) {
     const b = Object.assign({}, body);
-    let gedwongen = null;
     const tc = b.tool_choice;
-    if (tc && (tc.type === 'tool' || tc.type === 'any') && Array.isArray(b.messages) && b.messages.length) {
-      gedwongen = tc.type === 'tool' && tc.name ? tc.name : '';
-      b.tool_choice = { type: 'auto' };
-      const naam = gedwongen || ((b.tools || [])[0] || {}).name || '';
-      const l = b.messages[b.messages.length - 1];
-      const inhoud = typeof l.content === 'string' ? [{ type: 'text', text: l.content }] : (l.content || []).slice();
-      inhoud.push({ type: 'text', text: `Geef je antwoord alleen door de tool "${naam}" aan te roepen, zonder losse tekst ernaast.` });
-      b.messages = b.messages.slice(0, -1).concat([Object.assign({}, l, { content: inhoud })]);
-    }
+    const gedwongen = gedwongenTool(tc, b) ? nietDwingen(b, tc) : null;
     delete b.temperature; delete b.top_p; delete b.top_k;
     if (DENKT.test(String(b.model || ''))) {
       if (!b.thinking) b.thinking = { type: 'between_tools' };
@@ -93,7 +108,7 @@
   const heeftTool = (j, naam) => !!(j && (j.content || []).some(x => x.type === 'tool_use' && (!naam || x.name === naam)));
   /** Tweede poging: het antwoord erachter en de vraag om nu de tool te gebruiken. */
   function nogEens(b, j, naam) {
-    const n = naam || ((b.tools || [])[0] || {}).name || '';
+    const n = naam || eersteTool(b);
     return Object.assign({}, b, { messages: b.messages.concat([
       { role: 'assistant', content: j.content },
       { role: 'user', content: [{ type: 'text', text: `Roep nu de tool "${n}" aan met je antwoord.` }] }
@@ -164,29 +179,28 @@
         headers: { 'content-type': 'application/json', 'x-api-key': c.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         body: JSON.stringify(b)
       });
-    let status, txt;
+    let antw;
     try {
-      if (code) {
-        const r = await stuur(body);
-        status = r.status; txt = await r.text().catch(() => '');
-      } else {
-        const g = geschikt(Object.assign({}, body, { model: body.model || c.model }));
-        let r = await stuur(g.body);
-        status = r.status; txt = await r.text().catch(() => '');
-        if (g.gedwongen !== null && status === 200) {
-          let j = null; try { j = JSON.parse(txt); } catch (e) { /* laat toolInput het melden */ }
-          if (j && !heeftTool(j, g.gedwongen)) {
-            r = await stuur(nogEens(g.body, j, g.gedwongen));
-            status = r.status; txt = await r.text().catch(() => '');
-          }
-        }
-      }
+      antw = code ? await lees(stuur(body)) : await zelfVragen(stuur, Object.assign({}, body, { model: body.model || c.model }));
     } catch (e) {
       clearTimeout(timer);
-      throw new Error(e && e.name === 'AbortError' ? 'Claude deed er te lang over. Probeer het opnieuw.' : navigator.onLine === false ? 'Geen internet. Probeer het straks opnieuw.' : 'Kon Claude niet bereiken. Heb je internet?');
+      throw new Error(geenVerbinding(e));
     }
     clearTimeout(timer);
-    return { status, txt, viaCode: !!code };
+    return { status: antw.status, txt: antw.txt, viaCode: !!code };
+  }
+  const lees = async p => { const r = await p; return { status: r.status, txt: await r.text().catch(() => '') }; };
+  /** Met een eigen sleutel: de vraag geschikt maken, en nog één keer vragen als de tool niet aangeroepen werd. */
+  async function zelfVragen(stuur, body) {
+    const g = geschikt(body);
+    const a = await lees(stuur(g.body));
+    if (g.gedwongen === null || a.status !== 200) return a;
+    const j = alsJson(a.txt);   // kapot: laat toolInput het melden
+    return j && !heeftTool(j, g.gedwongen) ? lees(stuur(nogEens(g.body, j, g.gedwongen))) : a;
+  }
+  function geenVerbinding(e) {
+    if (e && e.name === 'AbortError') return 'Claude deed er te lang over. Probeer het opnieuw.';
+    return navigator.onLine === false ? 'Geen internet. Probeer het straks opnieuw.' : 'Kon Claude niet bereiken. Heb je internet?';
   }
 
   /** Vraag met één tool; geeft de input van de tool (zie vraagBody). */
@@ -214,38 +228,48 @@
     } catch (e) { return 'Kon het niet controleren (geen internet?). Het is wel bewaard.'; }
   }
 
+  /** Het uitklapdeel voor een eigen API-sleutel en model. */
+  function eigenSleutelDeel(c, code, esc) {
+    const kort = c.key ? c.key.slice(0, 10) + '…' + c.key.slice(-4) : '';
+    return `<details${c.key && !code ? ' open' : ''}><summary>Of een eigen API-sleutel</summary>
+        <label class="f">API-sleutel<input class="in" name="key" type="password" autocomplete="off" placeholder="${c.key ? 'Laat leeg om te houden' : 'sk-ant-…'}"></label>
+        ${c.key ? `<div class="muted small">Ingesteld: ${esc(kort)}. <label><input type="checkbox" name="wis"> weghalen</label></div>` : '<div class="muted small">Van console.anthropic.com (los van een Claude-abonnement). Je betaalt per foto ± 1 à 2 cent.</div>'}
+        <label class="f">Model (alleen met een eigen sleutel)<select class="in" name="model">${MODELLEN.map(m => `<option value="${m.id}"${m.id === c.model ? ' selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
+      </details>`;
+  }
   /** Blad om Claude in te stellen (code van Wouter of eigen sleutel). Geeft true als er iets bewaard is. */
   async function instellen(uitleg) {
     const U = root.UI;
     if (!U) return false;
     const { esc, sheet, toast } = U;
     const c = get(), code = leesCode(c.code);
-    const kort = c.key ? c.key.slice(0, 10) + '…' + c.key.slice(-4) : '';
     const s = sheet('Claude in W2', `
       <div class="muted small">${esc(uitleg || 'Claude leest foto\'s (kassabon, koelkast, bier, gerecht, bierkaart, reisbevestiging) en begrijpt wat je inspreekt.')}</div>
       <label class="f">Code van Wouter<input class="in" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="W2AI:…:…" value="${esc(c.code || '')}"></label>
       <div class="muted small">Gekregen van Wouter? Plak hem hier. Dan hoef je zelf niets te regelen of te betalen; er is wel een daglimiet.</div>
-      <details${c.key && !code ? ' open' : ''}><summary>Of een eigen API-sleutel</summary>
-        <label class="f">API-sleutel<input class="in" name="key" type="password" autocomplete="off" placeholder="${c.key ? 'Laat leeg om te houden' : 'sk-ant-…'}"></label>
-        ${c.key ? `<div class="muted small">Ingesteld: ${esc(kort)}. <label><input type="checkbox" name="wis"> weghalen</label></div>` : '<div class="muted small">Van console.anthropic.com (los van een Claude-abonnement). Je betaalt per foto ± 1 à 2 cent.</div>'}
-        <label class="f">Model (alleen met een eigen sleutel)<select class="in" name="model">${MODELLEN.map(m => `<option value="${m.id}"${m.id === c.model ? ' selected' : ''}>${esc(m.naam)}</option>`).join('')}</select></label>
-      </details>
+      ${eigenSleutelDeel(c, code, esc)}
       <div class="muted small">Met een code van Wouter kiest Wouter welk model Claude gebruikt.</div>
       <div class="muted small">Code en sleutel blijven alleen op deze telefoon. Foto's en tekst gaan naar Claude om gelezen te worden en worden nergens bewaard.</div>`,
-    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: f => {
-      if (f.code.trim() && !leesCode(f.code)) return 'Deze code ziet er niet goed uit. Hij begint met W2AI:';
-      if (f.key && f.key.trim() && !/^sk-ant-[\w-]{20,}$/.test(f.key.trim())) return 'Dit lijkt geen API-sleutel (die begint met sk-ant-).';
-      return '';
-    } }]);
+    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok', check: controleerInstelling }]);
     const r = await s.done;
     if (r.value !== 'ok') return false;
-    const f = r.form, v = { model: f.model, code: f.code.trim() };
-    if (f.key && f.key.trim()) v.key = f.key.trim();
-    if (f.wis) v.key = '';
-    set(v);
+    set(nieuweInstelling(r.form));
     if (bron()) { toast('Controleren…', 8000); toast(await test(), 4500); }
     else toast('Claude staat uit op deze telefoon.');
     return true;
+  }
+  /** Foutje in het blad (code of sleutel ziet er niet goed uit), of ''. */
+  function controleerInstelling(f) {
+    if (f.code.trim() && !leesCode(f.code)) return 'Deze code ziet er niet goed uit. Hij begint met W2AI:';
+    if (f.key && f.key.trim() && !/^sk-ant-[\w-]{20,}$/.test(f.key.trim())) return 'Dit lijkt geen API-sleutel (die begint met sk-ant-).';
+    return '';
+  }
+  /** Wat er bewaard wordt: model en code, een nieuwe sleutel (leeg = houden), of de sleutel weg. */
+  function nieuweInstelling(f) {
+    const v = { model: f.model, code: f.code.trim() };
+    if (f.key && f.key.trim()) v.key = f.key.trim();
+    if (f.wis) v.key = '';
+    return v;
   }
 
   root.W2AI = Object.assign(api, { get, set, bron, klaar: () => !!bron(), post, tool, test, instellen });

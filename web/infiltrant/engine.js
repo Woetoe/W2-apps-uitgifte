@@ -98,7 +98,7 @@
   /** Nieuw potje. o = { spelers: [namen in de kring], inf, blanco, pakketten, eigen: [[a,b]], weetRol, stemwijze ('wijzen'|'geheim'),
       gebruikt: [sleutels van paren die al geweest zijn], seed }. */
   function maak(o) {
-    const namen = schoonNamen(o.spelers), n = namen.length;
+    const namen = schoonNamen(o.spelers);
     const st = { seed: (o.seed != null ? o.seed : Math.floor(Math.random() * 4294967296)) >>> 0, weetRol: !!o.weetRol,
       stemwijze: o.stemwijze === 'geheim' ? 'geheim' : 'wijzen', gebruikt: (o.gebruikt || []).slice(-1000) };
     // woordpaar: eentje dat nog niet geweest is; zijn ze allemaal geweest, dan begint de stapel opnieuw

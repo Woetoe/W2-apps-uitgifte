@@ -60,6 +60,14 @@
   const uur = iso => String(iso).slice(11, 16);
   const rond = (x, n) => x == null || isNaN(x) ? null : Math.round(x * Math.pow(10, n || 0)) / Math.pow(10, n || 0);
 
+  /** Het weer van dit moment. */
+  function nuWeer(c) {
+    return {
+      temp: rond(c.temperature_2m, 1), gevoel: rond(c.apparent_temperature, 1), code: +c.weather_code || 0, dag: c.is_day !== 0,
+      mm: rond(c.precipitation, 1), wind: rond(c.wind_speed_10m), stoot: rond(c.wind_gusts_10m), richting: richting(c.wind_direction_10m || 0),
+      bft: bft(+c.wind_speed_10m || 0), vocht: rond(c.relative_humidity_2m), u: uur(c.time), d: String(c.time).slice(0, 10)
+    };
+  }
   /** Open-Meteo-antwoord → kleine vaste vorm. nu = epoch ms (voor de tests). */
   function verwerk(j, nu) {
     if (!j || !j.current || !j.hourly || !j.daily) throw new Error('onvolledig weerbericht');
@@ -67,34 +75,35 @@
     const off = +j.utc_offset_seconds || 0, c = j.current;
     const w = {
       t: nu, tz: j.timezone || '', off,
-      nu: {
-        temp: rond(c.temperature_2m, 1), gevoel: rond(c.apparent_temperature, 1), code: +c.weather_code || 0, dag: c.is_day !== 0,
-        mm: rond(c.precipitation, 1), wind: rond(c.wind_speed_10m), stoot: rond(c.wind_gusts_10m), richting: richting(c.wind_direction_10m || 0),
-        bft: bft(+c.wind_speed_10m || 0), vocht: rond(c.relative_humidity_2m), u: uur(c.time), d: String(c.time).slice(0, 10)
-      },
+      nu: nuWeer(c),
       regen: [], uren: [], dagen: []
     };
-    const m = j.minutely_15 || {};
+    kwartieren(w, j.minutely_15 || {}, off, nu);
+    uren(w, j.hourly, off, nu);
+    w.dagen = dagen(j.daily).filter(x => x.d >= w.nu.d);   // vandaag eerst (de lijst begint bij de dag ter plekke)
+    return w;
+  }
+  /** Waarde i uit een lijst die er misschien niet is. */
+  const opPlek = (lijst, i, f) => (lijst ? f(lijst[i]) : null);
+  const zelf = x => x;
+  /** Regen per kwartier: elk kwartier telt de regen van het kwartier ervóór; we bewaren het begin van dat kwartier. */
+  function kwartieren(w, m, off, nu) {
     (m.time || []).forEach((t, i) => {
       const eind = epoch(t, off);
-      // elk kwartier telt de regen van het kwartier ervóór; we bewaren het begin van dat kwartier
       if (eind <= nu - 15 * 60000 || w.regen.length >= 13) return;
       const v = (m.precipitation || [])[i];
       w.regen.push({ t: eind - 15 * 60000, u: uur(new Date(epoch(t, off) - 15 * 60000 + off * 1000).toISOString().replace('Z', '')), mm: v == null ? 0 : +v });
     });
-    const h = j.hourly;
+  }
+  function uren(w, h, off, nu) {
     (h.time || []).forEach((t, i) => {
       const e = epoch(t, off);
       if (e < nu - 3600000 || w.uren.length >= 25) return;
-      w.uren.push({ t: e, u: uur(t), d: String(t).slice(0, 10), temp: rond(h.temperature_2m[i]), code: +h.weather_code[i] || 0, kans: h.precipitation_probability ? h.precipitation_probability[i] : null, mm: rond(h.precipitation[i], 1), wind: rond(h.wind_speed_10m[i]), dag: h.is_day ? h.is_day[i] !== 0 : true });
+      w.uren.push({ t: e, u: uur(t), d: String(t).slice(0, 10), temp: rond(h.temperature_2m[i]), code: +h.weather_code[i] || 0, kans: opPlek(h.precipitation_probability, i, zelf), mm: rond(h.precipitation[i], 1), wind: rond(h.wind_speed_10m[i]), dag: h.is_day ? h.is_day[i] !== 0 : true });
     });
-    const d = j.daily;
-    (d.time || []).forEach((t, i) => {
-      w.dagen.push({ d: t, code: +d.weather_code[i] || 0, max: rond(d.temperature_2m_max[i]), min: rond(d.temperature_2m_min[i]), mm: rond(d.precipitation_sum[i], 1), kans: d.precipitation_probability_max ? d.precipitation_probability_max[i] : null, wind: rond(d.wind_speed_10m_max[i]), stoot: d.wind_gusts_10m_max ? rond(d.wind_gusts_10m_max[i]) : null, op: uur(d.sunrise[i]), onder: uur(d.sunset[i]), uv: d.uv_index_max ? rond(d.uv_index_max[i]) : null });
-    });
-    // vandaag eerst (de lijst begint bij de dag ter plekke)
-    w.dagen = w.dagen.filter(x => x.d >= w.nu.d);
-    return w;
+  }
+  function dagen(d) {
+    return (d.time || []).map((t, i) => ({ d: t, code: +d.weather_code[i] || 0, max: rond(d.temperature_2m_max[i]), min: rond(d.temperature_2m_min[i]), mm: rond(d.precipitation_sum[i], 1), kans: opPlek(d.precipitation_probability_max, i, zelf), wind: rond(d.wind_speed_10m_max[i]), stoot: opPlek(d.wind_gusts_10m_max, i, rond), op: uur(d.sunrise[i]), onder: uur(d.sunset[i]), uv: opPlek(d.uv_index_max, i, rond) }));
   }
 
   // ------------------------------------------------------------------ regen de komende uren ("buienradar")
@@ -115,38 +124,45 @@
     const sneeuw = ['sneeuw'].includes(soort(w.nu.code));
     const balken = sl.map(s => ({ u: s.u, mm: perUur(s.mm) }));
     const r = { nu: false, van: null, tot: null, terug: null, over: null, max: 0, tekst: '', kort: '', balken, sneeuw };
-    if (!sl.length) {
-      // geen kwartiercijfers: dan het uur
-      const u = (w.uren || []).find(x => x.t + 3600000 > nu);
-      const nat = u && u.mm >= .2;
-      r.nu = !!nat; r.tekst = r.kort = nat ? 'Regen dit uur' : 'Droog dit uur';
-      return r;
-    }
-    const nat = s => s.mm >= DREMPEL;
+    if (!sl.length) return regenDitUur(r, w, nu);
     r.max = Math.max(...sl.map(s => perUur(s.mm)));
-    const woord = sneeuw ? 'sneeuw' : 'regen';
-    if (nat(sl[0])) {
-      r.nu = true;
-      const droog = sl.findIndex((s, i) => i > 0 && !nat(s) && (!sl[i + 1] || !nat(sl[i + 1])));
-      const hard = hoeHard(Math.max(...sl.slice(0, droog < 0 ? sl.length : droog).map(s => perUur(s.mm))), sneeuw);
-      if (droog < 0) { r.tekst = `Nu ${hard}, en dat blijft de komende uren zo`; r.kort = `${cap(woord)} tot na ${sl[sl.length - 1].u}`; }
-      else {
-        r.tot = sl[droog].u; r.tekst = `Nu ${hard}, droog vanaf ${r.tot}`; r.kort = `${cap(woord)} tot ${r.tot}`;
-        // komt er daarna nog een bui?
-        const weer = sl.findIndex((s, i) => i > droog && nat(s));
-        if (weer > 0) { r.terug = sl[weer].u; r.tekst += `, rond ${r.terug} weer ${woord}`; }
-      }
-      return r;
-    }
-    const begin = sl.findIndex(nat);
+    if (natKwartier(sl[0])) return regentNu(r, sl);
+    const begin = sl.findIndex(natKwartier);
     if (begin < 0) { r.tekst = `De komende ${Math.round(sl.length / 4)} uur droog`; r.kort = 'Droog de komende uren'; return r; }
+    return regenKomt(r, sl, begin, nu);
+  }
+  const natKwartier = s => s.mm >= DREMPEL;
+  /** Zo hard regent het in kwartieren a tot b (b < 0: tot het eind). */
+  const hardTussen = (sl, a, b, sneeuw) => hoeHard(Math.max(...sl.slice(a, b < 0 ? sl.length : b).map(s => perUur(s.mm))), sneeuw);
+  /** Geen kwartiercijfers: dan het uur. */
+  function regenDitUur(r, w, nu) {
+    const u = (w.uren || []).find(x => x.t + 3600000 > nu);
+    const nat = u && u.mm >= .2;
+    r.nu = !!nat; r.tekst = r.kort = nat ? 'Regen dit uur' : 'Droog dit uur';
+    return r;
+  }
+  function regentNu(r, sl) {
+    const woord = r.sneeuw ? 'sneeuw' : 'regen';
+    r.nu = true;
+    const droog = sl.findIndex((s, i) => i > 0 && !natKwartier(s) && (!sl[i + 1] || !natKwartier(sl[i + 1])));
+    const hard = hardTussen(sl, 0, droog, r.sneeuw);
+    if (droog < 0) { r.tekst = `Nu ${hard}, en dat blijft de komende uren zo`; r.kort = `${cap(woord)} tot na ${sl[sl.length - 1].u}`; return r; }
+    r.tot = sl[droog].u; r.tekst = `Nu ${hard}, droog vanaf ${r.tot}`; r.kort = `${cap(woord)} tot ${r.tot}`;
+    // komt er daarna nog een bui?
+    const weer = sl.findIndex((s, i) => i > droog && natKwartier(s));
+    if (weer > 0) { r.terug = sl[weer].u; r.tekst += `, rond ${r.terug} weer ${woord}`; }
+    return r;
+  }
+  function regenKomt(r, sl, begin, nu) {
+    const woord = r.sneeuw ? 'sneeuw' : 'regen';
     r.van = sl[begin].u;
     r.over = Math.max(0, Math.round((sl[begin].t - nu) / 60000));
-    const eind = sl.findIndex((s, i) => i > begin && !nat(s));
-    const hard = hoeHard(Math.max(...sl.slice(begin, eind < 0 ? sl.length : eind).map(s => perUur(s.mm))), sneeuw);
+    const eind = sl.findIndex((s, i) => i > begin && !natKwartier(s));
+    const hard = hardTussen(sl, begin, eind, r.sneeuw);
     if (eind > 0) r.tot = sl[eind].u;
-    r.tekst = (r.over <= 15 ? `Binnen een kwartier ${hard}` : `Droog tot ${r.van}, dan ${hard}`) + (r.tot ? ` (tot ${r.tot})` : '');
-    r.kort = r.over <= 15 ? `${cap(woord)} binnen een kwartier` : `${cap(woord)} vanaf ${r.van}`;
+    const zo = r.over <= 15;
+    r.tekst = (zo ? `Binnen een kwartier ${hard}` : `Droog tot ${r.van}, dan ${hard}`) + (r.tot ? ` (tot ${r.tot})` : '');
+    r.kort = zo ? `${cap(woord)} binnen een kwartier` : `${cap(woord)} vanaf ${r.van}`;
     return r;
   }
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -185,7 +201,6 @@
   function verhaal(w, plaats, nu) {
     nu = nu || w.t;
     const n = w.nu, r = regen(w, nu), zaad = Math.floor(nu / 3600000), z = [];
-    const dag0 = w.dagen[0] || {}, dag1 = w.dagen[1];
     z.push(`${groet(n.u)}! Hier is Weerman Wim met het weer ${plaats ? 'in ' + plaats : 'bij jou'}.`);
     const t = Math.round(n.temp), g = Math.round(n.gevoel);
     let zin = `Het is nu ${t} ${t === 1 || t === -1 ? 'graad' : 'graden'}`;
@@ -193,33 +208,46 @@
     zin += `. Op dit moment: ${tekst(n.code).toLowerCase()}.`;
     z.push(zin);
     if (n.bft >= 5) z.push(`Er staat een ${n.bft >= 7 ? 'harde' : 'stevige'} wind uit het ${RICHTING_LANG[n.richting] || 'westen'}, windkracht ${n.bft}${n.stoot >= 60 ? `, met windstoten tot ${n.stoot} km per uur` : ''}.`);
-    // regen
-    if (r.nu && r.tot && r.terug) z.push(`Het ${r.sneeuw ? 'sneeuwt' : 'regent'} nu. Om ${r.tot} wordt het even droog, maar rond ${r.terug} komt de volgende bui. Moet je naar buiten? Dan tussen ${r.tot} en ${r.terug}!`);
-    else if (r.nu && r.tot) z.push(kies([`Het ${r.sneeuw ? 'sneeuwt' : 'regent'} nu, maar om ${r.tot} is het droog. Even wachten loont!`, `Nu nat, maar hou vol: vanaf ${r.tot} is het droog.`], zaad));
-    else if (r.nu) z.push(kies([`Het ${r.sneeuw ? 'sneeuwt' : 'regent'} nu en dat blijft de komende uren zo. Paraplu mee, of lekker binnen blijven.`, `Ik ga er niet omheen draaien: het blijft voorlopig nat.`], zaad));
-    else if (r.van && r.over <= 15) z.push(`Let op: binnen een kwartier ${r.sneeuw ? 'begint het te sneeuwen' : 'begint het te regenen'}. Snel naar binnen of pak je paraplu!`);
-    else if (r.van) z.push(kies([`Het is nog droog, maar rond ${r.van} komt er ${hoeHard(r.max, r.sneeuw)} aan.`, `Moet je nog naar buiten? Doe het vóór ${r.van}, want daarna wordt het nat.`], zaad));
-    else z.push(kies(['De komende uren blijft het droog.', 'Geen druppel te zien op mijn radar de komende uren.', 'Droog weer de komende uren: tijd om naar buiten te gaan!'], zaad));
-    // rest van vandaag of vannacht
+    z.push(wimRegen(r, zaad));
+    wimStraks(w, n, nu, z);
+    z.push(wimTip(n, r, zaad));
+    z.push(kies(['Dat was het weer. Ik geef terug aan de troonzaal!', 'Tot het volgende weerbericht!', 'Dit was Weerman Wim, nog een fijne dag in het kasteel!'], zaad + 1));
+    return z;
+  }
+  /** Wat Wim over regen zegt. */
+  function wimRegen(r, zaad) {
+    if (r.nu) return wimRegentNu(r, zaad);
+    if (r.van && r.over <= 15) return `Let op: binnen een kwartier ${r.sneeuw ? 'begint het te sneeuwen' : 'begint het te regenen'}. Snel naar binnen of pak je paraplu!`;
+    if (r.van) return kies([`Het is nog droog, maar rond ${r.van} komt er ${hoeHard(r.max, r.sneeuw)} aan.`, `Moet je nog naar buiten? Doe het vóór ${r.van}, want daarna wordt het nat.`], zaad);
+    return kies(['De komende uren blijft het droog.', 'Geen druppel te zien op mijn radar de komende uren.', 'Droog weer de komende uren: tijd om naar buiten te gaan!'], zaad);
+  }
+  function wimRegentNu(r, zaad) {
+    const ww = r.sneeuw ? 'sneeuwt' : 'regent';
+    if (r.tot && r.terug) return `Het ${ww} nu. Om ${r.tot} wordt het even droog, maar rond ${r.terug} komt de volgende bui. Moet je naar buiten? Dan tussen ${r.tot} en ${r.terug}!`;
+    if (r.tot) return kies([`Het ${ww} nu, maar om ${r.tot} is het droog. Even wachten loont!`, `Nu nat, maar hou vol: vanaf ${r.tot} is het droog.`], zaad);
+    return kies([`Het ${ww} nu en dat blijft de komende uren zo. Paraplu mee, of lekker binnen blijven.`, `Ik ga er niet omheen draaien: het blijft voorlopig nat.`], zaad);
+  }
+  function vannacht(straks) {
+    const min = Math.round(Math.min(...straks.map(x => x.temp)));
+    return `Vannacht zakt het kwik naar ${min} ${min === 1 || min === -1 ? 'graad' : 'graden'}${min <= 0 ? ', dus kans op gladheid' : ''}.`;
+  }
+  /** Rest van vandaag (of vannacht) en morgen. */
+  function wimStraks(w, n, nu, z) {
+    const dag0 = w.dagen[0] || {}, dag1 = w.dagen[1];
     const h = +String(n.u).slice(0, 2);
     const straks = komend(w, 12, nu);
     if (h < 15 && dag0.max != null) z.push(`Vanmiddag wordt het maximaal ${Math.round(dag0.max)} graden${dag0.kans >= 60 ? ` en de kans op een bui is ${dag0.kans}%` : ''}.`);
-    else if (straks.length) {
-      const min = Math.round(Math.min(...straks.map(x => x.temp)));
-      z.push(`Vannacht zakt het kwik naar ${min} ${min === 1 || min === -1 ? 'graad' : 'graden'}${min <= 0 ? ', dus kans op gladheid' : ''}.`);
-    }
+    else if (straks.length) z.push(vannacht(straks));
     if (dag1) z.push(`Morgen: ${tekst(dag1.code).toLowerCase()}, ${Math.round(dag1.min)} tot ${Math.round(dag1.max)} graden${dag1.kans >= 40 ? `, ${dag1.kans}% kans op regen` : ''}.`);
-    // tip
-    let tip;
-    if (r.van || r.nu) tip = kies(['Mijn tip: paraplu mee!', 'Mijn tip: regenjas aan, capuchon op.'], zaad);
-    else if (n.temp <= 1) tip = 'Mijn tip: muts op en kijk uit voor gladde plekken.';
-    else if (n.stoot >= 60) tip = 'Mijn tip: hou je kroon goed vast!';
-    else if (n.temp >= 25 && soort(n.code) === 'zon') tip = 'Mijn tip: insmeren en genoeg water drinken.';
-    else if (n.temp < 10) tip = 'Mijn tip: een warme jas aan.';
-    else tip = kies(['Mijn tip: geniet ervan!', 'Mijn tip: perfect weer voor een rondje door de kasteeltuin.'], zaad);
-    z.push(tip);
-    z.push(kies(['Dat was het weer. Ik geef terug aan de troonzaal!', 'Tot het volgende weerbericht!', 'Dit was Weerman Wim, nog een fijne dag in het kasteel!'], zaad + 1));
-    return z;
+  }
+  /** Wims tip van de dag. */
+  function wimTip(n, r, zaad) {
+    if (r.van || r.nu) return kies(['Mijn tip: paraplu mee!', 'Mijn tip: regenjas aan, capuchon op.'], zaad);
+    if (n.temp <= 1) return 'Mijn tip: muts op en kijk uit voor gladde plekken.';
+    if (n.stoot >= 60) return 'Mijn tip: hou je kroon goed vast!';
+    if (n.temp >= 25 && soort(n.code) === 'zon') return 'Mijn tip: insmeren en genoeg water drinken.';
+    if (n.temp < 10) return 'Mijn tip: een warme jas aan.';
+    return kies(['Mijn tip: geniet ervan!', 'Mijn tip: perfect weer voor een rondje door de kasteeltuin.'], zaad);
   }
   /** Kort bordje boven zijn hoofd: "🌧️ 7°". */
   const bordje = w => emoji(w.nu.code, w.nu.dag) + ' ' + graden(w.nu.temp);
@@ -296,7 +324,7 @@
   /** Tekst uitspreken: in de app met de stem van Android (native 18), anders met de stem van de browser. */
   function spreek(t) {
     const N = root.W2Native;
-    try { if (N && N.spreek) { N.spreek(String(t)); return true; } } catch (e) {}
+    try { if (N && N.spreek) { N.spreek(String(t)); return true; } } catch (e) { /* spraak kan niet op dit toestel: niet erg */ }
     try {
       if (!root.speechSynthesis) return false;
       speechSynthesis.cancel();
@@ -309,8 +337,8 @@
     } catch (e) { return false; }
   }
   function zwijg() {
-    try { if (root.W2Native && root.W2Native.spreekStop) root.W2Native.spreekStop(); } catch (e) {}
-    try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+    try { if (root.W2Native && root.W2Native.spreekStop) root.W2Native.spreekStop(); } catch (e) { /* spraak kan niet op dit toestel: niet erg */ }
+    try { root.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* spraak kan niet op dit toestel: niet erg */ }
   }
 
   // ------------------------------------------------------------------ kaart op het overzicht (startscherm)
@@ -323,12 +351,13 @@
       <div class="tx"><b>${esc(r.kort)}</b><span>${esc(l.p.naam)} · ${esc(tekst(w.nu.code))} · ${esc(graden(d.min))} / ${esc(graden(d.max))}${l.oud ? ' · ' + esc(w.nu.u) : ''}</span>
       ${r.balken.length ? `<div class="wbalk" aria-hidden="true">${r.balken.slice(0, 12).map(b => `<i style="height:${Math.round(Math.min(1, b.mm / 6) * 100)}%"></i>`).join('')}</div>` : ''}</div></a>`;
   }
+  const offline = () => !!(root.navigator && navigator.onLine === false);
   /** Kaart tekenen in host (uit het geheugen) en zo nodig vers ophalen. */
   function kaart(host, D, esc) {
     if (!host || !D) return;
     const l = laatste(D);
     host.innerHTML = kaartHTML(l, esc);
-    if (l && l.oud && !(root.navigator && navigator.onLine === false)) {
+    if (l && l.oud && !offline()) {
       haal(D, l.p).then(() => { host.innerHTML = kaartHTML(laatste(D), esc); }).catch(() => {});
     } else if (l && l.w && root.W2 && W2.vers) W2.vers('weer');
   }

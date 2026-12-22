@@ -33,34 +33,38 @@
     for (let r = 0; r < V.rijen; r++) for (let c = 0; c < N; c++) uit.push((p === 0 ? N - 1 - r : r) * N + c);
     return uit;
   }
+  const voorin = t => t === 'V' || t === 'S' || t === 'L';
+  const liefstOf = (l, opties) => (l.length ? l : opties);
+  /** Waar een stuk liefst staat: verkenners en sergeanten vooraan, mineurs en spion in het midden/achter. */
+  function plekkenVoor(t, opties, r, R, rnd) {
+    if (voorin(t) && rnd() < 0.7) return liefstOf(opties.filter(i => r(i) === R - 1), opties);
+    if ((t === 'N' || t === 'Y') && rnd() < 0.7) return liefstOf(opties.filter(i => r(i) >= 1 && r(i) < R - 1), opties);
+    return opties;
+  }
+  /** Vlag achteraan, met bommen eromheen; de overige bommen liefst op de achterste twee rijen. */
+  function vlagEnBommen(V, o, rnd) {
+    const { N, R, vak, vrij, zet, r, c } = o;
+    const f = Math.floor(rnd() * N);
+    zet(f, 'F');
+    const rond = [f + N, c(f) > 0 ? f - 1 : -1, c(f) < N - 1 ? f + 1 : -1].filter(i => i >= 0 && i < vak);
+    let bommen = V.leger.B;
+    for (const i of rond) if (bommen > 0 && vrij.has(i)) { zet(i, 'B'); bommen--; }
+    while (bommen > 0) { const k = [...vrij].filter(i => r(i) < Math.min(2, R - 1)); const l = liefstOf(k, [...vrij]); zet(l[Math.floor(rnd() * l.length)], 'B'); bommen--; }
+  }
   /** Opstelling als lijst types (of '' voor leeg) in de volgorde 'vanuit je eigen kant': index 0 = achterste rij links. */
   function willekeurig(v, rnd) {
     rnd = rnd || Math.random;
     const V = VARIANTEN[v], N = V.N, R = V.rijen, vak = R * N;
     const op = Array(vak).fill('');
     const vrij = new Set([...Array(vak).keys()]);
-    const zet = (i, t) => { op[i] = t; vrij.delete(i); };
-    const pak = l => l.filter(i => vrij.has(i));
-    const r = i => Math.floor(i / N), c = i => i % N;
-    // vlag achteraan, met bommen eromheen
-    const fc = Math.floor(rnd() * N), f = fc;
-    zet(f, 'F');
-    const rond = [f + N, c(f) > 0 ? f - 1 : -1, c(f) < N - 1 ? f + 1 : -1].filter(i => i >= 0 && i < vak);
-    let bommen = V.leger.B;
-    for (const i of rond) if (bommen > 0 && vrij.has(i)) { zet(i, 'B'); bommen--; }
-    // overige bommen liefst op de achterste twee rijen
-    while (bommen > 0) { const k = pak([...vrij].filter(i => r(i) < Math.min(2, R - 1))); const l = k.length ? k : [...vrij]; zet(l[Math.floor(rnd() * l.length)], 'B'); bommen--; }
-    // verkenners en sergeanten liefst vooraan, mineurs en spion in het midden/achter, de rest willekeurig
+    const o = { N, R, vak, vrij, zet: (i, t) => { op[i] = t; vrij.delete(i); }, r: i => Math.floor(i / N), c: i => i % N };
+    vlagEnBommen(V, o, rnd);
+    // de rest willekeurig, met voorkeursplekken
     const rest = legerLijst(v).filter(t => t !== 'F' && t !== 'B');
-    const voor = t => t === 'V' || t === 'S' || t === 'L';
-    rest.sort(() => rnd() - 0.5).sort((a, b) => (voor(b) ? 1 : 0) - (voor(a) ? 1 : 0));
+    rest.sort(() => rnd() - 0.5).sort((a, b) => (voorin(b) ? 1 : 0) - (voorin(a) ? 1 : 0));
     for (const t of rest) {
-      const opties = [...vrij];
-      let keus;
-      if (voor(t) && rnd() < 0.7) { const vr = opties.filter(i => r(i) === R - 1); keus = vr.length ? vr : opties; }
-      else if ((t === 'N' || t === 'Y') && rnd() < 0.7) { const m = opties.filter(i => r(i) >= 1 && r(i) < R - 1); keus = m.length ? m : opties; }
-      else keus = opties;
-      zet(keus[Math.floor(rnd() * keus.length)], t);
+      const keus = plekkenVoor(t, [...vrij], o.r, R, rnd);
+      o.zet(keus[Math.floor(rnd() * keus.length)], t);
     }
     return op;
   }
@@ -87,23 +91,28 @@
   const meer = (s, i) => VARIANTEN[s.v].meren.includes(i);
   const kanBewegen = t => t !== 'B' && t !== 'F';
 
+  const RICHTINGEN = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const opBord = (N, r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  /** Zetten van het stuk op vak i in één richting (een verkenner loopt door tot er iets in de weg staat). */
+  function zettenRichting(s, p, i, [dr, dc], uit) {
+    const N = s.N, x = s.bord[i];
+    let r = Math.floor(i / N) + dr, c = i % N + dc;
+    while (opBord(N, r, c)) {
+      const j = r * N + c;
+      if (meer(s, j)) break;
+      const y = s.bord[j];
+      if (y && y.o === p) break;
+      if (!heenEnWeerFout(s, p, x.id, i, j)) uit.push({ van: i, naar: j });
+      if (y || x.t !== 'V') break;
+      r += dr; c += dc;
+    }
+  }
   /** Alle zetten van speler p: [{van, naar}] */
   function zetten(s, p) {
     const N = s.N, uit = [];
     for (let i = 0; i < N * N; i++) {
       const x = s.bord[i]; if (!x || x.o !== p || !kanBewegen(x.t)) continue;
-      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-        let r = Math.floor(i / N) + dr, c = i % N + dc;
-        while (r >= 0 && r < N && c >= 0 && c < N) {
-          const j = r * N + c;
-          if (meer(s, j)) break;
-          const y = s.bord[j];
-          if (y && y.o === p) break;
-          if (!heenEnWeerFout(s, p, x.id, i, j)) uit.push({ van: i, naar: j });
-          if (y || x.t !== 'V') break;
-          r += dr; c += dc;
-        }
-      }
+      for (const d of RICHTINGEN) zettenRichting(s, p, i, d, uit);
     }
     return uit;
   }
@@ -138,25 +147,28 @@
     x.bewogen = true;
     if (Math.abs(van - naar) !== 1 && Math.abs(van - naar) !== s.N) x.gezien = true;   // verkenner die ver loopt verraadt zichzelf
     if (!y) { s.bord[naar] = x; s.bord[van] = null; }
-    else {
-      const uit = gevecht(x.t, y.t);
-      verslag.gevecht = { a: x.t, d: y.t, uit };
-      x.gezien = true; y.gezien = true;
-      if (y.t === 'F') { s.bord[naar] = x; s.bord[van] = null; s.geslagen[y.o].push(y.t); s.fase = 'einde'; s.winnaar = p; s.reden = 'vlag'; }
-      else if (uit === 'aanvaller') { s.geslagen[y.o].push(y.t); s.bord[naar] = x; s.bord[van] = null; }
-      else if (uit === 'verdediger') { s.geslagen[x.o].push(x.t); s.bord[van] = null; }
-      else { s.geslagen[x.o].push(x.t); s.geslagen[y.o].push(y.t); s.bord[van] = null; s.bord[naar] = null; }
-    }
+    else verslag.gevecht = vecht(s, p, van, naar);
     s.laatste = verslag; s.zetten++;
-    if (s.fase === 'spel') {
-      s.beurt = 1 - p;
-      if (!zetten(s, s.beurt).length) {
-        // de ander kan niets meer
-        s.fase = 'einde'; s.winnaar = p; s.reden = zetten(s, p).length ? 'vast' : 'gelijk';
-        if (s.reden === 'gelijk') s.winnaar = -1;
-      }
-    }
+    if (s.fase === 'spel') volgendeBeurt(s, p);
     return verslag;
+  }
+  /** Gevecht op het bord afhandelen; geeft {a, d, uit} voor het verslag. */
+  function vecht(s, p, van, naar) {
+    const x = s.bord[van], y = s.bord[naar];
+    const uit = gevecht(x.t, y.t);
+    x.gezien = true; y.gezien = true;
+    if (y.t === 'F') { s.bord[naar] = x; s.bord[van] = null; s.geslagen[y.o].push(y.t); s.fase = 'einde'; s.winnaar = p; s.reden = 'vlag'; }
+    else if (uit === 'aanvaller') { s.geslagen[y.o].push(y.t); s.bord[naar] = x; s.bord[van] = null; }
+    else if (uit === 'verdediger') { s.geslagen[x.o].push(x.t); s.bord[van] = null; }
+    else { s.geslagen[x.o].push(x.t); s.geslagen[y.o].push(y.t); s.bord[van] = null; s.bord[naar] = null; }
+    return { a: x.t, d: y.t, uit };
+  }
+  function volgendeBeurt(s, p) {
+    s.beurt = 1 - p;
+    if (zetten(s, s.beurt).length) return;
+    // de ander kan niets meer
+    s.fase = 'einde'; s.winnaar = p; s.reden = zetten(s, p).length ? 'vast' : 'gelijk';
+    if (s.reden === 'gelijk') s.winnaar = -1;
   }
   function start(s, op0, op1) {
     plaats(s, 0, op0); plaats(s, 1, op1);
@@ -191,71 +203,108 @@
     if (d === 'F') return 5000;
     return u === 'aanvaller' ? vd : u === 'verdediger' ? -va : vd - va;
   }
+  const groot = t => t === 'M' || t === 'G';
+
+  /** Makkelijk: de helft van de keren een willekeurige aanval, anders een willekeurige zet. */
+  function makkelijkeZet(s, lijst, rnd) {
+    const aanval = lijst.filter(z => s.bord[z.naar]);
+    if (aanval.length && rnd() < 0.5) return aanval[Math.floor(rnd() * aanval.length)];
+    return lijst[Math.floor(rnd() * lijst.length)];
+  }
+
+  /** Waarde van een aanval op stuk y; bij een onbekend stuk de verwachte uitkomst plus wat vuistregels. */
+  function aanvalsWaarde(s, p, x, y) {
+    if (y.t) return waardeAanval(x.t, y.t);
+    let w = 0;
+    const k = kansen(s, p, y);
+    for (const t in k) w += k[t] * waardeAanval(x.t, t);
+    if (x.t === 'V' || x.t === 'S') w += 18;   // verkennen met goedkope stukken is nuttig
+    if (groot(x.t)) w -= 40;                   // grote stukken niet zomaar wagen
+    if (x.t === 'N' && !y.bewogen) w += 25;    // mineur op onbewogen stukken (bommen?)
+    return w;
+  }
+
+  /** Waarde van een stap naar een leeg vak: naar voren, richting onbewogen stukken (waar de vlag kan staan). */
+  function loopWaarde(k, z, x) {
+    const { r, c } = k;
+    let w = (r(z.naar) - r(z.van)) * k.vooruit * (x.t === 'V' ? 3 : 6);
+    if (k.doelen.length) {
+      const afstand = i => Math.min(...k.doelen.map(d => Math.abs(r(d) - r(i)) + Math.abs(c(d) - c(i))));
+      w += (afstand(z.van) - afstand(z.naar)) * (groot(x.t) ? 4 : 2);
+    }
+    if (x.t === 'Y' || x.t === 'N') w -= 6;  // spion en mineurs liever achter blijven
+    return w;
+  }
+
+  /** Gevaar na de zet: bekende sterkere buren, onbekende bewogen buren, en de spion bij een bekende maarschalk. */
+  /** Gevaar van één vijandelijke buur e voor stuk x. */
+  function buurGevaar(k, e, x) {
+    if (e.t && kanBewegen(e.t)) return gevecht(e.t, x.t) === 'aanvaller' ? -STUKKEN[x.t].waarde * (k.niveau === 'strong' ? 0.9 : 0.6) : 0;
+    if (!e.t && e.bewogen && (groot(x.t) || x.t === 'Y')) return -STUKKEN[x.t].waarde * 0.12;
+    return 0;
+  }
+  /** Een (bekende of aangevallen-onbekende) maarschalk naast een mogelijke spion. */
+  function spionGevaar(k, z, x, y) {
+    if (!(x.t === 'M' && (x.gezien || (y && !y.t)))) return 0;
+    let w = 0;
+    for (const b of k.buren(z.naar)) { const e = k.s.bord[b]; if (e && e.o === k.vijand && (!e.t || e.t === 'Y')) w -= 40; }
+    return w;
+  }
+  function gevaarNa(k, z, x, y) {
+    const { s, vijand } = k;
+    if (y && !(y.t && gevecht(x.t, y.t) === 'aanvaller')) return 0;
+    let w = 0;
+    for (const b of k.buren(z.naar)) {
+      const e = s.bord[b]; if (!e || e.o !== vijand || b === z.naar) continue;
+      w += buurGevaar(k, e, x);
+    }
+    return w + spionGevaar(k, z, x, y);
+  }
+
+  /** Alleen sterk: een bedreigd eigen stuk wegzetten is goed, terug naar het vorige vak niet. */
+  function sterkExtra(k, z, x) {
+    const { s, vijand } = k;
+    let w = 0;
+    for (const b of k.buren(z.van)) { const e = s.bord[b]; if (e && e.o === vijand && e.t && kanBewegen(e.t) && gevecht(e.t, x.t) === 'aanvaller') w += STUKKEN[x.t].waarde * 0.5; }
+    const h = k.heen[k.heen.length - 1];
+    if (h && h.naar === z.van && h.van === z.naar) w -= 15;
+    return w;
+  }
+
+  /** Wat de computer bij het kiezen nodig heeft: wat hij ziet, wie de vijand is, buren, doelen (onbewogen vijanden). */
+  function kijkHulp(sEcht, s, p, niveau) {
+    const N = s.N, vijand = 1 - p;
+    const c = i => i % N;
+    const k = {
+      s, p, vijand, niveau, heen: sEcht.heen[p], vooruit: p === 0 ? -1 : 1,
+      r: i => Math.floor(i / N), c,
+      buren: i => [i - N, i + N, c(i) > 0 ? i - 1 : -1, c(i) < N - 1 ? i + 1 : -1].filter(j => j >= 0 && j < N * N),
+      doelen: []
+    };
+    for (let i = 0; i < N * N; i++) { const y = s.bord[i]; if (y && y.o === vijand && !y.bewogen) k.doelen.push(i); }
+    return k;
+  }
   function kiesZet(sEcht, p, niveau, rnd) {
     rnd = rnd || Math.random;
-    const s = kijk(sEcht, p), N = s.N;
+    const s = kijk(sEcht, p);
     const lijst = zetten(sEcht, p);
     if (!lijst.length) return null;
-    if (niveau === 'easy') {
-      const aanval = lijst.filter(z => s.bord[z.naar]);
-      if (aanval.length && rnd() < 0.5) return aanval[Math.floor(rnd() * aanval.length)];
-      return lijst[Math.floor(rnd() * lijst.length)];
-    }
-    const vijand = 1 - p, vooruit = p === 0 ? -1 : 1;
-    const r = i => Math.floor(i / N), c = i => i % N;
-    const buren = i => [i - N, i + N, c(i) > 0 ? i - 1 : -1, c(i) < N - 1 ? i + 1 : -1].filter(j => j >= 0 && j < N * N);
-    // waar staat de vijandelijke vlag waarschijnlijk? (achterste rij, onbewogen stukken)
-    const doelen = [];
-    for (let i = 0; i < N * N; i++) { const y = s.bord[i]; if (y && y.o === vijand && !y.bewogen) doelen.push(i); }
+    if (niveau === 'easy') return makkelijkeZet(s, lijst, rnd);
+    const k = kijkHulp(sEcht, s, p, niveau);
     let best = null, bw = -Infinity;
     for (const z of lijst) {
-      const x = s.bord[z.van], y = s.bord[z.naar];
-      let w = 0;
-      if (y) {
-        if (y.t) w += waardeAanval(x.t, y.t);
-        else {
-          const k = kansen(s, p, y);
-          for (const t in k) w += k[t] * waardeAanval(x.t, t);
-          // verkennen met goedkope stukken is nuttig
-          if (x.t === 'V' || x.t === 'S') w += 18;
-          if (x.t === 'M' || x.t === 'G') w -= 40;     // grote stukken niet zomaar wagen
-          if (x.t === 'N' && !y.bewogen) w += 25;    // mineur op onbewogen stukken (bommen?)
-        }
-      } else {
-        // naar voren, richting onbewogen stukken
-        w += (r(z.naar) - r(z.van)) * vooruit * (x.t === 'V' ? 3 : 6);
-        if (doelen.length) {
-          const d0 = Math.min(...doelen.map(d => Math.abs(r(d) - r(z.van)) + Math.abs(c(d) - c(z.van))));
-          const d1 = Math.min(...doelen.map(d => Math.abs(r(d) - r(z.naar)) + Math.abs(c(d) - c(z.naar))));
-          w += (d0 - d1) * (x.t === 'M' || x.t === 'G' ? 4 : 2);
-        }
-        if (x.t === 'Y' || x.t === 'N') w -= 6;  // spion en mineurs liever achter blijven
-      }
-      // gevaar na de zet: bekende sterkere buren
-      const plek = z.naar;
-      const blijft = !y || (y.t && gevecht(x.t, y.t) === 'aanvaller');
-      if (blijft) {
-        for (const b of buren(plek)) {
-          const e = s.bord[b]; if (!e || e.o !== vijand || b === z.naar) continue;
-          if (e.t && kanBewegen(e.t)) { const u = gevecht(e.t, x.t); if (u === 'aanvaller') w -= STUKKEN[x.t].waarde * (niveau === 'strong' ? 0.9 : 0.6); }
-          else if (!e.t && e.bewogen && (x.t === 'M' || x.t === 'G' || x.t === 'Y')) w -= STUKKEN[x.t].waarde * 0.12;
-        }
-        if (x.gezien || (y && !y.t)) {
-          // maarschalk bekend? pas op voor de spion
-          if (x.t === 'M') for (const b of buren(plek)) { const e = s.bord[b]; if (e && e.o === vijand && (!e.t || e.t === 'Y')) w -= 40; }
-        }
-      }
-      // eigen bedreigde stukken weghalen (sterk)
-      if (niveau === 'strong') {
-        for (const b of buren(z.van)) { const e = s.bord[b]; if (e && e.o === vijand && e.t && kanBewegen(e.t) && gevecht(e.t, x.t) === 'aanvaller') w += STUKKEN[x.t].waarde * 0.5; }
-        // niet terug naar waar hij net vandaan kwam
-        const h = sEcht.heen[p][sEcht.heen[p].length - 1];
-        if (h && h.naar === z.van && h.van === z.naar) w -= 15;
-      }
-      w += rnd() * (niveau === 'strong' ? 4 : 10);
+      const w = zetWaarde(k, z, rnd);
       if (w > bw) { bw = w; best = z; }
     }
     return best;
+  }
+  function zetWaarde(k, z, rnd) {
+    const { s, p, niveau } = k;
+    const x = s.bord[z.van], y = s.bord[z.naar];
+    let w = y ? aanvalsWaarde(s, p, x, y) : loopWaarde(k, z, x);
+    w += gevaarNa(k, z, x, y);
+    if (niveau === 'strong') w += sterkExtra(k, z, x);
+    return w + rnd() * (niveau === 'strong' ? 4 : 10);
   }
 
   const api = { STUKKEN, VARIANTEN, VOLGORDE, legerLijst, opstelVakken, willekeurig, geldigeOpstelling, plaats, nieuw, start, zetten, gevecht, doe, kijk, over, kiesZet, meer, kanBewegen };

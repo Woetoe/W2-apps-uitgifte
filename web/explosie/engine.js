@@ -81,11 +81,16 @@
     return uit.slice(0, MAX_SPELERS);
   }
   /** Kan het spel beginnen? Geeft een zin terug als het niet kan, anders ''. */
+  const modusVan = o => (MODI[o.modus] ? o.modus : 'mix');
+  const pakkettenVan = o => (o.pakketten || []).filter(pakket);
   function bezwaar(o) {
-    const namen = schoonNamen(o.spelers), m = MODI[o.modus] ? o.modus : 'mix';
+    const namen = schoonNamen(o.spelers), m = modusVan(o);
     if (namen.length < MODI[m].min) return `${MODI[m].naam} kan vanaf ${MODI[m].min} spelers. Zet er nog ${MODI[m].min - namen.length} bij.`;
-    const pk = (o.pakketten || []).filter(pakket);
+    const pk = pakkettenVan(o);
     const eigen = o.eigen || {};
+    return pakketBezwaar(m, namen, pk, eigen);
+  }
+  function pakketBezwaar(m, namen, pk, eigen) {
     const wieNodig = m === 'wie' || (m === 'mix' && namen.length >= 3), catNodig = m !== 'wie';
     if (wieNodig && !vragen(pk, eigen, 'wie').length) return 'Kies minstens één pakket of zet eigen Wie zou…?-vragen erbij.';
     if (catNodig && !vragen(pk, eigen, 'cat').length) return 'Kies minstens één pakket of zet eigen categorieën erbij.';
@@ -97,25 +102,32 @@
     const fout = bezwaar(o);
     if (fout) throw new Error(fout);
     const namen = schoonNamen(o.spelers);
-    const g = o.gebruikt || {};
-    const st = {
+    const st = Object.assign({
       v: 1,
-      modus: MODI[o.modus] ? o.modus : 'mix',
+      modus: modusVan(o),
       stemwijze: o.stemwijze === 'geheim' ? 'geheim' : 'wijzen',
       spelers: namen.map(naam => ({ naam, boem: 0 })),
       teams: null,
-      pakketten: (o.pakketten || []).filter(pakket),
-      eigen: { wie: ((o.eigen || {}).wie || []).slice(), cat: ((o.eigen || {}).cat || []).slice() },
+      pakketten: pakkettenVan(o),
+      eigen: kopieLijsten(o.eigen, ['wie', 'cat'])
+    }, instellingen(o), {
+      gebruikt: kopieLijsten(o.gebruikt, ['wie', 'cat', 'opd']),
+      rondeNr: 0, ronde: null, laatsteSoort: null, log: []
+    });
+    if (st.modus === 'team') verdeelTeams(st);
+    return st;
+  }
+  /** { naam: kopie van de lijst } voor elke naam (een ontbrekende lijst wordt leeg). */
+  const kopieLijsten = (bron, namen) => Object.fromEntries(namen.map(n => [n, ((bron || {})[n] || []).slice()]));
+  /** Lengte, lont, teamtijd, straf en zaadje, binnen de grenzen. */
+  function instellingen(o) {
+    return {
       lengte: Math.max(0, Math.min(99, +o.lengte || 0)),
       lont: LONT[o.lont] ? o.lont : 'normaal',
       teamtijd: TEAMTIJD.includes(+o.teamtijd) ? +o.teamtijd : 30,
       straf: !!o.straf,
-      seed: (o.seed == null ? Math.floor(Math.random() * 4294967296) : +o.seed) >>> 0,
-      gebruikt: { wie: (g.wie || []).slice(), cat: (g.cat || []).slice(), opd: (g.opd || []).slice() },
-      rondeNr: 0, ronde: null, laatsteSoort: null, log: []
+      seed: (o.seed == null ? Math.floor(Math.random() * 4294967296) : +o.seed) >>> 0
     };
-    if (st.modus === 'team') verdeelTeams(st);
-    return st;
   }
   /** Twee teams, zo eerlijk mogelijk verdeeld (bij een oneven aantal heeft team 1 er een meer). */
   function verdeelTeams(st, namen) {

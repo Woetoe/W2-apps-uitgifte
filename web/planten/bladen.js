@@ -45,7 +45,8 @@
     if (n == null) return 'Kies hoe het raam ligt, of zelf hoeveel licht hij krijgt.';
     return `${P.LICHT[Math.round(n)]}. ` + ({ goed: 'Dat past bij deze plant.', donker: 'Dat is minder dan hij graag heeft: hij krijgt minder vaak water.', licht: 'Dat is meer dan hij graag heeft: hij krijgt vaker water.' })[o];
   }
-  function plekHtml(p, data, nieuw) {
+  const potTekst = g => `Geschat uit je foto: ongeveer ${g.cm} cm${g.waaraan ? `, vergeleken met ${g.waaraan}` : ''}. ` + (g.zeker >= 0.6 ? 'Klopt het niet, pas het dan aan.' : 'Dit is een ruwe schatting. Meet hem liever even na.');
+  function plekHtml(p, data, nieuw, pot) {
     const raam = p.licht ? 'zelf' : p.raam || 'zelf';
     return `<label class="f">Naam<input class="in" name="naam" maxlength="60" value="${esc(p.naam)}"></label>
       <label class="f">Kamer<select class="in" name="kamer">${data.kamers.map(k => optie(k.id, [k.emoji, k.naam].filter(Boolean).join(' '), p.kamer)).join('')}${optie('+', '+ Nieuwe kamer', data.kamers.length ? p.kamer : '+')}</select></label>
@@ -54,17 +55,18 @@
       <label class="f" id="af">Hoe ver van het raam?<select class="in" name="afstand">${Object.entries(P.AFSTAND).map(([k, t]) => optie(k, t, p.afstand || 'm1')).join('')}</select></label>
       <label class="f" id="li">Hoeveel licht krijgt hij?<select class="in" name="licht">${Object.entries(P.LICHT).map(([k, t]) => optie(k, t, p.licht || 2)).join('')}</select></label>
       <div class="notice" id="lu"></div>
-      <label class="f">Doorsnee van de pot<select class="in" name="pot">${[['', 'Weet ik niet'], [10, 'Klein, tot 12 cm'], [17, 'Middel, 12 tot 22 cm'], [26, 'Groot, meer dan 22 cm']].map(([v, t]) => optie(v, t, p.pot || '')).join('')}</select></label>
+      <label class="f">Doorsnee van de pot in cm (mag leeg)<input class="in" name="pot" type="number" inputmode="numeric" min="4" max="80" value="${esc(p.pot || '')}" placeholder="Meet de bovenrand"></label>
+      ${pot ? `<div class="muted small">${esc(potTekst(pot))}</div>` : ''}
       <div>${vink('terra', 'Pot van terracotta (droogt sneller)', p.terra)}${vink('warm', 'Staat naast de verwarming', p.warm)}</div>
       ${nieuw ? `<label class="f">Wanneer kreeg hij voor het laatst water?<select class="in" name="laatst">${optie('?', 'Weet ik niet', '?')}${optie('0', 'Vandaag', '?')}${optie('1', 'Gisteren', '?')}${optie('3', 'Een paar dagen geleden', '?')}${optie('7', 'Ongeveer een week geleden', '?')}</select></label>` : ''}`;
   }
   const leesPlek = f => ({
     naam: f.naam.trim(), kamer: f.kamer === '+' ? '' : f.kamer, raam: f.raam === 'zelf' ? '' : f.raam, afstand: f.afstand, licht: f.raam === 'zelf' ? +f.licht : null,
-    pot: f.pot ? +f.pot : null, terra: f.terra, warm: f.warm
+    pot: f.pot ? Math.max(4, Math.min(80, Math.round(+f.pot))) : null, terra: f.terra, warm: f.warm
   });
   /** Plek, licht en pot van een plant. Geeft {velden, nieuweKamer, laatst} of null. */
-  async function plek(p, data, nieuw) {
-    const s = sheet(nieuw ? 'Waar staat hij?' : 'Plek en pot', plekHtml(p, data, nieuw), [{ label: 'Annuleren', value: null, kind: 'q' },
+  async function plek(p, data, nieuw, pot) {
+    const s = sheet(nieuw ? 'Waar staat hij?' : 'Plek en pot', plekHtml(p, data, nieuw, pot), [{ label: 'Annuleren', value: null, kind: 'q' },
       { label: 'Bewaren', value: 'ok', check: f => !f.naam.trim() ? 'Geef de plant een naam.' : f.kamer === '+' && !f.nieuwekamer.trim() ? 'Hoe heet de kamer?' : '' }]);
     vinkjes(s.el);
     const f = n => $(`[name=${n}]`, s.el);
@@ -138,5 +140,17 @@
     [{ label: icon('image') + 'Galerij', value: 'gal', kind: 'q' }, { label: icon('camera') + 'Camera', value: 'cam' }], { focus: false }).done;
     return r.value ? { klacht: r.form.klacht.trim(), camera: r.value === 'cam' } : null;
   }
-  root.W2PlantBlad = { herkend, zoekSoort, plek, kamer, kamerEmoji, herinnering, mis };
+  /** Potmaat uit een nieuwe foto: overnemen? */
+  async function potOver(g, nu) {
+    return (await sheet('Grootte van de pot', `<div class="nu-groot" style="color:inherit">± ${esc(g.cm)} cm</div><div>${esc(potTekst(g))}</div>${nu ? `<div class="muted">Nu ingevuld: ${esc(nu)} cm.</div>` : ''}`, [{ label: 'Niet overnemen', value: null, kind: 'q' }, { label: 'Overnemen', value: 'ok' }]).done).value === 'ok';
+  }
+  /** Welke agenda? lijst = [{id, naam, account}]. Geeft {id, naam} of null, 'uit' om te ontkoppelen. */
+  async function agenda(lijst, nu) {
+    const s = sheet('In welke agenda?', `<div class="muted small">Per dag komt er één afspraak met alle planten die dan water moeten, voor de komende acht weken. De app werkt ze bij als je W2 Apps opent. Delen jullie een agenda? Laat dan één van jullie dit aanzetten, anders staat alles er dubbel in.</div>
+      ${lijst.map((a, i) => `<button type="button" class="kies${nu && nu.id === a.id ? ' on' : ''}" data-ag="${i}"><span style="color:inherit;font-size:16px"><b>${esc(a.naam)}</b><span>${esc(a.account)}</span></span></button>`).join('')}`,
+    [{ label: 'Annuleren', value: null, kind: 'q' }].concat(nu ? [{ label: 'Ontkoppelen', value: 'uit', kind: 'danger' }] : []));
+    s.el.addEventListener('click', e => { const b = e.target.closest('[data-ag]'); if (b) { const a = lijst[+b.dataset.ag]; s.close({ id: a.id, naam: a.naam }); } });
+    return (await s.done).value;
+  }
+  root.W2PlantBlad = { potOver, agenda, herkend, zoekSoort, plek, kamer, kamerEmoji, herinnering, mis };
 })(window);

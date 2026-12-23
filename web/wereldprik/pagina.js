@@ -2,7 +2,7 @@
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
 /* global Bol, daagUit, laadStand, meldHs, nieuweUitdaging, openUitdaging, plaatsOpen, plakSheet, sluitSpel,
    tekenHs, tekenStand, titelVan, uitdagingLijst -- namen uit de andere scripts van deze pagina */
-/* exported LINK, ST, kust, standBezig, standData, standTab -- gebruikt door de andere scripts van deze pagina */
+/* exported LINK, ST, standBezig, standData, standTab -- gebruikt door de andere scripts van deze pagina */
 'use strict';
 const E = window.WEPR, P = window.WP_PLEKKEN, G = window.WPGEO;
 const app = document.getElementById('app');
@@ -25,13 +25,13 @@ function toast(t) {
 // ------------------------------------------------------------------ kaartgegevens
 const K110 = window.WP_KAART110;
 const LAND110 = G.feature(K110, K110.objects.countries);
+const haal = src => new Promise((ja, nee) => { const s = document.createElement('script'); s.src = src; s.onload = ja; s.onerror = nee; document.head.appendChild(s); });
 let LAND50 = null, laden50 = null;
 function laad50() {
   if (LAND50) return Promise.resolve();
   if (laden50) return laden50;
   laden50 = new Promise((ok, fout) => {
-    const haal = src => new Promise((ja, nee) => { const s = document.createElement('script'); s.src = src; s.onload = ja; s.onerror = nee; document.head.appendChild(s); });
-    Promise.all([haal('kaart50.js'), haal('meren50.js')]).then(() => {
+    haal('kaart50.js').then(() => {
       const K = window.WP_KAART50; LAND50 = G.feature(K, K.objects.countries);
       ok(); bol && bol.teken();
     }, () => { laden50 = null; fout(new Error('kaart niet geladen')); });
@@ -43,11 +43,13 @@ let LANDLIJST = null;              // voor "Landen van de wereld": [{naam, f}]
 const LW = window.WPLandwijzer.maak(() => (LAND50 || LAND110).features);
 const randVan = LW.randVan;
 
-// ------------------------------------------------------------------ de aarde als foto (NASA Blue Marble, publiek domein)
+// ------------------------------------------------------------------ de aarde als kaart (gemaakt uit NASA Blue Marble en Natural Earth, publiek domein; tools/wereldprik/maak-kaart.py)
 // Eén keer inladen als pixels; daarna tekent de bol elke pixel zelf (orthografische projectie terugrekenen).
 let AARDE = null, aardeLaden = null;
 function laadAarde() {
   if (AARDE || aardeLaden) return aardeLaden || Promise.resolve();
+  // rivieren, begroeiing en scherpe kust: lukt dat niet, dan blijft de kaart gewoon zonder
+  for (const f of ['begroeiing.js', 'rivieren.js', 'oevers.js']) haal(f).then(() => bol && bol.teken(), () => {});
   aardeLaden = new Promise(ok => {
     const im = new Image();
     im.onload = () => {
@@ -55,7 +57,12 @@ function laadAarde() {
         const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
         const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
         const d = x.getImageData(0, 0, c.width, c.height);
-        AARDE = { w: c.width, h: c.height, px: new Uint32Array(d.data.buffer) };
+        AARDE = { w: c.width, h: c.height, px: new Uint32Array(d.data.buffer), half: null };
+        // de halve kaart voor als de hele bol in beeld is (anders gaat het fijne reliëf flikkeren)
+        const hw = c.width >> 1, hh = c.height >> 1;
+        x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'copy'; x.drawImage(im, 0, 0, hw, hh);
+        AARDE.half = { w: hw, h: hh, px: new Uint32Array(x.getImageData(0, 0, hw, hh).data.buffer) };
+        c.width = c.height = 0;                    // geheugen meteen teruggeven
       } catch (e) { /* plaatje lezen kan niet: overslaan */ }
       ok(); bol && bol.teken();
     };
@@ -64,10 +71,6 @@ function laadAarde() {
   });
   return aardeLaden;
 }
-// kust (alleen de buitenrand van het land, geen grenzen) voor scherpte als je ver inzoomt
-let KUST50 = null;
-const kust = () => KUST50 || (LAND50 && window.WP_KAART50 ? (KUST50 = G.mesh(window.WP_KAART50, window.WP_KAART50.objects.countries, (a, b) => a === b)) : null);
-
 let LANDGROOT = null;               // voor de levels: grootste landen eerst
 function landenGroot() {
   if (!LANDGROOT) LANDGROOT = landen().slice().sort((a, b) => G.geoArea(b.f) - G.geoArea(a.f) || a.naam.localeCompare(b.naam));

@@ -22,6 +22,8 @@
 <main class="page">
   <h2 id="nieuw">Wat is er nieuw</h2>
   <div class="card" id="nieuwkaart"></div>
+  <h2 id="symbolen">Symbolen op het startscherm</h2>
+  <div class="card" id="symkaart"></div>
   <h2>Feedback</h2>
   <a class="row" href="feedback/index.html?van=algemeen"><span class="ico">💬</span><span class="grow"><b>Feedback geven</b><span class="sub">Een idee, iets dat niet werkt of beter kan. Wordt elke week doorgenomen.</span></span></a>
   <h2>Je speler</h2>
@@ -31,6 +33,8 @@
 <script src="web.js"></script>
 <script src="w2ui.js"></script>
 <script src="nieuw.js"></script>
+<script src="indeling.js"></script>
+<script>W2Indeling.instelling(document.getElementById('symkaart'));</script>
 <script>
 document.getElementById('back').innerHTML = UI.icon('back');
 W2Nieuw.toon(document.getElementById('nieuwkaart'));

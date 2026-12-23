@@ -175,12 +175,13 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 .state.ok i{background:#5ee07a}
 .state.off i{background:#ffc83d}
 </style>
+<link rel="stylesheet" href="indeling.css">
 </head>
 <body>
 <!-- Webversie van W2 Apps (iPhone, laptop): de spellen en wat je samen bijhoudt. tools/uitgifte.py zet dit in web/ van het
      uitgifterepo en vult op de plek van W2:SPELLEN de tegels in uit het startscherm van de app (één bron). -->
 <div class="wrap">
-  <header><div class="l"><span class="mark">W<sup>2</sup></span><p id="sub">Spellen en lijstjes, ook zonder internet.</p></div><a class="tw" id="tw" href="instellingen.html" aria-label="Instellingen en wat is er nieuw"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i id="twnieuw" hidden></i></a></header>
+  <header><div class="l"><span class="mark">W<sup>2</sup></span><h1 id="tabnaam">Spellen</h1><p id="sub">Spellen en lijstjes, ook zonder internet.</p></div><a class="tw" id="tw" href="instellingen.html" aria-label="Instellingen en wat is er nieuw"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i id="twnieuw" hidden></i></a></header>
 
   <div class="hint" id="ioshint" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>
@@ -188,6 +189,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
   </div>
 
   <section class="panel" id="p-spellen" aria-label="Spellen">
+    <div class="ig-boven">
     <div data-keuze="vandaag" data-naam="De Dagelijkse Dosis" data-uitleg="De uitdagingen van vandaag met de stand"><div id="dagchallenges"></div></div>
     <a class="kasteelkaart" href="kasteel/index.html" data-keuze="kasteel" data-naam="Royal Lounge Castle" style="display:flex;align-items:center;gap:14px;margin:2px 0 8px;padding:12px 14px;border-radius:20px;text-decoration:none;color:#f2efe8;background:linear-gradient(135deg,#3a2466,#1d202c 70%);border:1px solid #6b4fa8">
       <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true" style="flex:none">
@@ -196,10 +198,10 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
         <path d="M27 52V40a5 5 0 0 1 10 0v12z" fill="#2a1d10"/><rect x="14" y="32" width="5" height="7" rx="2" fill="#ffd84a"/><rect x="45" y="32" width="5" height="7" rx="2" fill="#ffd84a"/>
         <path d="M32 14V5" stroke="#ddd" stroke-width="1.5"/><path d="M32 5h9l-3 3 3 3h-9z" fill="#ff5a6a"/><path d="M4 52h56v4H4z" fill="#3f9a4a"/>
       </svg>
-      <span style="flex:1;min-width:0"><b style="display:block;font:800 18px/1.15 var(--f-display,system-ui)">🏰 Royal Lounge Castle</b><span style="display:block;font-size:14px;color:#c9c3dc;margin-top:2px">Geef je punten uit, richt je eigen kamer in, chat en ruil met de anderen</span></span>
+      <span style="flex:1;min-width:0"><b style="display:block;font:800 18px/1.15 var(--f-display,system-ui)">Royal Lounge Castle</b><span style="display:block;font-size:14px;color:#c9c3dc;margin-top:2px">Geef je punten uit, richt je eigen kamer in, chat en ruil met de anderen</span></span>
       <span style="flex:none;font-size:22px;color:#c69cff">›</span>
     </a>
-    <h2>Spellen</h2>
+    </div>
     <div class="tiles">
     <a class="tile ks" href="schuiver/index.html">
       <svg class="art" viewBox="0 0 84 84" aria-hidden="true">
@@ -591,9 +593,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 
   <section class="panel" id="p-samen" aria-label="Samen">
     <div id="weercard"></div>
-    <h2>Lijsten</h2>
     <div id="samenwrap"></div>
-    <h2 style="margin-top:8px">Samen bijhouden</h2>
     <div class="tiles">
     <a class="tile ri" href="reizen/index.html">
       <svg class="art" viewBox="0 0 84 84" aria-hidden="true">
@@ -760,6 +760,7 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
       b.classList.toggle('on', t === tab);
       b.setAttribute('aria-current', t === tab ? 'page' : 'false');
     });
+    document.getElementById('tabnaam').textContent = tab === 'samen' ? 'Samen' : 'Spellen';
     ls('w2web-tab', tab);
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
     window.scrollTo(0, 0);
@@ -887,6 +888,8 @@ html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:no
 <script src="speler/dag.js"></script>
 <script>W2Dag.teaser(document.getElementById('dagchallenges'));</script>
 <script src="startkeuze.js"></script>
+<script src="indeling.js"></script>
+<script>W2Indeling.koppel();</script>
 <script src="snelkoppeling.js"></script>
 <script src="spelindeling.js"></script>
 <script>W2Spelindeling.koppel(); W2Startkeuze.koppel({ panelen: ['p-spellen', 'p-samen'] });</script>

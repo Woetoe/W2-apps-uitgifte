@@ -142,7 +142,7 @@
     const rij = el => {
       const aan = zichtbaarIn(p).includes(sleutel(el));
       const art = el.querySelector('svg.art, svg');
-      return `<button type="button" class="sk-r${aan ? ' aan' : ''}" data-k="${esc(sleutel(el))}"><span class="ic">${art ? art.outerHTML.replace(/class="art"/, '') : '⭐'}</span><span class="t"><b>${esc(naam(el))}</b><span>${esc(uitleg(el))}</span></span><span class="vk">${aan ? '✓' : ''}</span></button>`;
+      return `<button type="button" class="sk-r${aan ? ' aan' : ''}" data-k="${esc(sleutel(el))}">${root.W2Indeling && el.matches('a.tile') ? root.W2Indeling.icVak(el) : `<span class="ic">${art ? art.outerHTML.replace(/class="art"/, '') : '⭐'}</span>`}<span class="t"><b>${esc(naam(el))}</b><span>${esc(uitleg(el))}</span></span><span class="vk">${aan ? '✓' : ''}</span></button>`;
     };
     scrim.innerHTML = `<div class="sk-blad" role="dialog" aria-label="Kiezen wat er op ${esc(titel)} staat"><h3>Op ${esc(titel)}</h3><p>Vink aan wat je op dit scherm wilt zien. Wat uit staat, is niet weg: je zet het hier zo weer terug.</p>
       <div class="sk-lijst">${its.map(rij).join('')}</div><div class="sk-onder"><button type="button" class="sk-alles">Alles aan</button><button type="button" class="ja sk-dicht">Klaar</button></div></div>`;
@@ -169,11 +169,12 @@
       const oud = p.querySelector('#pk-kies'); if (oud) oud.hidden = true;
       const k = doc.createElement('div');
       k.className = 'sk-knoppen';
-      k.innerHTML = '<button type="button" class="sk-bew">✎ Aanpassen</button><button type="button" class="sk-toe">+ Toevoegen</button>';
+      k.innerHTML = '<button type="button" class="sk-bew">✎ Aanpassen</button><button type="button" class="sk-toe">+ Toevoegen</button>' + (root.W2Indeling ? '<button type="button" class="sk-sym">Symbolen</button>' : '');
       const na = p.querySelector('.diag') || null;
       if (na) p.insertBefore(k, na); else p.appendChild(k);
       k.querySelector('.sk-bew').onclick = () => { bewerk(p, !p.classList.contains('sk-bewerk')); if (!p.classList.contains('sk-bewerk')) root.scrollTo(0, 0); };
       k.querySelector('.sk-toe').onclick = () => toevoegen(p);
+      const sym = k.querySelector('.sk-sym'); if (sym) sym.onclick = () => root.W2Indeling.symbolenBlad();
       // Tijdens aanpassen opent niets; het kruisje haalt weg.
       p.addEventListener('click', e => {
         if (!p.classList.contains('sk-bewerk')) return;

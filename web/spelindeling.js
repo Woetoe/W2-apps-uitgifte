@@ -192,6 +192,8 @@
 .tile span.si-lab i{font-style:normal;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.12);line-height:1.2}`;
   doc.head.appendChild(css);
 
+  /** Lijn of emoji bij een groep, wat bij de gekozen symbolen past (indeling.js). */
+  const icoon = (id, em) => (root.W2Indeling && root.W2Indeling.PAD['g-' + id] ? root.W2Indeling.groepIcoon(id, em) : esc(em));
   const sleutel = el => (el.getAttribute('href') || '').split('/')[0];
 
   function koppel(opts) {
@@ -212,7 +214,7 @@
     const tel = doc.createElement('div'); tel.className = 'si-tel';
     tel.innerHTML = '<span aria-live="polite"></span><button type="button" class="si-chip si-f" data-filter aria-expanded="false">⚙︎ Filter</button>';
     const telTekst = tel.querySelector('span'), fknop = tel.querySelector('[data-filter]');
-    const tip = doc.createElement('p'); tip.className = 'si-tip'; tip.textContent = 'Tip: tik op ☆ bij een spel om het bovenaan bij je favorieten te zetten.';
+    const tip = doc.createElement('p'); tip.className = 'si-tip'; tip.textContent = 'Tip: houd een spel ingedrukt en tik op ☆ om het bovenaan bij je favorieten te zetten.';
     const leeg = doc.createElement('div'); leeg.className = 'si-leeg'; leeg.hidden = true;
     oud.before(balk, tel, labels, tip);
 
@@ -220,7 +222,7 @@
     const bakken = {};
     const maakGroep = g => {
       const w = doc.createElement('div'); w.className = 'si-groep'; w.dataset.g = g.id;
-      w.innerHTML = `<h3>${esc(g.em)} ${esc(g.naam)} <small>${esc(g.uitleg)}</small></h3><div class="tiles"></div>`;
+      w.innerHTML = `<h3>${icoon(g.id, g.em)} ${esc(g.naam)} <small>${esc(g.uitleg)}</small></h3><div class="tiles"></div>`;
       bakken[g.id] = w.querySelector('.tiles');
       return w;
     };
@@ -244,7 +246,7 @@
     const naamVan = id => id === 'alles' ? 'Alles' : id === 'fav' ? 'Favorieten' : ((GROEPEN.find(g => g.id === id) || OVERIG).naam);
     function tekenBalk() {
       const aantal = g => tegels.filter(t => (SPELLEN[sleutel(t)] || { g: 'overig' }).g === g && !t.classList.contains('sk-uit')).length;
-      const knop = (id, em, nm, n) => `<button type="button" class="si-chip${st.kies === id ? ' aan' : ''}" data-kies="${id}" aria-pressed="${st.kies === id}">${em ? esc(em) + ' ' : ''}${esc(nm)}${n != null ? ` <span class="n">${n}</span>` : ''}</button>`;
+      const knop = (id, em, nm, n) => `<button type="button" class="si-chip${st.kies === id ? ' aan' : ''}" data-kies="${id}" aria-pressed="${st.kies === id}">${em ? icoon(id, em) + ' ' : ''}${esc(nm)}${n != null ? ` <span class="n">${n}</span>` : ''}</button>`;
       const heeftOverig = tegels.some(t => !SPELLEN[sleutel(t)]);
       balk.innerHTML = knop('alles', '', 'Alles') + knop('fav', '⭐', 'Favorieten', st.fav.filter(k => tegels.some(t => sleutel(t) === k)).length)
         + GROEPEN.map(g => knop(g.id, g.em, g.naam, aantal(g.id))).join('') + (heeftOverig ? knop('overig', OVERIG.em, OVERIG.naam, aantal('overig')) : '');
@@ -278,7 +280,7 @@
     }
     /** Uitleg als er niets te zien is. */
     function leegTekst() {
-      if (st.kies === 'fav' && !st.fav.length) return '<b>Nog geen favorieten</b>Tik op ☆ bij een spel, dan staat het hier.<br><button type="button" data-kies="alles">Alle spellen</button>';
+      if (st.kies === 'fav' && !st.fav.length) return '<b>Nog geen favorieten</b>Houd een spel ingedrukt en tik op ☆, dan staat het hier.<br><button type="button" data-kies="alles">Alle spellen</button>';
       if (st.kies === 'alles' && !st.labels.length) return '<b>Niets op dit scherm</b>Tik onderaan op + Toevoegen om te kiezen wat je hier wilt.';
       return '<b>Geen spellen met deze keuze</b>Haal een filter weg of kijk bij Alles.<br><button type="button" data-reset>Alles tonen</button>';
     }
@@ -296,10 +298,9 @@
     }
     const bewaar = () => { zet(st); teken(); };
 
-    /** Tik op het sterretje: favoriet aan of uit (niet tijdens bewerken). */
+    /** Tik op het sterretje: favoriet aan of uit (de sterren zie je bij ✎ Aanpassen). */
     function sterTik(e, s) {
       e.preventDefault(); e.stopPropagation();
-      if (p.classList.contains('sk-bewerk')) return;
       st.fav = ster(st.fav, s.dataset.k);
       if (root.W2 && W2.vibrate) W2.vibrate(12);
       bewaar();

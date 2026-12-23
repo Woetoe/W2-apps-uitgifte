@@ -90,12 +90,20 @@ function waterHtml() {
   const mest = data.planten.filter(p => { const m = P.mestStatus(data, p, vandaag()); return m && m.over <= 0; });
   return `${nu.length ? `<h2>Nu water <small>${nu.length}</small></h2><div class="list">${nu.map(x => rij(...x)).join('')}</div>${nu.length > 1 ? `<button class="btn q wide" type="button" data-a="alles">💧 Alles heeft water gehad</button>` : ''}` : '<div class="card acc"><b>Alles heeft genoeg water</b></div>'}
     ${mest.length ? `<div class="card"><b>🧪 Voeding</b><div class="muted">Doe bij de volgende keer plantenvoeding in het water voor ${esc(mest.map(p => p.naam).join(', '))}.</div></div>` : ''}
-    ${straks.length ? `<h2>Straks</h2><div class="list">${straks.map(x => rij(...x)).join('')}</div>` : ''}${herinnerKaart()}`;
+    ${straks.length ? `<h2>Straks</h2><div class="list">${straks.map(x => rij(...x)).join('')}</div>` : ''}${herinnerKaart()}${agendaKaart()}`;
 }
 function herinnerKaart() {
   const h = D.get(HER, null), t = P.instelling(h);
   const tekst = { dag: `Eén melding per dag, rond ${t.tijd}`, week: `Vaste waterdag, rond ${t.tijd}`, plant: 'Een melding per plant', uit: 'Je krijgt geen meldingen' }[t.modus] || 'Nog niet ingesteld';
   return `<div class="card"><div class="regel" style="padding:0"><div class="grow"><b>🔔 Jouw herinnering</b><div class="muted small">${esc(tekst)}</div></div><button class="btn q" type="button" data-a="herinner">Instellen</button></div></div>`;
+}
+/** Agenda en widget: alleen in de Android-app (native 25). */
+function agendaKaart() {
+  if (!window.W2 || !W2.notify || !W2.notify.available()) return '';
+  if (!W2.agenda.available()) return '<div class="card"><b>📅 Agenda en widget</b><div class="muted small">Installeer de nieuwe app-versie om je planten in je agenda en op je startscherm te zetten.</div></div>';
+  const a = (D.get(HER, null) || {}).agenda, mag = W2.agenda.status() === 'ok';
+  return `<div class="card"><div class="regel" style="padding-top:0"><div class="grow"><b>📅 In je agenda</b><div class="muted small">${a ? (mag ? `Gekoppeld aan ${esc(a.naam)}` : 'De app mag niet meer in je agenda') : 'Niet gekoppeld'}</div></div><button class="btn q" type="button" data-a="agenda">${a ? 'Wijzigen' : 'Koppelen'}</button></div>
+    <div class="regel" style="padding-bottom:0"><div class="grow"><b>📱 Widget</b><div class="muted small">Op je startscherm zien wie water nodig heeft</div></div><button class="btn q" type="button" data-a="widget">Toevoegen</button></div></div>`;
 }
 function kamersHtml() {
   const groepen = data.kamers.map(k => [k, data.planten.filter(p => p.kamer === k.id)]).concat([[null, data.planten.filter(p => !kamerVan(p))]]).filter(([k, l]) => k || l.length);
@@ -139,7 +147,7 @@ function plantHtml(p) {
 function waterKaart(p, s) {
   const redenen = s.redenen.map(r => `<div class="reden"><span>${esc(r.t)}</span><span>${esc(r.effect)}</span></div>`).join('');
   return `<div class="card acc"><div class="nu-groot">${esc(wanneerTekst(s))}</div><div class="muted">${s.laatst ? `Laatste keer: ${esc(datumNl(s.laatst.d))}${s.laatst.wie !== ik() ? ` door ${esc(s.laatst.naam || 'iemand anders')}` : ''}` : 'Nog niet bijgehouden'}</div>
-    <div style="margin:10px 0">${esc(P.DROOG[p.zorg.droog])}. Giet tot er water onderuit loopt en gooi na een kwartier weg wat in de sierpot staat.</div>
+    <div style="margin:10px 0">${esc(P.DROOG[p.zorg.droog])}. ${P.hoeveel(p) ? `Reken op ongeveer ${esc(P.hoeveel(p))}, of g` : 'G'}iet tot er water onderuit loopt en gooi na een kwartier weg wat in de sierpot staat.</div>
     <div class="btns"><button class="btn" type="button" data-water="${esc(p.id)}">💧 Water gegeven</button></div>
     ${s.over <= 0 ? `<div class="btns" style="margin-top:10px"><button class="btn q" type="button" data-a="nat">Nog nat</button><button class="btn q" type="button" data-a="droog">Was kurkdroog</button></div>` : ''}
     <details style="margin-top:12px"><summary>Nu om de ${dagen(s.dagen)}. Waarom?</summary><div style="margin-top:8px"><div class="reden"><span>Deze soort, in deze tijd van het jaar</span><span>om de ${dagen(s.basis)}</span></div>${redenen}</div></details></div>`;
@@ -184,7 +192,7 @@ function historieHtml(p) {
 // ---------------------------------------------------------------- plant toevoegen
 async function viaFoto() {
   if (!P.ai.klaar() && !(await claudeAan())) return viaNaam();
-  const kies = await sheet('Plant scannen', '<div>Zet één plant in beeld, met de bladeren goed zichtbaar. Een bloem erbij helpt.</div>', [{ label: icon('image') + 'Galerij', value: 'gal', kind: 'q' }, { label: icon('camera') + 'Camera', value: 'cam' }]).done;
+  const kies = await sheet('Plant scannen', '<div>Zet één plant in beeld, met de bladeren en de hele pot goed zichtbaar. Leg een pen of klantenkaart naast de pot, dan schat Claude de potmaat beter.</div>', [{ label: icon('image') + 'Galerij', value: 'gal', kind: 'q' }, { label: icon('camera') + 'Camera', value: 'cam' }]).done;
   if (!kies.value) return;
   const f = await K.pickFoto(kies.value === 'cam');
   if (!f) return;
@@ -233,7 +241,8 @@ async function plaatsNieuw(r, f) {
   const p = { id: D.uid(), naam: vrijeNaam(r.soort), soort: r.soort, latijn: r.latijn || '', emoji: r.emoji || '🪴', zorg: r.zorg, sinds: vandaag(), corr: 1, kamer: D.get('planten-kamer', '') };
   const k = kamerVan(p);
   if (k && (k.ramen || []).length) p.raam = k.ramen[0];
-  const b = await B.plek(p, data, true);
+  if (r.pot) { p.pot = r.pot.cm; p.terra = r.pot.terra; }
+  const b = await B.plek(p, data, true, r.pot);
   if (!b) return;
   if (f) { p.foto = D.uid(); await fotos.put(p.foto, f.klein); }
   data.planten.push(p);
@@ -279,6 +288,8 @@ async function kamerBlad(id) {
 async function herinner() {
   const h = await B.herinnering(D.get(HER, null), data.planten);
   if (!h) return;
+  const was = D.get(HER, null);
+  if (was && was.agenda) h.agenda = was.agenda;
   D.set(HER, h);
   P.bijwerken(); render();
   if (h.modus === 'uit') return;
@@ -286,11 +297,29 @@ async function herinner() {
   const st = await W2.notify.ask();
   toast(st === 'ok' ? 'Je krijgt een melding als er water nodig is.' : 'Meldingen staan nog uit voor W2 Apps. Zet ze aan in de instellingen van je telefoon.', 4500);
 }
+/** Koppelen aan een agenda op de telefoon (Google, Samsung …): toestemming, agenda kiezen, meteen invullen. */
+async function agendaKoppel() {
+  const st = await W2.agenda.vraag();
+  if (st !== 'ok') return toast('W2 Apps mag nog niet in je agenda. Zet Agenda aan bij de rechten van de app.', 5000);
+  const lijst = W2.agenda.lijst(), her = D.get(HER, null) || {};
+  if (!lijst.length) return toast('Er staat geen agenda op deze telefoon waar W2 Apps in mag schrijven.', 5000);
+  const k = await B.agenda(lijst, her.agenda);
+  if (!k) return;
+  const nieuw = Object.assign({}, D.get(HER, null) || {});
+  if (k === 'uit') { delete nieuw.agenda; W2.agenda.zet('', []); } else nieuw.agenda = k;
+  D.set(HER, nieuw);
+  P.bijwerken(); render();
+  toast(k === 'uit' ? 'Ontkoppeld. De komende afspraken zijn weggehaald.' : `Je planten staan nu in ${k.naam}.`, 4000);
+}
+function widgetErbij() {
+  P.bijwerken();
+  if (W2.agenda.widget('planten') !== 'ok') toast('Houd een lege plek op je startscherm ingedrukt, kies Widgets, W2 Apps, en sleep "W2 · Planten" erop.', 7000);
+}
 /** De eerste keer dat iemand Planten opent (en er planten zijn): zelf kiezen hoe je herinnerd wilt worden. */
 function vraagHerinnering() {
   if (gevraagd) return;
   setTimeout(() => {   // even wachten: een blad dat net dichtgaat is dan echt weg
-    if (gevraagd || !data.planten.length || D.get(HER, null) || document.querySelector('.sheet')) return;
+    if (gevraagd || !data.planten.length || (D.get(HER, null) || {}).modus || document.querySelector('.sheet')) return;
     gevraagd = true;
     herinner();
   }, 500);
@@ -322,10 +351,23 @@ async function misFoto(p) {
   nu.diag = r; raak(nu); bewaar();
 }
 async function nieuweFoto(p) {
+  const kies = !P.ai.klaar() ? 'foto' : (await sheet('Nieuwe foto', '<div>Claude kan op de foto ook schatten hoe groot de pot is (± 1 cent). Zet de hele pot in beeld en leg er een pen of klantenkaart naast.</div>', [{ label: 'Alleen foto', value: 'foto', kind: 'q' }, { label: 'Foto en potmaat', value: 'pot' }]).done).value;
+  if (!kies) return;
   const f = await K.pickFoto(false), nu = plant(p.id);
   if (!f || !nu) return;
   const oud = nu.foto; nu.foto = D.uid(); await fotos.put(nu.foto, f.klein); if (oud) fotos.del(oud).catch(() => {});
   raak(nu); bewaar();
+  if (kies === 'pot') await potMeten(p.id, f);
+}
+async function potMeten(id, f) {
+  const g = await vraagClaude('Claude schat de pot…', f.klein, async () => (await P.ai.pot(plant(id), f.groot)) || 'niets');
+  if (!g) return;
+  if (g === 'niets') return toast('De pot is niet goed te zien op deze foto.', 4000);
+  if (!(await B.potOver(g, (plant(id) || {}).pot))) return;
+  const p = plant(id);   // Samen kan de gegevens intussen vernieuwd hebben
+  if (!p) return;
+  p.pot = g.cm; p.terra = g.terra; raak(p); bewaar();
+  toast(`${p.naam}: water om de ${dagen(status(p).dagen)}, ongeveer ${P.hoeveel(p)}.`, 4000);
 }
 async function plekBlad(p) {
   const b = await B.plek(p, data, false), nu = plant(p.id);
@@ -333,7 +375,7 @@ async function plekBlad(p) {
 }
 const toon = id => { openId = id; render(); scrollTo(0, 0); };
 const DOE = {
-  foto: () => viaFoto(), zoek: () => viaNaam(), kamer: () => kamerBlad(null), herinner,
+  foto: () => viaFoto(), zoek: () => viaNaam(), kamer: () => kamerBlad(null), herinner, agenda: agendaKoppel, widget: widgetErbij,
   claude: async () => { if (await P.ai.instellen()) render(); },
   bewerkkaart() { bewerkKaart = !bewerkKaart; render(); },
   async alles() {
@@ -374,9 +416,20 @@ $('#back').addEventListener('click', e => { if (terug()) e.preventDefault(); });
 
 // ---------------------------------------------------------------- start
 if (P.verhuisIk(data, mij())) D.set(KEY, data);
+/** Vanaf de widget: #plant=… opent een plant, #water=… noteert meteen dat hij water kreeg. */
+function vanWidget() {
+  const m = /^#(plant|water)=([A-Za-z0-9_-]{1,60})$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);   // opnieuw laden mag niet nog een keer water noteren
+  if (!plant(m[2])) return;
+  openId = m[2]; render(); scrollTo(0, 0);
+  if (m[1] === 'water') water(m[2]);
+}
+window.addEventListener('hashchange', vanWidget);
 render();
 P.bijwerken();
 koppelDeel();
+vanWidget();
 vraagHerinnering();
 // Vers weer meerekenen als er een plaats gekozen is
 if (window.W2Weer) { const l = W2Weer.laatste(D); if (l && l.oud && navigator.onLine !== false) W2Weer.haal(D, l.p).then(() => { P.bijwerken(); if (!document.querySelector('.sheet')) render(); }).catch(() => {}); }

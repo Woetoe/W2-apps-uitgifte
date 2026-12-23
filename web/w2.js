@@ -554,6 +554,28 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         });
       }
     },
+    // Agenda van de telefoon (vanaf native 25, Planten). status/vraag: 'ok', 'ask', 'blocked' of 'n/a'.
+    // zet(id, [{k, titel, tekst, datum, tijd}]) zet precies deze afspraken neer en haalt eigen oude komende afspraken weg.
+    agenda: {
+      available: () => !!(native && native.agendaZet),
+      status() { try { return native.agendaStatus(); } catch (e) { return 'n/a'; } },
+      vraag() {
+        if (!W2.agenda.available()) return Promise.resolve('n/a');
+        if (W2.agenda.status() === 'ok') return Promise.resolve('ok');
+        return new Promise(res => {
+          let done = false;
+          const finish = st => { if (done) return; done = true; listeners.delete(f); document.removeEventListener('visibilitychange', vis); res(st); };
+          const f = ev => { if (ev.type === 'agenda' && ev.state !== 'settings') finish(ev.state); };
+          const vis = () => { if (!document.hidden) setTimeout(() => finish(W2.agenda.status()), 300); };
+          listeners.add(f);
+          document.addEventListener('visibilitychange', vis);
+          native.agendaVraag();
+        });
+      },
+      lijst() { try { return JSON.parse(native.agendaLijst()); } catch (e) { return []; } },
+      zet(id, afspraken) { try { return native.agendaZet(String(id || ''), JSON.stringify(afspraken || [])); } catch (e) { return 'n/a'; } },
+      widget(naam) { try { return native.widgetErbij(naam); } catch (e) { return 'n/a'; } }
+    },
     // Runs van een Garmin of Fitbit via Health Connect (vanaf native 21, alleen op de pagina Hardlopen).
     // status: 'ok', 'vraag' (nog geen toestemming) of 'kan-niet' (geen app, te oude app of Android ouder dan 14).
     horloge: {

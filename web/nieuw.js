@@ -5,8 +5,12 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-23', titel: 'Nieuw: Bak Yourself, Planten en je hardloophorloge',
+      datum: '2026-12-23', titel: 'Nieuw startscherm, judo-examens, Bak Yourself en Planten',
       punten: [
+        ['📱', 'Startscherm', 'Alles staat nu in groepen, dus je scrolt veel minder. Kies zelf je symbolen (Rustig of Plaatjes), zoek een onderdeel met het vergrootglas en zet je vier favorieten bij Snel naar. Een favoriet spel kies je nu door het ingedrukt te houden en op ☆ te tikken.'],
+        ['🥋', 'Judo', 'Oefen voor je 1e, 2e of 3e dan. Zie per techniek hoe je ervoor staat, zet er opmerkingen bij, laat een schema maken tot je examen en leer de Japanse termen met kaartjes en vragen.'],
+        ['🌍', 'Wereldprik', 'Een veel duidelijkere kaart. Je ziet nu rivieren, bossen, woestijnen en bergen, en hoe verder je inzoomt, hoe meer er verschijnt.'],
+        ['📅', 'Planten', 'De app schat de grootte van je pot uit de foto, je kunt je planten in je agenda zetten en er is een widget die laat zien wie water nodig heeft. Installeer daarvoor de nieuwe app-versie.'],
         ['🧁', 'Bak Yourself', 'Zet er een bakrecept in en zie hoeveel je nodig hebt voor jouw eigen bakvorm. Cups worden grammen en alles is afgerond op maten die je gewoon kunt afmeten, ook in de bereiding. Je vindt het bij Samen.'],
         ['🔗', 'Bak Yourself', 'Deel een recept vanuit je browser naar W2 Apps en kies "Bakken in mijn eigen vorm" (in de Android-app).'],
         ['🪴', 'Planten', 'Maak een foto, zet je plant op zijn plek in huis en zie wanneer hij water nodig heeft. Je kiest zelf hoe je herinnerd wilt worden.'],

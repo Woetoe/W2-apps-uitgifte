@@ -7,7 +7,7 @@
      beurten: [{ plant, wie, naam, water: [datum], nat: [{d, n}], mest: [datum], verpot: [datum] }]  — per persoon een eigen
               stukje, zodat twee mensen tegelijk water kunnen geven zonder elkaars vinkje te overschrijven.
      huis:    { noord: 0..3 }  — welke kant van de plattegrond het noorden is (0 boven, 1 rechts, 2 onder, 3 links)
-   Herinnering (W2D 'planten-herinnering') is van dit toestel en gaat nooit mee met Samen.
+   Herinnering (W2D 'planten-herinnering', met agenda: {id, naam} als hij aan een agenda gekoppeld is) is van dit toestel en gaat nooit mee met Samen.
 
    In Node (tests) via require; in de app na soorten.js laden. */
 (function (root) {
@@ -89,13 +89,22 @@
     if (!dagen.length || dagen[0].d !== vandaag) return null;   // te oud: niet meer op rekenen
     return { warm: dagen.reduce((s, d) => s + (+d.max || 0), 0) / dagen.length, regen: +dagen[0].mm || 0 };
   }
+  // Kleine potten drogen sneller uit dan grote: 10 cm = 20% vaker, 17 cm = gewoon, 26 cm of meer = 20% minder vaak
+  const POT = [10, 17, 26];
+  const potFactor = cm => cm <= POT[1] ? Math.max(0.8, 1 - 0.2 * (POT[1] - cm) / (POT[1] - POT[0])) : Math.min(1.2, 1 + 0.2 * (cm - POT[1]) / (POT[2] - POT[1]));
+  /** Richtlijn voor hoeveel water: ongeveer een vijfde van wat er aan aarde in de pot zit. '' als de potmaat onbekend is. */
+  function hoeveel(p) {
+    if (!p.pot) return '';
+    const liter = 0.6 * Math.pow(p.pot, 3) / 1000 * 0.2;
+    return liter < 0.095 ? `${Math.max(10, Math.round(liter * 100) * 10)} ml` : `${String(liter < 1 ? Math.round(liter * 10) / 10 : Math.round(liter * 2) / 2).replace('.', ',')} liter`;
+  }
   const pct = f => { const n = Math.round((f - 1) * 100); return n === 0 ? '' : n > 0 ? 'minder vaak water' : 'vaker water'; };
   /** Alles wat meetelt voor het aantal dagen tussen twee keer water: [{t, f}] (f > 1 = minder vaak). */
   function factoren(p, kamer, vandaag, weer) {
     const z = p.zorg || ONBEKEND, n = lichtVan(p), uit = [], m = maand(vandaag);
     const voeg = (t, f) => { if (Math.abs(f - 1) > 0.02) uit.push({ t, f, effect: pct(f) }); };
     voeg(n != null && n < z.licht[0] ? 'Staat donkerder dan ideaal' : 'Staat lichter dan ideaal', lichtFactor(n, z.licht));
-    if (p.pot) voeg(p.pot < 12 ? 'Kleine pot' : 'Grote pot', p.pot < 12 ? 0.8 : p.pot > 22 ? 1.2 : 1);
+    if (p.pot) voeg(p.pot < POT[1] ? `Kleine pot (${p.pot} cm)` : `Grote pot (${p.pot} cm)`, potFactor(p.pot));
     if (p.terra) voeg('Pot van terracotta droogt sneller', 0.85);
     if (p.warm && (m >= 10 || m <= 3)) voeg('Naast de verwarming', 0.85);
     if (weer && weer.warm >= 25) voeg('Warm weer', weer.warm >= 30 ? 0.75 : 0.85);
@@ -238,10 +247,11 @@
     const komend = [0, 1, 3, 7].map(n => plus(datum, n)).filter(d => d >= vandaag);
     return komend.length ? komend : [0, 7].map(n => plus(vandaag, n));
   }
+  /** De dag waarop je het echt doet: met een vaste waterdag schuift hij daarheen; dorstige planten kunnen daar niet op wachten. */
+  const opWaterdag = (datum, om, inst, vandaag) => inst.modus !== 'week' || om < 6 ? datum : waterdag(datum < vandaag ? vandaag : datum, inst.dagen, vandaag);
   function wanneer(data, p, inst, vandaag, weer) {
     const s = waterStatus(data, p, vandaag, weer);
-    if (inst.modus !== 'week' || s.dagen < 6) return s.datum;   // dorstige planten kunnen niet op de waterdag wachten
-    return waterdag(s.datum < vandaag ? vandaag : s.datum, inst.dagen, vandaag);
+    return opWaterdag(s.datum, s.dagen, inst, vandaag);
   }
   /** Meldingen voor de app (W2.publish 'herinneringen-planten'): [{id, titel, tekst, datum, tijd, open}]. */
   function herinneringen(data, instRuw, vandaag, weer) {
@@ -261,11 +271,56 @@
     if (inst.mest) data.planten.forEach(p => { const v = verpotStatus(data, p, vandaag); if (v && v.over >= 0) uit.push({ id: 'verpot-' + p.id, titel: `🪴 ${p.naam} verpotten`, tekst: `De vorige keer was in ${v.laatst.d.slice(0, 4)}. Nu is een goed moment.`, datum: v.datum, tijd: inst.tijd, open: 'planten/index.html' }); });
     return uit.sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 150);
   }
+  // ---------------------------------------------------------------- agenda en widget (native 25)
+  const AGENDA_DAGEN = 56;
+  /** Alle waterbeurten van één plant tot en met 'eind': [{d, voeding}]. Na de eerste keer rekent hij door met het schema van die dag. */
+  function beurtenVooruit(data, p, inst, vandaag, weer, eind) {
+    const kamer = data.kamers.find(k => k.id === p.kamer) || null, uit = [];
+    const m = inst.mest ? mestStatus(data, p, vandaag) : null;
+    let mest = m ? m.datum : null, d = wanneer(data, p, inst, vandaag, weer);
+    if (d < vandaag) d = vandaag;
+    while (d <= eind) {
+      const voeding = !!mest && inGroei(d) && mest <= d;
+      if (voeding) mest = plus(d, m.weken * 7);
+      uit.push({ d, voeding });
+      const om = interval(p, kamer, d, null).dagen, na = opWaterdag(plus(d, om), om, inst, plus(d, 1));
+      d = na;
+    }
+    return uit;
+  }
+  /** Afspraken voor de komende acht weken: [{k, titel, tekst, datum, tijd}]; één per dag, met alle planten van die dag. */
+  function agendaPlan(data, instRuw, vandaag, weer) {
+    const inst = instelling(instRuw), eind = plus(vandaag, AGENDA_DAGEN), dagen = {}, uit = [];
+    data.planten.forEach(p => beurtenVooruit(data, p, inst, vandaag, weer, eind).forEach(b => (dagen[b.d] = dagen[b.d] || []).push({ p, voeding: b.voeding })));
+    Object.keys(dagen).sort().forEach(d => uit.push({
+      k: 'water@' + d, datum: d, tijd: inst.tijd, titel: '💧 Water: ' + namenKort(dagen[d].map(x => x.p.naam)),
+      tekst: dagen[d].map(({ p, voeding }) => [p.naam, waar(data, p), hoeveel(p) && 'ongeveer ' + hoeveel(p), voeding && 'met voeding'].filter(Boolean).join(', ')).join('\n')
+    }));
+    if (inst.mest) data.planten.forEach(p => { const v = verpotStatus(data, p, vandaag); if (v && v.datum >= vandaag && v.datum <= eind) uit.push({ k: 'verpot-' + p.id, datum: v.datum, tijd: inst.tijd, titel: `🪴 ${p.naam} verpotten`, tekst: waar(data, p) }); });
+    return uit;
+  }
+  const waar = (data, p) => (data.kamers.find(k => k.id === p.kamer) || {}).naam || '';
+  /** Voor de widget: [{i, n, d, s}] op volgorde van wat het eerst water moet. De widget rekent zelf uit hoeveel dagen dat nog is. */
+  const widgetRijen = (data, vandaag, weer) => data.planten.map(p => ({ i: p.id, n: p.naam, d: waterStatus(data, p, vandaag, weer).datum, s: [waar(data, p), hoeveel(p)].filter(Boolean).join(' · ') })).sort((a, b) => a.d.localeCompare(b.d) || a.n.localeCompare(b.n, 'nl')).slice(0, 80);
   /** Voor de kaart op het overzicht: [{naam, datum}] van wat het eerst water moet. */
   const samenvatting = (data, vandaag, weer) => data.planten.map(p => ({ naam: p.naam, datum: waterStatus(data, p, vandaag, weer).datum })).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 30);
 
   // ---------------------------------------------------------------- Claude: welke plant is dit?
   const GIFNIV = { type: 'integer', description: '0 niet bekend als giftig, 1 kan irriteren of misselijk maken, 2 giftig. Weglaten als je het niet zeker weet.' };
+  const POTVELDEN = {
+    pot_cm: { type: 'integer', description: 'Geschatte doorsnee van de pot aan de bovenrand, in hele centimeters. Vergelijk met iets waarvan je de maat kent (pen, bankpas, blikje, tegel, stopcontact), anders met de gebruikelijke bladmaat van deze soort. Weglaten als de pot niet te zien is.' },
+    pot_waaraan: { type: 'string', description: 'Waarmee je de pot vergeleek, in een paar woorden ("de pen ernaast", "de bladeren").' },
+    pot_zeker: { type: 'number', description: 'Hoe zeker ben je van de potmaat, van 0 tot 1? Zonder voorwerp ernaast hooguit 0,5.' },
+    pot_terracotta: { type: 'boolean', description: 'Staat de plant rechtstreeks in een ongeglazuurde pot van terracotta?' }
+  };
+  const POT_TOOL = { name: 'pot', description: 'Hoe groot de pot op de foto is.', input_schema: { type: 'object', properties: POTVELDEN } };
+  const potVraag = p => `Op de foto staat een ${[p.soort, p.latijn && `(${p.latijn})`].filter(Boolean).join(' ')}. Hoe groot is de pot? Vul de tool "pot" in. Is de pot niet te zien, laat pot_cm dan weg.`;
+  /** Potmaat uit het antwoord: {cm, zeker, waaraan, terra} of null als de pot niet te zien was. */
+  function potUit(inp) {
+    const cm = getal(inp && inp.pot_cm, 4, 80, null);
+    if (cm == null) return null;
+    return { cm, zeker: Number.isFinite(+inp.pot_zeker) ? clamp(+inp.pot_zeker, 0, 1) : 0.4, waaraan: str(inp.pot_waaraan, 60), terra: inp.pot_terracotta === true };
+  }
   const PLANT_TOOL = {
     name: 'plant', description: 'Welke plant er op de foto staat en hoe je hem verzorgt.',
     input_schema: { type: 'object', properties: {
@@ -283,12 +338,13 @@
       voeding_weken: { type: 'integer', description: 'Weken tussen twee keer voeding in het groeiseizoen; 0 = niet nodig.' },
       verpot_jaren: { type: 'integer', description: 'Om de hoeveel jaar verpotten.' },
       sproeien: { type: 'integer', description: '0 niet nodig, 1 vindt hij fijn, 2 graag.' },
+      ...POTVELDEN,
       plek: { type: 'string', description: 'Beste plek in huis, één korte zin.' },
       tip: { type: 'string', description: 'Eén handige tip, kort.' },
       giftig_kind: GIFNIV, giftig_kat: GIFNIV, giftig_hond: GIFNIV
     }, required: ['is_plant', 'naam', 'latijn', 'zeker'] }
   };
-  const plantVraag = () => 'Welke kamer-, balkon- of tuinplant staat er op deze foto? Kijk naar bladvorm, tekening, stengel, bloem en groeiwijze. Vul de tool "plant" in, in gewoon Nederlands. Twijfel je, zet zeker dan laag en noem de andere mogelijkheden.';
+  const plantVraag = () => 'Welke kamer-, balkon- of tuinplant staat er op deze foto? Kijk naar bladvorm, tekening, stengel, bloem en groeiwijze. Vul de tool "plant" in, in gewoon Nederlands. Twijfel je, zet zeker dan laag en noem de andere mogelijkheden. Schat ook hoe groot de pot is, als die te zien is.';
   /** Vraag als de gebruiker zelf een naam typt die niet in de lijst staat. */
   const naamVraag = naam => `Iemand heeft deze plant in huis: «${str(naam, 80)}». Vul de tool "plant" in met de verzorging, in gewoon Nederlands. Bestaat er geen plant met die naam, zet is_plant dan op false.`;
   const gifUit = v => v == null ? null : getal(v, 0, 2, null);
@@ -310,7 +366,7 @@
     const s = soortBij('', inp.latijn), zeker = Number.isFinite(+inp.zeker) ? clamp(+inp.zeker, 0, 1) : 0.5;
     return {
       isPlant: inp.is_plant !== false && !!(str(inp.naam) || str(inp.latijn)), zeker, soort: s ? s.naam : str(inp.naam, 60) || str(inp.latijn, 60), latijn: str(inp.latijn, 80),
-      emoji: s ? s.emoji : '🪴', gezien: str(inp.gezien, 200), zorg: zorgUit(inp),
+      emoji: s ? s.emoji : '🪴', gezien: str(inp.gezien, 200), zorg: zorgUit(inp), pot: potUit(inp),
       andere: (Array.isArray(inp.andere) ? inp.andere : []).map(a => ({ naam: str(a && a.naam, 60), latijn: str(a && a.latijn, 80) })).filter(a => a.naam).slice(0, 3)
     };
   }
@@ -378,10 +434,14 @@
     const lijst = herinneringen(data, D.get('planten-herinnering', null), vandaag, weer).filter(h => h.datum !== vandaag || h.tijd > klok || eerder.has(h.id + '@' + h.datum));
     D.set('planten-gemeld', lijst.map(h => h.id + '@' + h.datum));
     root.W2.publish('herinneringen-planten', lijst);
+    root.W2.publish('planten', { rijen: widgetRijen(data, vandaag, weer) });
+    const her = D.get('planten-herinnering', null) || {};
+    if (her.agenda && root.W2.agenda && root.W2.agenda.status() === 'ok') root.W2.agenda.zet(her.agenda.id, agendaPlan(data, her, vandaag, weer));
   }
 
   const api = { SOORTEN, LICHT, DROOG, RAMEN, AFSTAND, GIF, KANT, COLS, RIJEN, ONBEKEND, HERINNER, N, plus, verschil, soortBij, zoekSoort, zorgVan, lichtBij, lichtVan, lichtOordeel, lichtFactor, beterePlek,
     weerVan, interval, laatste, waterStatus, mestStatus, verpotStatus, mijnBeurt, gedaan, ongedaan, nogNat, wasDroog, verhuisIk, kantVan, vrijePlek, raamBij, plekBij, instelling, waterdag, weekdag, herinneringen, samenvatting,
+    potFactor, hoeveel, POT_TOOL, potVraag, potUit, agendaPlan, widgetRijen,
     PLANT_TOOL, plantVraag, naamVraag, plantUit, MIS_TOOL, misVraag, misUit, leegData, naarStukjes, uitStukjes, metAnderen, bijwerken };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
@@ -391,6 +451,7 @@
     instellen: () => W() ? W().instellen('Claude herkent je planten op een foto en kijkt mee als er iets mis is. ± 1 à 2 cent per foto.') : false,
     herken: async foto => plantUit(await W().tool({ tool: PLANT_TOOL, tekst: plantVraag(), foto, max_tokens: 1200 })),
     opNaam: async naam => plantUit(await W().tool({ tool: PLANT_TOOL, tekst: naamVraag(naam), max_tokens: 1200 })),
+    pot: async (p, foto) => potUit(await W().tool({ tool: POT_TOOL, tekst: potVraag(p), foto, max_tokens: 400 })),
     mis: async (data, p, vandaag, foto, klacht) => misUit(await W().tool({ tool: MIS_TOOL, tekst: misVraag(data, p, vandaag, klacht), foto, max_tokens: 1400 }), vandaag)
   };
   root.Planten = api;

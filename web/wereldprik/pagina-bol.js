@@ -1,6 +1,6 @@
 // wereldprik: de draaibare wereldbol (projectie, tekenen, slepen) (uit pagina.js; wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global AARDE, G, LAND110, LAND50, kust -- namen uit de andere scripts van deze pagina */
+/* global AARDE, G, WPKaart, LAND110 -- namen uit de andere scripts van deze pagina */
 /* exported Bol -- gebruikt door de andere scripts van deze pagina */
 'use strict';
 // ------------------------------------------------------------------ de wereldbol
@@ -8,17 +8,19 @@
 function bolFoto(ctx, st) {
   const buf = document.createElement('canvas'), bctx = buf.getContext('2d');
   let bimg = null, bpx = null;
+  // hoeveel beeldpunten één punt van de kaart beslaat; is de kaart veel fijner dan het scherm, dan is de halve kaart rustiger
+  const Rq0 = (R, q) => R * q * 2 * Math.PI / AARDE.w;
   // Tekent de foto op de bol: voor elke pixel terugrekenen naar lengte/breedte en de kleur uit de foto pakken.
   // Tijdens draaien op halve resolutie (vlot), in rust scherp en bij inzoomen vloeiend (bilineair).
   return function tekenAarde(R, cx, cy, q, mooi) {
     const bw = Math.max(1, Math.round(st.w * q)), bh = Math.max(1, Math.round(st.h * q));
     if (buf.width !== bw || buf.height !== bh || !bimg) { buf.width = bw; buf.height = bh; bimg = bctx.createImageData(bw, bh); bpx = new Uint32Array(bimg.data.buffer); }
     bpx.fill(0);
-    const T = AARDE, TW = T.w, TH = T.h, tp = T.px;
+    const T = AARDE.half && Rq0(R, q) < 0.75 ? AARDE.half : AARDE, TW = T.w, TH = T.h, tp = T.px;
     const Rq = R * q, cxq = cx * q, cyq = cy * q;
     const l0 = st.lon * Math.PI / 180, f0 = st.lat * Math.PI / 180, sf = Math.sin(f0), cf = Math.cos(f0);
     const kU = TW / (2 * Math.PI), kV = TH / Math.PI;
-    const glad = mooi && Rq / kU > 0.9;          // foto wordt uitvergroot: vloeiend mengen
+    const glad = mooi;                           // in rust: vloeiend mengen
     const y0 = Math.max(0, Math.floor(cyq - Rq)), y1 = Math.min(bh - 1, Math.ceil(cyq + Rq));
     for (let py = y0; py <= y1; py++) {
       const yy = (cyq - (py + 0.5)) / Rq; if (yy <= -1 || yy >= 1) continue;
@@ -46,8 +48,7 @@ function bolFoto(ctx, st) {
 }
 // De bol zelf: gloed eromheen, dan de foto (of een eenvoudige kaart zolang de foto er nog niet is).
 function bolKaart({ ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
-  const fijn = LAND50 && !beweegt && st.zoom >= 2.5;
-  const land = fijn ? LAND50 : LAND110, meren = fijn ? window.WP_MEREN50 : window.WP_MEREN110;
+  const land = LAND110, meren = window.WP_MEREN110;
   // gloed om de bol
   if (R < Math.max(st.w, st.h)) {
     const gl = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.18);
@@ -55,20 +56,9 @@ function bolKaart({ ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
     ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
   }
   if (AARDE) {
-    // de aarde als foto: bos, woestijn, ijs en de diepte van de zee; geen grenzen
+    // de aarde als kaart met reliëf: bos, woestijn, ijs en de diepte van de zee; geen grenzen
     tekenAarde(R, cx, cy, beweegt ? 0.5 : st.dpr, !beweegt);
-    // Ver ingezoomd wordt de foto wazig: dan de zee (en meren) scherp blauw langs de echte kustlijn, het land blijft foto.
-    // Geen landsgrenzen: alleen de buitenrand van het land telt.
-    if (st.zoom >= 5 && LAND50) {
-      const sterk = Math.min(1, (st.zoom - 5) / 4);
-      ctx.save(); ctx.globalAlpha = 0.55 + 0.4 * sterk;
-      const zee = ctx.createRadialGradient(cx, cy - R * 0.2, 0, cx, cy, R);
-      zee.addColorStop(0, '#1e5f9e'); zee.addColorStop(1, '#123f72');
-      ctx.fillStyle = zee; ctx.beginPath(); path({ type: 'Sphere' }); path(LAND50); ctx.fill('evenodd');
-      if (window.WP_MEREN50) { ctx.fillStyle = '#1e5f9e'; ctx.beginPath(); path(window.WP_MEREN50); ctx.fill(); }
-      ctx.restore();
-      const k = kust(); if (k && !beweegt) { ctx.strokeStyle = '#ffffff30'; ctx.lineWidth = 1; ctx.beginPath(); path(k); ctx.stroke(); }
-    }
+    WPKaart.teken(ctx, st, beweegt, R, cx, cy);      // rivieren, bomen, bergen, en ingezoomd een scherpe kust
   } else {
     // foto nog niet geladen: eenvoudige kaart zonder grenzen
     const zee = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);

@@ -25,7 +25,7 @@
       if (!o || !o.datum || !o.naam) return null;
       const u = { naam: o.naam, kleur: o.kleur, datum: o.datum };
       for (const v of terug) u[v] = o[v];
-      u.ik = o.door === mijn; u.groep = g.naam;
+      u.ik = o.door === mijn; u.groep = g.naam; u.t = +o.t || 0;
       return u;
     } catch (e) { stil(e, 'gegevens'); return null; }
   }
@@ -58,11 +58,15 @@
         try {
           const me = g.cfg.me || {}; if (!me.id || !ok(me.id)) continue;
           const k = await sleutel(g);
+          const adres = pad(g, k) + '/' + rec.datum + '-' + me.id + '.json';
+          // Staat er al een uitslag van jou (ander toestel)? Die was eerst en blijft staan.
+          const er = await fetch(adres, { cache: 'no-store' });
+          if (er.ok && await er.json()) { n++; continue; }
           const obj = { datum: rec.datum, nr: rec.nr };
           for (const v of mee) obj[v] = rec[v];
           Object.assign(obj, { naam: me.naam || 'Ik', kleur: me.kleur || '', door: me.id, t: Date.now() });
           const v = await g.r._seal(k.key, obj);
-          const r = await fetch(pad(g, k) + '/' + rec.datum + '-' + me.id + '.json', { method: 'PUT', body: JSON.stringify({ v, t: Date.now() }) });
+          const r = await fetch(adres, { method: 'PUT', body: JSON.stringify({ v, t: Date.now() }) });
           if (r.ok) n++;
         } catch (e) { stil(e, 'verbinding'); }
       }

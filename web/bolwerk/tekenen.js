@@ -1,6 +1,6 @@
 // bolwerk: het speelveld tekenen (landschap, kogels, effecten, deeltjes; torens en vijanden staan in figuren.js). Laad dit vóór pagina.js.
 'use strict';
-/* global B, bereikOp, bereikRing, blad, bouwStand, effecten, gekozen, kies, pauze, plek, richtToren, S, schaal: writable, snel, tekenToren,
+/* global B, bereikOp, bereikRing, blad, bouwStand, effecten, gekozen, kies, pauze, plek, richtToren, S, schaal: writable, sleepBeeld, snel, tekenToren, verplaatsToren,
    tekenVijand -- namen uit pagina.js en figuren.js */
 /* exported deeltje, golfBanner, keuze, koppelCanvas, maatVeld, ox, oy, PADKL, SLIJM, staand, sw, teken, tekenSprite, tint, veldLeeg,
    vonken, wolk */
@@ -338,7 +338,7 @@ function tekenVlag(c, tt) {
 }
 /** Groen waar je kunt bouwen, rood waar niet (alleen tijdens het kiezen). Bewaard tot er iets verandert. */
 function magLaag() {
-  const soort = kies || (plek && keuze) || '';
+  const soort = (sleepBeeld && sleepBeeld.soort) || (verplaatsToren && verplaatsToren.soort) || kies || (plek && keuze) || '';
   const sl = S.torens.map(t => t.x + ',' + t.y).join(';') + '|' + cv.width + 'x' + cv.height + '|' + soort;
   if (magCv && magSleutel === sl) return magCv;
   magSleutel = sl;
@@ -431,15 +431,23 @@ function tekenVallen(z) {
     c.fillStyle = '#d8d8e0'; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; c.beginPath(); c.moveTo(val.x + Math.cos(a) * 6, val.y + Math.sin(a) * 3.6); c.lineTo(val.x + Math.cos(a) * 3, val.y + Math.sin(a) * 1.8 - 2); c.lineTo(val.x + Math.cos(a + 0.4) * 6, val.y + Math.sin(a + 0.4) * 3.6); c.fill(); }
   }
 }
+/** Een toren die je sleept (uit de balk of om te verplaatsen): groen of rood, met bereik. */
+function tekenSleepBeeld(c, tt, b) {
+  const st = b.toren ? b.toren.st : B.eigen({ soort: b.soort, up: [0, 0, 0] }), r = bereikOp(st);
+  if (b.ok && r < 1000) bereikRing(c, b.x, b.y, r, tt);
+  c.globalAlpha = b.ok ? 0.8 : 0.45; tekenToren(c, Object.assign({}, b.toren || { id: 0, up: [0, 0, 0], hoek: -Math.PI / 2 }, { soort: b.soort, x: b.x, y: b.y, st }), tt); c.globalAlpha = 1;
+  c.strokeStyle = b.ok ? '#7fd66a' : '#ef5a46'; c.lineWidth = 3; c.beginPath(); c.arc(b.x, b.y, B.TORENR + 5, 0, 7); c.stroke();
+}
 /** Voorbeeld van de toren die je wilt bouwen, met een stippelrand en een pijltje boven de plek. */
 function tekenBouwVoorbeeld(z) {
   const { c, tt } = z;
+  if (sleepBeeld) tekenSleepBeeld(c, tt, sleepBeeld);
   if (!plek) return;
   const toon = keuze && B.torenOpen(keuze, S.smidse) && B.magHier(S, plek.x, plek.y, keuze) ? keuze : null;
   if (toon) {
     const r = bereikOp(B.eigen({ soort: toon, up: [0, 0, 0] }));
     if (r < 1000) bereikRing(c, plek.x, plek.y, r, tt);
-    c.globalAlpha = 0.75; tekenToren(c, { soort: toon, x: plek.x, y: plek.y, up: [0, 0, 0], hoek: -Math.PI / 2, st: B.eigen({ soort: toon, up: [0, 0, 0] }) }, tt); c.globalAlpha = 1;
+    c.globalAlpha = 0.75; tekenToren(c, { id: 0, soort: toon, x: plek.x, y: plek.y, up: [0, 0, 0], hoek: -Math.PI / 2, st: B.eigen({ soort: toon, up: [0, 0, 0] }) }, tt); c.globalAlpha = 1;
   }
   c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.setLineDash([5, 4]); c.lineDashOffset = -tt * 12;
   c.beginPath(); c.arc(plek.x, plek.y, B.TORENR + 5, 0, 7); c.stroke(); c.setLineDash([]);
@@ -734,7 +742,7 @@ function selRing(z) {
 function tekenOndergrond(c, tt) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(bg, 0, 0);
-  const kiezen = !!(plek || kies || bouwStand);
+  const kiezen = !!(plek || kies || bouwStand || sleepBeeld || verplaatsToren);
   if (kiezen) { c.globalAlpha = 0.75 + Math.sin(tt * 4) * 0.2; c.drawImage(magLaag(), 0, 0); c.globalAlpha = 1; }
 }
 function teken(dt) {

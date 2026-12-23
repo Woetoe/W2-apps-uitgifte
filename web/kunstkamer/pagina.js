@@ -61,7 +61,16 @@ function hsOpen() {
 const h = P.daily.hs;
 if (h && h.bezig) hsAf(h.day, K.dailyScore(null, { won: false, fases: h.fases }), 'Afgebroken');
 }
-const hsVandaag = () => (P.daily.hs && P.daily.hs.day === today() && P.daily.hs.klaar ? P.daily.hs : null);
+/** Je uitslag van die dag zoals hij in de highscores staat, ook als je hem op een ander toestel haalde (of null). */
+const hsGemeld = day => { const h = HS(), m = h ? h.mijn('kunstkamer', day) : null; return m ? { day, s: m.s, x: m.x, klaar: true } : null; };
+const hsVandaag = () => hsGemeld(today()) || (P.daily.hs && P.daily.hs.day === today() && P.daily.hs.klaar ? P.daily.hs : null);
+/** Een dagelijkse kraak begint: alleen de allereerste van die dag telt. */
+function hsBegin(day) {
+hsOpen();
+if (P.daily.hs && P.daily.hs.day === day) return;
+P.daily.hs = hsGemeld(day) || { day, bezig: true, fases: 0 };
+save();
+}
 
 /* ---------------- afbeeldingen */
 const IMG = {};
@@ -128,11 +137,10 @@ const l = K.levelDef(n); img(l.work);
 renderSheet();
 }
 function startRun(n, daily, carry) {
-const l = K.levelDef(n), day = today();
-if (daily) {
-  hsOpen();
-  if (!P.daily.hs || P.daily.hs.day !== day) { P.daily.hs = { day, bezig: true, fases: 0 }; save(); }
-}
+const day = today();
+// na middernacht opnieuw beginnen = de kraak van de nieuwe dag
+if (daily) { n = K.dailyLevelOf(day); hsBegin(day); }
+const l = K.levelDef(n);
 const phases = l.mode === 'kraak' ? l.phases.map(p => ({ mode: p.mode, cfg: Object.assign({}, p.cfg) })) : [{ mode: l.mode, cfg: Object.assign({}, l.cfg || {}) }];
 if (daily) phases.forEach((p, i) => { if (p.cfg.seed) p.cfg.seed = K.dailySeed(day) + i; });
 run = { n, l, daily: !!daily, day, carry: carry.slice(), used: [], phases, pi: 0, alarms: 0, time: 0, moves: 0, purse: false, over: false, say: '', sayHot: false, sayT: 0, banner: null, fx: {} };
@@ -477,7 +485,7 @@ if (run.daily) {
   const telt = !!(P.daily.hs && P.daily.hs.bezig && P.daily.hs.day === run.day);
   if (telt) hsAf(run.day, s, 'Level ' + l.n);
   save();
-  sheet = { type: 'result', won: true, n: run.n, daily: true, dailyRes: dr, used: run.used.slice(), mask: 0, gotMask: 0, hs: { s, telt, eerste: P.daily.hs && P.daily.hs.s } };
+  sheet = { type: 'result', won: true, n: run.n, daily: true, dailyRes: dr, used: run.used.slice(), mask: 0, gotMask: 0, hs: { s, telt, eerste: (hsGemeld(run.day) || P.daily.hs || {}).s } };
 } else {
   const before = K.starMask(P, run.n);
   const r = K.finishLevel(P, run.n, got, run.used);
@@ -668,5 +676,7 @@ history.replaceState(null, '', location.pathname + location.search);
 const dn = K.dailyLevel(P, today());
 if (dn && P.seen) openLevel(dn, true);
 }
+// Vandaag al gespeeld op een ander toestel? De highscorelijst weet dat; haal() onthoudt je eigen uitslag.
+if (HS() && heeftSpeler()) HS().haal('kunstkamer', today()).then(() => { if (hsVandaag() && !run && view === 'home') { if (sheet) renderSheet(); else render(); } }).catch(() => {});
 // voor de browsertest
 window.__kunstkamer = { get run() { return run; }, get P() { return P; }, get view() { return view; }, get sheet() { return sheet; }, gridMove, kluisTap, schuifTap, startRun, win, fail };

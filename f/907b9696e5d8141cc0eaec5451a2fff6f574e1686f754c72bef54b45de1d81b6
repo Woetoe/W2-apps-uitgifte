@@ -1,0 +1,596 @@
+// bolwerk: het script van de pagina (stond eerder in index.html).
+'use strict';
+/* global golfBanner, keuze: writable, koppelCanvas, maatVeld, ox, oy, PADKL, staand, sw, teken, veldLeeg, vonken, wolk -- namen uit tekenen.js */
+/* exported bereikOp, bouwStand, blad, effecten, gekozen, kies, pauze, plek, richtToren, schaal, sleepBeeld, snel, verplaatsToren */
+const B = window.Bolwerk, app = document.getElementById('app');
+// oudere telefoons (iOS 15) kennen roundRect nog niet
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(+r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this; };
+const KEY = 'w2-bolwerk';
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+opslag.medailles = opslag.medailles || {}; opslag.smidse = opslag.smidse || {}; opslag.beste = opslag.beste || {}; opslag.kills = opslag.kills || {};
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { /* opslag vol of uit: niet erg */ } };
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DOEL = { eerste: 'Eerste', laatste: 'Laatste', sterkste: 'Sterkste', dichtbij: 'Dichtstbij' };
+
+let bouwStand = false, richtToren = null;   // richtToren: Raketwerper of Repeteerboog die op een tik wacht   // pas na 🔨 Bouwen kun je op het veld een plek kiezen (19 dec avond)
+let view = 'menu', S = null, blad = null, gekozen = null, plek = null, kies = null, snel = opslag.snel || 1, pauze = false, gid = '', gemeld = false;
+let schaal = 1, raf = 0, laatst = 0, effecten = [], hudOud = '', paneelOud = '', meldT = 0;
+let laOpen = null, geldOud = -1, drukStart = null;
+// Slepen (22 dec): een toren uit de balk op het veld slepen, het voorbeeld in de bouwpop-up verschuiven, of een toren verplaatsen.
+// sleep = { soort, toren?, uitBalk?, x0, y0, aan } terwijl je vasthoudt; sleepBeeld = wat tekenen.js als voorbeeld laat zien.
+let sleep = null, sleepBeeld = null, verplaatsToren = null, klikNegeren = false;
+
+const vrijeSterren = () => B.sterren(opslag.medailles) - B.uitgegeven(opslag.smidse);
+
+// ------------------------------------------------------------------ menu
+function miniKaart(i) {
+  const K = B.KAARTEN[i], T = B.THEMA[K.thema], P = B.paden(i);
+  const lijnen = P.map(p => p.pt.map(q => q.join(',')).join(' '));
+  const zee = z => { const pt = []; for (let t = 0; t <= 1; t += 1 / 24) { const a = (z.kant === 'onder' || z.kant === 'boven' ? 960 : 540) * t, k = B.kust(z, a); pt.push(z.kant === 'onder' ? [a, 540 - k] : z.kant === 'boven' ? [a, k] : z.kant === 'links' ? [k, a] : [960 - k, a]); }
+    const hoek = z.kant === 'onder' ? '960,540 0,540' : z.kant === 'boven' ? '960,0 0,0' : z.kant === 'links' ? '0,540 0,0' : '960,540 960,0';
+    return `<polygon points="${pt.map(q => q.join(',')).join(' ')} ${hoek}" fill="#4a8ed0"/>`; };
+  const d = B.deco(i).map(x => x.s === 'zee' ? zee(x) : x.s === 'vijver' ? `<ellipse cx="${x.x}" cy="${x.y}" rx="${x.r}" ry="${x.r * 0.8}" fill="${K.thema === 'ijs' ? '#a8d4ee' : '#4a8ed0'}"/>` : x.s === 'lava' ? `<ellipse cx="${x.x}" cy="${x.y}" rx="${x.r}" ry="${x.r * 0.8}" fill="#e2552a"/>` : x.s === 'muur' ? `<rect x="${x.x - x.r}" y="${x.y - x.r * 0.5}" width="${x.r * 2}" height="${x.r}" fill="#9a958a"/>` : `<circle cx="${x.x}" cy="${x.y}" r="${x.r * 0.8}" fill="${x.s === 'rots' ? '#8a8a8a' : '#2f6a2a'}" opacity=".55"/>`).join('');
+  const e = P[0].pt[P[0].pt.length - 1];
+  return `<svg viewBox="0 0 960 540" aria-hidden="true"><rect width="960" height="540" fill="${T.grond[0]}"/>${d}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.rand}" stroke-width="46" stroke-linejoin="round"/>`).join('')}${lijnen.map(l => `<polyline points="${l}" fill="none" stroke="${T.pad}" stroke-width="34" stroke-linejoin="round"/>`).join('')}<rect x="${e[0] - 30}" y="${e[1] - 34}" width="60" height="56" rx="6" fill="#8d8d96"/><rect x="${e[0] - 10}" y="${e[1] - 4}" width="20" height="26" fill="#3a2a1a"/></svg>`;
+}
+function vMenu() {
+  const ster = B.sterren(opslag.medailles), vrij = vrijeSterren();
+  const sp = opslag.spel && B.laadStaat(opslag.spel);
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <h1 style="font-size:34px">🏰 Bolwerk</h1>
+    <p class="muted">Het leger van slijm, goblins en draken trekt over de weg naar je kasteel. Bouw torens langs de weg, maak ze sterker en houd ze tegen, golf na golf.</p>
+    ${window.W2Potje ? W2Potje.regel('bolwerk') : ''}
+    ${sp ? `<button class="choice" data-a="verder"><b>▶ Verder spelen</b><span>${esc(B.KAARTEN[sp.kaart].naam)} · ${B.MOEILIJK[sp.moeilijk].naam} · golf ${sp.golf + 1} van ${sp.laatste}${sp.vrij ? '+' : ''} · ❤️ ${sp.levens}</span></button>` : ''}
+    <div class="blok sterren"><div><b>⭐ ${ster} ${ster === 1 ? 'ster' : 'sterren'}</b><div class="klein">${vrij} om te besteden in de smidse</div></div><button class="btn" data-a="smidse">🔨 Smidse</button></div>
+    <div class="blok sterren"><div><b>🎖️ Meesters</b><div class="klein">${Object.keys(B.meesterVrij(opslag.kills)).length} van ${B.VOLGORDE.filter(k => B.TORENS[k].meester).length} vrijgespeeld</div></div><button class="btn" data-a="meesters">Bekijk</button></div>
+    <h3>Kaarten</h3>
+    <div class="kaarten">${B.VOLG.map(i => {
+      const K = B.KAARTEN[i], open = B.kaartOpen(i, opslag.medailles);
+      return `<button class="kaart" data-a="kaart" data-k="${i}" ${open ? '' : 'disabled'}>${miniKaart(i)}${open ? '' : '<span class="slot">🔒</span>'}${K.twist ? `<span class="twist" title="${esc(K.twist)}">${K.twist.split(' ')[0]}${K.beperk ? '🔒' : ''}</span>` : K.beperk ? `<span class="twist" title="${esc(K.beperk)}">🔒</span>` : ''}
+        <b>${B.kaartNr(i)}. ${esc(K.naam)}</b><small><span>${K.niveau}${K.paden.length > 1 ? ' · ' + K.paden.length + ' wegen' : ''}</span><span class="med">${Object.entries(B.MOEILIJK).map(([m, M]) => opslag.medailles[i + '-' + m] ? M.e : `<i>${M.e}</i>`).join('')}</span></small></button>`;
+    }).join('')}</div>
+    <div class="btnrow"><button class="btn quiet" data-a="gids-t">🏹 Torens</button><button class="btn quiet" data-a="gids-v">👺 Vijanden</button></div>
+    <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Je begint elk spel met acht torens: Boogschutter, Kanon, IJskristal, Vuurpot, Ballista, het Griffioennest (vliegt, en mag ook op rotsen en tussen de bomen), de Woudloper en de Torenwacht. Op kaarten met water bouw je een Kraken óp het water, op kaarten met lava een Vulkaan óp de lava.</li>
+      <li>Op hoogte en in het bos: de Woudloper verstopt zich in een bosje, de Torenwacht staat op een rots, muur of dak. In de smidse speel je nog meer torens vrij: Raketwerper (jij kiest waar de raketten neerkomen), Repeteerboog (jij kiest de richting), Valstrikbouwer (klemmen op de weg), Magiër, Luchtschip en Tovenaar.</li>
+      <li>👻 Verborgen vijanden (vanaf golf 21): daar mikken alleen torens op die ze zien (Woudloper, Torenwacht met Wachtvuur, Magiër met Derde oog …). Ontploffingen, klemmen, ijs en vuur raken ze wel.</li>
+      <li>🔒 Op een paar latere kaarten mag je maar een deel van de torens gebruiken.</li>
+      <li>Elke kaart heeft een eigen landschap, en de nieuwere kaarten hebben elk hun eigen draai: luchtaanvallen, mist, glad ijs, vijanden van drie kanten …</li>
+      <li>Tik op <b>🔨 Bouwen</b> (rechts, of staand onderin): dan zie je waar je mag bouwen (groen) en waar niet (rood). Kies een toren en een groene plek, of tik meteen op een groene plek. In de pop-up zie je hem eerst als voorbeeld met zijn bereik, en met <b>Bouwen</b> zet je hem neer. Daarna zie je weer het hele veld.</li>
+      <li>✋ Slepen gaat ook: sleep een toren uit de torenbalk meteen naar een groene plek, schuif het voorbeeld in de pop-up naar een betere plek, of houd een toren op het veld vast en sleep hem ergens anders heen (verplaatsen is gratis). Bij de Repeteerboog en de Raketwerper kies je meteen na het bouwen waar ze heen schieten.</li>
+      <li>Tik op een toren om hem sterker te maken. Elke toren heeft 3 paden: één pad kan helemaal tot stap 5, een tweede tot stap 2.</li>
+      <li>🎖️ Meesters: versla genoeg vijanden met een toren (over al je potjes samen) en je speelt zijn meester-upgrade vrij, een zesde en extra dure stap bovenop een pad dat af is.</li>
+      <li>Goudmijnen: de beste mijn levert alles op, elke volgende mijn minder (80%, 60%, 45% …), ook de levens uit de Herberg. Meer levens dan je begon krijg je nooit.</li>
+      <li>Druk op ▶ om de volgende golf te laten komen. Met ⏩ gaat het sneller. Na elke golf krijg je goud.</li>
+      <li>Komt een vijand bij je kasteel, dan verlies je levens. Een baas (trol of draak) die doorkomt, is het einde. Op kaarten met meer wegen neemt een baas altijd de langste weg.</li>
+      <li>Haal je alle golven, dan win je een medaille: 🥉 makkelijk (40 golven), 🥈 normaal (60), 🥇 moeilijk (80) of 💎 legende (100; open als je de kaart op moeilijk hebt gewonnen). Ze komen ook in je kamer in Royal Lounge Castle.</li>
+      <li>Medailles geven sterren (1, 2, 3 of 4). In de smidse koop je daarmee de Goudmijn, de Vaandeldrager, de Bliksemtoren en blijvende voordelen. Een medaille op een kaart opent de volgende kaart.</li>
+      <li>Je spel wordt na elke golf bewaard. Stop je midden in een golf, dan begint die golf opnieuw.</li>
+      <li>Kasteelpunten: elk gespeeld potje telt mee, winnen levert meer op (op moeilijk dubbel). Elke medaille geeft ook 1 kasteelpunt.</li></ul></div>
+  </div>`;
+}
+function bladKaart(i) {
+  const K = B.KAARTEN[i];
+  const extra = B.kaartTorens(i).filter(k => B.TORENS[k].terrein === 'water' || B.TORENS[k].terrein === 'lava').map(k => B.TORENS[k].e + ' ' + B.TORENS[k].naam + (B.TORENS[k].terrein === 'water' ? ' op het water' : ' op de lava'));
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${B.kaartNr(i)}. ${esc(K.naam)}</h2>
+    <p class="klein">${K.niveau}${K.paden.length > 1 ? ' · de vijanden komen over ' + K.paden.length + ' wegen' : ''}</p>
+    ${K.twist ? `<div class="blok" style="margin:8px 0;padding:10px 12px"><b>${esc(K.twist)}</b></div>` : ''}
+    ${K.beperk ? `<div class="blok" style="margin:8px 0;padding:10px 12px"><b>${esc(K.beperk)}</b><br><span class="klein">Je kunt hier bouwen: ${B.kaartTorens(i).map(k => B.TORENS[k].e).join(' ')}</span></div>` : ''}
+    ${extra.length ? `<p class="klein">Hier kun je ook bouwen: ${extra.join(' en ')}.</p>` : ''}
+    ${Object.entries(B.MOEILIJK).map(([m, M]) => {
+      const heb = opslag.medailles[i + '-' + m], best = opslag.beste[i + '-' + m], open = B.standOpen(i, m, opslag.medailles);
+      if (!open) return `<button class="choice" disabled><b>🔒 ${M.naam}</b><span>Win deze kaart eerst op ${B.MOEILIJK[M.na].naam.toLowerCase()} ${B.MOEILIJK[M.na].e}</span></button>`;
+      return `<button class="choice" data-a="start" data-k="${i}" data-m="${m}"><b>${M.e} ${M.naam}${heb ? ' ✅' : ''}</b><span>${M.golven} golven · ${M.levens} levens${m === 'm' ? ' · alles 15% goedkoper' : m === 'z' ? ' · sterkere vijanden, alles duurder' : m === 'l' ? ' · nog sterkere vijanden, alles nog duurder' : ''}${best && !heb ? ' · je kwam tot golf ' + best : ''} · ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}</span></button>`;
+    }).join('')}
+    <button class="btn quiet" data-a="dicht">Terug</button></div></div>`;
+}
+function bladMeesters() {
+  const fmt = n => Math.round(n).toLocaleString('nl-NL');
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>🎖️ Meesters</h2>
+    <p class="klein">Elke toren heeft een meester-upgrade: een zesde, extra dure stap bovenop een pad dat helemaal af is. Je speelt hem vrij door met die toren vijanden te verslaan, over al je potjes samen.</p>
+    <div class="lijst">${B.VOLGORDE.filter(k => B.TORENS[k].meester).map(k => {
+      const T = B.TORENS[k], M = T.meester, n = opslag.kills[k] || 0, vrij = n >= M.drempel, pct = Math.min(100, n / M.drempel * 100);
+      return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(M.n)}</b> <span class="klein">(${esc(T.naam)})</span><br>${esc(M.t)}
+        <div class="balk"><i style="width:${pct.toFixed(1)}%"></i></div><span class="klein">${vrij ? '✅ Vrijgespeeld · kost 🪙 ' + fmt(M.p) + ' in een potje' : fmt(n) + ' van ' + fmt(M.drempel) + ' vijanden verslagen'}</span></div></div>`;
+    }).join('')}</div>
+    <button class="btn quiet" data-a="dicht">Klaar</button></div></div>`;
+}
+function bladSmidse() {
+  const vrij = vrijeSterren();
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>🔨 Smidse</h2>
+    <p class="klein">Je hebt <b style="color:var(--goud)">⭐ ${vrij}</b> te besteden. Sterren verdien je met medailles: 🥉 1, 🥈 2, 🥇 3 per kaart. Wat je hier koopt, blijft voor altijd.</p>
+    <div class="lijst">${B.SMIDSE.map(x => {
+      const heb = opslag.smidse[x.id], kan = !heb && vrij >= x.p && (!x.na || opslag.smidse[x.na]);
+      return `<div class="item"><span class="e">${x.e}</span><div><b>${esc(x.n)}</b>${esc(x.t)}${x.na && !opslag.smidse[x.na] ? ' (eerst: ' + esc(B.SMIDSE.find(y => y.id === x.na).n) + ')' : ''}</div>${heb ? '<span style="font-weight:800;color:var(--good)">✓</span>' : `<button class="btn" style="min-height:42px;padding:8px 12px" data-koop="${x.id}" ${kan ? '' : 'disabled'}>⭐ ${x.p}</button>`}</div>`;
+    }).join('')}</div>
+    <button class="btn quiet" data-a="dicht">Klaar</button></div></div>`;
+}
+function bladGids(soort) {
+  const lijst = soort === 't'
+    ? B.VOLGORDE.map(k => { const T = B.TORENS[k]; return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}${T.terrein === 'water' ? ' <i>(alleen op kaarten met water)</i>' : T.terrein === 'lava' ? ' <i>(alleen op kaarten met lava)</i>' : T.terrein === 'bos' ? ' <i>(alleen in een bosje)</i>' : T.terrein === 'hoog' ? ' <i>(alleen op een rots, muur of dak)</i>' : ''}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}</span></div></div>`; })
+    : Object.entries(B.VIJANDEN).map(([k, V]) => `<div class="item"><span class="e">${V.e || '🟢'}</span><div><b>${esc(V.naam)}</b>${esc(V.uitleg)}<br><span style="font-size:12px">${V.baas ? 'Golf 10, 30, 50 …'.replace('10, 30, 50', k === 'draak' ? '20, 40, 60' : '10, 30, 50') : 'Vanaf golf ' + (B.VANAF || { slijm: 1, rat: 3, goblin: 4, warg: 8, vleer: 10, slijmbal: 6, reuzenslijm: 13, ridder: 15, ork: 18, sjamaan: 22, golem: 28 }[k] || 1)}</span></div></div>`);
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${soort === 't' ? '🏹 Torens' : '👺 Vijanden'}</h2><div class="lijst">${lijst.join('')}</div><button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
+}
+
+// ------------------------------------------------------------------ spel starten en stoppen
+function opgeven() {
+  if (opslag.spel && !gemeld && window.W2Potje && opslag.spel.golf >= 1 && opslag.spel.gid && !opslag.spel.vrij) W2Potje.klaar('bolwerk', 'o', { id: opslag.spel.gid, moeilijk: opslag.spel.moeilijk === 'z' || opslag.spel.moeilijk === 'l' });
+}
+function start(kaart, moeilijk) {
+  opgeven();
+  S = B.nieuw({ kaart, moeilijk, smidse: opslag.smidse, meester: B.meesterVrij(opslag.kills) });
+  gid = 'b' + Date.now().toString(36); gemeld = false;
+  naarSpel();
+  bewaarSpel();
+  const K0 = B.KAARTEN[kaart];
+  if (K0.twist || K0.beperk) setTimeout(() => melding([K0.twist, K0.beperk].filter(Boolean).join(' · '), 5200), 400);
+}
+function verder() {
+  S = B.laadStaat(opslag.spel); if (!S) { opslag.spel = null; bewaar(); render(); return; }
+  Object.assign(S.meester, B.meesterVrij(opslag.kills));
+  gid = opslag.spel.gid || 'b' + Date.now().toString(36); gemeld = !!opslag.spel.gemeld;
+  naarSpel();
+}
+function naarSpel() {
+  view = 'spel'; blad = null; gekozen = null; plek = null; kies = null; keuze = null; bouwStand = false; laOpen = false; pauze = false; effecten = []; veldLeeg(); hudOud = ''; paneelOud = ''; geldOud = -1;
+  render();
+  cancelAnimationFrame(raf); laatst = performance.now(); raf = requestAnimationFrame(lus);
+}
+function bewaarSpel() {
+  const b = S && B.bewaarStaat(S);
+  if (b) { b.gid = gid; b.gemeld = gemeld; opslag.spel = b; bewaar(); }
+}
+function naarMenu() {
+  if (S && S.fase === 'golf') { /* de golf telt niet: na terugkomen begint hij opnieuw */ }
+  cancelAnimationFrame(raf); view = 'menu'; blad = null; S = null; render();
+}
+function melding(t, ms) {
+  const el = document.getElementById('melding'); if (!el) return;
+  el.textContent = t; el.hidden = false; clearTimeout(meldT); meldT = setTimeout(() => { el.hidden = true; }, ms || 2200);
+}
+
+// ------------------------------------------------------------------ de lus
+function lus(nu) {
+  if (view !== 'spel' || !S) return;
+  raf = requestAnimationFrame(lus);   // eerst de volgende beurt vastleggen: een fout bij het tekenen mag het spel nooit laten vastlopen
+  const echt = Math.min(0.1, (nu - laatst) / 1000); laatst = nu;
+  const voor = S.fase, voorGolf = S.golf;
+  if (!pauze && !blad) B.stap(S, echt * snel);
+  neemEffecten();
+  if (voor === 'golf' && S.fase !== 'golf') golfOver(voorGolf);
+  teken(echt);
+  hud();
+}
+/** Nieuwe effecten uit het spel overnemen (hooguit 260 tegelijk, maar levens en goud altijd). */
+function neemEffecten() {
+  for (const f of S.fx.splice(0)) { if (effecten.length < 260 || f.s === 'lek' || f.s === 'geld') { f.t = 0; effecten.push(f); } }
+}
+/** Kills van dit potje bij de totalen tellen (na elke golf), en melden als er een meester-upgrade vrijkomt. */
+function telKills() {
+  if (!S || !S.kills) return;
+  for (const [k, v] of Object.entries(S.kills)) opslag.kills[k] = (opslag.kills[k] || 0) + v;
+  S.kills = {};
+  const vrij = B.meesterVrij(opslag.kills);
+  for (const k of Object.keys(vrij)) if (!S.meester[k]) {
+    S.meester[k] = true;
+    setTimeout(() => melding('🎖️ Meester vrijgespeeld: ' + B.TORENS[k].meester.n + '! Tik op een ' + B.TORENS[k].naam + ' met één pad op 5.', 5000), 2800);
+  }
+  bewaar();
+}
+function golfOver(n) {
+  telKills();
+  const na = NA_GOLF[S.fase];
+  if (na) na(n);
+}
+/** Wat er gebeurt als een golf voorbij is, per fase waarin het spel dan staat. */
+const NA_GOLF = {
+  bouw(n) {
+    const b = S.laatsteBonus || {};
+    melding(`Golf ${n} klaar: +${b.bonus || 0} goud${b.inkomen ? ', +' + b.inkomen + ' uit de mijnen' : ''}${b.levens ? ', +' + b.levens + ' levens' : ''}`, 2600);
+    const k = S.kaart + '-' + S.moeilijk;
+    if (!S.vrij || n > (opslag.beste[k] || 0)) opslag.beste[k] = Math.max(opslag.beste[k] || 0, n);
+    bewaarSpel();
+    if (opslag.auto) setTimeout(volgendeGolfVanzelf, 700);
+  },
+  gewonnen(n) {
+    const k = S.kaart + '-' + S.moeilijk, nieuwMed = !opslag.medailles[k];
+    opslag.medailles[k] = Date.now();
+    opslag.beste[k] = Math.max(opslag.beste[k] || 0, n);
+    if (nieuwMed && window.W2Doe) { const code = B.medailleCode(S.kaart, S.moeilijk); W2Doe.verdien('medaille', 'bolwerk|' + code, { m: code }).catch(() => {}); }
+    potjeKlaar('w', () => bladEinde(true, nieuwMed));
+  },
+  verloren(n) {
+    const k = S.kaart + '-' + S.moeilijk;
+    opslag.beste[k] = Math.max(opslag.beste[k] || 0, n - 1);
+    potjeKlaar('v', () => bladEinde(false));
+  }
+};
+/** Met 'Volgende golf vanzelf' aan: de volgende golf starten (als je nog gewoon aan het bouwen bent). */
+function volgendeGolfVanzelf() {
+  if (S && S.fase === 'bouw' && view === 'spel' && !blad) { B.startGolf(S); paneelOud = ''; golfBanner(); }
+}
+/** Potje voorbij (w = gewonnen, v = verloren): één keer melden, het bewaarde spel weg, en de uitslag tonen. */
+function potjeKlaar(uitslag, toon) {
+  if (!gemeld && window.W2Potje) W2Potje.klaar('bolwerk', uitslag, { id: gid, moeilijk: S.moeilijk === 'z' || S.moeilijk === 'l' });
+  gemeld = true; opslag.spel = null; bewaar();
+  blad = toon;
+  render();
+}
+function bladEinde(w, nieuwMed) {
+  return `<div class="scrim"><div class="blad uitslag"><h2>${w ? (S.vrij ? '🎉 Nog sterker!' : '🏆 Het kasteel houdt stand!') : '💀 Het kasteel is gevallen'}</h2>
+    <p class="muted">${w ? gewonnenTekst(nieuwMed)
+      : `Je haalde golf ${S.golf - 1} van ${S.laatste}${S.vrij ? '+' : ''}. ${S.vrij ? '' : 'Probeer andere torens of een andere upgrade.'}`}</p>
+    <p class="klein">${S.gedood} vijanden verslagen · ${S.gelekt >= 1000 ? 'een baas kwam erdoor' : S.gelekt + ' levens verloren'}</p>
+    ${w ? `<button class="btn quiet" data-a="vrijspel">♾️ Doorspelen (steeds sterkere golven)</button>` : ''}
+    <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="opnieuw">Nog een keer</button></div></div></div>`;
+}
+
+/** Uitslag bij winst: de kaart, de medaille (de eerste keer) en of de volgende kaart open is. */
+function gewonnenTekst(nieuwMed) {
+  const M = B.MOEILIJK[S.moeilijk], K = B.KAARTEN[S.kaart];
+  const vk = B.volgendeKaart(S.kaart), volgendeOpen = nieuwMed && vk != null && B.kaartOpen(vk, opslag.medailles);
+  return `${esc(K.naam)} op ${M.naam}: alle ${S.laatste} golven gehaald.${nieuwMed ? ` Je wint de ${M.e} medaille en ${M.sterren} ${M.sterren === 1 ? 'ster' : 'sterren'}.` : ''}${volgendeOpen ? ' De volgende kaart is open: ' + esc(B.KAARTEN[vk].naam) + '.' : ''}`;
+}
+
+// ------------------------------------------------------------------ scherm, torenbalk en pop-up
+function vSpel() {
+  if (laOpen == null) laOpen = false;
+  return `<div class="spel" id="spel"><canvas id="cv"></canvas>
+    <div class="hud links"><button class="pil terug" data-a="menu" aria-label="Naar het menu">${IC.back}</button><span class="pil" id="h-lev"></span><span class="pil goud" id="h-geld"></span><span class="pil" id="h-golf"></span></div>
+    <div class="hud rechts"><button class="pil knop ${opslag.auto ? 'aan' : ''}" data-a="auto" title="Volgende golf vanzelf" aria-label="Volgende golf vanzelf">⏭</button><button class="pil knop" data-a="snel" id="h-snel">${snel}×</button><button class="pil knop" data-a="pauze" id="h-pauze">${pauze ? '▶' : '⏸'}</button></div>
+    <button class="golfknop" id="golfknop" data-a="golf"></button>
+    <button class="la-tab la-open" data-a="la" id="la-open" ${laOpen ? 'hidden' : ''}>${bouwStand ? '🏹 Torens' : '🔨 Bouwen'}</button>
+    <div class="la ${laOpen ? '' : 'dicht'}" id="la"></div>
+    <div class="pop" id="pop" hidden></div>
+    <div class="melding" id="melding" hidden></div>
+  </div>${blad ? blad() : ''}`;
+}
+function hud() {
+  if (!S) return;
+  const h = S.levens + '|' + Math.floor(S.geld) + '|' + S.golf + '|' + S.fase + '|' + snel + '|' + pauze;
+  if (h === hudOud) return;
+  hudOud = h;
+  const z = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  z('h-lev', '❤️ ' + S.levens); z('h-geld', '🪙 ' + B.geldTekst(S.geld));
+  z('h-golf', '🌊 ' + Math.max(1, S.fase === 'golf' ? S.golf : S.golf + (S.fase === 'bouw' ? 1 : 0)) + '/' + (S.vrij ? '∞' : S.laatste));
+  z('h-snel', snel + '×'); z('h-pauze', pauze ? '▶' : '⏸');
+  geldTik();
+  golfKnop();
+  paneel();
+}
+/** Het goud springt even op als er flink wat bij komt. */
+function geldTik() {
+  const g = Math.floor(S.geld), el = document.getElementById('h-geld');
+  if (el && geldOud >= 0 && g >= geldOud + 25) { el.classList.remove('tik'); void el.offsetWidth; el.classList.add('tik'); }
+  geldOud = g;
+}
+/** De knop voor de volgende golf (met een kroontje als er een baas komt). */
+function golfKnop() {
+  const gk = document.getElementById('golfknop');
+  if (gk) { gk.hidden = S.fase !== 'bouw'; gk.textContent = '▶ Golf ' + (S.golf + 1) + (B.BAASGOLF(S.golf + 1) ? ' 👑' : ''); gk.classList.toggle('puls', S.fase === 'bouw' && !plek && !gekozen); }
+}
+/** Waarom torensoort k niet op deze plek kan ('' = kan wel). */
+function nietHier(k, ter) {
+  if (!ter || B.past(k, ter)) return '';
+  const w = B.TORENS[k].terrein;
+  return w === 'water' ? 'op water' : w === 'lava' ? 'op lava' : w === 'bos' ? 'in een bosje' : w === 'hoog' ? 'op hoogte' : ter === 'water' || ter === 'lava' ? 'op land' : 'niet hier';
+}
+function winkelKnoppen(data, gekozenSoort, ter) {
+  return B.kaartTorens(S.kaart).map(k => {
+    const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), nee = nietHier(k, ter);
+    return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${nee ? 'nee' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${!open ? 'smidse' : nee || '🪙 ' + p}</em></button>`;
+  }).join('');
+}
+/** Beste keuze voor een plek: wat je al had als het past, anders wat bij het terrein hoort. */
+function keuzeVoor(ter, voorkeur) {
+  if (voorkeur && B.past(voorkeur, ter) && B.torenOpen(voorkeur, S.smidse)) return voorkeur;
+  const kan = k => k && B.kaartTorens(S.kaart).includes(k) && B.torenOpen(k, S.smidse) && B.past(k, ter);
+  const bij = { water: 'kraken', lava: 'vulkaan', bos: 'woud', hoog: 'wacht', deco: 'griffioen' }[ter];
+  return kan(bij) ? bij : kan('griffioen') && ter !== 'land' ? 'griffioen' : (ter === 'land' ? voorkeur || null : null);
+}
+/** Bereik zoals het op deze kaart is (mist maakt het kleiner). */
+function bereikOp(st) { const m = B.KAARTEN[S.kaart].regel && B.KAARTEN[S.kaart].regel.mist; return st.bereik < 1000 && m ? Math.round(st.bereik * m) : st.bereik; }
+/** Torenbalk en pop-up bijwerken (alleen als er echt iets verandert). */
+/** De torenbalk: kop (bouwen, inklappen), de winkel en een tip. */
+function balkHtml() {
+  return (staand && !bouwStand
+      ? `<div class="la-kop"><button class="la-tab bouwen" data-a="la">🔨 Bouwen</button></div>`
+      : `<div class="la-kop"><span>${kies ? 'Tik op een groene plek' : '🔨 Kies een toren'}</span><button class="kn2" data-a="${staand ? 'stopbouw' : 'la'}" aria-label="${staand ? 'Stoppen met bouwen' : 'Torenbalk inklappen'}">${staand ? '✕' : '▸'}</button></div>`)
+    + `<div class="winkel">${winkelKnoppen('data-la', kies)}</div>
+    <div class="la-tip">${kies ? esc(B.TORENS[kies].naam) + ': tik op een groene plek op het veld.' + (TERREIN_TIP[B.TORENS[kies].terrein] || '') : 'Kies een toren, of tik meteen op een groene plek. Ook óp water of lava.'}</div>`;
+}
+/** Extra uitleg in de torenbalk voor torens die niet op gewone grond staan. */
+const TERREIN_TIP = { water: ' Hij kan alleen op het water.', lava: ' Hij kan alleen op de lava.', lucht: ' Het nest mag ook op rotsen, tussen de bomen en op het water.' };
+/** Eén regel over wat de gekozen toren doet (schade, tempo, bereik) of opbrengt (mijn). */
+function torenInfo(t) {
+  const T = B.TORENS[t.soort], st = t.st;
+  return T.geenAanval ? mijnInfo(t) + hulpInfo(st) : aanvalInfo(st);
+}
+/** Wat een mijn opbrengt (goud, levens; minder bij elke volgende mijn). */
+function mijnInfo(t) {
+  const st = t.st;
+  if (!st.inkomen && !st.levensGolf) return '';
+  const o = B.mijnOpbrengst(S).get(t) || { goud: 0, levens: 0, f: 1 };
+  return (st.inkomen ? `🪙 ${o.goud} per golf` : '') + (st.levensGolf ? ` · ❤️ +${o.levens} per golf (tot je beginlevens)` : '') + (o.f < 1 ? ` · ${Math.round(o.f * 100)}%: elke volgende mijn levert minder` : '');
+}
+/** Wat een hulptoren (smidse, vaandel) de torens in de buurt geeft. */
+function hulpInfo(st) {
+  return (st.korting ? ` · ${Math.round(st.korting * 100)}% korting in de buurt` : '') + (st.buffTempo > 1 ? ` · torens ${Math.round((st.buffTempo - 1) * 100)}% sneller` : '') + (st.buffBereik ? ` · +${Math.round(st.buffBereik * 100)}% bereik` : '') + (st.buffSchade ? ` · +${st.buffSchade} schade` : '');
+}
+function aanvalInfo(st) {
+  return `💥 ${+st.schade.toFixed(1)} · ⏱ ${(+st.tempo).toFixed(1)}/s · 📏 ${st.bereik > 1000 ? 'overal' : Math.round(st.bereik)}${st.door > 1 && !st.golf ? ' · ↣ ' + st.door : ''}${st.lucht ? ' · 🦇' : ''}${st.pantser ? ' · 🛡️' : ''}`;
+}
+/** Pop-up van een gekozen toren: info, drie upgradepaden, meester, richten, doel en verkopen. */
+function torenPop(t) {
+  const T = B.TORENS[t.soort], st = t.st;
+  const info = torenInfo(t);
+  return `<h3><span>${T.e} ${esc(T.naam)}</span><button class="kn2" data-a="los" aria-label="Sluiten">✕</button></h3>
+      <div class="klein">${info}${T.geenAanval ? '' : `<br>Schade gedaan: ${Math.round(t.schade || 0)}`}</div>
+      ${T.paden.map((p, i) => padBlok(t, p, i)).join('')}
+      ${T.meester ? meesterBlok(t) : ''}
+      ${richtKnop(st)}
+      <div class="rij">${heeftDoel(t) ? `<button class="kn2" data-a="doel">🎯 ${DOEL[t.doel]}</button>` : ''}<button class="kn2" data-a="verplaats">✋ Verplaatsen</button></div>
+      <div class="rij"><button class="kn2 rood" data-a="verkoop">Verkoop 🪙 ${B.verkoopWaarde(S, t)}</button></div>
+      <div class="klein" style="text-align:center">Tip: houd de toren op het veld vast en sleep hem naar een andere plek.</div>`;
+}
+/** Eén upgradepad in de pop-up: naam, stapjes en de knop voor de volgende stap. */
+function padBlok(t, p, i) {
+  const v = B.volgende(S, t, i);
+  return `<div class="pad"><div class="kop"><span style="color:${PADKL[i]}">${esc(p.n)}</span><span class="pips">${[0, 1, 2, 3, 4].map(j => `<i class="${j < t.up[i] ? 'ja' : ''}"></i>`).join('')}</span></div>
+          ${v.u ? padKnop(t, v, i) : '<button disabled>Helemaal klaar ✓</button>'}</div>`;
+}
+function padKnop(t, v, i) {
+  if (v.reden === 'Pad dicht') return `<button disabled>Pad dicht<small>Je koos al twee andere paden${t.up[i] >= 2 ? ' (dit pad mag tot 2)' : ''}</small></button>`;
+  return `<button data-up="${i}" ${v.ok ? '' : 'disabled'}>${esc(v.u.n)} · 🪙 ${v.prijs}<small>${esc(v.u.t)}</small></button>`;
+}
+/** De meesterupgrade: dicht tot je genoeg vijanden met deze soort hebt verslagen (over al je potjes). */
+function meesterBlok(t) {
+  const T = B.TORENS[t.soort], v = B.meesterVolgende(S, t), M = T.meester, n = (opslag.kills[t.soort] || 0) + ((S.kills || {})[t.soort] || 0);
+  const knop = t.meester ? '<button disabled>Meester ✓</button>'
+    : v.dicht ? `<button disabled>🔒 Nog ${Math.max(0, M.drempel - n).toLocaleString('nl-NL')} vijanden verslaan<small>met ${esc(T.naam)} (${n.toLocaleString('nl-NL')} van ${M.drempel.toLocaleString('nl-NL')}, over al je potjes)</small></button>`
+    : v.reden === 'Eerst één pad helemaal af' ? `<button disabled>${esc(M.n)}<small>Eerst één pad helemaal af (stap 5)</small></button>`
+    : `<button data-meester="1" ${v.ok ? '' : 'disabled'}>${esc(M.n)} · 🪙 ${v.prijs}<small>${esc(M.t)}</small></button>`;
+  return `<div class="pad meester"><div class="kop"><span>🎖️ Meester</span></div>${knop}</div>`;
+}
+function richtKnop(st) {
+  if (st.mik && !st.volgt) return `<div class="rij"><button class="kn2" data-a="richt">🎯 Doelplek kiezen</button></div>`;
+  return st.richting ? `<div class="rij"><button class="kn2" data-a="richt">🧭 Richting kiezen</button></div>` : '';
+}
+/** Kun je bij deze toren kiezen op wie hij mikt (eerste, laatste …)? Niet bij ringen, richttorens en valstrikken. */
+function heeftDoel(t) {
+  const T = B.TORENS[t.soort], st = t.st;
+  return !T.geenAanval && t.soort !== 'ijs' && t.soort !== 'vuur' && !st.richting && !st.valstrik && !(st.mik && !st.volgt);
+}
+/** Pop-up voor een lege bouwplek: winkel, de gekozen toren als voorbeeld en de bouwknop. */
+function bouwPop() {
+  const k = keuze && B.TORENS[keuze] ? keuze : null, ter = B.terrein(S.kaart, plek.x, plek.y);
+  return `<h3><span>🔨 Bouwen${ter === 'water' ? ' op het water' : ter === 'lava' ? ' op de lava' : ''}</span><button class="kn2" data-a="los" aria-label="Niet bouwen">✕</button></h3>
+      <div class="winkel">${winkelKnoppen('data-kies', k, ter)}</div>
+      ${k ? bouwKeuze(k, ter)
+      : `<div class="klein" style="text-align:center;padding:6px 0">Kies een toren. Je ziet hem eerst als voorbeeld op de plek, met zijn bereik. Pas als je op <b>Bouwen</b> tikt, wordt hij gebouwd.</div>`}
+      <div class="klein hint" style="text-align:center">Andere plek? Tik op een groene plek op het veld.</div>`;
+}
+/** De gekozen toren als voorbeeld (met bereik) en de bouwknop. */
+function bouwKeuze(k, ter) {
+  const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), st = B.eigen({ soort: k, up: [0, 0, 0] });
+  return `<div class="keuze"><span class="e">${open ? T.e : '🔒'}</span><div><b>${esc(T.naam)}</b>${esc(T.uitleg)}${st && !T.geenAanval ? `<br>📏 bereik ${st.bereik > 1000 ? 'overal' : bereikOp(st)}` : ''}</div></div>
+        ${bouwKnop(k, open, nietHier(k, ter), p)}`;
+}
+/** De bouwknop: dicht (nog niet vrijgespeeld, verkeerde grond, te weinig goud) of Bouwen. */
+function bouwKnop(k, open, nee, p) {
+  const T = B.TORENS[k];
+  if (!open) return `<button class="bouwknop" disabled>🔒 Vrijspelen in de smidse</button>`;
+  if (nee) return `<button class="bouwknop" disabled>${nee === 'niet hier' ? 'Kan hier niet staan' : esc(T.naam) + ' hoort ' + nee}</button>`;
+  return S.geld < p ? `<button class="bouwknop" disabled>Nog 🪙 ${Math.ceil(p - S.geld)} nodig</button>` : `<button class="bouwknop" data-a="bouw">Bouwen · 🪙 ${p}</button>`;
+}
+function paneel(forceer) {
+  if (!S) return;
+  const la = document.getElementById('la'), pop = document.getElementById('pop');
+  if (!la || !pop) return;
+  const laHtml = balkHtml();
+  const { popHtml, kant } = popInhoud();
+  const sleutel = laHtml + '#' + popHtml + kant + laOpen + bouwStand;
+  if (sleutel === paneelOud && !forceer) return;
+  paneelOud = sleutel;
+  la.innerHTML = laHtml; la.classList.toggle('dicht', !laOpen);
+  laOpenKnop(popHtml);
+  const scroll = pop.scrollTop;
+  pop.hidden = !popHtml; pop.className = 'pop ' + kant; pop.innerHTML = popHtml; pop.scrollTop = scroll;
+  // liggend: als de pop-up open is, de torenbalk wegschuiven
+  if (!staand && popHtml) la.classList.add('dicht');
+}
+/** Wat er in de pop-up komt (gekozen toren of lege bouwplek) en aan welke kant van het scherm. */
+function popInhoud() {
+  const t = gekozen && S.torens.includes(gekozen) ? gekozen : null;
+  const kantVan = x => (ox + x * schaal < sw / 2 ? 'r' : 'l');
+  if (t) return { popHtml: torenPop(t), kant: kantVan(t.x) };
+  if (plek) return { popHtml: bouwPop(), kant: kantVan(plek.x) };
+  return { popHtml: '', kant: '' };
+}
+/** Het knopje om de torenbalk weer open te klappen. */
+function laOpenKnop(popHtml) {
+  const lo = document.getElementById('la-open');
+  if (lo) { lo.hidden = !!laOpen || !!popHtml; lo.textContent = bouwStand ? '🏹 Torens' : '🔨 Bouwen'; }
+}
+function render() {
+  if (view !== 'spel' || !S) { koppelCanvas(null); app.innerHTML = vMenu() + (blad ? blad() : ''); return; }
+  app.innerHTML = vSpel();
+  koppelCanvas(document.getElementById('cv'));
+  hudOud = ''; paneelOud = '';
+  paneel(true); maatVeld(); hud(); paneel(true); teken(0);
+}
+function sluitPop() { const bouwPop = !!plek; gekozen = null; plek = null; kies = null; keuze = null; if (bouwPop) stopBouw(); paneel(); }
+
+// ------------------------------------------------------------------ bediening
+function naarWereld(e) { return { x: (e.clientX - ox) / schaal, y: (e.clientY - oy) / schaal }; }
+// Pas bij loslaten (en zonder te schuiven) telt een tik: zo bouw of kies je niet per ongeluk iets.
+app.addEventListener('pointerdown', e => {
+  if (!S || view !== 'spel') return;
+  const lb = e.target.closest('[data-la],[data-kies]');
+  if (lb && (lb.dataset.la || lb.dataset.kies)) { sleepStart(e, { soort: lb.dataset.la || lb.dataset.kies, uitBalk: true }); return; }
+  if (e.target.id !== 'cv') return;
+  drukStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  const p = naarWereld(e), bij = (q, r) => q && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < r * r;
+  if (verplaatsToren) sleepStart(e, { soort: verplaatsToren.soort, toren: verplaatsToren, aan: true });
+  else if (richtToren) sleepStart(e, { richt: richtToren, aan: true });
+  else if (plek && bij(plek, 34)) sleepStart(e, { soort: keuze, plek: true });
+  else { const t = S.torens.find(q => bij(q, 22)); if (t && !B.TORENS[t.soort].st.schip) sleepStart(e, { soort: t.soort, toren: t }); }
+});
+document.addEventListener('pointermove', e => { if (sleep && sleep.id === e.pointerId) sleepBeweeg(e); });
+document.addEventListener('pointerup', e => { if (sleep && sleep.id === e.pointerId) sleepLos(e); });
+app.addEventListener('pointerup', e => {
+  if (!S || e.target.id !== 'cv' || !drukStart || drukStart.id !== e.pointerId) { drukStart = null; return; }
+  const d = drukStart; drukStart = null;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 900) return;
+  tikVeld(naarWereld(e));
+});
+app.addEventListener('pointercancel', () => { drukStart = null; sleep = null; sleepBeeld = null; });
+
+// ------------------------------------------------------------------ slepen
+function sleepStart(e, o) { sleep = Object.assign({ id: e.pointerId, x0: e.clientX, y0: e.clientY }, o); if (o.aan) sleepBeweeg(e); }
+/** Mag toren t op (x, y) staan (zijn eigen plek telt niet mee)? */
+function magVerplaatsen(t, x, y) { const i = S.torens.indexOf(t); if (i < 0) return false; S.torens.splice(i, 1); const ok = B.magHier(S, x, y, t.soort); S.torens.splice(i, 0, t); return ok; }
+function opVeld(e) { const cv = document.getElementById('cv'), r = cv && cv.getBoundingClientRect(), p = naarWereld(e); return r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && p.x >= 0 && p.x <= B.W && p.y >= 0 && p.y <= B.H ? p : null; }
+function sleepBeweeg(e) {
+  if (!sleep.aan && Math.hypot(e.clientX - sleep.x0, e.clientY - sleep.y0) < 12) return;
+  if (!sleep.aan) { sleep.aan = true; drukStart = null; if (sleep.uitBalk) { klikNegeren = true; if (!staand) { laOpen = false; paneel(true); } } }
+  const p = opVeld(e);
+  if (sleep.richt) { if (p) B.richt(S, sleep.richt, p.x, p.y); return; }
+  if (!p) { sleepBeeld = null; return; }
+  const x = Math.round(p.x), y = Math.round(p.y);
+  if (sleep.plek) { plek = { x, y }; return; }
+  const ok = sleep.toren ? magVerplaatsen(sleep.toren, x, y) : B.magHier(S, x, y, sleep.soort);
+  sleepBeeld = { soort: sleep.soort, x, y, ok, toren: sleep.toren || null };
+}
+function sleepLos(e) {
+  const o = sleep; sleep = null; const beeld = sleepBeeld; sleepBeeld = null;
+  if (!o.aan) return;
+  setTimeout(() => { klikNegeren = false; }, 50);
+  if (o.richt) { const p = opVeld(e); if (p) tikVeld(p); return; }
+  if (o.plek) { if (plek && !B.magHier(S, plek.x, plek.y, keuze || undefined)) melding('Hier kan hij niet staan. Sleep hem naar een groene plek.'); paneel(true); return; }
+  if (!beeld) { if (o.toren) melding('Niet verplaatst'); return; }
+  if (o.toren) { verplaatsKlaar(o.toren, beeld); return; }
+  sleepBouw(o.soort, beeld);
+}
+/** Losgelaten na slepen uit de torenbalk: meteen bouwen als het kan. */
+function sleepBouw(s, beeld) {
+  if (!B.torenOpen(s, S.smidse)) { melding('Speel ' + B.TORENS[s].naam + ' vrij in de smidse (in het menu) met sterren.', 3000); return; }
+  if (!beeld.ok) { melding(B.TORENS[s].naam + ' kan daar niet staan. Sleep hem naar een groene plek.', 2400); return; }
+  if (S.geld < B.torenPrijs(S, s)) { melding('Te weinig goud voor ' + B.TORENS[s].naam); return; }
+  plek = { x: beeld.x, y: beeld.y }; keuze = s; bouw();
+}
+function verplaatsKlaar(t, beeld) {
+  if (!beeld.ok || !B.verplaats(S, t, beeld.x, beeld.y)) { melding('Daar kan hij niet staan. Kies een groene plek.', 2200); return; }
+  wolk(t.x, t.y + 6, 8, 'rgba(210,200,180,1)', 40);
+  verplaatsToren = null; gekozen = null; paneelOud = ''; paneel(true); bewaarSpel(); melding('✋ Verplaatst');
+}
+function tikVeld(p) {
+  if (verplaatsToren) { const t = verplaatsToren, x = Math.round(p.x), y = Math.round(p.y); verplaatsKlaar(t, { x, y, ok: magVerplaatsen(t, x, y) }); return; }
+  if (richtToren && S.torens.includes(richtToren)) {
+    B.richt(S, richtToren, p.x, p.y); const T = B.TORENS[richtToren.soort];
+    melding(T.st.mik ? '🎯 De raketten komen hier neer' : '🧭 Hij schiet nu deze kant op', 1800);
+    gekozen = richtToren; richtToren = null; paneelOud = ''; paneel(true); bewaarSpel(); return;
+  }
+  richtToren = null;
+  let raak = null, rd = 22 * 22;
+  for (const t of S.torens) { const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2; if (d < rd) { rd = d; raak = t; } }
+  if (raak) { gekozen = raak; plek = null; kies = null; keuze = null; paneel(); return; }
+  if (S.fase === 'gewonnen' || S.fase === 'verloren') return;
+  if (!bouwStand) { if (gekozen) { gekozen = null; paneel(); } return; }   // tik op het veld bouwt niets: eerst 🔨 Bouwen
+  if (kies && !B.magHier(S, p.x, p.y, kies)) { const ter = B.terrein(S.kaart, p.x, p.y); melding(B.TORENS[kies].naam + ' kan hier niet staan' + (nietHier(kies, ter) && nietHier(kies, ter) !== 'niet hier' ? ': die hoort ' + nietHier(kies, ter) : '') + '. Kies een groene plek.', 2600); return; }
+  if (B.magHier(S, p.x, p.y)) {
+    plek = { x: Math.round(p.x), y: Math.round(p.y) };
+    gekozen = null;
+    keuze = keuzeVoor(B.terrein(S.kaart, plek.x, plek.y), kies || keuze || null);
+    kies = null;
+    paneel(); return;
+  }
+  if (plek || kies) { melding('Hier kan geen toren staan. Kies een groene plek.'); return; }
+  gekozen = null; paneel();
+}
+function bouw() {
+  if (!plek || !keuze) return;
+  const s = keuze;
+  if (!B.torenOpen(s, S.smidse)) { melding('Speel ' + B.TORENS[s].naam + ' vrij in de smidse (in het menu) met sterren.', 3000); return; }
+  if (S.geld < B.torenPrijs(S, s)) { melding('Te weinig goud'); return; }
+  if (!B.magHier(S, plek.x, plek.y, s)) { melding(B.TORENS[s].naam + ' kan hier niet staan. Kies een andere plek.'); return; }
+  const t = B.plaats(S, s, plek.x, plek.y);
+  if (!t) { melding('Daar kan hij niet staan'); return; }
+  wolk(t.x, t.y + 6, 8, 'rgba(210,200,180,1)', 40); vonken(t.x, t.y, 6, '#ffd866', 80);
+  opslag.laatsteToren = s;
+  plek = null; kies = null; keuze = null; gekozen = null; stopBouw(); hudOud = ''; paneel(); bewaarSpel();
+  if (t.st.richting || (t.st.mik && !t.st.volgt)) { richtToren = t; paneel(true); melding(t.st.mik ? '🎯 Tik of sleep: waar moeten de raketten neerkomen?' : '🧭 Tik of sleep: welke kant moet hij op schieten?', 4000); }
+}
+/** Bouwstand aan (na 🔨 Bouwen) of uit (na het bouwen, ✕ of een nieuwe golf). */
+function startBouw() { bouwStand = true; laOpen = true; gekozen = null; paneel(true); if (staand) setTimeout(() => { maatVeld(); teken(0); }, 30); }
+function stopBouw() { const was = bouwStand || laOpen; bouwStand = false; laOpen = false; kies = null; if (was) { paneel(true); if (staand) setTimeout(() => { maatVeld(); teken(0); }, 30); } }
+/** Wat elke knop (data-a) doet; a is de knop. */
+const KNOP = {
+  exit() { location.href = '../index.html#spellen'; },
+  kaart(a) { blad = () => bladKaart(+a.dataset.k); render(); },
+  start(a) { blad = null; start(+a.dataset.k, a.dataset.m); },
+  verder() { verder(); },
+  smidse() { blad = bladSmidse; render(); },
+  meesters() { blad = bladMeesters; render(); },
+  'gids-t'() { blad = () => bladGids('t'); render(); },
+  'gids-v'() { blad = () => bladGids('v'); render(); },
+  dicht() { blad = null; render(); },
+  menu() { naarMenu(); },
+  opnieuw() { const k2 = S.kaart, m2 = S.moeilijk; blad = null; start(k2, m2); },
+  vrijspel() { S.vrij = true; S.fase = 'bouw'; gemeld = true; blad = null; bewaarSpel(); render(); laatst = performance.now(); raf = requestAnimationFrame(lus); },
+  golf() { if (S && S.fase === 'bouw') { B.startGolf(S); plek = null; kies = null; keuze = null; stopBouw(); hudOud = ''; paneel(); golfBanner(); } },
+  snel() { snel = snel >= 3 ? 1 : snel + 1; opslag.snel = snel; bewaar(); hudOud = ''; },
+  pauze() { pauze = !pauze; hudOud = ''; },
+  auto(a) { opslag.auto = !opslag.auto; bewaar(); a.classList.toggle('aan', !!opslag.auto); melding(opslag.auto ? 'De volgende golf komt vanzelf' : 'Je start elke golf zelf'); if (opslag.auto && S && S.fase === 'bouw') { B.startGolf(S); hudOud = ''; golfBanner(); } },
+  la() { if (!bouwStand) startBouw(); else if (laOpen && !staand) { laOpen = false; paneel(true); } else if (!laOpen) { laOpen = true; paneel(true); } else stopBouw(); },
+  richt() { if (gekozen) { richtToren = gekozen; const st = gekozen.st; gekozen = null; plek = null; paneel(true); melding(st.mik ? 'Tik op het veld: daar komen de raketten neer' : 'Tik op het veld: die kant schiet hij op', 3000); } },
+  stopbouw() { plek = null; keuze = null; stopBouw(); },
+  bouw() { bouw(); },
+  verplaats() { if (gekozen) { verplaatsToren = gekozen; gekozen = null; plek = null; paneel(true); melding('✋ Tik of sleep naar de nieuwe plek (gratis)', 3000); } },
+  los() { sluitPop(); },
+  doel() { if (gekozen) { const l = Object.keys(DOEL); gekozen.doel = l[(l.indexOf(gekozen.doel) + 1) % l.length]; paneel(); bewaarSpel(); } },
+  verkoop() { if (gekozen) { const w = B.verkoop(S, gekozen); wolk(gekozen.x, gekozen.y, 8, 'rgba(200,190,170,1)', 40); melding('Verkocht voor ' + w + ' goud'); gekozen = null; hudOud = ''; paneel(); bewaarSpel(); } }
+};
+/** Een verbetering in de smidse kopen (als je genoeg sterren hebt en de vorige al hebt). */
+function koopSmidse(k) { const x = B.SMIDSE.find(y => y.id === k.dataset.koop); if (x && !opslag.smidse[x.id] && vrijeSterren() >= x.p && (!x.na || opslag.smidse[x.na])) { opslag.smidse[x.id] = 1; bewaar(); render(); } }
+/** Een toren in de torenbalk kiezen: voor de open bouwplek, of daarna een plek op het veld tikken. */
+function kiesUitBalk(s) {
+  if (!B.torenOpen(s, S.smidse)) { melding('Speel ' + B.TORENS[s].naam + ' vrij in de smidse (in het menu) met sterren.', 3000); return; }
+  if (plek) { keuze = s; paneel(); return; }
+  kies = kies === s ? null : s; gekozen = null;
+  if (kies) { melding('Tik op een groene plek voor ' + B.TORENS[s].naam); if (!staand) { laOpen = false; } }
+  paneel();
+}
+/** De meesterupgrade van de gekozen toren. */
+function meesterKlik() { if (B.meesterUpgrade(S, gekozen)) { vonken(gekozen.x, gekozen.y - 6, 24, '#ffd866', 130); wolk(gekozen.x, gekozen.y, 10, 'rgba(255,220,120,1)', 50); melding('🎖️ ' + B.TORENS[gekozen.soort].meester.n + '!', 2600); hudOud = ''; paneel(); bewaarSpel(); } }
+/** Een stap op het upgradepad van deze knop (data-up) voor de gekozen toren. */
+function upKlik(up) { if (B.upgrade(S, gekozen, +up.dataset.up)) { vonken(gekozen.x, gekozen.y - 6, 10, PADKL[+up.dataset.up], 90); hudOud = ''; paneel(); bewaarSpel(); } }
+app.addEventListener('click', e => {
+  if (klikNegeren && e.target.closest('[data-la],[data-kies]')) { klikNegeren = false; return; }
+  const k = e.target.closest('[data-koop]');
+  if (k) { koopSmidse(k); return; }
+  const kz = e.target.closest('[data-kies]');
+  if (kz && S) { keuze = kz.dataset.kies; paneel(); return; }
+  const lb = e.target.closest('[data-la]');
+  if (lb && S && lb.dataset.la) { kiesUitBalk(lb.dataset.la); return; }
+  if (e.target.closest('[data-meester]') && gekozen) { meesterKlik(); return; }
+  const up = e.target.closest('[data-up]');
+  if (up && gekozen) { upKlik(up); return; }
+  const a = e.target.closest('[data-a]');
+  if (!a) return;
+  if (a.dataset.a === 'dicht' && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
+  const doe = KNOP[a.dataset.a]; if (doe) doe(a, e);
+});
+let rsT = 0;
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (view === 'spel' && S) { paneelOud = ''; paneel(true); maatVeld(); paneel(true); teken(0); } }, 120); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'spel' && S && S.fase === 'golf') { pauze = true; hudOud = ''; } });
+window.__w2back = function () {
+  if (blad && view === 'menu') { blad = null; render(); return true; }
+  if (view === 'spel') { if (verplaatsToren) { gekozen = verplaatsToren; verplaatsToren = null; paneel(true); return true; } if (richtToren) { richtToren = null; return true; } if (gekozen || plek || kies) { sluitPop(); return true; } if (bouwStand) { stopBouw(); return true; } naarMenu(); return true; }
+  return false;
+};
+window.__bolwerk = () => S;
+window.__bolwerkScherm = (x, y) => [ox + x * schaal, oy + y * schaal];   // voor de browsertest   // voor de browsertest
+render();

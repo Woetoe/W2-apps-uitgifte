@@ -121,7 +121,7 @@
     const open = done >= 3;
     return { sub: open ? 'Kunstkamer · voor iedereen hetzelfde level' : 'Kunstkamer', klaar: !!hs.klaar || !!van, score: kunstkamerScore(hs, van), bezig: !!hs.bezig, open, slot: open ? '' : 'Haal eerst 3 levels' };
   }
-  const kunstkamerScore = (hs, van) => (hs.klaar ? hs.s : van ? van.s : null);
+  const kunstkamerScore = (hs, van) => (van ? van.s : hs.klaar ? hs.s : null);
   function statusDagwoord(vd) {
     const S = lees('dagwoord') || {}, r = (S.dagen || {})[vd];
     const nr = dagGetal(vd) - dagGetal('2026-12-05') + 1;

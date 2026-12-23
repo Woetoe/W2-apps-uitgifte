@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hardlopen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#a7e35a;--acc-ink:#1d2c12}
+.plan{display:flex;flex-direction:column;gap:10px}
+.next{background:linear-gradient(135deg,#2f4a17,#1d2c12 75%);border:1px solid #47701f;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.next small{color:#cfe9ad;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.next b{font:800 26px/1.1 var(--f-display)}
+.next span{color:#dff2c6}
+.next .btn{margin-top:10px}
+.weeks{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:8px}
+.weeks i{height:8px;border-radius:4px;background:#3b5a20}
+.weeks i.d{background:var(--acc)}
+.weeks i.h{background:linear-gradient(90deg,var(--acc) 50%,#3b5a20 50%)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:800 22px/1.1 var(--f-display)}
+.stat span{font-size:12px;color:var(--muted)}
+.wk{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:700;margin:10px 4px 2px}
+.log .ico{background:#2f4a17}
+.stap{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45}
+/* Statistieken en één run */
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin-top:6px}
+.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tip{font-size:13px;color:var(--muted);margin-top:6px;min-height:20px}
+.tip b{color:var(--text)}
+.op{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+.vgl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
+.vgl th{text-align:left;font-weight:600;color:var(--muted)}
+.vgl thead th{font-size:12px}
+.vgl td,.vgl thead th:not(:first-child){text-align:right}
+.vgl td,.vgl th{padding:7px 0 7px 8px;border-top:1px solid var(--line)}
+.vgl thead th{border-top:0;padding-top:0}
+.vgl th:first-child{padding-left:0}
+.vgl .goed{color:var(--ok);font-weight:700}
+.split .balk{width:38%}
+.balk i{display:block;height:8px;border-radius:4px;background:#6fa832}
+.zones{display:flex;flex-direction:column;gap:10px}
+.zone{display:grid;grid-template-columns:92px 1fr 62px;gap:10px;align-items:center;font-size:14px}
+.zone small{display:block;font-size:12px;color:var(--muted)}
+.zone i{height:12px;border-radius:4px;background:var(--bg);overflow:hidden}
+.zone i b{display:block;height:100%;border-radius:0 4px 4px 0}
+.zone .w{text-align:right;font-variant-numeric:tabular-nums}
+.link{background:none;border:0;padding:12px 0 0;min-height:44px;color:var(--muted);font-size:13px;text-align:left;text-decoration:underline;cursor:pointer}
+/* Lopen: schermvullend */
+#run{position:fixed;inset:0;z-index:40;background:#0b1006;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);gap:14px;color:#fff}
+#run.on{display:flex}
+#run.p-run{background:#1d3a0b}
+#run.p-walk{background:#0e2238}
+#run.p-warm,#run.p-cool{background:#2a1c33}
+#run .phase{font:800 44px/1 var(--f-display);text-align:center;margin-top:6vh;letter-spacing:-.01em}
+#run .sub{text-align:center;color:rgba(255,255,255,.75);font-weight:600}
+#run .clock{font:800 min(30vw,150px)/1 var(--f-display);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:2vh 0}
+#run .segs{display:flex;gap:3px;height:12px}
+#run .segs i{flex:var(--w);border-radius:3px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+#run .segs i.r{background:rgba(167,227,90,.35)}
+#run .segs i b{position:absolute;inset:0;background:#fff;width:0}
+#run .tot{display:flex;justify-content:space-between;color:rgba(255,255,255,.8);font-weight:600;font-variant-numeric:tabular-nums}
+#run .ctrl{margin-top:auto;display:flex;gap:12px}
+#run .ctrl button{flex:1;min-height:64px;border-radius:20px;border:0;font:800 18px var(--f-body);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+#run .ctrl .pp{background:#fff;color:#111;flex:2}
+#run .ctrl .sk,#run .ctrl .st{background:rgba(255,255,255,.14);color:#fff}
+#run .ctrl svg{width:26px;height:26px}
+#run .hint{text-align:center;font-size:13px;color:rgba(255,255,255,.6)}
+.feel{display:flex;gap:6px}
+.feel button{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:26px;cursor:pointer}
+.feel button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg))}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Hardlopen</h1></div>
+<main class="page">
+  <div class="seg" id="seg"><button type="button" data-v="train" class="on">Trainen</button><button type="button" data-v="log">Logboek</button><button type="button" data-v="stats">Statistieken</button></div>
+  <div id="app" class="plan"></div>
+</main>
+<div id="run" role="dialog" aria-label="Training">
+  <div class="tot"><span id="r-el">0:00</span><span id="r-name"></span><span id="r-left">0:00</span></div>
+  <div class="segs" id="r-segs"></div>
+  <div class="phase" id="r-phase">Klaar?</div>
+  <div class="sub" id="r-sub"></div>
+  <div class="clock" id="r-clock">0:00</div>
+  <div class="sub" id="r-next"></div>
+  <div class="ctrl"><button class="st" id="r-stop" type="button"></button><button class="pp" id="r-pp" type="button"></button><button class="sk" id="r-skip" type="button"></button></div>
+  <div class="hint" id="r-hint">Laat het scherm aan: met het scherm uit hoor je de piepjes niet.</div>
+</div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../speler/doe.js"></script>
+<script src="stats.js"></script>
+<script src="horloge.js"></script>
+<script src="schermen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -554,6 +554,26 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         });
       }
     },
+    // Runs van een Garmin of Fitbit via Health Connect (vanaf native 21, alleen op de pagina Hardlopen).
+    // status: 'ok', 'vraag' (nog geen toestemming) of 'kan-niet' (geen app, te oude app of Android ouder dan 14).
+    horloge: {
+      status() { try { return native && native.horlogeStatus ? native.horlogeStatus() : 'kan-niet'; } catch (e) { return 'kan-niet'; } },
+      /** Toestemming vragen; geeft de status daarna. */
+      vraag() {
+        if (W2.horloge.status() !== 'vraag') return Promise.resolve(W2.horloge.status());
+        return new Promise(res => {
+          const f = ev => { if (ev.type !== 'horlogerecht') return; listeners.delete(f); res(ev.state); };
+          listeners.add(f);
+          native.horlogeVraag();
+        });
+      },
+      beheer() { if (native && native.horlogeBeheer) native.horlogeBeheer(); },
+      /** {ok, aantal, runs} of null; merk = 'Garmin' of 'Fitbit', bekend = ids die we al helemaal hebben. */
+      runs(merk, bekend) {
+        if (!native || !native.horlogeRuns) return Promise.resolve(null);
+        return ask('horloge', 90000, id => native.horlogeRuns(id, merk, JSON.stringify(bekend || [])));
+      }
+    },
     // Foto herkennen op de telefoon (vanaf native 10): tekstregels met plek en streepjescodes.
     // wat = 'tekst' | 'code' | 'alles'. Geeft {ok, w, h, lines:[{t,x,y,w,h}], codes:[…]} of null (kan niet).
     herken: {

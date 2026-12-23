@@ -89,12 +89,14 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
   .la.dicht{transform:translateX(calc(100% + 24px))}
   .la-open{position:absolute;z-index:4;right:calc(env(safe-area-inset-right,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 54px)}
   .la-tip{display:none}
+  .la .winkel button,.pop .winkel button{touch-action:pan-y}   /* naar links slepen = toren op het veld zetten */
 }
 @media (orientation:portrait){
   .la{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
   .la .winkel{grid-template-columns:repeat(4,1fr)}
   .la.dicht .winkel,.la.dicht .la-tip{display:none}
   .la-open{display:none}
+  .la .winkel button,.pop .winkel button{touch-action:none}   /* omhoog slepen = toren op het veld zetten */
   .hud{gap:4px}
   .pil{font-size:12.5px;padding:4px 7px;gap:2px}
   .pil.knop{min-width:34px;min-height:32px;padding:0 5px}

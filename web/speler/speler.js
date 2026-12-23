@@ -154,8 +154,17 @@
       const r = await F(url() + '/h/' + spel + '/' + datum + '.json', { cache: 'no-store' });
       if (!r.ok) { const e = new Error('Firebase (' + r.status + ')'); e.status = r.status; throw e; }
       const lijst = maakLijst((await r.json()) || {});
+      onthoudEigen(spel, datum, lijst);
       cache[k] = { op: Date.now(), lijst };
       return lijst;
+    }
+    /** Sta je er al in (gespeeld op een ander toestel)? Dan is dat je uitslag van die dag; een nieuwe poging telt niet meer. */
+    function onthoudEigen(spel, datum, lijst) {
+      const ik = lijst.find(m => m.ik);
+      if (!ik || mijn(spel, datum)) return;
+      const s = st();
+      (s.mijn[spel] = s.mijn[spel] || {})[datum] = { s: ik.s, x: ik.x, gemeld: true, op: ik.t };
+      O.set(HKEY, s);
     }
     const maakLijst = data => lijstVan(data, id(), avx());
 
@@ -211,11 +220,15 @@
     catch (e) { return 'offline'; }
     if (res.ok) { r.gemeld = true; return 'ok'; }
     // Stond er al iets (eerder verstuurd, alleen het antwoord kwam niet aan)? Dan is het goed.
-    try { const g = await F(pad); if (g.ok && await g.json()) { r.gemeld = true; return 'stond'; } } catch (e) { stil(e, 'gegevens'); }
+    // Was dat van een ander toestel, dan telt die (eerste) uitslag, ook hier.
+    try {
+      const g = await F(pad), er = g.ok ? await g.json() : null;
+      if (er) { r.gemeld = true; if (typeof er.s === 'number') { r.s = er.s; r.x = typeof er.x === 'string' ? er.x : ''; } return 'stond'; }
+    } catch (e) { stil(e, 'gegevens'); }
     return res.status === 401 || res.status === 403 ? 'regels' : 'anders';
   }
   async function inhalenNaar(c) {
-    const { O, url, get, st, aantalWacht } = c;
+    const { url, get, st, aantalWacht } = c;
     const ik = get();
     if (!ik) return { verstuurd: 0, wacht: aantalWacht(), speler: false };
     const s = st(), grens = plusDagen(vandaag(), -6);
@@ -224,13 +237,20 @@
       for (const [datum, r] of Object.entries(s.mijn[spel])) {
         if (r.gemeld || datum < grens) continue;
         const uit = await stuurScore(c, url() + '/h/' + spel + '/' + datum + '/' + ik.id + '.json', ik, r);
-        if (uit === 'offline') { O.set(HKEY, s); return { verstuurd, wacht: aantalWacht(), offline: true, speler: true }; }
-        if (uit === 'ok') { verstuurd++; s.regels = false; }
-        if (uit === 'regels') s.regels = true;
+        bewaarUit(c, spel, datum, r, uit);
+        if (uit === 'offline') return { verstuurd, wacht: aantalWacht(), offline: true, speler: true };
+        if (uit === 'ok') verstuurd++;
       }
     }
-    O.set(HKEY, s);
-    return { verstuurd, wacht: aantalWacht(), speler: true, regels: !!s.regels };
+    return { verstuurd, wacht: aantalWacht(), speler: true, regels: !!st().regels };
+  }
+  /** Bewaren hoe het versturen ging. Eerst opnieuw lezen: tijdens het versturen kan er een andere uitslag bij zijn gekomen. */
+  function bewaarUit(c, spel, datum, r, uit) {
+    const s = c.st();
+    (s.mijn[spel] = s.mijn[spel] || {})[datum] = r;
+    if (uit === 'ok') s.regels = false;
+    if (uit === 'regels') s.regels = true;
+    c.O.set(HKEY, s);
   }
   function telWacht(s) {
     const grens = plusDagen(vandaag(), -6); let n = 0;

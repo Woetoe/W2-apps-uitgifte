@@ -5,13 +5,18 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-23', titel: 'Nieuw: Bak Yourself en Planten',
+      datum: '2026-12-23', titel: 'Nieuw: Bak Yourself, Planten en je hardloophorloge',
       punten: [
         ['🧁', 'Bak Yourself', 'Zet er een bakrecept in en zie hoeveel je nodig hebt voor jouw eigen bakvorm. Cups worden grammen en alles is afgerond op maten die je gewoon kunt afmeten, ook in de bereiding. Je vindt het bij Samen.'],
         ['🔗', 'Bak Yourself', 'Deel een recept vanuit je browser naar W2 Apps en kies "Bakken in mijn eigen vorm" (in de Android-app).'],
         ['🪴', 'Planten', 'Maak een foto, zet je plant op zijn plek in huis en zie wanneer hij water nodig heeft. Je kiest zelf hoe je herinnerd wilt worden.'],
         ['🍺', 'Bierkeuze en Voorraadkast', 'Opgelost: een link van een recept ophalen werkt nu ook op je telefoon. Installeer daarvoor de nieuwe app-versie als de app erom vraagt.'],
         ['🧱', 'Blokkenval', 'Vier rijen tegelijk geeft nu een flits in regenboogkleuren met je punten in beeld.'],
+        ['🏃', 'Hardlopen', 'Runs van je Garmin of Fitbit komen vanzelf in het logboek (Android 14 of nieuwer, met de nieuwste app-versie). Met kilometertijden, hartslag, records en vergelijken met eerdere runs.'],
+        ['🏹', 'Bolwerk', 'Sleep torens uit de balk naar het veld, verplaats ze en kies hun richting na het bouwen.'],
+        ['🔧', 'Bolwerk', 'Opgelost: het spel liep vast bij de Magiër en de Vulkaan.'],
+        ['🎯', 'De Dagelijkse Dosis', 'Bij de dagelijkse challenges telt nu altijd je eerste poging.'],
+        ['🐾', 'Royal Lounge Castle', 'Van elk huisdier heb je er nu hooguit één. Had je er twee gekocht, dan krijg je de punten van het dubbele dier terug.'],
         ['💾', 'Back-up', 'De foto\'s van je Drankkast gaan nu ook mee.']
       ]
     },

@@ -478,6 +478,11 @@
     if (a.punten < e.p) return;
     a.punten -= e.p; b.punten += e.p; a.oppasBetaald = (a.oppasBetaald || 0) + e.p; b.oppasVerdiend = (b.oppasVerdiend || 0) + e.p;
   }
+  /** Hiervan heb je er hooguit één: een kameruitbreiding, of een huisdier (per soort is er één naam, verzorging en niveau). */
+  const eenPerSpeler = c => !!c.een || c.soort === 'd';
+  /** Het eerste huisdier dat iemand na een ruil dubbel zou hebben (spullen = wat hij nu heeft), of undefined. */
+  const dubbelDier = (spullen, weg, erbij) => erbij.find(i => CAT[i].soort === 'd'
+    && (spullen[i] || 0) - weg.filter(x => x === i).length + erbij.filter(x => x === i).length > 1);
   /** bezit: een aankoop telt als er punten genoeg zijn en het ding op dat moment te koop was. */
   function bezitKoop(e, ik) {
     const s = ik(e.pid), c = CAT[e.k.i], prijs = c.p;
@@ -485,14 +490,15 @@
     if (c.zeld && !(e.k.w && zeldzaam(e.k.w).includes(c.id))) return;
     if (c.feest && !feestNu(e.t)) return;
     if (c.vast) return;
-    if (c.een && s.spullen[c.id]) return;   // een tweede kameruitbreiding kost niets en doet niets
+    if (eenPerSpeler(c) && s.spullen[c.id]) return;   // een tweede kameruitbreiding of zelfde huisdier kost niets en doet niets
     s.punten -= prijs; s.uitgegeven += prijs; s.spullen[c.id] = (s.spullen[c.id] || 0) + 1;
   }
-  /** bezit: een geaccepteerde ruil telt als beide nog hebben wat ze weggeven. */
+  /** bezit: een geaccepteerde ruil telt als beide nog hebben wat ze weggeven en niemand een dubbel huisdier krijgt. */
   function bezitRuil(e, ik, gelukt) {
     const r = e.r, a = ik(r.v), b = ik(r.n);
     const gi = lijstUit(r.gi), wi = lijstUit(r.wi), gp = Math.max(0, +r.gp | 0), wp = Math.max(0, +r.wp | 0);
     if (a.punten < gp || b.punten < wp || !heeft(a, gi) || !heeft(b, wi)) return;
+    if (dubbelDier(a.spullen, gi, wi) || dubbelDier(b.spullen, wi, gi)) return;
     a.punten += wp - gp; b.punten += gp - wp;
     gi.forEach(i => { a.spullen[i]--; b.spullen[i] = (b.spullen[i] || 0) + 1; });
     wi.forEach(i => { b.spullen[i]--; a.spullen[i] = (a.spullen[i] || 0) + 1; });
@@ -512,6 +518,7 @@
     const zf = c.zeld ? zeldFout(i, mijn, zeld, wk) : null;
     if (zf) return zf;
     if (c.een && mijn.spullen[i]) return 'Die heb je al.';
+    if (c.soort === 'd' && mijn.spullen[i]) return 'Je hebt er al een. Van elk huisdier kun je er één hebben.';
     if (c.vast) return 'Dit hoort bij het kasteel.';
     if (c.feest && !feestNu()) return 'Alleen te koop op de feestavond (vrijdag vanaf 20:00).';
     if (mijn.punten < c.p) return 'Nog ' + (c.p - mijn.punten) + ' punten tekort.';
@@ -537,10 +544,13 @@
     return ruilSpullenFout(r, gi, wi, bezVan, bezNaar) || ruilPuntenFout(r, gp, wp, bezVan, bezNaar);
   }
   const telSpullen = l => l.reduce((o, i) => { o[i] = (o[i] || 0) + 1; return o; }, {});
-  /** Hebben beiden de spullen die ze geven? */
+  /** Hebben beiden de spullen die ze geven, en krijgt niemand een huisdier dat hij al heeft? */
   function ruilSpullenFout(r, gi, wi, bezVan, bezNaar) {
     for (const [i, n] of Object.entries(telSpullen(gi))) if ((bezVan.spullen[i] || 0) < n) return (r.vn || 'De ander') + ' heeft niet genoeg ' + CAT[i].naam + '.';
     for (const [i, n] of Object.entries(telSpullen(wi))) if ((bezNaar.spullen[i] || 0) < n) return (r.nn || 'De ander') + ' heeft geen ' + CAT[i].naam + ' (meer).';
+    const vanDubbel = dubbelDier(bezVan.spullen, gi, wi), naarDubbel = dubbelDier(bezNaar.spullen, wi, gi);
+    if (vanDubbel) return (r.vn || 'De ander') + ' heeft al een ' + CAT[vanDubbel].naam + '.';
+    if (naarDubbel) return (r.nn || 'De ander') + ' heeft al een ' + CAT[naarDubbel].naam + '.';
     return null;
   }
   /** Hebben beiden de punten die ze geven? */

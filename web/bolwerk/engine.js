@@ -136,6 +136,15 @@
     t.richting = Math.atan2(t.mik.y - t.y, t.mik.x - t.x);
     return true;
   }
+  /** Een toren verplaatsen naar (x, y), gratis. Raketwerper en Repeteerboog houden hun doelpunt. */
+  function verplaats(S, t, x, y) {
+    const i = S.torens.indexOf(t); if (i < 0 || voorbij(S)) return false;
+    S.torens.splice(i, 1); const ok = magHier(S, x, y, t.soort); S.torens.splice(i, 0, t);
+    if (!ok) return false;
+    t.x = Math.round(x); t.y = Math.round(y); if (t.schip) { t.sx = t.x; t.sy = t.y; }
+    if (t.mik) t.richting = Math.atan2(t.mik.y - t.y, t.mik.x - t.x);
+    herbereken(S); return true;
+  }
   /** Mag pad p (0-2) nog een stap omhoog? Eén pad tot 5, een tweede tot 2. */
   function padOpen(up, p) {
     if (up[p] >= 5) return false;
@@ -549,14 +558,14 @@
       return;
     }
     if (st.kogel === 'lava') { lavaBommen(S, t, st, doel, px, py); return; }
-    pijlen(S, t, st, hoek);
+    pijlen(S, t, st, hoek, st.magie ? doel.id : 0);
   }
   /** Eén pijl, of een waaier van pijlen (Meervoudig schot). */
-  function pijlen(S, t, st, hoek) {
+  function pijlen(S, t, st, hoek, zoek) {
     const n = st.multi || 1, spreid = n > 1 ? (n > 2 ? 0.5 : 0.18) : 0;
     for (let i = 0; i < n; i++) {
       const h = hoek + (n > 1 ? -spreid / 2 + spreid * i / (n - 1) : 0);
-      S.kogels.push({ k: 'pijl', x: t.x, y: t.y, vx: Math.cos(h) * st.kogelSnel, vy: Math.sin(h) * st.kogelSnel, door: st.door, geraakt: [], leef: (st.bereik * 1.6) / st.kogelSnel, st, bron: t.id });
+      S.kogels.push({ k: 'pijl', x: t.x, y: t.y, vx: Math.cos(h) * st.kogelSnel, vy: Math.sin(h) * st.kogelSnel, door: st.door, geraakt: [], leef: (st.bereik * (zoek ? 3 : 1.6)) / st.kogelSnel, st, bron: t.id, zoek });
     }
   }
   /** Een getal tussen 0 en 1 dat voor elke toren en elk schot anders is, maar wel vast (zelfde potje = zelfde uitkomst). */
@@ -702,6 +711,8 @@
   /** Pijl of bout: vliegt rechtdoor en raakt wat hij tegenkomt (door = hoeveel vijanden hij doorboort). */
   function pijlVliegt(S, k, dt, t) {
     k.leef -= dt; if (k.leef <= 0) return false;
+    const z = k.zoek && S.vijanden.find(e => e.id === k.zoek && e.hp > 0);   // toverbal van de Magiër: stuurt bij naar zijn doel
+    if (z) { const d = Math.hypot(z.x - k.x, z.y - k.y) || 1, v = Math.hypot(k.vx, k.vy); k.vx = (z.x - k.x) / d * v; k.vy = (z.y - k.y) / d * v; }
     k.x += k.vx * dt; k.y += k.vy * dt;
     if (k.x < -20 || k.x > W + 20 || k.y < -20 || k.y > H + 20) return false;
     for (const e of S.vijanden) {
@@ -782,7 +793,7 @@
     terrein, past, kaartTorens, inZee, inPlas, kust, vliegPos, volgendeKaart, kaartNr,
     nieuw, magHier, plaats, upgrade, volgende, padOpen, verkoop, verkoopWaarde, torenPrijs, prijs, korting, startGolf, stap, golf, schaal, baasHp, paden, punt, deco, eigen, herbereken,
     torenOpen, bewaarStaat, laadStaat, sterren, uitgegeven, medailleCode, kaartOpen, geldTekst, lekWaarde, BAASGOLF,
-    meesterVolgende, meesterUpgrade, meesterVrij, mijnInkomen, mijnOpbrengst, mijnFactor, standOpen, richt, dichtstePad, BOS, HOOG };
+    meesterVolgende, meesterUpgrade, meesterVrij, mijnInkomen, mijnOpbrengst, mijnFactor, standOpen, richt, verplaats, dichtstePad, BOS, HOOG };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.Bolwerk = api;
 })(typeof window !== 'undefined' ? window : globalThis);

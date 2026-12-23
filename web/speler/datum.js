@@ -30,15 +30,18 @@
   /** De regel bij de juiste persoon optellen (naam zonder hoofdletters). */
   function persoonBij(per, r, o) {
     const k = r.naam.trim().toLowerCase();
-    const x = per.get(k) || { naam: r.naam.trim(), kleur: r.kleur || '', ik: false, dagen: {} };
+    const x = per.get(k) || { naam: r.naam.trim(), kleur: r.kleur || '', ik: false, dagen: {}, tijd: {} };
     x.ik = x.ik || !!r.ik; if (r.kleur && !x.kleur) x.kleur = r.kleur;
-    x.dagen[r.datum] = o.dag(x.dagen[r.datum], r);
+    // Twee uitslagen op één dag (twee toestellen)? De eerste telt. Zonder tijd erbij (oude uitslag) beslist het spel.
+    if (!(x.tijd[r.datum] && r.t)) x.dagen[r.datum] = o.dag(x.dagen[r.datum], r);
+    x.tijd[r.datum] = x.tijd[r.datum] || +r.t || 0;
     per.set(k, x);
   }
   function dagStand(regels, nu, o) {
     const vd = nu || vandaag(), van = plusDagen(vd, -6);
     const per = new Map();
-    for (const r of regels || []) if (inWeek(r, van, vd)) persoonBij(per, r, o);
+    const opTijd = (regels || []).filter(r => inWeek(r, van, vd)).sort((a, b) => (+a.t || 0) - (+b.t || 0));
+    for (const r of opTijd) persoonBij(per, r, o);
     const mensen = [...per.values()];
     const vandaagL = mensen.filter(m => m.dagen[vd] != null).map(m => Object.assign({ naam: m.naam, kleur: m.kleur, ik: m.ik }, o.vandaag(m.dagen[vd])))
       .sort((a, b) => b.score - a.score || a.naam.localeCompare(b.naam));

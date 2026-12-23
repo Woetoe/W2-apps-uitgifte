@@ -634,7 +634,23 @@
      Eerste keer gehaald die dag: 2 gereedschap en (zolang er nog zijn) een zeldzaam werk. */
   const DAILY_FROM = 3;
   const DAILY_POOL = LEVELS.filter(l => l.mode !== 'kraak').map(l => l.n);
-  const dailyLevelOf = day => DAILY_POOL[hashStr('kraak' + day) % DAILY_POOL.length];
+  /* Vanaf ROOSTER_VAN komen alle levels eerst één keer langs (elke 14 dagen in een andere volgorde) voor er een
+     terugkomt. De twee helften van het rooster worden los geschud, zodat er altijd minstens een week tussen zit.
+     Eerdere dagen houden hun oude keuze: dan speelt iedereen dezelfde kraak, ook wie de app nog niet bijwerkte. */
+  const ROOSTER_VAN = '2027-01-01';
+  const dagGetal = day => { const [y, m, d] = day.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  function geschud(lijst, seed) {
+    const uit = lijst.slice(), r = mulberry(seed);
+    for (let i = uit.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [uit[i], uit[j]] = [uit[j], uit[i]]; }
+    return uit;
+  }
+  function dailyLevelOf(day) {
+    if (day < ROOSTER_VAN) return DAILY_POOL[hashStr('kraak' + day) % DAILY_POOL.length];
+    const n = DAILY_POOL.length, nr = dagGetal(day) - dagGetal(ROOSTER_VAN), ronde = Math.floor(nr / n), plek = nr % n;
+    const vast = geschud(DAILY_POOL, hashStr('rooster')), half = Math.floor(n / 2), eerste = plek < half;
+    const deel = eerste ? vast.slice(0, half) : vast.slice(half);
+    return geschud(deel, hashStr('kraak' + ronde + (eerste ? 'a' : 'b')))[eerste ? plek : plek - half];
+  }
   function dailyLevel(p, day) {
     const done = LEVELS.filter(l => l.mode !== 'kraak' && isDone(p, l.n)).length;
     if (done < DAILY_FROM) return null;
@@ -660,7 +676,10 @@
   function finishDaily(p, day) {
     if (p.daily.day === day && p.daily.done) return null;
     const streak = p.daily.last === prevDay(day) ? (p.daily.streak | 0) + 1 : 1;
+    // hs (de eerste poging voor de highscorelijst, zie pagina.js) moet blijven staan: anders telt een volgende poging
+    const hs = p.daily.hs;
     p.daily = { day, done: true, streak, last: day };
+    if (hs) p.daily.hs = hs;
     const pool = toolsUnlocked(p), h = hashStr('dag' + day);
     const tools = [pool[h % pool.length], pool[(h >>> 8) % pool.length]];
     tools.forEach(t => addTool(p, t, 1));

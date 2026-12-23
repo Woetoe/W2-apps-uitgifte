@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bak Yourself</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff9db0;--acc-ink:#3a0b18;--deeg:#f3d9a4}
+.rtitle{font:800 28px/1.1 var(--f-display);margin:4px 0 0;letter-spacing:-.01em}
+.bron{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--acc);font-weight:700;padding:4px 0;cursor:pointer;font-size:14px;min-height:44px}
+.bron svg{width:16px;height:16px}
+/* recept → jouw vorm, op schaal */
+.schaal{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.schaal svg{width:100%;height:auto;display:block}
+.schaal button{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:12px 8px;cursor:pointer;color:var(--text);min-width:0}
+.schaal button.mijn{border-color:color-mix(in srgb,var(--acc) 60%,var(--line))}
+.schaal small{display:block;color:var(--muted);font-size:13px}
+.schaal b{display:block;font-weight:700;line-height:1.25}
+.schaal em{display:block;font-style:normal;color:var(--acc);font-weight:700;font-size:13px;margin-top:6px}
+.deel{display:flex;align-items:baseline;gap:10px}
+.deel b{font:800 34px/1 var(--f-display);color:var(--acc)}
+.ing .t{display:block}
+.ing .t b{font-weight:800}
+.ing .t small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.ing .check{align-items:flex-start;padding:11px 2px}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:12px;line-height:1.5}
+.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:15px;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px}
+.steps li span{min-width:0;overflow-wrap:anywhere}
+.sel{user-select:text;-webkit-user-select:text}
+.row .ico svg.v{width:34px;height:34px}
+.velden{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.velden .heel{grid-column:1/-1}
+.tijd{display:flex;gap:14px;align-items:center}
+.tijd .n{font:800 26px/1 var(--f-display);color:var(--deeg);flex:none}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="title">Bak Yourself</h1></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen" hidden></button>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../recepten/web.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="reken.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

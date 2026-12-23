@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recept ophalen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>:root{--acc:#ff9db0;--acc-ink:#3a0b18}</style>
+</head>
+<body>
+<main class="page"><div class="gate"><b>Recept ophalen…</b><span class="muted" id="waar"></span><a class="btn q" href="../bak/index.html">Annuleren</a></div></main>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="web.js"></script>
+<script src="bak.js"></script>
+</body>
+</html>

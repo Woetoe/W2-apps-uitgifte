@@ -5,6 +5,17 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-23', titel: 'Nieuw: Bak Yourself en Planten',
+      punten: [
+        ['🧁', 'Bak Yourself', 'Zet er een bakrecept in en zie hoeveel je nodig hebt voor jouw eigen bakvorm. Cups worden grammen en alles is afgerond op maten die je gewoon kunt afmeten, ook in de bereiding. Je vindt het bij Samen.'],
+        ['🔗', 'Bak Yourself', 'Deel een recept vanuit je browser naar W2 Apps en kies "Bakken in mijn eigen vorm" (in de Android-app).'],
+        ['🪴', 'Planten', 'Maak een foto, zet je plant op zijn plek in huis en zie wanneer hij water nodig heeft. Je kiest zelf hoe je herinnerd wilt worden.'],
+        ['🍺', 'Bierkeuze en Voorraadkast', 'Opgelost: een link van een recept ophalen werkt nu ook op je telefoon. Installeer daarvoor de nieuwe app-versie als de app erom vraagt.'],
+        ['🧱', 'Blokkenval', 'Vier rijen tegelijk geeft nu een flits in regenboogkleuren met je punten in beeld.'],
+        ['💾', 'Back-up', 'De foto\'s van je Drankkast gaan nu ook mee.']
+      ]
+    },
+    {
       datum: '2026-12-22', titel: 'Nieuw kaartspel Hofkaarten, slimmere Bierkeuze en een grotere kamer',
       punten: [
         ['🃏', 'Hofkaarten', 'Nieuw kaartspel op een bord van 3 bij 3: leg je kaart naast die van de ander, en is jouw getal aan die kant hoger, dan wordt zijn kaart van jou. Versla tien hovelingen, van Staljongen Pim tot de Koning van het Kasteel, en verzamel alle 110 kaarten.'],

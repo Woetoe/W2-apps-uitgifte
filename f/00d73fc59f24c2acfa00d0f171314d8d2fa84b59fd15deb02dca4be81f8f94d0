@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planten</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#7ccf7a;--acc-ink:#0b240c;--water:#6cc4f5}
+.top .ib.r{margin-left:auto}
+h3{font:800 17px var(--f-display);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 13px;min-height:42px;font-size:15px;cursor:pointer;color:inherit}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+.row .ico{overflow:hidden;padding:0;width:52px;height:52px;font-size:26px}
+.row .ico img{width:100%;height:100%;object-fit:cover}
+.row .drup{width:48px;height:48px;border-radius:14px;border:0;flex:none;background:color-mix(in srgb,var(--water) 22%,var(--panel2));font-size:22px;cursor:pointer}
+.row .sub.nu{color:var(--water);font-weight:700}
+.hero .foto{width:100%;max-height:300px;object-fit:cover;border-radius:14px;display:block;margin-bottom:12px}
+.hero h2{margin:0;font:800 25px/1.15 var(--f-display)}
+.nu-groot{font:800 28px/1.1 var(--f-display);color:var(--water)}
+.reden{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.reden span:last-child{color:var(--muted);text-align:right;flex:none}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:10px 0;min-height:44px;text-align:left}
+.meter4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 4px}
+.meter4 i{height:12px;border-radius:4px;background:var(--panel2);position:relative}
+.meter4 i.past{background:color-mix(in srgb,var(--acc) 55%,var(--panel2))}
+.lichtpunt{position:relative;height:20px;margin-bottom:4px}
+.lichtpunt b{position:absolute;transform:translateX(-50%);font-size:16px;line-height:1}
+.schaal{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px;color:var(--muted);text-align:center}
+.regel{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.regel:first-of-type{border-top:0}
+.regel .grow{flex:1;min-width:0}
+.regel .btn{flex:none;min-height:44px;padding:8px 14px}
+.gif{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gif div{background:var(--panel2);border-radius:12px;padding:10px 8px;text-align:center;font-size:13px;color:var(--muted)}
+.gif b{display:block;font-size:22px;margin-bottom:4px}
+.gif .g2{background:#46201c;color:#ffc4bb}.gif .g1{background:#3a2a10;color:#ffd77a}
+ol.doen{margin:8px 0;padding-left:22px}ol.doen li{margin:4px 0}
+.wacht{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0;text-align:center}
+.wacht img{max-width:100%;max-height:30vh;border-radius:14px;opacity:.85}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.kies{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;color:inherit}
+.kies.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--bg))}
+.kies b{display:block}.kies span{color:var(--muted);font-size:14px}
+.kaart{position:relative;width:100%;aspect-ratio:16/20;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12.5% 10%;user-select:none;-webkit-user-select:none}
+.kamer{position:absolute;background:var(--panel2);border:2px solid #59607f;border-radius:4px;cursor:pointer}
+.kamer.buiten{background:#22351f;border-style:dashed}
+.kamer .kn{position:absolute;left:6px;right:6px;top:7px;font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.kamer .raam{position:absolute;background:#ffd76a;border-radius:3px;pointer-events:none}
+.raam.k0,.raam.k2{left:18%;right:18%;height:5px}.raam.k1,.raam.k3{top:18%;bottom:18%;width:5px}
+.raam.k0{top:-3px}.raam.k2{bottom:-3px}.raam.k1{right:-3px}.raam.k3{left:-3px}
+.bewerk .kamer{touch-action:none;border-color:var(--acc)}
+.greep{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--acc) 55%);border-radius:0 0 4px 0}
+.pl{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--acc);background:var(--bg);display:grid;place-items:center;font-size:20px;touch-action:none;cursor:grab;padding:0;overflow:hidden;z-index:2}
+.pl img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pl.dorst{border-color:var(--water);box-shadow:0 0 0 4px color-mix(in srgb,var(--water) 35%,transparent)}
+.bewerk .pl{pointer-events:none;opacity:.5}
+.check.pick:not(.on) .box svg{visibility:hidden}
+.dagen{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dagen .chip{padding:9px 0;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Planten</h1><button class="ib r" id="inst" type="button" aria-label="Herinneringen instellen"></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Plant toevoegen"></button>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../ai.js"></script>
+<script src="../weer/weer.js"></script>
+<script src="../wijn/kelder-ui.js"></script>
+<script src="soorten.js"></script>
+<script src="planten.js"></script>
+<script src="kaart.js"></script>
+<script src="bladen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

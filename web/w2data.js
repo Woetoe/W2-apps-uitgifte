@@ -224,7 +224,7 @@
 
   // ---------------------------------------------------------------- back-up (versleuteld met een wachtwoord)
   const AREAS = ['kluis', 'reizen'];
-  const IDBS = ['w2-recepten', 'w2-recepten-foto', 'w2-verzameling', 'w2-verzameling-foto', 'w2-wijn-foto'];
+  const IDBS = ['w2-recepten', 'w2-recepten-foto', 'w2-verzameling', 'w2-verzameling-foto', 'w2-wijn-foto', 'w2-drank-foto', 'w2-planten-foto'];
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
   const u8b = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
@@ -378,7 +378,7 @@
   // Wat er op het overzicht staat, gemaakt uit de samenvattingen die de onderdelen zelf bijhouden (dash-*).
   // Hier en niet in start.js, zodat de widget op het startscherm ook bijwerkt als je iets afvinkt in een
   // onderdeel en de app daarna dichtdoet (zonder eerst terug naar het overzicht te gaan).
-  const DASH_KEYS = new Set(['dash-reizen', 'aftellen', 'cadeaus', 'dash-kluis', 'dash-samen', 'dash-judo', 'dash-huis', 'dash-rai', 'weekmenu']);
+  const DASH_KEYS = new Set(['dash-reizen', 'aftellen', 'cadeaus', 'dash-kluis', 'dash-samen', 'dash-judo', 'dash-huis', 'dash-rai', 'dash-planten', 'weekmenu']);
   /** Het grote getal links: zoveel dagen (of iets anders op de dag zelf / als het te laat is). */
   const dagenGroot = d => `<b>${d}</b><small>${d === 1 ? 'dag' : 'dagen'}</small>`;
   const grootOfVandaag = (d, vandaag) => (d === 0 ? vandaag : dagenGroot(d));
@@ -517,6 +517,15 @@
       });
     });
   }
+  /** Overzicht: Planten die vandaag (of al eerder) water nodig hebben, samen op één kaart */
+  function dashPlanten(D, items) {
+    const nu = (D.get('dash-planten', []) || []).filter(p => D.date.days(p.datum) != null && D.date.days(p.datum) <= 0);
+    if (!nu.length) return;
+    items.push({
+      days: 0, href: 'planten/index.html', c: '#7ccf7a', ci: '#0b240c', big: `<b>${nu.length}</b><small>water</small>`,
+      title: nu.length === 1 ? `${nu[0].naam} heeft water nodig` : `${nu.length} planten hebben water nodig`, sub: nu.length === 1 ? 'Voel eerst even aan de aarde' : nu.slice(0, 4).map(p => p.naam).join(', '), chips: []
+    });
+  }
   /** Overzicht: Vanavond op het menu */
   function dashMenu(D, items, t) {
     const wmd = ((D.get('weekmenu', null) || {}).dagen || {})[t];
@@ -528,7 +537,7 @@
       const D = window.W2D;
       const t = D.date.today();
       const items = [];
-      [dashReizen, dashAftellen, dashKluis, dashSamen, dashJudo, dashRai, dashHuis, dashMenu].forEach(f => f(D, items, t));
+      [dashReizen, dashAftellen, dashKluis, dashSamen, dashJudo, dashRai, dashHuis, dashPlanten, dashMenu].forEach(f => f(D, items, t));
       items.sort((a, b) => a.days - b.days);
       return items;
     },

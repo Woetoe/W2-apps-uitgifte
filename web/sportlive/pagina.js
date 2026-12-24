@@ -1,18 +1,20 @@
 /* Sport live — het scherm: tabbladen, keuzes, verversen en de vertraging meten. */
-/* global haal, voetbal, schaatsen, judo, darts, formule1, COMPS, BEKERS, DARTS, F1S, mat, f1, esc, dag, datum, W2D, W2, UI */
+/* global W2Zeilen, haal, voetbal, schaatsen, judo, darts, formule1, COMPS, BEKERS, DARTS, F1S, mat, f1, esc, dag, datum, W2D, W2, UI */
 'use strict';
 const $=i=>document.getElementById(i);
 $('back').innerHTML=UI.icon('back');
 if(!(window.W2&&W2.inApp))$('back').href='../index.html#samen';
 W2D.recent('sportlive');
-var S=Object.assign({tab:'voetbal',tempo:10,kleur:'#3fbf6a',ruim:12,comps:['ned.1','eng.1'],darts:'wk',vb:'stand',beker:'ned.cup',jv:'lijst',jw:'',dv:'schema',f1s:'race',f1r:'',van:{},volg:{},log:[]},W2D.get('sportlive',{}));
+var S=Object.assign({tab:'voetbal',tempo:10,kleur:'#3fbf6a',ruim:12,comps:['ned.1','eng.1'],darts:'wk',vb:'stand',beker:'ned.cup',jv:'lijst',jw:'',dv:'schema',f1s:'race',f1r:'',zv:'thies',zj:'2026',van:{},volg:{},log:[]},W2D.get('sportlive',{}));
 const bewaar=()=>W2D.set('sportlive',S);
 const uur=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 let schemaArg=null;
 function schemaHtml(rs,ctx,vast){schemaArg=[rs,ctx,vast];return`<div id="schemavak">${W2Sport.schemaBinnen(rs,ctx,vast,S.van[ctx])}</div>`}
 
-const SPORT={voetbal:{n:'Voetbal',f:voetbal,min:10},schaatsen:{n:'Schaatsen',f:schaatsen,min:10},judo:{n:'Judo',f:judo,min:20},darts:{n:'Darts',f:darts,min:300,uitslag:true},f1:{n:'F1',f:formule1,min:10,uitslag:true}};
-const hs=/^#(\w+)(?:-([\w.]+))?$/.exec(location.hash);if(hs&&SPORT[hs[1]]){S.tab=hs[1];if(DARTS[hs[2]])S.darts=hs[2];if(hs[1]==='voetbal'&&BEKERS[hs[2]]){S.vb='schema';S.beker=hs[2]}if(hs[1]==='judo')S.jv=hs[2]==='schema'?'schema':'lijst';if(F1S[hs[2]])S.f1s=hs[2]}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function zeilen(){return W2Zeilen.zeilen(S.zv,S.zj,iso(new Date()))}
+const SPORT={voetbal:{n:'Voetbal',f:voetbal,min:10},schaatsen:{n:'Schaatsen',f:schaatsen,min:10},judo:{n:'Judo',f:judo,min:20},darts:{n:'Darts',f:darts,min:300,uitslag:true},f1:{n:'F1',f:formule1,min:10,uitslag:true},zeilen:{n:'Zeilen',f:zeilen,min:300,uitslag:true}};
+const hs=/^#(\w+)(?:-([\w.]+))?$/.exec(location.hash);if(hs&&SPORT[hs[1]]){S.tab=hs[1];if(DARTS[hs[2]])S.darts=hs[2];if(hs[1]==='voetbal'&&BEKERS[hs[2]]){S.vb='schema';S.beker=hs[2]}if(hs[1]==='judo')S.jv=hs[2]==='schema'?'schema':'lijst';if(F1S[hs[2]])S.f1s=hs[2];if(hs[1]==='zeilen'&&W2Zeilen.VIEWS[hs[2]])S.zv=hs[2]}
 if(!SPORT[S.tab])S.tab='voetbal';
 const vorige={};let timer,beurt=0,laatst=0,open=null;
 
@@ -64,8 +66,8 @@ async function ververs(){
     d.groepen.forEach(g=>g.items.forEach(i=>{sigs[i.id]=i.sig;if(oud&&!i.stil&&oud[i.id]!==undefined&&oud[i.id]!==i.sig){nieuw.add(i.id);wijziging(sport,i)}}));
     vorige[sport]={...oud,...sigs};
     teken(sport,d,nieuw);if(nieuw.size)bewaar();
-    laatst=Date.now();$('fout').hidden=true;
-    $('status').innerHTML=SPORT[sport].uitslag&&!live?(sport==='darts'?'Uitslagen, niet live':'Uitslagen, nu niets live'):live?'<span class="live">● Live</span>':'Nu niets live';
+    laatst=d.vast?0:Date.now();$('fout').hidden=true;
+    $('status').innerHTML=SPORT[sport].uitslag&&!live?(sport==='darts'||sport==='zeilen'?'Uitslagen, niet live':'Uitslagen, nu niets live'):live?'<span class="live">● Live</span>':'Nu niets live';
   }catch(e){
     if(mijn!==beurt)return;
     $('fout').textContent=SPORT[sport].n+': '+e.message;$('fout').hidden=false;$('status').textContent='Niet bijgewerkt';
@@ -77,9 +79,10 @@ const knop=(k,w,n,aan)=>`<button data-k="${k}" data-w="${esc(w)}" aria-pressed="
 const rij=(k,o,nu)=>Object.entries(o).map(([w,n])=>knop(k,w,Array.isArray(n)?n[0]:n,w===nu)).join('');
 function kiesComp(){
   const t=S.tab,LS={lijst:'Lijst',schema:'Schema'};
-  $('soort').innerHTML=t==='voetbal'?rij('vb',{stand:'Wedstrijden',schema:'Bekerschema'},S.vb):t==='judo'?rij('jv',{lijst:'Partijen',schema:'Schema'},S.jv):t==='darts'?rij('dv',{schema:'Schema',lijst:'Lijst'},S.dv):t==='f1'?rij('f1s',F1S,S.f1s):'';
+  $('soort').innerHTML=t==='voetbal'?rij('vb',{stand:'Wedstrijden',schema:'Bekerschema'},S.vb):t==='judo'?rij('jv',{lijst:'Partijen',schema:'Schema'},S.jv):t==='darts'?rij('dv',{schema:'Schema',lijst:'Lijst'},S.dv):t==='f1'?rij('f1s',F1S,S.f1s):t==='zeilen'?rij('zv',W2Zeilen.VIEWS,S.zv):'';
   $('comp').innerHTML=t==='voetbal'?(S.vb==='schema'?rij('beker',BEKERS,S.beker):Object.entries(COMPS).map(([k,n])=>knop('comps',k,n,S.comps.includes(k))).join('')):
     t==='darts'?rij('darts',DARTS,S.darts):
+    t==='zeilen'?(S.zv==='sneekweek'?Object.keys(W2Zeilen.SNEEKWEEK).reverse().map(j=>knop('zj',j,j,j===S.zj)).join(''):''):
     t==='judo'&&S.jv==='schema'&&mat.klassen?mat.klassen.map(w=>knop('jw',w,w+' kg',w===mat.klasse)).join(''):
     t==='f1'&&f1.rs&&/race|kwali|sprint/.test(S.f1s)?`<select data-k="f1r" aria-label="Kies een race"><option value="">Laatste race</option>${f1.rs.filter(x=>+x.round<=f1.laatste).reverse().map(x=>`<option value="${esc(x.round)}" ${x.round===S.f1r?'selected':''}>${esc(x.round+'. '+x.raceName)}</option>`).join('')}</select>`:'';
   const u=!!SPORT[t].uitslag||(t==='voetbal'&&S.vb==='schema')||(t==='judo'&&S.jv==='schema');$('meten').hidden=u||t==='schaatsen';$('meetknop').hidden=$('meten').hidden||!$('meten').open;
@@ -93,7 +96,7 @@ for(const v of['soort','comp']){
   $(v).onclick=e=>{const b=e.target.closest('button[data-k]');if(b)zet(b.dataset.k,b.dataset.w)};
   $(v).onchange=e=>{if(e.target.dataset.k)zet(e.target.dataset.k,e.target.value)};
 }
-function tabs(){$('tabs').innerHTML=Object.entries(SPORT).map(([k,s])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${s.n}</button>`).join('')}
+function tabs(){$('tabs').innerHTML=Object.entries(SPORT).map(([k,s])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${s.n}</button>`).join('');$('tabs').querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest',inline:'center'})}
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t||t===S.tab)return;S.tab=t;open=null;laatst=0;delete vorige[t];bewaar();tabs();kiesComp();$('lijst').innerHTML='';$('fout').hidden=true;$('status').textContent='Laden…';tekenLog();ververs()};
 function stijl(){document.documentElement.style.setProperty('--acc',S.kleur);document.documentElement.style.setProperty('--pad',S.ruim+'px')}
 for(const k of['tempo','kleur','ruim']){$(k).value=S[k];$(k).onchange=()=>{S[k]=k==='kleur'?$(k).value:+$(k).value;bewaar();stijl();if(k==='tempo')ververs()}}

@@ -5,6 +5,12 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-25', titel: 'Zeilen in Sport live',
+      punten: [
+        ['⛵', 'Sport live', 'Nieuw tabblad Zeilen: de uitslagen van Thies Bosch in de O-jol, de Sneekweek, de jaarranglijst en alle O-jolwedstrijden van 2027.'],
+      ],
+    },
+    {
       datum: '2026-12-24', titel: 'Pubquiz, Biljart, Aetherium, Vrije Trap, Aandelen en nog veel meer',
       punten: [
         ['📱', 'Eerst even bijwerken', 'Voor de radio en een deel van het gereedschap heb je de nieuwe app-versie nodig. De app vraagt er vanzelf om, of ga naar Instellingen › Updates.'],

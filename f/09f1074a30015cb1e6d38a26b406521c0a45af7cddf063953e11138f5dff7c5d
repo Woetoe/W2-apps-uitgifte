@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sport live</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* Sport live: veldgroen, zelf aan te passen (--acc). Tabbladen per sport; schema's lopen van links naar rechts. */
+:root{--acc:#3fbf6a;--acc-ink:#06210f;--pad:12px}
+.page{max-width:760px;display:block}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:0 16px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;min-height:44px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:800 16px var(--f-display);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--acc)}
+.lk{border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer}
+.stand{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px;margin-bottom:10px}
+.fout{color:var(--danger);font-weight:600;margin:0 0 10px}
+.kop{font-size:15px;font-weight:700;margin:16px 0 6px}
+.rij{color:inherit;display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:var(--pad);margin-bottom:6px}
+.rij.volg{border:2px solid var(--acc)}
+.rij.nieuw{animation:flits 4s}
+@keyframes flits{0%,50%{background:#ffe08a;color:#17201c}}
+.r{display:flex;justify-content:space-between;gap:10px}
+.r b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{color:var(--muted);font-size:14px}
+.live{color:var(--danger);font-weight:700}
+.keuze{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.keuze button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+.keuze button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px}
+summary{font-weight:700;min-height:28px;cursor:pointer}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+select,input[type=color]{min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.schema{overflow-x:auto;display:flex;margin:0 -12px 8px;padding:0 12px 8px;-webkit-overflow-scrolling:touch}
+.kol{flex:0 0 196px;width:196px;min-width:0;display:flex;flex-direction:column}
+.kol h3{font-size:14px;margin:0 0 6px;padding-right:18px}
+.slot{flex:1;display:flex;align-items:center;position:relative;padding:4px 20px 4px 0;min-height:66px}
+.duel{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px;line-height:1.35}
+.duel.live{border:2px solid var(--danger);color:inherit;font-weight:400}
+.duel .r{gap:6px}.duel .r b{flex:none}.duel .r span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.duel .w{font-weight:700}.duel .v{color:var(--muted)}
+.duel .k{font-size:12px}
+.kol:not(:last-child) .slot::after{content:"";position:absolute;right:10px;width:10px;border:0 solid var(--muted)}
+.kol:not(:last-child).twee .slot:nth-of-type(odd)::after{top:50%;bottom:0;border-width:1px 1px 0 0}
+.kol:not(:last-child).twee .slot:nth-of-type(even)::after{bottom:50%;top:0;border-width:0 1px 1px 0}
+.kol:not(:last-child).een .slot::after{top:50%;border-top-width:1px}
+.kol+.kol .slot::before{content:"";position:absolute;left:-10px;top:50%;width:10px;border-top:1px solid var(--muted)}
+.keuze select{border-radius:20px;background:var(--panel);max-width:100%}
+.f1{display:grid;grid-template-columns:28px 1fr auto;gap:0 8px;align-items:baseline}.f1>:nth-child(3n){text-align:right}.f1 b{font-variant-numeric:tabular-nums}
+.groep{margin:0 0 8px}.groep .rij{margin:8px 0 0;background:var(--bg)}a{color:inherit}
+#log div{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+#meetknop{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#zag{display:block;width:100%;max-width:656px;margin:auto;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink);font-weight:700}
+#uitslag{text-align:center;font-size:14px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1>Sport live</h1></div>
+<main class="page">
+  <div class="tabs" role="tablist" id="tabs" aria-label="Sport"></div>
+  <div class="stand"><span id="status" aria-live="polite">Laden…</span><span id="klok"></span></div>
+  <p class="fout" id="fout" hidden></p>
+  <div class="keuze" id="soort"></div>
+  <div class="keuze" id="comp"></div>
+  <div id="lijst"></div>
+  <details id="instel"><summary>Instellen</summary>
+    <label>Verversen <select id="tempo"><option value="10">elke 10 sec</option><option value="15">elke 15 sec</option><option value="30">elke 30 sec</option></select></label>
+    <label>Kleur <input type="color" id="kleur"></label>
+    <label>Rijen <select id="ruim"><option value="12">ruim</option><option value="6">compact</option></select></label>
+  </details>
+  <details id="meten"><summary>Vertraging meten</summary>
+    <p>Tik op een wedstrijd om die te volgen. Zie je op tv of in een andere app een doelpunt of score, tik dan meteen op de knop onderin. Je ziet dan hoeveel later of eerder het hier binnenkwam.</p>
+    <p class="k">Houd het scherm aan: op de achtergrond ververst de pagina niet.</p>
+    <div id="log"></div><button type="button" id="wis" class="btn q">Metingen wissen</button>
+  </details>
+</main>
+<div id="meetknop" hidden><button type="button" id="zag">Ik zie het nu elders</button><div id="uitslag"></div></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="logica.js"></script>
+<script src="zeilen.js"></script>
+<script src="bronnen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

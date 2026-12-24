@@ -138,7 +138,7 @@ function schemaBinnen(rs,ctx,vast){
   let van=rs.findIndex(x=>x.naam===S.van[ctx]);if(van<0||van>n-2)van=open>=0?Math.min(open,Math.max(n-2,0)):Math.max(acht,0);
   const kant=k=>`<div class="r ${k.w?'w':''}"><span class="${k.naam?'':'v'}">${esc(k.naam||'nog onbekend')}</span><b>${esc(k.x??'')}</b></div>`;
   const kies=n>2?`<div class="keuze"><select data-ctx="${esc(ctx)}" aria-label="Vanaf welke ronde">${rs.slice(0,-1).map((x,i)=>`<option value="${esc(x.naam)}" ${i===van?'selected':''}>Vanaf ${esc(x.naam.toLowerCase())}</option>`).join('')}</select></div>`:'';
-  return kies+`<div class="schema" data-ctx="${esc(ctx)}" tabindex="0" aria-label="Schema, veeg naar links voor de volgende rondes">${rs.slice(van).map((x,q)=>{const i=van+q;return`<section class="kol ${een(i)?'een':'twee'}"><h3>${esc(x.naam)}</h3>${sl[i].map(t=>`<div class="slot"><div class="duel ${t&&t.live?'live':''}">${t?kant(t.a)+kant(t.b)+(t.sub?`<div class="k">${esc(t.sub)}</div>`:''):'<span class="k">nog onbekend</span>'}</div></div>`).join('')}</section>`}).join('')}</div>`;
+  return kies+`<div class="schema" data-ctx="${esc(ctx)}" tabindex="0" aria-label="Schema, veeg naar links voor de volgende rondes">${rs.slice(van).map((x,q)=>{const i=van+q;return`<section class="kol ${een(i)?'een':'twee'}"><h3>${esc(x.naam)}</h3>${sl[i].map((t,j)=>`<div class="slot"><div class="duel ${t&&t.live?'live':''}">${t?kant(t.a)+kant(t.b)+(t.sub?`<div class="k">${esc(t.sub)}</div>`:''):`<span class="k">${(v=>v&&v.a.naam&&v.b.naam)(sl[i+1]&&sl[i+1][een(i)?j:j>>1])?'vrijgeloot':'nog onbekend'}</span>`}</div></div>`).join('')}</section>`}).join('')}</div>`;
 }
 
 const BEKERS={'ned.cup':['KNVB beker','1001'],'uefa.champions':['Champions League','0201'],'uefa.europa':['Europa League','0201'],'uefa.europa.conf':['Conference League','0201']};
@@ -266,7 +266,7 @@ async function judo(){
     mat.klassen=[...kl].sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
     const laatst=ps.slice().sort((x,y)=>begin(y)-begin(x))[0],w=mat.klassen.includes(S.jw)?S.jw:(laatst?laatst.weight:''),van=ps.filter(c=>c.weight===w);mat.klasse=w;kiesComp();
     const R=[[/^round of 128/i,'Laatste 128',64],[/^round of 64/i,'Laatste 64',32],[/^round of 32/i,'Laatste 32',16],[/^round of 16/i,'Achtste finales',8],[/^quarter/i,'Kwartfinales',4],[/^semi/i,'Halve finales',2],[/^final$/i,'Finale',1]];
-    const duel=c=>{const f=c.is_finished==='1',z=(k,o)=>({id:c['id_person_'+k],naam:c['person_'+k]||'',x:f||+c.first_hajime_at_ts?punt(c,o):'',w:f&&c.id_winner===c['id_person_'+k]&&!!c.id_winner});return{a:z('white','w'),b:z('blue','b'),live:!f&&+c.first_hajime_at_ts>0}};
+    const duel=c=>{const f=c.is_finished==='1',z=(k,o)=>({id:c['id_person_'+k],naam:c['family_name_'+k]||c['person_'+k]||'',x:f||+c.first_hajime_at_ts?punt(c,o):'',w:f&&c.id_winner===c['id_person_'+k]&&!!c.id_winner});return{a:z('white','w'),b:z('blue','b'),live:!f&&+c.first_hajime_at_ts>0}};
     const rs=R.map(([re,naam,maat])=>({naam,maat,ties:van.filter(c=>re.test(c.round_name||'')).sort((x,y)=>+x.fight_no-+y.fight_no).map(duel)}));
     const e=rs.findIndex(x=>x.ties.length),l=rs.length-1-[...rs].reverse().findIndex(x=>x.ties.length);
     const rest=van.filter(c=>/bronze|repechage/i.test(c.round_name||'')).sort((x,y)=>begin(y)-begin(x));

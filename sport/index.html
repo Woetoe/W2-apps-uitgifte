@@ -184,7 +184,7 @@ const wiki=p=>'https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:
 const RONDE=[['Final','Finale',99],['Semi-finals?','Halve finales',98],['Quarter-finals?','Kwartfinales',97],['Sixth round','Zesde ronde',6],['Fifth round','Vijfde ronde',5],['Fourth round','Vierde ronde',4],['Third round','Derde ronde',3],['Second round','Tweede ronde',2],['First round','Eerste ronde',1],['Preliminary round','Voorronde',0]];
 const MND={January:'januari',February:'februari',March:'maart',April:'april',May:'mei',June:'juni',July:'juli',August:'augustus',September:'september',October:'oktober',November:'november',December:'december'};
 const nl=t=>t.replace(/[A-Z][a-z]+/g,w=>MND[w]||w).replace(/\bNight (\d+)/,'avond $1');
-function ronde(t){for(const[re,n,o]of RONDE)if(new RegExp('^\\W*'+re+'\\b','i').test(t))return[n,o];return[nl(t)||'Ronde',50]}
+function ronde(t){for(const[re,n,o]of RONDE)if(new RegExp('^\\W*'+re+'\\b','i').test(t))return[n,o];const l=/^\W*Last (\d+)/i.exec(t);if(l)return['Voorronde, laatste '+l[1],-l[1]/1000];return[nl(t)||'Ronde',50]}
 const kaal=t=>t.replace(/\{\{[^{}]*\}\}/g,'').replace(/<[^>]*>/g,' ').replace(/'{2,}/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 function schoon(t){
   return t.replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>/g,'').replace(/<ref[\s\S]*?<\/ref>/g,'').replace(/\{\{efn[^{}]*\}\}/gi,'')
@@ -225,8 +225,9 @@ function dartsLees(bron,metTabel){
     }
   }
   klaar();
+  const gezien=new Set(),ps=uit.filter(p=>{const k=[p.dag,p.rn,p.a.naam,p.b.naam,p.x,p.y].join('|');return!gezien.has(k)&&gezien.add(k)});
   const veld=n=>kaal(((new RegExp('\\|\\s*'+n+'\\s*=[ \\t]*(.*)').exec(t)||[])[1]||'').replace(/\{\{(?:flagathlete|PDCFlag)\|([^{}|]*)[^{}]*\}\}/gi,'$1'));
-  return{ps:uit,datum:nl(veld('dates')),winnaar:veld('winner')};
+  return{ps,datum:nl(veld('dates').replace(/\s*\(.*?\)/g,'')),winnaar:veld('winner')};
 }
 const dartsPag={};
 async function darts(){

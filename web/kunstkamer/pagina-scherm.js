@@ -21,12 +21,22 @@ function dagKraak(dn, dDone) {
   if (dDone) return `<button class="daily done" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Kraak van vandaag gelukt ✓</b><span>${hsVandaag() ? 'Dagscore ' + hsVandaag().s + ' · ' : ''}${P.daily.streak > 1 ? P.daily.streak + ' dagen op rij · ' : ''}morgen weer een nieuwe. Tik om nog eens te spelen.</span></span></button>`;
   return `<button class="daily" data-a="daily"><span class="ic">${IC.calendar}</span><span><b>Dagelijkse kraak</b><span>${hsVandaag() ? 'Dagscore ' + hsVandaag().s + ' · ' : ''}Vandaag: level ${dn} · ${esc(K.levelDef(dn).titel)}. Beloning: 2 gereedschap${P.rare.length < K.RARE.length ? ' + een zeldzaam werk' : ''}.</span></span></button>`;
 }
+/** Eén wereld op de kaart: kop, voortgang en de knoppen van de levels. */
+function wereldHtml(w, knoppen) {
+const klaar = w.levels.filter(n => K.isDone(P, n)).length, open = K.unlocked(P, w.levels[0]);
+return `<section class="world ${w.id}">
+      <div class="world-h"><div><h2>${esc(w.name)}</h2><p>${esc(w.sub)}</p></div><span class="chip">${klaar}/${w.levels.length}</span></div>
+      <div class="bar"><i style="width:${Math.round(klaar / w.levels.length * 100)}%"></i></div>
+      ${open ? '' : `<p class="note">Gaat open als je level ${w.levels[0] - 1} hebt gehaald.</p>`}
+      <div class="grid">${knoppen}</div>
+    </section>`;
+}
 function homeHtml() {
 const tot = K.totalStars(P), works = P.works.length, rare = P.rare.length;
 const top = K.topLevel(P), unl = K.toolsUnlocked(P);
 const day = today(), dn = K.dailyLevel(P, day), dDone = P.daily.day === day && P.daily.done;
-const W = K.WORLDS[0];
-const lvls = K.LEVELS.map(l => {
+const lvls = w => w.levels.map(n => {
+  const l = K.levelDef(n);
   const m = K.starMask(P, l.n), done = K.isDone(P, l.n), open = K.unlocked(P, l.n);
   const cls = levelKlas(l, done, open);
   const bg = done ? ` style="background-image:url(werken/${l.work}.jpg)"` : '';
@@ -50,15 +60,11 @@ return `<div class="wrap">
     <div class="sec-h"><h2>Gereedschap</h2><small>Verdien je met sterren · op = op</small></div>
     <div class="tools">${toolHtml}</div>
     ${daily}
-    <section class="world">
-      <div class="world-h"><div><h2>${esc(W.name)}</h2><p>Het grachtenpand van ${esc(W.villain)}</p></div><span class="chip">${K.LEVELS.filter(l => K.isDone(P, l.n)).length}/15</span></div>
-      <div class="bar"><i style="width:${Math.round(K.LEVELS.filter(l => K.isDone(P, l.n)).length / K.LEVELS.length * 100)}%"></i></div>
-      <div class="grid">${lvls}</div>
-      ${top === 1 && !K.isDone(P, 1) ? '<p class="note">Tik op level 1 om te beginnen.</p>' : ''}
-    </section>
+    ${K.WORLDS.filter(w => !w.soon).map(w => wereldHtml(w, lvls(w))).join('')}
+    ${top === 1 && !K.isDone(P, 1) ? '<p class="note">Tik op level 1 om te beginnen.</p>' : ''}
     <button class="btn wide" data-a="museum">Naar je museum</button>
     <div class="sec-h"><h2>Volgende werelden</h2><small>Binnenkort</small></div>
-    <div class="soon">${K.WORLDS.slice(1).map(w => `<div><b>${esc(w.name)}</b>komt eraan</div>`).join('')}</div>
+    <div class="soon">${K.WORLDS.filter(w => w.soon).map(w => `<div><b>${esc(w.name)}</b>komt eraan</div>`).join('')}</div>
   </div>`;
 }
 function museumHtml() {
@@ -68,13 +74,14 @@ const cell = (id, got, emptyIcon, emptyLabel) => {
     ? `<div class="cell"><button class="frame" data-a="work" data-id="${id}"><span class="in"><img src="werken/${id}.jpg" alt="${esc(w.t)}" loading="lazy"></span></button><div class="plate">${esc(w.t)}<small>${esc(w.a)}</small></div></div>`
     : `<div class="cell"><div class="frame empty"><span class="in">${emptyIcon}</span></div><div class="plate"><small>${esc(emptyLabel)}</small></div></div>`;
 };
-const zaal = K.LEVELS.map(l => cell(l.work, P.works.includes(l.work), '?', 'Level ' + l.n)).join('');
+const zalen = K.WORLDS.filter(w => !w.soon).map((w, i) => `<div class="sec-h"><h2>Zaal ${i + 1} · ${esc(w.name)}</h2></div>
+    ${w.noot ? `<p class="note">${esc(w.noot)}</p>` : ''}
+    <div class="hall">${w.levels.map(n => K.levelDef(n)).map(l => cell(l.work, P.works.includes(l.work), '?', 'Level ' + l.n)).join('')}</div>`).join('');
 const schat = K.RARE.map(id => cell(id, P.rare.includes(id), '💎', 'Dagelijkse kraak')).join('');
 return `<div class="wrap">
     <div class="top"><button class="iconbtn" data-a="home" aria-label="Terug">${IC.back}</button><h2>Jouw museum</h2><span class="iconbtn" style="border:0;background:none"></span></div>
     <p class="note">Gratis toegang, voor iedereen. ${P.works.length} van ${K.LEVELS.length} werken hangen er al.</p>
-    <div class="sec-h"><h2>Zaal 1 · Hollandse Meesters</h2></div>
-    <div class="hall">${zaal}</div>
+    ${zalen}
     <div class="sec-h"><h2>Schatkamer</h2><small>${P.rare.length}/${K.RARE.length} · uit de dagelijkse kraak</small></div>
     <div class="hall rare">${schat}</div>
   </div>`;

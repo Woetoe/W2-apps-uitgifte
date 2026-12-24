@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Radio</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#f7dc8a;--acc-ink:#2b1650;--bg:#180c2e;--panel:#25143f;--panel2:#33205a;--line:#4a3277;--muted:#c0b2dc}
+.nu{display:flex;align-items:center;gap:14px;border-radius:22px;padding:16px;background:linear-gradient(135deg,#3b2070,#251245);border:1px solid #6b4bab}
+.nu .logo{width:74px;height:74px;font-size:26px}
+.nu .t{flex:1;min-width:0}.nu .t b{display:block;font:800 21px/1.15 var(--f-display);overflow:hidden;text-overflow:ellipsis}
+.nu .t span{color:var(--muted);font-size:14px}
+.logo{border-radius:16px;display:grid;place-items:center;font:800 19px/1 var(--f-display);letter-spacing:-.03em;flex:none;width:54px;height:54px}
+.golf{display:inline-flex;gap:3px;align-items:flex-end;height:14px;margin-right:6px}.golf i{width:3px;background:var(--acc);height:30%;animation:g .9s infinite alternate}.golf i:nth-child(2){animation-delay:.3s}.golf i:nth-child(3){animation-delay:.6s}
+@keyframes g{to{height:100%}}
+@media (prefers-reduced-motion:reduce){.golf i{animation:none;height:70%}}
+#nu{display:flex;flex-direction:column;gap:10px}
+.zg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.zg button{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:14px;line-height:1.15;min-height:108px}
+.zg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.zg button:active{transform:scale(.97)}
+.raad{border-radius:22px;padding:16px;background:linear-gradient(135deg,#8a1f4f,#4b1238);border:1px solid #c9437f}
+.raad b{font:800 21px/1.2 var(--f-display);display:block}.raad p{margin:4px 0 12px;color:#ffd9e8}
+.kop{display:flex;justify-content:space-between;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.tijd{height:8px;border-radius:9px;background:var(--panel2);overflow:hidden}.tijd i{display:block;height:100%;background:var(--acc);width:100%}
+.draai{width:150px;height:150px;margin:6px auto;border-radius:50%;background:radial-gradient(circle,#f7dc8a 0 14%,#2b1650 15% 17%,#c9437f 18% 32%,#17101f 33%);position:relative;animation:d 3s linear infinite}
+.draai::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#fff0 0 5px,#ffffff12 5px 6px),conic-gradient(#fff0,#ffffff30,#fff0 25%,#fff0 50%,#ffffff30,#fff0 75%)}
+.draai.stil{animation-play-state:paused}@keyframes d{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.draai{animation:none}}
+.v{font:800 22px/1.2 var(--f-display);text-align:center;margin:4px 0}
+.keuze{display:flex;flex-direction:column;gap:9px}
+.keuze button{border:1px solid var(--line);background:var(--panel);border-radius:16px;min-height:56px;padding:10px 14px;font-weight:700;font-size:17px;text-align:left}
+.keuze button.goed{background:#1d6b3e;border-color:#5ee07a}.keuze button.fout{background:#7a2230;border-color:#ff6b5b}.keuze button:disabled{opacity:1}
+.uit{text-align:center}.uit .groot{font:800 54px/1 var(--f-display);color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1 id="title">Radio</h1></div>
+<main class="page" id="app"></main>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="zenders.js"></script>
+<script src="hits.js"></script>
+<script src="raad.js"></script>
+<script src="web.js"></script>
+<script src="raadspel.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

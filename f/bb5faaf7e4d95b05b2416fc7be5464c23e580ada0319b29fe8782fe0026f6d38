@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kroonkogels</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Kroonkogels: de binnenplaats van het kasteel bij avond, met de Royal Lounge op de muur. */
+:root{--room:#241018;--panel:#3a1a26;--line:#6e3a45;--accent:#f2c230;--accent-ink:#2a1a00;--text:#fdf3e4;--muted:#d6b5a6;--f-display:"Bricolage Grotesque",system-ui,sans-serif;--f-body:"Figtree",system-ui,sans-serif;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:#1a0b12;color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;line-height:1.1}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:52px;font:800 17px var(--f-body);background:var(--accent);color:var(--accent-ink);width:100%}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.muted{color:var(--muted)}
+.kaart{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kaart ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.kaart li{display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.35}
+.kaart li canvas{width:40px;height:40px;flex:none}
+#spel{position:fixed;inset:0;display:flex;flex-direction:column;background:#1a0b12}
+#kop{display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;font:800 20px var(--f-display);font-variant-numeric:tabular-nums}
+#kop span{flex:1;text-align:center;line-height:1.05}#kop small{display:block;font:600 12px var(--f-body);color:var(--muted)}
+#kop button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:20px;flex:none}
+#veld{flex:1;min-height:0;position:relative}
+#veld canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#terug{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;min-height:44px;padding:0 14px;font:700 15px var(--f-body)}
+.blad{position:absolute;inset:0;background:#1a0b12cc;display:grid;place-items:center;padding:20px}
+.blad .kaart{width:min(100%,340px);display:flex;flex-direction:column;gap:12px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="engine.js"></script>
+<script src="tekenen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

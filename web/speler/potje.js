@@ -25,7 +25,7 @@
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
     tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', mijnenveger: 'Mijnenveger',
-    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten' };
+    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', radio: 'Radio', kogels: 'Kroonkogels' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };

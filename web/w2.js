@@ -554,6 +554,54 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         });
       }
     },
+    // Onderdelen van de telefoon voor Gereedschap (vanaf native 27); zonder de app doen ze niets.
+    // Radio (app vanaf native 28; webversie via radio/web.js). stand(): { s: 'uit'|'laadt'|'speelt'|'pauze'|'fout', reden, id,
+    // naam, titel, kort, vandaag (seconden geluisterd), dag }. Verandert er iets, dan komt gebeurtenis 'radio' met json langs.
+    radio: {
+      app: () => !!(native && native.radioStart),
+      stand() {
+        try {
+          if (native && native.radioStand) return JSON.parse(native.radioStand());
+          const w = window.__w2radio || (window.parent !== window && window.parent.__w2radio);
+          if (w) return w.stand();
+        } catch (e) { stil(e, 'radio'); }
+        return { s: 'uit' };
+      },
+      /** Klinkt de radio (of gaat hij zo klinken)? Dan zwijgt de muziek van spellen en kasteel. */
+      aan() { const s = this.stand().s; return s === 'speelt' || s === 'laadt'; },
+      /** plan = { zenders: [{id, naam, url}], i, kort } → 'ok', 'wifi', 'fout' of 'n/a' */
+      start(plan) {
+        try {
+          if (native) return native.radioStart ? native.radioStart(JSON.stringify(plan)) : 'n/a';
+          return window.W2RadioWeb ? window.W2RadioWeb.start(plan) : 'n/a';
+        } catch (e) { stil(e, 'radio'); return 'fout'; }
+      },
+      /** cmd = pauze, verder, volgende of stop */
+      doe(cmd) {
+        try {
+          if (native) { if (native.radioCmd) native.radioCmd(cmd); return; }
+          const w = window.__w2radio || (window.parent !== window && window.parent.__w2radio);
+          if (w) w.doe(cmd);
+        } catch (e) { stil(e, 'radio'); }
+      }
+    },
+    toestel: {
+      kan: () => !!(native && native.timerZet),
+      lamp(aan) { try { return !!(native && native.lamp && native.lamp(!!aan)); } catch (e) { return false; } },
+      /** Naam van je wifi: 'ok:<naam>', 'uit' (locatie staat uit), 'geen' of 'n/a'. vragen = eerst toestemming vragen als dat nodig is. */
+      wifi(vragen) {
+        if (!native || !native.wifiNaam) return Promise.resolve('n/a');
+        const nu = native.wifiNaam();
+        if (nu !== 'vraag' || !vragen) return Promise.resolve(nu);
+        return new Promise(res => {
+          const f = ev => { if (ev.type !== 'wifi') return; listeners.delete(f); res(ev.naam); };
+          listeners.add(f);
+          native.wifiVraag();
+        });
+      },
+      timerZet(id, op, naam) { try { return native && native.timerZet ? native.timerZet(id, op, naam || '') : 'n/a'; } catch (e) { return 'n/a'; } },
+      timerWeg(id) { try { if (native && native.timerWeg) native.timerWeg(id); } catch (e) { stil(e, 'timer'); } }
+    },
     // Agenda van de telefoon (vanaf native 25, Planten). status/vraag: 'ok', 'ask', 'blocked' of 'n/a'.
     // zet(id, [{k, titel, tekst, datum, tijd}]) zet precies deze afspraken neer en haalt eigen oude komende afspraken weg.
     agenda: {

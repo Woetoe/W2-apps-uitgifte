@@ -317,6 +317,7 @@ function renderHome() {
   app.innerHTML = `${groepChips(true)}${vd ? `<div class="card acc" id="verdw"><b>Bijna alles is in één keer verdwenen</b><div class="muted small" style="margin:4px 0 10px">Bij iemand in jullie groep zijn ${vd.n} dingen tegelijk weggehaald (lijsten, recepten of andere gedeelde dingen). Op deze telefoon staat alles nog. Was dat de bedoeling?</div><div class="btns"><button class="btn" data-vd="terug" type="button">Alles terugzetten</button><button class="btn q" data-vd="weg" type="button">Ook hier weghalen</button></div></div>` : ''}
     <div class="who">${m.map(x => `${av(x.id)}<span class="nm">${esc(x.naam)}${x.id === me().id ? ' <span class="muted small">(jij)</span>' : ''}</span>`).join('')}</div>
     ${alleen ? `<div class="card acc"><b>Nog niemand gekoppeld</b><div class="muted small" style="margin:4px 0 10px">${GROEP ? 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten en kosten. Op een iPhone kan het ook, via de webversie.' : 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten.'}</div><button class="btn" id="inv" type="button">Uitnodigen</button></div>` : ''}
+    ${oudeLijsten(sum.lijsten)}
     <div class="list">${ls.map(l => {
       const s = byId[l.id] || { open: 0, klaar: 0, laat: 0, nieuw: 0 };
       const sub = lijstSub(l, s);
@@ -678,6 +679,8 @@ async function kiesVerdwenen(vd) {
 app.addEventListener('click', async e => {
   const vd = e.target.closest('[data-vd]');
   if (vd) { await kiesVerdwenen(vd); return; }
+  const oud = e.target.closest('[data-oud]');
+  if (oud) { await oudKlik(oud); return; }
   if (view && view.kind === 'lijst') await lijstKlik(e);
 });
 /** Tik in een open lijst: aanpassen, voorstel kiezen, afvinken, filter, klaar tonen of opruimen. */

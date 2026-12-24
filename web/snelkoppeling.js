@@ -223,7 +223,7 @@
     if (!host) return;
     let t = null, sx = 0, sy = 0, lang = false;
     host.addEventListener('pointerdown', e => {
-      const el = e.target.closest('a.dcard, a.alle, a.samenhero');
+      const el = e.target.closest('a.lt, a.alle, a.samenhero');
       if (!el) return;
       sx = e.clientX; sy = e.clientY; lang = false;
       t = setTimeout(() => {
@@ -238,7 +238,7 @@
     host.addEventListener('pointermove', e => { if (t && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(t); t = null; } });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => host.addEventListener(ev, () => { clearTimeout(t); t = null; }));
     host.addEventListener('click', e => { if (lang) { lang = false; e.preventDefault(); e.stopPropagation(); } }, true);
-    host.addEventListener('contextmenu', e => { if (e.target.closest('a.dcard, a.alle, a.samenhero')) e.preventDefault(); });
+    host.addEventListener('contextmenu', e => { if (e.target.closest('a.lt, a.alle, a.samenhero')) e.preventDefault(); });
   }
 
   root.W2Snel = { open, uitElement, koppelSamen, kan: () => !inApp() || kanApp(), PAD, maakUrl, meeNemen };

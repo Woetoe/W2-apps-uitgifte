@@ -5,6 +5,24 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-24', titel: 'Radio, Gereedschap, Kroonrijk en nog drie nieuwe spellen',
+      punten: [
+        ['📱', 'Eerst even bijwerken', 'Voor de radio en een deel van het gereedschap heb je de nieuwe app-versie nodig. De app vraagt er vanzelf om, of ga naar Instellingen › Updates.'],
+        ['📻', 'Radio', 'Vijftien zenders die doorspelen terwijl je een spel doet of je scherm uitzet, met een balk onderin voor pauze, volgende en uit. Alleen op wifi, dus het kost geen bundel. Je vindt hem bij Persoonlijk.'],
+        ['🎧', 'Raad de hit', 'Vijf liedjes die op dat moment echt op de radio zijn. Wie hoor je, en hoe heet het? Hoe sneller, hoe meer punten. Alleen in de Android-app.'],
+        ['🧰', 'Gereedschap', 'Twintig hulpjes bij elkaar: timer, schaaktimer, stopwatch, kompas, waterpas, rekenmachine, rekening delen, darts en scorebord, zaklamp, en een QR-code waarmee bezoek zo op je wifi zit.'],
+        ['👑', 'Kroonrijk', 'Nieuw strategiespel. Laat je hofknechten verzamelen, bouw een rijk op, roep een held op en versla de Molratten en het Zwarte Hof. Tien levels, en losse potjes waarin je zelf je volk kiest. Pas op voor de draak! Installeer de nieuwe app-versie om liggend te spelen.'],
+        ['🔮', 'Kroonkogels', 'Schiet parels vanaf de kasteelmuur en houd de blokken tegen. Kronen geven een extra parel. Hoe ver kom jij?'],
+        ['🕷️', 'Spider', 'Het bekende kaartspel met acht rijen van heer tot aas, met één, twee of vier kleuren.'],
+        ['🖼️', 'Kunstkamer', 'De tweede wereld is open: Oud-Egypte, met vijftien nieuwe levels en vijftien werken voor je museum. Pas op voor de losse vloer: die draagt je maar één keer.'],
+        ['🌍', 'Wereldprik', 'Nieuwe werelden: eilanden in de Cariben en beroemde veldslagen. En je kunt de reizen van Darwin, Marco Polo en James Cook volgen.'],
+        ['🎁', 'Spullen', 'Nieuw bij Samen: wat je ergens hebt gevonden of gezien en wie het zou willen hebben. Een verrassing blijft op je eigen telefoon staan.'],
+        ['📋', 'Samen', 'Jullie lijsten staan nu als kleine tegels onder het kopje waar ze bij horen, met het aantal erop. Oude lijsten die al in de Voorraadkast staan, ruim je met één knop op.'],
+        ['🔤', 'Woordbord', 'Is de ander aan zet, dan kun je alvast letters op het bord uitproberen. Is de ander even weg, dan speel je gewoon door: je zet komt aan als jullie weer verbonden zijn. En je ziet altijd de laatste zet met de punten.'],
+        ['🏰', 'Royal Lounge Castle', 'Zet een echte radiozender op de jukebox in je kamer; bezoek hoort hem ook. Op vrijdagavond draait de feestzender in de Troonzaal. In de winkel staan een buizenradio, een kaarttafel met spin en een rek met kroonkogels.']
+      ]
+    },
+    {
       datum: '2026-12-23', titel: 'Nieuw startscherm, judo-examens, Bak Yourself en Planten',
       punten: [
         ['📱', 'Startscherm', 'Alles staat nu in groepen, dus je scrolt veel minder. Kies zelf je symbolen (Rustig of Plaatjes), zoek een onderdeel met het vergrootglas en zet je vier favorieten bij Snel naar. Een favoriet spel kies je nu door het ingedrukt te houden en op ☆ te tikken.'],

@@ -38,7 +38,7 @@ tone(520 - size * 55, 0.12, 'sine', 0.12, 0, 160 - size * 12);
 }
 /** Muziek hoort nu: geluid en muziek aan, een level loopt (niet op pauze) en de pagina is te zien. */
 function muziekGewenst() {
-return S.sound && S.music && view === 'game' && G && !G.paused && (G.phase === 'play' || G.phase === 'count' || G.phase === 'clear') && !document.hidden;
+return S.sound && S.music && !W2.radio.aan() && view === 'game' && G && !G.paused && (G.phase === 'play' || G.phase === 'count' || G.phase === 'clear') && !document.hidden;
 }
 function musicFor() {   // muziek alleen tijdens een level
 const want = muziekGewenst();

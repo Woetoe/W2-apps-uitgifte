@@ -11,15 +11,17 @@
 (function (root) {
   'use strict';
 
+  /** De zenders onder de deuntjes op de jukebox. */
+  const zenderRijen = (ZR, nu, esc) => `<h3 style="margin:14px 0 6px">Echte radio <small class="muted">alleen op wifi</small></h3><div class="lijst">${ZR.ZENDERS.map((z, k) => { const i = k + ZR.JUKE; return `<div class="rij2 ${nu === i ? 'ik' : ''}"><div class="pk" style="font-size:22px;width:34px">📻</div><div class="t"><b>${esc(z.naam)}</b></div><button class="btn q" type="button" data-nr="${i}">${nu === i ? 'Speelt' : 'Kies'}</button></div>`; }).join('')}</div>`;
   /** bladen en tafels van de uitbreiding (uit W2KasteelMeer). Elke functie krijgt cs mee: de gedeelde stand van W2KasteelMeer. */
   const MEER = {
     jukeboxBlad(cs) {
       const { ctx, esc, geluidAan, ik, muziekBij, N, S, toast, U } = cs;
       const NR = root.W2KasteelMuziek.NUMMERS, ST = root.W2KasteelMuziek.STIJLEN;
       const eigen = S.zaalId === 'k-' + ik.id, taverne = S.zaalId === 'taverne';
-      const nu = eigen ? (+((S.kamer || {}).j) | 0) : taverne ? S.taverneNummer : null;
+      const ZR = root.W2Zenders, nu = taverne ? S.taverneNummer : +((S.kamer || {}).j) | 0;
       const html = `<div class="lijst">${NR.map((s, i) => `<div class="rij2 ${nu === i ? 'ik' : ''}"><div class="pk" style="font-size:22px;width:34px">${['🎷', '🪩', '🏰', '👾', '🌙'][i] || '🎵'}</div><div class="t"><b>${esc(ST[s].naam)}</b></div><button class="btn q" type="button" data-nr="${i}">${nu === i ? 'Speelt' : 'Kies'}</button></div>`).join('')}</div>
-        <p class="muted small" style="margin:0">${eigen ? 'Bezoekers horen dit nummer ook in je kamer.' : taverne ? 'Alleen jij hoort wat je kiest; de anderen kiezen zelf.' : 'Dit is de jukebox van iemand anders: luister maar mee.'}${geluidAan() ? '' : ' Je muziek staat uit (🔇 bovenin).'}</p>`;
+        <p class="muted small" style="margin:0">${eigen ? 'Bezoekers horen dit nummer ook in je kamer.' : taverne ? 'Alleen jij hoort wat je kiest; de anderen kiezen zelf.' : 'Dit is de jukebox van iemand anders: luister maar mee.'}${geluidAan() ? '' : ' Je muziek staat uit (🔇 bovenin).'}</p>${eigen || nu >= ZR.JUKE ? zenderRijen(ZR, nu, esc) : ''}`;
       if (!eigen && !taverne) { U.sheet('🎵 Jukebox', html.replace(/<button[^>]*>[^<]*<\/button>/g, ''), [{ label: 'Sluiten', value: null, kind: 'q' }]); return; }
       const b = U.sheet('🎵 Jukebox', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.el.addEventListener('click', async e => {
@@ -27,7 +29,7 @@
         const i = +k.dataset.nr;
         if (taverne) { S.taverneNummer = i; muziekBij(); b.close(); toast('🎵 ' + ST[NR[i]].naam); return; }
         const kamer = Object.assign({}, S.kamer || {}, { j: i });
-        try { await N.kamer(ik.id, kamer); S.kamer = kamer; if (S.alles) S.alles.kamers[ik.id] = kamer; muziekBij(); b.close(); toast('🎵 ' + ST[NR[i]].naam); }
+        try { await N.kamer(ik.id, kamer); S.kamer = kamer; if (S.alles) S.alles.kamers[ik.id] = kamer; muziekBij(); b.close(); const z = ZR.vanJuke(i); toast(z ? '📻 ' + z.naam + ' (alleen op wifi)' : '🎵 ' + ST[NR[i]].naam); }
         catch (x) { if (x.regels) ctx.regelsMelding(); else toast('Niet bewaard: geen internet?'); }
       });
     },
@@ -712,7 +714,13 @@
     // ================================================================== muziek
     const MZ = root.W2KasteelMuziek ? root.W2KasteelMuziek.maak() : null;
     const geluidAan = () => instel.geluid !== false;
-    function muziekBij() { if (MZ && S.zaalId) MZ.speel(stijlVoor(S.zaalId)); }
+    const RAD = root.W2KasteelRadio ? root.W2KasteelRadio.maak(() => muziekBij()) : null;
+    function muziekBij() {
+      if (!MZ || !S.zaalId) return;
+      // een zender op de jukebox of je eigen radio gaat voor op de deuntjes
+      if (RAD && RAD.zet(geluidAan() && !document.hidden ? root.W2KasteelRadio.zenderVoor(S.zaalId, S.kamer, W) : null)) MZ.stop(); else MZ.speel(stijlVoor(S.zaalId));
+    }
+    document.addEventListener('visibilitychange', muziekBij);
     geluidOpzet(MZ, { bewaarInstel, geluidAan, instel, muziekBij, toast });
 
     // ================================================================== tafels: in de speelzaal en in een kamer

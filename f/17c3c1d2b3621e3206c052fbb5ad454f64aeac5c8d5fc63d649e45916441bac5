@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gereedschap</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1 id="title">Gereedschap</h1></div>
+<main class="page" id="app"></main>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="qrcode.js"></script>
+<script src="jsqr.js"></script>
+<script src="reken.js"></script>
+<script src="basis.js"></script>
+<script src="tijd.js"></script>
+<script src="tellen.js"></script>
+<script src="meten.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

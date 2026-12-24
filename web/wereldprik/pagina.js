@@ -171,7 +171,7 @@ function thuis() {
   };
   tekenHs();
 }
-const ICON = { europa: '🏰', wereld: '🗺️', nederland: '🌷', wonderen: '🏛️', landen: '🧭' };
+const ICON = { europa: '🏰', wereld: '🗺️', nederland: '🌷', wonderen: '🏛️', cariben: '🦜', veldslagen: '⚔️', landen: '🧭' };
 const LOGO = `<svg viewBox="0 0 84 84" aria-hidden="true"><defs><radialGradient id="lg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#1d5a8f"/><stop offset="1" stop-color="#0a2542"/></radialGradient></defs>
   <circle cx="40" cy="44" r="32" fill="url(#lg)"/><path d="M18 34c6-6 14-4 18 0s4 10 10 10 10 6 8 12-10 8-14 4-10-2-14-6-12-14-8-20zM52 20c6 0 12 4 14 10-4 2-8-2-12-2s-6-6-2-8z" fill="#d8c79c"/>
   <circle cx="40" cy="44" r="32" fill="none" stroke="#9cc4f066" stroke-width="1.5"/>

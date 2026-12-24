@@ -278,6 +278,56 @@
     ['Taj Mahal', 'India', 27.175, 78.042, 'Het marmer verkleurt met het licht: roze in de ochtend, wit overdag en goud bij maanlicht.']
   ];
 
+  const CARIBEN = [
+    ['Havana', 'Cuba', 23.113, -82.366, 'De Malecón, de zeeboulevard, is ongeveer acht kilometer lang. Bij harde wind slaan de golven over de weg.'],
+    ['Willemstad (Curaçao)', 'Koninkrijk der Nederlanden', 12.108, -68.935, 'De drijvende Koningin Emmabrug zwaait in zijn geheel opzij als er een schip langs moet.'],
+    ['Oranjestad (Aruba)', 'Koninkrijk der Nederlanden', 12.519, -70.037, 'De divi-divibomen op Aruba groeien scheef: ze wijzen met de passaatwind mee.'],
+    ['Kralendijk (Bonaire)', 'Caribisch Nederland', 12.151, -68.277, 'De hele zee rond Bonaire is sinds 1979 beschermd als onderwaterpark.'],
+    ['Kingston', 'Jamaica', 17.971, -76.793, 'Hier groeide de reggae: Bob Marley nam er zijn muziek op en zijn huis is nu een museum.'],
+    ['Santo Domingo', 'Dominicaanse Republiek', 18.473, -69.892, 'De oudste nog bewoonde stad die Europeanen in Amerika stichtten, met de eerste kathedraal van het werelddeel.'],
+    ['Port-au-Prince', 'Haïti', 18.543, -72.339, 'Haïti werd in 1804 onafhankelijk, nadat slaafgemaakten in opstand kwamen en het leger van Napoleon versloegen.'],
+    ['San Juan (Puerto Rico)', 'Verenigde Staten', 18.466, -66.106, 'Het fort El Morro bewaakt al sinds de zestiende eeuw de ingang van de haven.'],
+    ['Nassau', 'Bahama\'s', 25.060, -77.345, 'Rond 1715 hadden piraten het hier voor het zeggen. Ook Zwartbaard gebruikte Nassau als basis.'],
+    ['Bridgetown', 'Barbados', 13.097, -59.614, 'George Washington, later de eerste president van de VS, was hier in 1751. Het was zijn enige reis over zee.'],
+    ['Philipsburg (Sint Maarten)', 'Koninkrijk der Nederlanden', 18.026, -63.046, 'Het eiland is half Nederlands en half Frans, en je loopt zo de grens over.'],
+    ['Port of Spain', 'Trinidad en Tobago', 10.655, -61.502, 'De steelpan is op Trinidad uitgevonden: een muziekinstrument van een olievat.'],
+    ['Castries', 'Saint Lucia', 14.010, -60.988, 'Saint Lucia wisselde veertien keer van eigenaar tussen Engelsen en Fransen.'],
+    ['Saint George\'s', 'Grenada', 12.056, -61.749, 'Grenada heet het specerijeneiland. Er staat zelfs een nootmuskaat op de vlag.'],
+    ['Roseau', 'Dominica', 15.301, -61.388, 'Op Dominica ligt Boiling Lake, een meer dat door hete gassen uit de grond echt staat te borrelen.'],
+    ['Montego Bay', 'Jamaica', 18.471, -77.919, 'De badplaats aan de noordkust. In de buurt ligt Rose Hall, een landhuis met een bekend spookverhaal.'],
+    ['Santiago de Cuba', 'Cuba', 20.021, -75.829, 'De tweede stad van Cuba, dicht bij de bergen waar Fidel Castro zijn opstand begon.'],
+    ['Punta Cana', 'Dominicaanse Republiek', 18.582, -68.405, 'Tot rond 1970 was dit vooral oerwoud. Nu staat hier het ene hotel naast het andere.'],
+    ['The Bottom (Saba)', 'Caribisch Nederland', 17.626, -63.249, 'De Mount Scenery op Saba is met zo\'n 870 meter de hoogste berg van Nederland.'],
+    ['Oranjestad (Sint Eustatius)', 'Caribisch Nederland', 17.482, -62.985, 'In 1776 beantwoordde het fort als eerste de saluutschoten van een schip onder de nieuwe Amerikaanse vlag.']
+  ];
+  const VELDSLAGEN = [
+    ['Slag bij Waterloo (1815)', 'België', 50.680, 4.412, 'Napoleon verloor hier zijn laatste slag, tegen Wellington en Blücher.'],
+    ['D-Day: Omaha Beach (1944)', 'Frankrijk', 49.370, -0.870, 'Op 6 juni 1944 landden de geallieerden op vijf stranden in Normandië. Omaha was het zwaarst verdedigd.'],
+    ['Slag om Arnhem (1944)', 'Nederland', 51.975, 5.911, 'De brug bleek een brug te ver: de geallieerden konden hem niet houden.'],
+    ['Pearl Harbor (1941)', 'Verenigde Staten', 21.365, -157.950, 'Door de Japanse aanval op 7 december 1941 raakten de Verenigde Staten in de oorlog.'],
+    ['Slag om Stalingrad (1942–1943)', 'Rusland', 48.708, 44.513, 'De stad heet nu Volgograd. Het Duitse Zesde Leger gaf zich hier over, een keerpunt in de oorlog.'],
+    ['Slag bij Hastings (1066)', 'Verenigd Koninkrijk', 50.912, 0.487, 'Willem de Veroveraar versloeg koning Harold. Het tapijt van Bayeux laat het hele verhaal zien.'],
+    ['Slag bij Nieuwpoort (1600)', 'België', 51.130, 2.760, 'Prins Maurits won op het strand van de Spanjaarden, maar trok daarna toch weer terug.'],
+    ['Slag bij Marathon (490 v.Chr.)', 'Griekenland', 38.118, 23.978, 'Volgens het verhaal rende een bode met het nieuws naar Athene. Daar komt de hardloopwedstrijd vandaan.'],
+    ['Slag bij Gettysburg (1863)', 'Verenigde Staten', 39.811, -77.225, 'De bloedigste slag van de Amerikaanse Burgeroorlog duurde drie dagen.'],
+    ['Slag om Gallipoli (1915)', 'Turkije', 40.240, 26.290, 'Australië en Nieuw-Zeeland herdenken hun soldaten nog elk jaar op 25 april: Anzac Day.'],
+    ['Slag bij Thermopylae (480 v.Chr.)', 'Griekenland', 38.796, 22.537, 'De Spartaanse koning Leonidas hield met een kleine groep Grieken een smalle pas bezet tegen het Perzische leger.'],
+    ['Slag bij Austerlitz (1805)', 'Tsjechië', 49.128, 16.763, 'Napoleon versloeg er Russen en Oostenrijkers, precies een jaar na zijn kroning tot keizer.'],
+    ['Slag bij Borodino (1812)', 'Rusland', 55.520, 35.822, 'Na deze zware slag lag de weg naar Moskou open voor Napoleon.'],
+    ['Slag bij Azincourt (1415)', 'Frankrijk', 50.463, 2.141, 'Engelse boogschutters versloegen in de modder een veel groter Frans leger met ridders.'],
+    ['Slag bij El Alamein (1942)', 'Egypte', 30.830, 28.950, 'Montgomery hield hier Rommel tegen, op weg naar het Suezkanaal.'],
+    ['Slag bij Passendale (1917)', 'België', 50.900, 3.021, 'Door de regen veranderde het slagveld in een moeras waarin soldaten en paarden verdronken.'],
+    ['Slag aan de Little Bighorn (1876)', 'Verenigde Staten', 45.570, -107.430, 'Lakota en Cheyenne versloegen generaal Custer. Sitting Bull en Crazy Horse waren er leiders.'],
+    ['Slag bij Isandlwana (1879)', 'Zuid-Afrika', -28.359, 30.651, 'Een leger van Zoeloes versloeg hier een Britse troepenmacht met moderne geweren.'],
+    ['Slag op het Merelveld (1389)', 'Kosovo', 42.690, 21.120, 'Zowel de Servische vorst Lazar als de Ottomaanse sultan Murad kwam om.'],
+    ['Slag om Iwo Jima (1945)', 'Japan', 24.780, 141.320, 'De foto van mariniers die hier de vlag planten werd een van de bekendste van de oorlog.'],
+    ['Slag bij Cannae (216 v.Chr.)', 'Italië', 41.306, 16.132, 'Hannibal omsingelde met een kleiner leger de Romeinen. Officieren bestuderen het nog steeds.'],
+    ['Slag bij Gaugamela (331 v.Chr.)', 'Irak', 36.560, 43.440, 'Alexander de Grote versloeg hier de Perzische koning Darius III.'],
+    ['Slag bij Dien Bien Phu (1954)', 'Vietnam', 21.386, 103.017, 'Na deze nederlaag gaf Frankrijk zijn kolonies in Indochina op.'],
+    ['Slag bij Sekigahara (1600)', 'Japan', 35.366, 136.467, 'Door deze overwinning kreeg de familie Tokugawa de macht over Japan, voor ruim 250 jaar.'],
+    ['Slag in het Teutoburgerwoud (9 n.Chr.)', 'Duitsland', 52.408, 8.129, 'Germanen onder Arminius vernietigden drie Romeinse legioenen, vermoedelijk hier bij Kalkriese.']
+  ];
+
   // ---- reizen door de geschiedenis (in volgorde, met datum)
   const REIZEN = [
     { id: 'bly', naam: 'Nellie Bly: in 72 dagen rond de wereld', jaar: '1889–1890', kleur: '#e5533d',
@@ -331,6 +381,50 @@
         ['Tidore', 'Indonesië', 0.680, 127.400, 'november 1521', 'Eindelijk bij de specerijeneilanden. Ze laadden de schepen vol met kruidnagel.'],
         ['Kaap de Goede Hoop', 'Zuid-Afrika', -34.357, 18.474, 'mei 1522', 'Onder leiding van Juan Sebastián Elcano voer de Victoria, het laatste schip, rond Afrika naar huis.'],
         ['Sanlúcar de Barrameda', 'Spanje', 36.778, -6.352, '6 september 1522', 'Na bijna drie jaar kwam de Victoria terug met achttien man. Ze waren als eersten de wereld rond gevaren.']
+      ] },
+    { id: 'darwin', naam: 'Charles Darwin met de Beagle', jaar: '1831–1836', kleur: '#4f9d69',
+      intro: 'Charles Darwin was 22 toen hij als onderzoeker meeging op het schip de Beagle. De reis zou twee jaar duren; het werden er bijna vijf.',
+      stops: [
+        ['Plymouth', 'Verenigd Koninkrijk', 50.371, -4.142, '27 december 1831', 'Na weken wachten op goed weer vertrok de Beagle. Darwin werd meteen zeeziek, en dat bleef hij de hele reis.'],
+        ['Santiago (Kaapverdië)', 'Kaapverdië', 14.920, -23.510, 'januari 1832', 'Hoog in een rotswand zag hij een witte laag met schelpen. Dit stuk land had dus ooit onder water gelegen.'],
+        ['Salvador', 'Brazilië', -12.971, -38.511, 'februari 1832', 'Zijn eerste wandeling in een tropisch bos. Hij schreef dat hij er stil van werd.'],
+        ['Punta Alta', 'Argentinië', -38.880, -62.075, 'september 1832', 'In een klif vond hij botten van reusachtige uitgestorven dieren, zoals grondluiaards zo groot als een olifant.'],
+        ['Vuurland', 'Argentinië', -54.800, -68.300, 'januari 1833', 'De Beagle bracht drie Vuurlanders terug die kapitein FitzRoy eerder had meegenomen naar Engeland.'],
+        ['Valdivia', 'Chili', -39.814, -73.246, '20 februari 1835', 'Darwin lag in het bos te rusten toen een zware aardbeving begon. Later zag hij dat de kust omhoog was gekomen.'],
+        ['Galápagoseilanden', 'Ecuador', -0.743, -90.313, 'september 1835', 'Per eiland leken de spotlijsters net iets anders. Pas thuis begreep hij hoe belangrijk dat was.'],
+        ['Tahiti', 'Frans-Polynesië', -17.650, -149.430, 'november 1835', 'Vanaf een berg keek hij neer op het rif rond het eiland Moorea en dacht na over hoe koraaleilanden ontstaan.'],
+        ['Sydney', 'Australië', -33.857, 151.215, 'januari 1836', 'In de Blue Mountains zag hij vogelbekdieren en vroeg hij zich af waarom de dieren hier zo anders zijn.'],
+        ['Kaapstad', 'Zuid-Afrika', -33.925, 18.424, 'juni 1836', 'Hij ging op bezoek bij de beroemde sterrenkundige John Herschel.'],
+        ['Falmouth', 'Verenigd Koninkrijk', 50.153, -5.066, '2 oktober 1836', 'Terug in Engeland. Pas 23 jaar later verscheen zijn boek over het ontstaan van soorten.']
+      ] },
+    { id: 'polo', naam: 'Marco Polo naar het hof van Kublai Khan', jaar: '1271–1295', kleur: '#d9822b',
+      intro: 'Marco Polo was 17 toen hij met zijn vader en oom uit Venetië vertrok. Pas 24 jaar later kwam hij terug. Niet alles uit zijn boek is zeker, maar het verhaal is er niet minder om.',
+      stops: [
+        ['Venetië', 'Italië', 45.440, 12.316, '1271', 'Vader Niccolò en oom Maffeo waren al eens bij de grote khan geweest. Nu mocht Marco mee.'],
+        ['Akko', 'Israël', 32.928, 35.076, '1271', 'De havenstad van de kruisvaarders. Hier kregen ze brieven van de nieuwe paus mee voor de khan.'],
+        ['Hormuz', 'Iran', 27.100, 56.450, 'rond 1272', 'Ze wilden per schip verder, maar vonden de boten zo wrak dat ze toch over land gingen.'],
+        ['Balkh', 'Afghanistan', 36.758, 66.899, 'rond 1273', 'Ooit een grote, rijke stad. Marco zag vooral de ruïnes die het leger van Dzjengis Khan had achtergelaten.'],
+        ['Kashgar', 'China', 39.470, 75.990, 'rond 1274', 'Na de tocht over het hoge Pamirgebergte: een oase met tuinen en wijngaarden aan de Zijderoute.'],
+        ['Dunhuang', 'China', 40.142, 94.662, 'rond 1274', 'Hier eindigde de woestijn. Marco vertelde dat reizigers daar stemmen van geesten hoorden.'],
+        ['Shangdu', 'China', 42.360, 116.180, 'rond 1275', 'In het zomerpaleis ontmoette hij Kublai Khan. Die stuurde hem jarenlang als gezant door zijn rijk.'],
+        ['Hangzhou', 'China', 30.250, 120.170, 'rond 1280', 'Volgens Marco de mooiste stad van de wereld, vol grachten en bruggen. Voor een Venetiaan zegt dat wat.'],
+        ['Quanzhou', 'China', 24.910, 118.590, 'rond 1292', 'Met een vloot vertrok hij om een Mongoolse prinses naar haar bruidegom in Perzië te brengen.'],
+        ['Sumatra', 'Indonesië', 5.100, 97.200, 'rond 1292', 'Vijf maanden wachtten ze hier op de goede wind. Marco zag een eenhoorn: dat was een neushoorn.'],
+        ['Venetië', 'Italië', 45.440, 12.316, '1295', 'Na 24 jaar thuis. Kort daarna vertelde hij zijn verhaal in een gevangenis in Genua aan een schrijver.']
+      ] },
+    { id: 'cook', naam: 'James Cook met de Endeavour', jaar: '1768–1771', kleur: '#3f6fb5',
+      intro: 'Officieel ging James Cook naar Tahiti om de planeet Venus voor de zon langs te zien gaan. In een verzegelde envelop zat zijn tweede opdracht: zoek het onbekende Zuidland.',
+      stops: [
+        ['Plymouth', 'Verenigd Koninkrijk', 50.371, -4.142, 'augustus 1768', 'De Endeavour was een omgebouwd kolenschip, met bijna honderd man en een geit aan boord.'],
+        ['Madeira', 'Portugal', 32.650, -16.910, 'september 1768', 'Ze laadden duizenden liters wijn, en ook veel uien. Cook lette streng op gezond eten tegen scheurbuik.'],
+        ['Rio de Janeiro', 'Brazilië', -22.907, -43.173, 'november 1768', 'De onderkoning vertrouwde het niet en dacht dat het smokkelaars waren. Bijna niemand mocht aan land.'],
+        ['Tahiti', 'Frans-Polynesië', -17.500, -149.490, '3 juni 1769', 'Hier zagen ze Venus voor de zon langs gaan. Daarna ging de geheime envelop open.'],
+        ['Gisborne', 'Nieuw-Zeeland', -38.670, 178.020, 'oktober 1769', 'De eerste landing in Nieuw-Zeeland. Cook voer daarna om beide eilanden heen en tekende een verrassend goede kaart.'],
+        ['Botany Bay', 'Australië', -34.000, 151.220, 'april 1770', 'De plantkundigen vonden zo veel nieuwe planten dat de baai ernaar genoemd werd.'],
+        ['Cooktown', 'Australië', -15.470, 145.250, 'juni 1770', 'De Endeavour liep op het Groot Barrièrerif. Hier werd het schip gerepareerd en zagen ze kangoeroes.'],
+        ['Batavia', 'Indonesië', -6.130, 106.810, 'oktober 1770', 'Tot dan was bijna niemand aan ziekte gestorven. In Batavia kregen velen malaria en dysenterie.'],
+        ['Kaapstad', 'Zuid-Afrika', -33.925, 18.424, 'maart 1771', 'Een pauze om de zieken te laten opknappen, voor het laatste stuk naar huis.'],
+        ['Deal', 'Verenigd Koninkrijk', 51.223, 1.403, 'juli 1771', 'Na bijna drie jaar terug. Cook maakte nog twee grote reizen; in 1779 werd hij op Hawaï gedood.']
       ] }
   ];
 
@@ -340,6 +434,8 @@
     { id: 'wereld', naam: 'Hoofdsteden van de wereld', sub: '10 hoofdsteden buiten Europa', items: WERELD.map(row), rondes: 10, schaal: { vol: 25, k: 1300 } },
     { id: 'nederland', naam: 'Nederland', sub: '10 steden en plekken, streng gerekend', items: NEDERLAND.map(row), rondes: 10, schaal: { vol: 2, k: 45 }, start: { lat: 52.15, lon: 5.35, zoom: 42 } },
     { id: 'wonderen', naam: 'Wereldwonderen', sub: 'De 7 oude en de 7 nieuwe', items: WONDEREN.map(row), rondes: 14, schaal: { vol: 25, k: 1300 } },
+    { id: 'cariben', naam: 'De Cariben', sub: '10 plekken tussen Cuba en Curaçao', items: CARIBEN.map(row), rondes: 10, schaal: { vol: 20, k: 450 }, start: { lat: 17.5, lon: -72, zoom: 4 } },
+    { id: 'veldslagen', naam: 'Beroemde veldslagen', sub: '10 slagen, van Marathon tot Arnhem', items: VELDSLAGEN.map(row), rondes: 10, schaal: { vol: 20, k: 900 } },
     { id: 'landen', naam: 'Landen van de wereld', sub: '10 landen: tik erin', landen: true, rondes: 10, schaal: { vol: 0, k: 800 } }
   ];
 

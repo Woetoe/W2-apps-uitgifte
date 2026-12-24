@@ -94,6 +94,7 @@ step: () => tone(180, 0.05, 'triangle', 0.05),
 push: () => tone(90, 0.12, 'square', 0.08),
 pick: () => { tone(880, 0.12, 'sine', 0.12); tone(1320, 0.18, 'sine', 0.1, 0.08); },
 key: () => { tone(1200, 0.08, 'triangle', 0.08); tone(1600, 0.1, 'triangle', 0.07, 0.06); },
+sink: () => { tone(90, 0.22, 'triangle', 0.07); tone(60, 0.3, 'triangle', 0.06, 0.06); },
 door: () => { tone(140, 0.2, 'sawtooth', 0.05); tone(110, 0.25, 'sawtooth', 0.04, 0.1); },
 click: () => tone(2400, 0.03, 'square', 0.06),
 hit: () => { tone(1800, 0.04, 'square', 0.08); tone(900, 0.08, 'triangle', 0.08, 0.03); },
@@ -169,7 +170,7 @@ if (ph.mode === 'sluip') {
   run.o = K.createKluis(Object.assign({}, ph.cfg, { maxMiss: left })); run.fx = { hit: 0, miss: 0 };
 } else if (ph.mode === 'gang') {
   run.o = K.createGang(Object.assign({}, ph.cfg, { maxAlarm: left }));
-  run.gimgs = ['melkmeisje', 'drinker', 'cavalier', 'flora', 'geograaf', 'liefdesbrief'].map(img);
+  run.gimgs = (run.n > 15 ? ['scarabee', 'kat', 'ibis', 'valk', 'oog', 'nijlpaard'] : ['melkmeisje', 'drinker', 'cavalier', 'flora', 'geograaf', 'liefdesbrief']).map(img);
 }
 }
 
@@ -295,7 +296,7 @@ if (!ctx || !run) return;
 if (run.mode === 'sluip') drawGrid();
 else if (run.mode === 'schuif') drawSchuif();
 else if (run.mode === 'kluis') A.dial(ctx, CW, CH, run.o, run.fx);
-else if (run.mode === 'gang') A.corridor(ctx, CW, CH, run.o, run.gimgs, performance.now() / 1000);
+else if (run.mode === 'gang') A.corridor(ctx, CW, CH, run.o, run.gimgs, performance.now() / 1000, run.n > 15);
 }
 
 /* ---------------- sluipen */
@@ -323,7 +324,7 @@ if (s.status === 'play' && s.frozen === 0) {
 }
 A.grid(ctx, CW, CH, {
   g, ts: L.ts, ox: L.ox, oy: L.oy, pos, dir: run.dir, guards, crates, lit, next, hint: run.hint ? run.hint.cells : null,
-  img: IMG[run.l.work], t: now / 1000, art: s.art, purse: s.purse, taken: s.taken, opened: s.opened, gatesOpen: K.gatesOpen(g, s), caught: s.status === 'caught', flash: s.status === 'caught'
+  img: IMG[run.l.work], t: now / 1000, art: s.art, purse: s.purse, taken: s.taken, opened: s.opened, gatesOpen: K.gatesOpen(g, s), sunk: s.sunk, zand: run.n > 15, caught: s.status === 'caught', flash: s.status === 'caught'
 });
 }
 function gridMove(act) {
@@ -333,6 +334,7 @@ const { s, ev } = K.gridStep(run.g, s0, act, tools);
 if (ev.invalid) {
   if (ev.events.includes('locked')) say('Op slot. Zoek een sleutel' + (K.toolsUnlocked(P).includes('sleutel') ? ' of neem een lopersleutel mee' : ''), true);
   else if (ev.events.includes('gate')) say('Het hek is dicht. Zet een kist op de drukplaat');
+  else if (ev.events.includes('hole')) say('Daar is de vloer al weggezakt', true);
   else if (ev.events.includes('stuck')) say('De kist kan daar niet heen');
   buzz(15);
   return;
@@ -346,6 +348,7 @@ if (run.hint) { if (run.hint.acts[0] === act) { run.hint.acts.shift(); run.hint.
 const e = ev.events;
 if (e.includes('push')) sfx('push'); else sfx('step');
 if (e.includes('door')) sfx('door');
+if (e.includes('sink')) { sfx('sink'); buzz(12); if (s.status === 'play' && K.vastgelopen(run.g, s)) say('De weg is weggezakt. Begin opnieuw via de pauzeknop.', true); }
 if (e.includes('gateopen')) { say('Het hek gaat open', false, true); sfx('key'); }
 if (e.includes('gateclose')) say('Het hek gaat weer dicht');
 if (e.includes('key')) { say('Sleutel gepakt', false, true); sfx('key'); }

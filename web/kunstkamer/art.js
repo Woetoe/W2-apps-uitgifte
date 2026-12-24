@@ -76,12 +76,27 @@
   /* Eén vakje vloer met wat erop ligt (uitgang, slot, deur, hek). */
   /** Lamp boven een zone: aan, knipperend (waarschuwing) of uit. */
   const lampKleur = (st, flick) => (st === 'on' ? '#ffe28a' : flick ? '#c9a752' : '#4a3f2c');
+  /** Losse vloer: gebarsten tegel, of het gat in het zand als hij al is weggezakt. */
+  function losseVloer(ctx, px, py, ts, weg, i) {
+    if (weg) {
+      ctx.fillStyle = '#20150b'; ctx.fillRect(px + 1, py + 1, ts - 2, ts - 2);
+      ctx.fillStyle = '#4b3518'; ctx.beginPath(); ctx.moveTo(px + 1, py + ts - 1); ctx.lineTo(px + 1, py + ts * 0.72); ctx.quadraticCurveTo(px + ts * 0.5, py + ts * 0.5, px + ts - 1, py + ts * 0.78); ctx.lineTo(px + ts - 1, py + ts - 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(px + 1, py + 1, ts - 2, ts * 0.16);
+      return;
+    }
+    ctx.fillStyle = '#c79f5f'; ctx.fillRect(px + ts * 0.06, py + ts * 0.06, ts * 0.88, ts * 0.88);
+    ctx.save(); ctx.translate(px + ts / 2, py + ts / 2); ctx.rotate((i % 4) * Math.PI / 2);
+    ctx.strokeStyle = '#5b3d17'; ctx.lineWidth = Math.max(1.5, ts * 0.05); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-ts * 0.42, -ts * 0.2); ctx.lineTo(-ts * 0.16, -ts * 0.08); ctx.lineTo(-ts * 0.04, ts * 0.12); ctx.lineTo(ts * 0.2, ts * 0.08); ctx.lineTo(ts * 0.42, ts * 0.28);
+    ctx.moveTo(-ts * 0.16, -ts * 0.08); ctx.lineTo(ts * 0.06, -ts * 0.4); ctx.moveTo(-ts * 0.04, ts * 0.12); ctx.lineTo(-ts * 0.16, ts * 0.42); ctx.stroke(); ctx.restore();
+  }
   function vloerTegel(ctx, v, x, y, gates) {
     const g = v.g, ts = v.ts, ox = v.ox, oy = v.oy;
     const i = y * g.w + x, b = g.base[i], px = ox + x * ts, py = oy + y * ts;
     if (b === ' ' || b === '#') return;
     // vloer: geblokt marmer zoals bij Vermeer
-    ctx.fillStyle = (x + y) % 2 ? C.floorA : C.floorB; ctx.fillRect(px, py, ts, ts);
+    ctx.fillStyle = v.zand ? ((x + y) % 2 ? '#8f7145' : '#7f6239') : (x + y) % 2 ? C.floorA : C.floorB; ctx.fillRect(px, py, ts, ts);
+    if (b === '~') losseVloer(ctx, px, py, ts, (v.sunk || []).includes(i), i);
     if (g.route.has(i)) { ctx.fillStyle = 'rgba(160,190,255,.10)'; ctx.beginPath(); ctx.arc(px + ts / 2, py + ts / 2, ts * 0.08, 0, Math.PI * 2); ctx.fill(); }
     if (b === 'E') {
       ctx.fillStyle = 'rgba(111,191,115,.22)'; ctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
@@ -156,10 +171,10 @@
     for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
       const i = y * g.w + x; if (g.base[i] !== '#') continue;
       const px = ox + x * ts, py = oy + y * ts;
-      ctx.fillStyle = C.wallFace; ctx.fillRect(px, py, ts, ts);
+      ctx.fillStyle = v.zand ? '#2a1c0c' : C.wallFace; ctx.fillRect(px, py, ts, ts);
       const below = y + 1 < g.h ? g.base[i + g.w] : '#';
-      ctx.fillStyle = C.wallTop; ctx.fillRect(px, py, ts, below === '#' || below === ' ' ? ts : ts * 0.72);
-      ctx.strokeStyle = C.wallLine; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, (below === '#' || below === ' ' ? ts : ts * 0.72) - 1);
+      ctx.fillStyle = v.zand ? '#46310f' : C.wallTop; ctx.fillRect(px, py, ts, below === '#' || below === ' ' ? ts : ts * 0.72);
+      ctx.strokeStyle = v.zand ? '#6d5022' : C.wallLine; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, ts - 1, (below === '#' || below === ' ' ? ts : ts * 0.72) - 1);
     }
     // licht van de lantaarns
     v.lit.forEach(i => {
@@ -238,18 +253,18 @@
   }
 
   /* ---------------- de gang (zijaanzicht, camera volgt de dief) */
-  function corridor(ctx, W, H, gm, imgs, t) {
+  function corridor(ctx, W, H, gm, imgs, t, zand) {
     const scale = W / 46;                  // 46 eenheden in beeld
     const cam = Math.max(0, Math.min(gm.len + 6 - 46, gm.x - 14));
     const X = u => (u - cam) * scale;
     const floorY = H * 0.78, ceilY = H * 0.1;
     // muur
     const wall = ctx.createLinearGradient(0, ceilY, 0, floorY);
-    wall.addColorStop(0, '#2b1f17'); wall.addColorStop(1, '#3a2a1e');
+    wall.addColorStop(0, zand ? '#5c4220' : '#2b1f17'); wall.addColorStop(1, zand ? '#7d5c2e' : '#3a2a1e');
     ctx.fillStyle = '#120d09'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = wall; ctx.fillRect(0, ceilY, W, floorY - ceilY);
     // lambrisering
-    ctx.fillStyle = '#24170f'; ctx.fillRect(0, floorY - H * 0.12, W, H * 0.12);
+    ctx.fillStyle = zand ? '#1f4a63' : '#24170f'; ctx.fillRect(0, floorY - H * 0.12, W, H * 0.12);
     // schilderijen aan de muur (elke 11 eenheden)
     for (let u = 4; u < gm.len + 10; u += 11) {
       const x = X(u); if (x < -80 || x > W + 80) continue;

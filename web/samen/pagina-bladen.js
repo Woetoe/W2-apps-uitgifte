@@ -1,8 +1,8 @@
 // samen: de bladen van de pagina (lijst maken of aanpassen, item aanpassen, uitnodigen, instellingen). Uit pagina.js;
 // wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken.
 /* global $, $$, CATS, D, GROEP, S, WOORDEN, av, bevestig, cap, codeSheet, esc, guessCat, icon, itemsVan, leden, lijsten, me, naamVan,
-   parseQty, remember, renderLijst, route, sheet, toast, view -- namen uit pagina.js (zelfde pagina, gedeelde scope) */
-/* exported lijstSheet, itemSheet, inviteSheet, settingsSheet -- gebruikt door pagina.js */
+   parseQty, remember, renderHome, renderLijst, route, sheet, toast, view -- namen uit pagina.js (zelfde pagina, gedeelde scope) */
+/* exported lijstSheet, itemSheet, inviteSheet, settingsSheet, oudeLijsten, oudKlik -- gebruikt door pagina.js */
 
 const KLEUREN = ['#5ee07a', '#4d8dff', '#ff7eb6', '#ffc83d', '#ff8a3d', '#a76bdc', '#2ec4b6', '#ff6b6b'];
 const EMOJI = ['🛒', '✅', '🏠', '🎁', '🧳', '🍽️', '🎉', '📝', '🧹', '🐾', '🌱', '💡'];
@@ -20,9 +20,10 @@ function lijstSheet(l) {
     <div class="f" id="woordrij" style="display:${l.soort === 'lijst' ? 'flex' : 'none'};flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Wat er op de lijst staat, heet<div class="seg" id="woord">${Object.entries(WOORDEN).map(([k, v]) => `<button type="button" data-w="${k}" class="${k === (l.woord || '') ? 'on' : ''}">${v[0]}</button>`).join('')}</div></div>
     <div class="emojis" id="emo">${EMOJI.map(e => `<button type="button" class="${e === l.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
     <div class="colors" id="col">${KLEUREN.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c === l.kleur ? 'on' : ''}" aria-label="kleur"></button>`).join('')}</div>
+    ${GROEP ? '' : `<div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:600">Staat op het startscherm bij<div class="seg" id="kopje">${Object.entries(W2Tegels.KOPJES).map(([k, v]) => `<button type="button" data-g="${k}" class="${k === W2Tegels.groepVan(l) ? 'on' : ''}">${esc(v)}</button>`).join('')}</div></div>`}
     ${nieuw ? '' : meldRij(l)}`,
   lijstKnoppen(nieuw), { focus: nieuw });
-  const st = { soort: l.soort, emoji: l.emoji, kleur: l.kleur, woord: l.woord || '' };
+  const st = { soort: l.soort, emoji: l.emoji, kleur: l.kleur, woord: l.woord || '', groep: l.groep || '' };
   const uitleg = { boodschappen: 'Op winkelvolgorde gesorteerd, afvinken gaat naar het mandje.', todo: 'Met wie het doet en wanneer het af moet.', lijst: 'Gewoon een lijstje om af te vinken.' };
   const setU = () => { const u = $('#soortuitleg', sh.el); if (u) u.textContent = uitleg[st.soort] + (!nieuw && st.soort !== l.soort ? ' De items gaan mee' + (st.soort === 'boodschappen' ? ' en komen op hun afdeling.' : '.') : ''); };
   setU();
@@ -32,6 +33,8 @@ function lijstSheet(l) {
       const n = $('[name=naam]', sh.el); if (!n.value.trim()) { st.emoji = { boodschappen: '🛒', todo: '✅', lijst: '📝' }[st.soort]; $$('#emo button', sh.el).forEach(b => b.classList.toggle('on', b.textContent === st.emoji)); } }
     const w = e.target.closest('#woord [data-w]');
     if (w) { st.woord = w.dataset.w; $$('#woord button', sh.el).forEach(b => b.classList.toggle('on', b === w)); }
+    const kg = e.target.closest('#kopje [data-g]');
+    if (kg) { st.groep = kg.dataset.g; $$('#kopje button', sh.el).forEach(b => b.classList.toggle('on', b === kg)); }
     const em = e.target.closest('#emo button');
     if (em) { st.emoji = em.textContent; $$('#emo button', sh.el).forEach(b => b.classList.toggle('on', b === em)); }
     const c = e.target.closest('#col [data-c]');
@@ -58,22 +61,41 @@ function bewaarLijst(l, nieuw, st, naam) {
   const anders = st.soort !== l.soort;
   if (anders) zetSoortOm(l, st.soort);
   const woord = st.soort === 'lijst' && (st.woord || l.woord) ? { woord: st.woord } : {};
-  S.update('lijsten', l.id, Object.assign({ naam, emoji: st.emoji, kleur: st.kleur }, anders ? { soort: st.soort } : {}, woord));
+  S.update('lijsten', l.id, Object.assign({ naam, emoji: st.emoji, kleur: st.kleur }, anders ? { soort: st.soort } : {}, woord, st.groep ? { groep: st.groep } : {}));
   if (anders && lijstOpen(l.id)) renderLijst(true);
 }
 /** Nieuwe lijst achteraan, en meteen openen. */
 function nieuweLijst(st, naam) {
   const id = D.uid();
   const pos = lijsten().reduce((m, x) => Math.max(m, x.pos || 0), 0) + 1;
-  S.put('lijsten', id, Object.assign({ naam, soort: st.soort, emoji: st.emoji, kleur: st.kleur, pos, door: me().id, gemaakt: Date.now() }, st.soort === 'lijst' && st.woord ? { woord: st.woord } : {}));
+  S.put('lijsten', id, Object.assign({ naam, soort: st.soort, emoji: st.emoji, kleur: st.kleur, pos, door: me().id, gemaakt: Date.now() }, st.soort === 'lijst' && st.woord ? { woord: st.woord } : {}, st.groep ? { groep: st.groep } : {}));
   location.hash = 'l=' + id;
 }
+/** Oude lijsten (Vriezer, Voorraadkast) die nu in de Voorraadkast horen: opruimen, eerst overzetten, of toch laten staan. */
+function oudeLijsten(ls) {
+  if (GROEP) return '';   // de Voorraadkast hoort bij je eerste Samen
+  const o = ls.map(l => ({ l, s: W2Tegels.oud(l, D.get(W2Tegels.HOUDEN, [])) })).filter(x => x.s);
+  if (!o.length) return '';
+  const nog = o.some(x => x.s === 'nog'), los = l => l.open - (l.over || 0);
+  const tekst = (l, st) => st === 'nog' ? `${los(l)} van de ${l.open} nog niet overgenomen.` : !l.open ? 'Leeg, mag weg.' : l.open === 1 ? 'Het ene ding erop is al overgenomen, de lijst mag weg.' : `Alle ${l.open} dingen zijn al overgenomen, de lijst mag weg.`;
+  return `<div class="card acc" id="oud"><b>${o.length === 1 ? 'Deze lijst hoort' : 'Deze lijsten horen'} nu in de Voorraadkast</b>
+    ${nog ? '<div class="muted small" style="margin:4px 0 10px">Open de Voorraadkast en wacht een paar tellen: hij neemt alles vanzelf over. Kom daarna hier terug om op te ruimen.</div><a class="btn wide" href="../voorraad/index.html">Voorraadkast openen</a>' : ''}
+    ${o.map(({ l, s: st }) => `<div style="margin-top:14px"><b>${esc(l.emoji || '')} ${esc(l.naam)}</b><div class="muted small">${tekst(l, st)}</div>
+    <div class="btns" style="margin-top:8px">${st === 'over' ? `<button class="btn" type="button" data-oud="weg" data-id="${esc(l.id)}">Opruimen</button>` : ''}<button class="btn q" type="button" data-oud="houden" data-id="${esc(l.id)}">Laten staan</button></div></div>`).join('')}</div>`;
+}
+async function oudKlik(b) {
+  const id = b.dataset.id, l = Object.assign({ id }, S.data.lijsten[id]);
+  if (b.dataset.oud === 'houden') { D.set(W2Tegels.HOUDEN, [...new Set(D.get(W2Tegels.HOUDEN, []).concat(id))]); renderHome(); return; }
+  if (await verwijderLijst(l)) { renderHome(); toast(`“${l.naam}” is opgeruimd.`); }
+}
+/** Lijst met alles erop weghalen, na een vraag. Geeft true als hij echt weg is. */
 async function verwijderLijst(l) {
   const n = itemsVan(l.id).length;
-  if (!await bevestig(`Lijst “${esc(l.naam)}” verwijderen${n ? ` met ${n} item${n === 1 ? '' : 's'}` : ''}? Hij verdwijnt ook bij de ander.`, 'Verwijderen', true)) return;
+  if (!await bevestig(`Lijst “${esc(l.naam)}” verwijderen${n ? ` met ${n} item${n === 1 ? '' : 's'}` : ''}? Hij verdwijnt ook bij de ander.`, 'Verwijderen', true)) return false;
   itemsVan(l.id).forEach(i => S.del('items', i.id));
   S.del('lijsten', l.id);
   location.hash = '';
+  return true;
 }
 
 // Andere soort voor een bestaande lijst: de items gaan mee. Naar boodschappen: "10 kilo pangas" wordt

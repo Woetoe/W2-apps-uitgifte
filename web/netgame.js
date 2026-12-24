@@ -2,7 +2,7 @@
    De verbinding zelf (dichtbij via Bluetooth/wifi, of via internet met een spelcode; zie w2.js) blijft open als je van spel wisselt; berichten
    dragen daarom altijd de naam van het spel, zodat elk spel alleen zijn eigen stand oppikt.
    Afspraak: wie "Spel maken" kiest is de host (speler 0), wie meedoet speler 1.
-   Een stand heeft altijd gid (spel-id) en seq (volgnummer); de hoogste seq wint. */
+   Een stand heeft altijd gid (spel-id) en seq (volgnummer); de hoogste seq wint, tenzij het spel zelf opts.newer geeft. */
 (function () {
   const NET = window.W2 && W2.net;
 
@@ -53,6 +53,9 @@
       name: sharedName,
     };
     const change = () => opts.onChange && opts.onChange();
+    // welke stand wint bij hetzelfde spel: standaard de hoogste seq; een spel kan zelf kiezen (opts.newer),
+    // bv. Woordbord, waar je ook zonder verbinding je zet kunt doen en de meeste beurten dan moeten winnen
+    const newer = opts.newer || ((a, b) => a.seq > b.seq);
 
     function load() { try { const s = JSON.parse(localStorage.getItem(opts.storageKey) || 'null'); return s && s.gid ? s : null; } catch (e) { return null; } }
     function save(s) { try { localStorage.setItem(opts.storageKey, JSON.stringify(s)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
@@ -109,7 +112,11 @@
       if (m.game !== gameId) { self.peerGame = m.game; change(); return; }
       self.peerGame = gameId;
       const inc = m.s, local = load();
-      if (local && local.gid === inc.gid && local.seq > inc.seq) { self.publish(local); opts.onState(local, false); return; }
+      if (local && local.gid === inc.gid && newer(local, inc)) {
+        // ook een oudere versie bij de ander (die alleen naar seq kijkt) moet deze stand overnemen, anders blijven ze elkaar verbeteren
+        if (local.seq <= inc.seq) local.seq = inc.seq + 1;
+        self.publish(local); opts.onState(local, false); return;
+      }
       save(inc);
       opts.onState(inc, true);
     }

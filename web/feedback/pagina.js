@@ -22,10 +22,10 @@ $('#back').innerHTML = icon('back');
 const DELEN = [
   ['Algemeen', [['algemeen', 'De app in het algemeen'], ['overzicht', 'Overzicht (startscherm)'], ['instellingen', 'Instellingen, updates en back-up'], ['delen', 'Iets delen naar de app'], ['nieuw', 'Iets nieuws voor de app']]],
   ['Samen', [['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['weekmenu', 'Weekmenu'], ['voorraad', 'Voorraadkast (koelkast, vriezer, berging)'], ['kosten', 'Kosten delen'],
-    ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['drank', 'Drankkast'], ['planten', 'Planten'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'], ['kasteel', 'Royal Lounge Castle']]],
-  ['Persoonlijk', [['projecten', 'Projecten'], ['taken', 'Taken'], ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['fitness', 'Fitness'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['huis', 'Huis'], ['film', 'Filmscore']]],
+    ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['drank', 'Drankkast'], ['planten', 'Planten'], ['spullen', 'Spullen'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'], ['kasteel', 'Royal Lounge Castle']]],
+  ['Persoonlijk', [['projecten', 'Projecten'], ['taken', 'Taken'], ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['fitness', 'Fitness'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['huis', 'Huis'], ['film', 'Filmscore'], ['gereedschap', 'Gereedschap'], ['radio', 'Radio']]],
   ['Spellen', [['backgammon', 'Backgammon'], ['schaken', 'Schaken'], ['halma', 'Chinees dammen'], ['dammen', 'Dammen'], ['woordbord', 'Woordbord'], ['kronkel', 'Kronkel'],
-    ['tegelrummy', 'Tegelrummy'], ['klaverjassen', 'Klaverjassen'], ['zeeslag', 'Zeeslag'], ['legtuit', "Leg 't Uit"], ['explosie', 'Explosie'], ['infiltrant', 'Infiltrant'], ['hofkaarten', 'Hofkaarten'], ['vingerspel', 'Vingerspel'],
+    ['tegelrummy', 'Tegelrummy'], ['klaverjassen', 'Klaverjassen'], ['zeeslag', 'Zeeslag'], ['legtuit', "Leg 't Uit"], ['explosie', 'Explosie'], ['infiltrant', 'Infiltrant'], ['hofkaarten', 'Hofkaarten'], ['kroonrijk', 'Kroonrijk'], ['spider', 'Spider'], ['kogels', 'Kroonkogels'], ['vingerspel', 'Vingerspel'],
     ['dampoe', 'Dampoe Wars'], ['pressure', 'High Pressure'], ['kunstkamer', 'Kunstkamer'], ['wereldprik', 'Wereldprik'], ['dagwoord', 'Woord van de dag'], ['kudde', 'Eenhoornkudde'], ['vijfworp', 'Vijfworp'],
     ['werelden', 'Verloren Werelden'], ['slangen', 'Snakemunch'], ['tegeltje', 'Tegeltjetegeltje'], ['tekenen', 'Teken & Raad'], ['weerwolven', 'Weerwolven der Royalen'], ['slagveld', 'Slagveld'],
     ['wistjedat', 'Wist je dat?'], ['raadwoord', 'Raad het woord'], ['artis', 'ARTIS-speurtocht'], ['vandaag', 'De Dagelijkse Dosis'], ['verbinding', 'Spelen met twee telefoons of via internet']]]

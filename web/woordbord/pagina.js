@@ -2,7 +2,7 @@
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
 /* global coverHTML, meldPotje, sheetAvatar, sheetBlank, sheetConfirm, sheetLog, sheetMenu, sheetResult,
    sheetSettings, sheetSwap, sheetThemes, sheetWho, themeForView, vGame, vHome, vNet, vSetup, vStats -- namen uit de andere scripts van deze pagina */
-/* exported avatar, DICT_LABEL, dictErr, head, IC, MOVE_TIMES, rackOwner, syncRack, TOTAL_TIMES */
+/* exported avatar, canArrange, DICT_LABEL, dictErr, head, IC, MOVE_TIMES, rackOwner, syncRack, TOTAL_TIMES */
 const T = window.WB_THEMES, AV = window.W2AVATAR;
 const app = document.getElementById('app'), ghost = document.getElementById('ghost');
 const esc = window.W2Spel.escLetterlijk;
@@ -49,16 +49,24 @@ const inProgress = g => !!(g && !g.over);
 const net = window.W2NetGame('woordbord', {
 storageKey: GKEY('net'),
 inProgress,
+// Je mag ook zonder verbinding je zet doen (de ander zit even niet in de app). Bij weer verbinden wint
+// daarom de stand met de meeste beurten; pas bij gelijk aantal telt seq (thema, naam en avatar).
+newer(a, b) {
+  const la = (a.log || []).length, lb = (b.log || []).length;
+  if (la !== lb) return la > lb;
+  if (!!a.over !== !!b.over) return !!a.over;
+  return a.seq > b.seq;
+},
 startHost(saved, peer) {
   if (inProgress(saved) && saved.players[1] && saved.players[1].name === peer) G = saved;
   else G = newNetGame(peer);
-  G.seq++; view = 'game'; resetTurnUi(); render();
+  G.seq++; rememberSeat(); view = 'game'; resetTurnUi(); render();
   return G;
 },
 onState(s) {
   const prevLen = G && G.gid === s.gid ? G.log.length : -1;
   const wasOver = G && G.gid === s.gid && G.over;
-  G = s;
+  G = s; rememberSeat();
   if (view !== 'game') { view = 'game'; resetTurnUi(); }
   if (G.log.length > prevLen && prevLen >= 0) nieuweZet();
   if (G.over && !wasOver) { recordStats(G); ui.sheet = 'result'; sEnd(); }
@@ -68,9 +76,9 @@ onState(s) {
 onChange() { render(); }
 });
 // de meedoende telefoon stuurt naam en avatar; de maker zet die in het spel
-/** Er is een zet gedaan: jouw losse tegels terug, geluid, en trillen als jij nu aan de beurt bent. */
+/** Er is een zet gedaan: uitgeprobeerde tegels blijven liggen waar dat nog kan, geluid, en trillen als jij nu aan de beurt bent. */
 function nieuweZet() {
-  ui.place = []; ui.sel = null; ui.msg = '';
+  keepTestTiles(); ui.msg = '';
   const L = G.log[G.log.length - 1];
   if (L && L.type === 'play') (L.bingo ? sBingo() : sPlay());
   if (isMine(G.turn)) buzz(25);
@@ -147,17 +155,25 @@ return g;
 function gameCfg(g) { return { dict: g.dict, board: g.boardKind, theme: g.theme, time: { mode: g.time.mode, move: g.time.mode === 'move' ? g.time.limit : 120, total: g.time.mode === 'total' ? g.time.limit : 1500 } }; }
 
 /* ---------------- wie is wie ---------------- */
-const me = () => (G && G.mode === 'net' ? net.me() : -1);
+// Welke plek ik heb in een spel met twee telefoons. Verbonden weet de verbinding het; zonder verbinding
+// onthouden we het per spel, want de rol (maker of meedoener) kan intussen in een ander spel gewisseld zijn.
+function seatOf(g) {
+if (net.status === 'connected') return net.me();
+const s = store.get('wb-net-seat', null);
+return s && g && s.gid === g.gid ? s.seat : net.me();
+}
+function rememberSeat() { if (G && G.mode === 'net' && net.status === 'connected') store.set('wb-net-seat', { gid: G.gid, seat: net.me() }); }
+const me = () => (G && G.mode === 'net' ? seatOf(G) : -1);
 function isMine(p) {
 if (!G) return false;
-if (G.mode === 'net') return p === net.me() && net.status === 'connected';
+if (G.mode === 'net') return p === me();
 return G.players[p].type === 'human';
 }
 const humansHere = () => G.players.filter(p => p.type === 'human').length;
 const needsCover = () => G && G.mode === 'local' && !G.over && humansHere() > 1 && G.players[G.turn].type === 'human';
 function rackOwner() {
 if (!G) return -1;
-if (G.mode === 'net') return net.me();
+if (G.mode === 'net') return me();
 if (G.over) return -1;
 if (G.players[G.turn].type === 'human' && !ui.cover) return G.turn;
 if (humansHere() === 1) return G.players.findIndex(p => p.type === 'human');
@@ -165,6 +181,18 @@ return -1;
 }
 function canAct() {
 return !!(G && view === 'game' && !G.over && !ui.cover && !ui.thinking && isMine(G.turn) && G.players[G.turn].type === 'human' && dicts[G.dict] && !ui.sheet);
+}
+// Met je eigen letters schuiven en op het bord uitproberen (punten en of het woord goed is zie je meteen) mag
+// ook als een ander aan zet is; leggen, ruilen en passen alleen in je eigen beurt.
+function canArrange() {
+if (!G || view !== 'game' || G.over || ui.cover || ui.sheet || !dicts[G.dict]) return false;
+const ro = rackOwner();
+return ro >= 0 && (G.mode === 'net' || G.players[ro].type === 'human');
+}
+// na een zet van een ander: uitgeprobeerde letters blijven liggen waar het vakje nog vrij is
+function keepTestTiles() {
+ui.place = ui.place.filter(x => G.board[x.i] === '.' && x.r < ui.rv.length);
+if (!ui.place.length) ui.sel = null;
 }
 function resetTurnUi() { ui.place = []; ui.sel = null; ui.msg = ''; ui.thinking = false; ui.token++; ui.cover = needsCover(); ui.zoom = false; ui.ts = null; }
 
@@ -223,7 +251,9 @@ render(); schedule();
 }
 function nextTurn() {
 G.turn = (G.turn + 1) % G.players.length;
-ui.place = []; ui.sel = null; ui.cover = needsCover();
+// eigen rek blijft hetzelfde (twee telefoons, of alleen tegen de computer): uitgeprobeerde letters houden
+if (G.mode === 'net' || humansHere() === 1) keepTestTiles(); else { ui.place = []; ui.sel = null; }
+ui.cover = needsCover();
 }
 function removeFromRack(rack, letters) {
 const r = rack.split('');
@@ -436,7 +466,7 @@ window.addEventListener('resize', () => { const bb = document.getElementById('bo
 
 /* ---------------- leggen ---------------- */
 function placeTile(r, i, ch) {
-if (!canAct() || G.board[i] !== '.' || ui.place.some(x => x.i === i)) return;
+if (!canArrange() || G.board[i] !== '.' || ui.place.some(x => x.i === i)) return;
 if (r === null || r === undefined || r >= ui.rv.length || ui.place.some(x => x.r === r)) return;
 ch = ch || ui.rv[r];
 if (ch === '?') { ui.blank = { r, i }; ui.sheet = 'blank'; render(); return; }
@@ -467,7 +497,7 @@ function dropTarget(x, y) { const el = document.elementFromPoint(x, y); return e
 function clearHover() { document.querySelectorAll('.cell.hover').forEach(c => c.classList.remove('hover')); }
 app.addEventListener('pointerdown', e => {
 const rt = e.target.closest('.rtile'), pt = e.target.closest('.tile.new');
-if ((!rt && !pt) || !canAct()) return;
+if ((!rt && !pt) || !canArrange()) return;
 const r = rt ? +rt.dataset.r : null, pi = pt ? +pt.dataset.pi : null;
 const ch = rt ? ui.rv[r] : ui.place.find(q => q.i === pi).ch;
 drag = { r, pi, ch, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId, src: rt || pt };
@@ -669,7 +699,7 @@ function nieuwProfielKiezen(p) {
 /** Tik op een vakje van het bord: de gekozen tegel daar leggen. */
 function vakTik(e, el) {
   if (e.target.closest('.tile.new')) return;
-  if (ui.sel !== null && canAct()) placeTile(ui.sel, +el.dataset.i);
+  if (ui.sel !== null && canArrange()) placeTile(ui.sel, +el.dataset.i);
 }
 /** Tik naast het blad: dicht (behalve bij de avatarmaker en de blanco tegel). */
 function scrimTik(e) {

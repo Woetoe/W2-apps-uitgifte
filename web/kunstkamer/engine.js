@@ -33,6 +33,22 @@
     astronoom: { t: 'De astronoom', a: 'Johannes Vermeer', j: '1668', z: 'Een geleerde reikt naar een hemelglobe.' },
     jansix: { t: 'Portret van Jan Six', a: 'Rembrandt', j: '1654', z: 'Jan Six trekt net zijn handschoen aan, een rode mantel over zijn schouder.' },
     nachtwacht: { t: 'De Nachtwacht', a: 'Rembrandt', j: '1642', z: 'De schutterij trekt uit, vol licht, schaduw en beweging.' },
+    // wereld 2: eigen tekeningen (gemaakt met tools/kunstkamer/egypte.js), in de stijl van oude Egyptische schilderingen
+    scarabee: { t: 'De gevleugelde scarabee', a: 'Oud-Egypte', j: 'eigen tekening', z: 'De mestkever rolt de zon langs de hemel. Hij stond voor opnieuw beginnen.' },
+    nijlpaard: { t: 'Het blauwe nijlpaard', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Nijlpaarden waren gevaarlijk, maar als blauw beeldje met lotusbloemen brachten ze geluk.' },
+    oog: { t: 'Het oog van Horus', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Een oog dat beschermt. Zeelieden schilderden het op hun boot.' },
+    kat: { t: 'De heilige kat', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Katten hielden muizen en slangen uit huis en werden daarom vereerd.' },
+    zonneboot: { t: 'De zonneboot', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Elke nacht vaart de zon per boot door het donker, om \'s ochtends weer op te komen.' },
+    lotusvijver: { t: 'De lotusvijver', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Van boven bekeken water met bloemen en vissen van opzij: zo tekenden Egyptenaren een tuin.' },
+    anch: { t: 'De levenssleutel', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Het anch-teken betekent leven. Goden hebben het vaak in hun hand.' },
+    cartouche: { t: 'De naam in de ring', a: 'Oud-Egypte', j: 'eigen tekening', z: 'De naam van een koning stond in een ovale ring. Daardoor konden geleerden de tekens later ontcijferen.' },
+    jakhals: { t: 'De wachter van het graf', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Anubis, half jakhals, ligt op zijn kist en past op.' },
+    ibis: { t: 'De wijze ibis', a: 'Oud-Egypte', j: 'eigen tekening', z: 'De vogel van Thoth, god van het schrift en het rekenen.' },
+    piramides: { t: 'Piramides bij avond', a: 'Oud-Egypte', j: 'eigen tekening', z: 'De grootste piramide was bijna vierduizend jaar lang het hoogste gebouw ter wereld.' },
+    valk: { t: 'De valk', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Horus, god van de hemel, kijkt over alles heen.' },
+    tempel: { t: 'De tempelpoort', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Twee schuine torens, twee obelisken en een rij sfinxen langs de weg.' },
+    sfinx: { t: 'De sfinx', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Het lijf van een leeuw en het hoofd van een koning.' },
+    masker: { t: 'Het gouden masker', a: 'Oud-Egypte', j: 'eigen tekening', z: 'Goud en blauwe steen, voor een koning die voor altijd moest blijven.' },
     // zeldzaam: alleen uit de dagelijkse kraak
     zelfportret: { t: 'Zelfportret met baret', a: 'Rembrandt', j: '', z: 'De schilder kijkt je zelf aan.', rare: true },
     storm: { t: 'Het IJ bij stormweer', a: 'Jacob van Ruisdael', j: '', z: 'Woeste golven, een zeilschip in de wind.', rare: true },
@@ -74,13 +90,14 @@
 
   /* ================================================================ sluip (raster in beurten)
      Kaart: '#' muur, ' ' buiten, '.' vloer, 'S' start, 'E' uitgang, 'P' het werk, '$' buidel (voor de armen),
+     '~' losse vloer (wereld 2): draagt je één keer; stap je eraf, dan zakt hij weg in het zand en kun je er niet meer overheen.
      'k' sleutel, 'D' dichte deur, 'C' kist, 'o' drukplaat, 'H' hek (open als op álle drukplaten een kist staat).
      Bewaker: { x, y, f: kijkrichting, path } — U/D/L/R = stap, u/d/l/r = alleen draaien, '.' = staan.
      De ronde moet terugkomen op de beginplek (de kijkrichting springt dan terug naar de eerste). */
   /** Teken op de kaart: [veld in g, lijst?, wat er in het basisraster komt]. */
   const KAART_VAK = {
     S: ['start', false, '.'], E: ['exit', false, 'E'], P: ['art', false, '.'], $: ['purse', false, '.'],
-    k: ['keys', true, '.'], D: ['doors', true, 'D'], C: ['crates', true, '.'], o: ['plates', true, 'o'], H: ['gates', true, 'H']
+    k: ['keys', true, '.'], D: ['doors', true, 'D'], C: ['crates', true, '.'], o: ['plates', true, 'o'], H: ['gates', true, 'H'], '~': ['sand', true, '~']
   };
   /** De ronde van een bewaker uitschrijven: plek en kijkrichting per tik. ok = komt terug op de beginplek. */
   function bewakerRonde(gd, w) {
@@ -100,7 +117,7 @@
   function parseGrid(def) {
     const h = def.map.length, w = Math.max(...def.map.map(r => r.length));
     const base = new Array(w * h).fill(' ');
-    const g = { w, h, range: def.range || 3, base, start: -1, exit: -1, art: -1, purse: -1, keys: [], doors: [], crates: [], plates: [], gates: [], guards: [] };
+    const g = { w, h, range: def.range || 3, base, start: -1, exit: -1, art: -1, purse: -1, keys: [], doors: [], crates: [], plates: [], gates: [], sand: [], guards: [] };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = def.map[y][x] || ' ', i = y * w + x;
       const vak = KAART_VAK[c];
@@ -119,9 +136,9 @@
 
   // toestand: compact en makkelijk te kopiëren
   function gridState(g) {
-    return { pos: g.start, art: false, purse: false, keys: 0, taken: [], opened: [], crates: g.crates.slice(), gt: 0, frozen: 0, moves: 0, status: 'play', usedTools: [] };
+    return { pos: g.start, art: false, purse: false, keys: 0, taken: [], opened: [], crates: g.crates.slice(), gt: 0, frozen: 0, moves: 0, status: 'play', usedTools: [], sunk: [] };
   }
-  const cloneState = s => ({ pos: s.pos, art: s.art, purse: s.purse, keys: s.keys, taken: s.taken.slice(), opened: s.opened.slice(), crates: s.crates.slice(), gt: s.gt, frozen: s.frozen, moves: s.moves, status: s.status, usedTools: s.usedTools.slice() });
+  const cloneState = s => ({ pos: s.pos, art: s.art, purse: s.purse, keys: s.keys, taken: s.taken.slice(), opened: s.opened.slice(), crates: s.crates.slice(), gt: s.gt, frozen: s.frozen, moves: s.moves, status: s.status, usedTools: s.usedTools.slice(), sunk: (s.sunk || []).slice() });
 
   function gatesOpen(g, s) { return g.plates.length > 0 && g.plates.every(p => s.crates.includes(p)); }
   function blocksSight(g, s, i) {
@@ -164,6 +181,7 @@
   function geblokt(g, s, t, tools, ev) {
     const b = g.base[t];
     if (b === '#' || b === ' ') return [];
+    if (b === '~' && s.sunk.includes(t)) return ['hole'];
     if (b === 'H' && !gatesOpen(g, s)) return ['gate'];
     if (b === 'D' && !s.opened.includes(t) && !deurOpen(s, t, tools, ev)) return ['locked'];
     return null;
@@ -186,6 +204,7 @@
     if (blok) return fout(...blok);
     const ci = s.crates.indexOf(t);
     if (ci >= 0 && !kistDuw(g, s, ci, x + d[0], y + d[1], ev)) return fout('stuck');
+    if (g.base[s.pos] === '~') { s.sunk.push(s.pos); ev.events.push('sink'); }
     s.pos = t;
     if (guardsAt(g, s.gt).some(gu => gu.pos === t)) { s.status = 'caught'; s.moves++; ev.events.push('caught'); return { s, ev }; }
     oppakken(g, s, t, ev);
@@ -227,7 +246,7 @@
     opts = opts || {};
     const needPurse = !!opts.purse, limit = opts.limit || 400000;
     const start = from ? cloneState(from) : gridState(g);
-    const key = s => s.pos + '|' + (s.art ? 1 : 0) + (needPurse && s.purse ? 1 : 0) + '|' + s.keys + '|' + s.taken.join(',') + '|' + s.opened.slice().sort().join(',') + '|' + s.crates.slice().sort((a, b) => a - b).join(',') + '|' + (s.gt % g.period) + '|' + s.frozen;
+    const key = s => s.pos + '|' + (s.art ? 1 : 0) + (needPurse && s.purse ? 1 : 0) + '|' + s.keys + '|' + s.taken.join(',') + '|' + s.opened.slice().sort().join(',') + '|' + s.crates.slice().sort((a, b) => a - b).join(',') + '|' + (s.gt % g.period) + '|' + s.frozen + (g.sand.length ? '|' + s.sunk.slice().sort((a, b) => a - b).join(',') : '');
     const zoek = { seen: new Map([[key(start), null]]), count: 0, limit, key, needPurse, start };
     let frontier = [{ s: start, path: '' }];
     while (frontier.length) {
@@ -557,15 +576,126 @@
           { a: 76, b: 86, on: 1.4, off: 1.6, phase: 0.9 }] } },
         { mode: 'kluis', cfg: { n: 4, seed: 151, speed: 2.5, speedUp: 0.3, width: 0.46, narrow: 0.04 } },
         { mode: 'schuif', cfg: { n: 3, seed: 153, shuffle: 70, light: { every: 8, on: 2.4, warn: 1.2 } } }],
-      stars: [{ k: 'time', v: 150 }, { k: 'unseen' }] }
+      stars: [{ k: 'time', v: 150 }, { k: 'unseen' }] },
+    /* ---- wereld 2: Oud-Egypte (sluiplevels gekeurd door de oplosser; '~' is losse vloer) ---- */
+    { n: 16, work: 'scarabee', mode: 'schuif', titel: 'Het woestijnpaleis', intro: 'De mummiekisten staan al klaar voor transport. Zet het eerste werk snel weer in elkaar.',
+      cfg: { n: 3, seed: 161, shuffle: 70, light: { every: 8.5, on: 2.6, warn: 1.3 } }, stars: [{ k: 'time', v: 95 }, { k: 'unseen' }] },
+    { n: 17, work: 'nijlpaard', mode: 'sluip', titel: 'Losse vloer', intro: 'Nieuw: vloer met barsten draagt je maar één keer. Stap je eraf, dan zakt hij weg in het zand. Bedenk dus eerst hoe je terugkomt.',
+      grid: { map: [
+        '#########',
+        '#~~~...##',
+        '#.P.#...#',
+        '#~.###..#',
+        '#.#..~#.#',
+        '#~.$.~~~#',
+        '#~.~.####',
+        '#S.#...E#',
+        '#########'], guards: [] },
+      stars: [{ k: 'moves', v: 29 }, { k: 'purse' }] },
+    { n: 18, work: 'oog', mode: 'kluis', titel: 'Het oog kijkt mee', intro: 'Vijf sloten, en het vak wordt steeds smaller.',
+      cfg: { n: 5, seed: 181, speed: 2.2, speedUp: 0.28, width: 0.48, narrow: 0.04 }, stars: [{ k: 'time', v: 14 }, { k: 'unseen' }] },
+    { n: 19, work: 'kat', mode: 'sluip', titel: 'De kat en de wacht', intro: 'Eén wachter, en onder je voeten zakt de vloer weg. Soms is wachten slimmer dan lopen.',
+      grid: { map: [
+        '#########',
+        '#$##..~##',
+        '#...P...#',
+        '#..##~..#',
+        '#.##~..##',
+        '##~.....#',
+        '#~.~~#..#',
+        '#S....#E#',
+        '#########'], guards: [{ x: 6, y: 2, f: 'D', path: 'DDDDUUUU' }] },
+      stars: [{ k: 'moves', v: 37 }, { k: 'purse' }] },
+    { n: 20, work: 'zonneboot', mode: 'gang', titel: 'Gang van duizend fakkels', intro: 'Houd ingedrukt om te sluipen. De fakkels gaan hier ongelijk aan en uit.',
+      cfg: { len: 120, speed: 11, zones: [{ a: 10, b: 24, on: 1.5, off: 2.0, phase: 0.2 }, { a: 30, b: 42, on: 1.2, off: 1.7, phase: 1.3 }, { a: 50, b: 66, on: 1.7, off: 2.1, phase: 0.6 }, { a: 72, b: 84, on: 1.3, off: 1.6, phase: 2.0 }, { a: 92, b: 110, on: 1.6, off: 2.2, phase: 1.1 }] }, stars: [{ k: 'time', v: 26 }, { k: 'unseen' }] },
+    { n: 21, work: 'lotusvijver', mode: 'schuif', titel: 'De vijver in stukjes', intro: 'Vier bij vier. Let op de fakkel.',
+      cfg: { n: 4, seed: 211, shuffle: 100, light: { every: 9.5, on: 3, warn: 1.3 } }, stars: [{ k: 'time', v: 240 }, { k: 'unseen' }] },
+    { n: 22, work: 'anch', mode: 'sluip', titel: 'De sleutel van het graf', intro: 'Achter de deur ligt wat je zoekt. Haal eerst de sleutel, en zorg dat er nog een weg terug is.',
+      grid: { map: [
+        '#########',
+        '#.~..##k#',
+        '##.PD~#.#',
+        '#..#..~.#',
+        '#$#.....#',
+        '##~.#..##',
+        '#.~~.#..#',
+        '#S.#...E#',
+        '#########'], guards: [{ x: 3, y: 4, f: 'R', path: 'RRRRLLLL' }] },
+      stars: [{ k: 'moves', v: 52 }, { k: 'purse' }] },
+    { n: 23, work: 'cartouche', mode: 'kluis', titel: 'De naam van de koning', intro: 'Zes tekens, zes sloten.',
+      cfg: { n: 6, seed: 231, speed: 2.2, speedUp: 0.26, width: 0.48, narrow: 0.03 }, stars: [{ k: 'time', v: 17 }, { k: 'unseen' }] },
+    { n: 24, work: 'jakhals', mode: 'sluip', titel: 'Het stenen blok', intro: 'Duw het blok op de drukplaat, dan gaat het hek open. Een blok kan ook over losse vloer schuiven.',
+      grid: { map: [
+        '#########',
+        '#..~P##~#',
+        '#.H..#~$#',
+        '#.##.#..#',
+        '#.~.##~~#',
+        '#....Co.#',
+        '#.#.~#..#',
+        '#S..#..E#',
+        '#########'], guards: [] },
+      stars: [{ k: 'moves', v: 43 }, { k: 'purse' }] },
+    { n: 25, work: 'ibis', mode: 'gang', titel: 'De zuilenzaal', intro: 'Zeven fakkels en weinig schaduw.',
+      cfg: { len: 140, speed: 11.5, zones: [{ a: 8, b: 21, on: 1.4, off: 1.9, phase: 0.4 }, { a: 27, b: 41, on: 1.5, off: 1.8, phase: 1.6 }, { a: 46, b: 60, on: 1.3, off: 1.8, phase: 0.9 }, { a: 66, b: 80, on: 1.6, off: 1.9, phase: 2.3 }, { a: 85, b: 99, on: 1.3, off: 1.8, phase: 0.2 }, { a: 104, b: 118, on: 1.5, off: 1.7, phase: 1.2 }, { a: 123, b: 135, on: 1.4, off: 1.7, phase: 0.7 }] }, stars: [{ k: 'time', v: 30 }, { k: 'unseen' }] },
+    { n: 26, work: 'piramides', mode: 'schuif', titel: 'Zand in de scharnieren', intro: 'Vier bij vier, en de fakkel komt vaker langs.',
+      cfg: { n: 4, seed: 261, shuffle: 120, light: { every: 8.5, on: 2.8, warn: 1.2 } }, stars: [{ k: 'time', v: 250 }, { k: 'unseen' }] },
+    { n: 27, work: 'valk', mode: 'sluip', titel: 'Twee wachters', intro: 'Twee wachters kruisen elkaar, en de vloer eronder is niet te vertrouwen.',
+      grid: { map: [
+        '#########',
+        '#~~P~.~~#',
+        '#..#~##.#',
+        '#~~###..#',
+        '#$......#',
+        '##....###',
+        '#.#~...~#',
+        '#S.....E#',
+        '#########'], guards: [{ x: 2, y: 4, f: 'R', path: 'RRRRRLLLLL' }, { x: 4, y: 4, f: 'D', path: 'DDDUUU' }] },
+      stars: [{ k: 'moves', v: 35 }, { k: 'purse' }] },
+    { n: 28, work: 'tempel', mode: 'kluis', titel: 'De tempelpoort', intro: 'De wijzer raast. Kijk eerst een rondje mee.',
+      cfg: { n: 6, seed: 281, speed: 2.5, speedUp: 0.3, width: 0.46, narrow: 0.03 }, stars: [{ k: 'time', v: 16 }, { k: 'unseen' }] },
+    { n: 29, work: 'sfinx', mode: 'gang', titel: 'Onder de sfinx', intro: 'De laatste gang. Haast is hier je vijand.',
+      cfg: { len: 150, speed: 11.5, zones: [{ a: 8, b: 23, on: 1.5, off: 1.8, phase: 0 }, { a: 28, b: 42, on: 1.3, off: 1.7, phase: 1.4 }, { a: 47, b: 63, on: 1.7, off: 2.0, phase: 0.5 }, { a: 68, b: 81, on: 1.2, off: 1.6, phase: 2.1 }, { a: 86, b: 101, on: 1.5, off: 1.8, phase: 1.0 }, { a: 106, b: 120, on: 1.4, off: 1.7, phase: 0.3 }, { a: 125, b: 142, on: 1.7, off: 2.1, phase: 1.7 }] }, stars: [{ k: 'time', v: 33 }, { k: 'unseen' }] },
+    { n: 30, work: 'masker', mode: 'kraak', titel: 'Het gouden masker', intro: 'De schatkamer van de barones. Eerst sluipen (word je daar gezien, dan is het meteen voorbij), dan de gang, dan de kluis. Drie keer alarm in totaal en je bent erbij.',
+      grid: { map: [
+        '#########',
+        '##~.~.P.#',
+        '#...#.~##',
+        '#...D..##',
+        '#$~k~##~#',
+        '#.~#..#.#',
+        '#....~#.#',
+        '#S..#..E#',
+        '#########'], guards: [{ x: 1, y: 2, f: 'D', path: 'DDDDUUUU' }] },
+      phases: [
+        { mode: 'sluip', cfg: {} },
+        { mode: 'gang', cfg: { len: 100, speed: 12, zones: [{ a: 12, b: 25, on: 1.3, off: 1.7, phase: 0.5 }, { a: 32, b: 46, on: 1.5, off: 1.7, phase: 1.4 }, { a: 54, b: 67, on: 1.3, off: 1.7, phase: 0.2 }, { a: 74, b: 90, on: 1.6, off: 1.9, phase: 0.9 }] } },
+        { mode: 'kluis', cfg: { n: 5, seed: 301, speed: 2.6, speedUp: 0.3, width: 0.45, narrow: 0.03 } }],
+      stars: [{ k: 'time', v: 40 }, { k: 'unseen' }] }
   ];
   LEVELS.forEach(l => { if (l.grid) { l.grid.range = l.range || l.grid.range; } });
+  const vanTot = (a, b) => LEVELS.filter(l => l.n >= a && l.n <= b).map(l => l.n);
   const WORLDS = [
-    { id: 'meesters', name: 'Hollandse Meesters', villain: 'Baron van Grachtenhuys', levels: LEVELS.map(l => l.n) },
-    { id: 'egypte', name: 'Oud-Egypte', soon: true },
+    { id: 'meesters', name: 'Hollandse Meesters', villain: 'Baron van Grachtenhuys', sub: 'Het grachtenpand van Baron van Grachtenhuys', levels: vanTot(1, 15) },
+    { id: 'egypte', name: 'Oud-Egypte', villain: 'Barones van Goudzand', sub: 'Het woestijnpaleis van Barones van Goudzand', levels: vanTot(16, 30),
+      noot: 'De werken in deze wereld zijn zelf getekend, in de stijl van oude Egyptische schilderingen.' },
     { id: 'japan', name: 'Japanse prenten', soon: true },
     { id: 'handschrift', name: 'Middeleeuwse handschriften', soon: true }
   ];
+  /** Losse vloer: kun je nog bij het werk en de uitgang? (Kijkt niet naar bewakers, deuren, hekken en kisten:
+      true betekent zeker vast, false betekent misschien nog te halen.) */
+  function vastgelopen(g, s) {
+    const doel = s.art ? [g.exit] : [g.art, g.exit], gezien = new Set([s.pos]), rij = [s.pos];
+    while (rij.length) {
+      const p = rij.pop();
+      for (const d of [1, -1, g.w, -g.w]) {
+        const q = p + d;
+        if (gezien.has(q) || g.base[q] === '#' || g.base[q] === ' ' || g.base[q] === undefined || s.sunk.includes(q)) continue;
+        gezien.add(q); rij.push(q);
+      }
+    }
+    return doel.some(q => !gezien.has(q));
+  }
   const levelDef = n => LEVELS.find(l => l.n === n) || null;
   const GRIDS = {};
   function gridOf(n) { if (!GRIDS[n]) { const l = levelDef(n); GRIDS[n] = parseGrid(Object.assign({ range: l.range }, l.grid)); } return GRIDS[n]; }
@@ -633,7 +763,8 @@
      meesterkraak. Meedoen kan als je er zelf al DAILY_FROM gehaald hebt (dan ken je het spel).
      Eerste keer gehaald die dag: 2 gereedschap en (zolang er nog zijn) een zeldzaam werk. */
   const DAILY_FROM = 3;
-  const DAILY_POOL = LEVELS.filter(l => l.mode !== 'kraak').map(l => l.n);
+  // alleen wereld 1: zo heeft iedereen dezelfde kraak van de dag, ook wie de app nog niet heeft bijgewerkt
+  const DAILY_POOL = LEVELS.filter(l => l.mode !== 'kraak' && l.n <= 15).map(l => l.n);
   /* Vanaf ROOSTER_VAN komen alle levels eerst één keer langs (elke 14 dagen in een andere volgorde) voor er een
      terugkomt. De twee helften van het rooster worden los geschud, zodat er altijd minstens een week tussen zit.
      Eerdere dagen houden hun oude keuze: dan speelt iedereen dezelfde kraak, ook wie de app nog niet bijwerkte. */
@@ -696,6 +827,6 @@
     createSchuif, solveSlide3, isSolvedArr, createKluis, angDist, createGang,
     levelDef, modesOf, toolsFor, starsFor, starText,
     newProgress, fixProgress, starMask, starCount, totalStars, isDone, unlocked, topLevel, toolsUnlocked, finishLevel, addTool, useTool,
-    dailyLevel, dailyLevelOf, dailyScore, DAILY_POOL, dailySeed, finishDaily, prevDay
+    vastgelopen, dailyLevel, dailyLevelOf, dailyScore, DAILY_POOL, dailySeed, finishDaily, prevDay
   };
 })(typeof window !== 'undefined' ? window : globalThis);

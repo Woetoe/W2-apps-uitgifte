@@ -59,12 +59,15 @@
     legioen: { g: 'solo', s: [1, 1], m: 'p' },
     hofkaarten: { g: 'kaart', s: [1, 1], m: 'p' },
     bolwerk: { g: 'solo', s: [1, 1], m: '' },
+    kroonrijk: { g: 'solo', s: [1, 1], m: 'p' },
+    kogels: { g: 'solo', s: [1, 1], m: '' },
     artis: { g: 'solo', s: [1, 1], m: '' },
 
     sudoku: { g: 'puzzel', s: [1, 1], m: '' },
     moordoku: { g: 'puzzel', s: [1, 1], m: '' },
     mijnenveger: { g: 'puzzel', s: [1, 1], m: '' },
     patience: { g: 'puzzel', s: [1, 1], m: '' },
+    spider: { g: 'puzzel', s: [1, 1], m: '' },
 
     dagwoord: { g: 'dag', s: [1, 1], m: '' },
     wereldprik: { g: 'dag', s: [1, 1], m: '' },

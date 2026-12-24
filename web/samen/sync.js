@@ -21,7 +21,7 @@
 
   // lijsten/items/leden: Samen-lijsten. reizen/recepten/aftellen: gedeelde onderdelen (via deel.js).
   // bestanden: beschrijving van een gedeeld bestand; de inhoud staat in stukjes onder /s/<ruimte>/<id>/<n>.
-  const KINDS = ['lijsten', 'items', 'leden', 'reizen', 'recepten', 'aftellen', 'bestanden', 'weekmenu', 'kosten', 'verzameling', 'planten', 'bier', 'voorraad', 'bak', 'wijn', 'drank'];
+  const KINDS = ['lijsten', 'items', 'leden', 'reizen', 'recepten', 'aftellen', 'bestanden', 'weekmenu', 'kosten', 'verzameling', 'planten', 'bier', 'voorraad', 'bak', 'spullen', 'wijn', 'drank'];
   const BASIC = new Set(['lijsten', 'items', 'leden']);
   // Niet als leesbare kopie op de telefoon bewaren: Reizen heeft zijn eigen versleutelde opslag achter het slot.
   const PRIVATE = new Set(['reizen']);
@@ -336,9 +336,10 @@
           const open = its.filter(i => !i.ok && i.status !== 'nietnodig');
           const t = D.date.today();
           return {
-            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort, woord: l.woord || '',
+            id: l.id, naam: l.naam, emoji: l.emoji, kleur: l.kleur, soort: l.soort, woord: l.woord || '', groep: l.groep || '',
             open: open.length, klaar: its.filter(i => i.ok).length, voorstel: open.filter(i => i.status === 'potentieel').length,
             laat: open.filter(i => i.datum && i.datum < t).length,
+            over: open.filter(i => i.inVoorraad).length,   // staat al in de Voorraadkast (samen/tegels.js)
             nieuw: open.filter(i => i.door !== me && (i.gemaakt || 0) > (seen[l.id] || 0)).length
           };
         }),

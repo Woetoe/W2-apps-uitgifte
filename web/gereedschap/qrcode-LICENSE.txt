@@ -1,0 +1,5 @@
+qrcode.js: QR Code Generator for JavaScript, (c) 2009 Kazuhiko Arase, http://www.d-project.com/
+Licentie: MIT, http://www.opensource.org/licenses/mit-license.php
+QR Code is een merk van DENSO WAVE INCORPORATED.
+
+jsqr.js: jsQR 1.4.0, zie jsqr-LICENSE.txt (Apache 2.0).

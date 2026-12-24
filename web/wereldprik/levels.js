@@ -76,6 +76,8 @@
     { id: 'wst', naam: 'Wereldsteden', emoji: '🏙️', kleur: '#ff6b9d', items: WERELDSTEDEN, schaal: { vol: 25, k: 1100 } },
     { id: 'nat', naam: 'Natuur: bergen, water en ijs', emoji: '🏔️', kleur: '#7fe0a0', items: NATUUR, schaal: { vol: 30, k: 1100 } },
     { id: 'won', naam: 'Wereldwonderen', emoji: '🏛️', kleur: '#f2c14e', items: thema('wonderen'), schaal: { vol: 25, k: 1100 } },
+    { id: 'car', naam: 'De Cariben', emoji: '🦜', kleur: '#ffb347', items: thema('cariben'), schaal: { vol: 20, k: 400 }, start: { lat: 17.5, lon: -72, zoom: 4 } },
+    { id: 'slag', naam: 'Beroemde veldslagen', emoji: '⚔️', kleur: '#b5838d', items: thema('veldslagen'), schaal: { vol: 20, k: 800 } },
     { id: 'land', naam: 'Landen van de wereld', emoji: '🧭', kleur: '#e5533d', landen: true, aantal: 100, schaal: { vol: 0, k: 800 } }
   ];
   const PER = 5, BAAS = 10;

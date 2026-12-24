@@ -394,7 +394,7 @@ function startMode(mode) {
 }
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = Object.assign(window.W2Spel.netKnoppen({ ui, net, S, bewaarS: saveS, naar: v => { view = v; }, zetG: g => { G = g; }, laad: () => load('net'), inProgress }), {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { view = 'home'; ui.sheet = null; ui.token++; ui.thinking = false; clearTimeout(cpuTimer); net.stopSearching(); },
   close() { ui.sheet = null; },
   tog({ el }) { S[el.dataset.k] = !S[el.dataset.k]; saveS(); if (el.dataset.k === 'vibrate') buzz(30); },

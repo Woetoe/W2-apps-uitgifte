@@ -13,7 +13,7 @@
   const bewaarInstel = () => { try { localStorage.setItem(LS, JSON.stringify(instel)); } catch (e) { stil(e, 'opslaan'); } };
   const TERUG = '../index.html#spellen';
   $('terug').innerHTML = U.icon('back');
-  window.UIback = () => { verlaat(); location.href = TERUG; return true; };
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });   // terug uit een spel: opnieuw binnenkomen
   const toast = t => U.toast(t);
 
   // ------------------------------------------------------------------ zonder speler: eerst een speler maken
@@ -26,7 +26,7 @@
       <p>Loop rond, richt je eigen kamer in met punten uit de dagelijkse challenges, kijk wie er online is, chat en ruil spullen met de anderen.</p>
       <p><b>Maak eerst je speler</b>: een naam en een avatar, zo gek als je wilt.</p>
       <a class="btn" href="../speler/index.html?terug=${encodeURIComponent('../kasteel/index.html')}">Maak je speler</a>
-      <a class="btn q" href="${TERUG}">Terug</a>`;
+      <a class="btn q" data-terug href="${TERUG}">Terug</a>`;
     document.body.appendChild(d);
     return;
   }

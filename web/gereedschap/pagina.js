@@ -9,12 +9,12 @@ function sluitNu() { const s = stop; stop = null; if (s) s(); ['onclick', 'oninp
 function toon(id) {
   sluitNu(); nu = GS[id] ? id : ''; scrollTo(0, 0);
   $('#title').textContent = nu ? GS[nu].naam : 'Gereedschap'; $('#back').setAttribute('href', nu ? '#' : THUIS);
-  if (nu) { stop = GS[nu].open(app, () => { location.hash = ''; }) || null; return; }
+  if (nu) { stop = GS[nu].open(app, () => W2.terug('index.html', true)) || null; return; }
   app.innerHTML = GROEPEN.map(g => `<h2>${g}</h2><div class="gr">${Object.entries(GS).filter(([, x]) => x.groep === g).map(([k, x]) => `<button type="button" data-g="${k}">${sym(x.pad)}<span>${esc(x.naam)}</span></button>`).join('')}</div>`).join('');
   app.onclick = e => { const b = e.target.closest('[data-g]'); if (b) location.hash = b.dataset.g; };
 }
-window.UIback = () => { if (stop && stop.terug && stop.terug()) return true; if (!nu) return false; location.hash = ''; return true; };
-$('#back').addEventListener('click', e => { if (nu) { e.preventDefault(); location.hash = ''; } });
+window.UIback = () => { if (stop && stop.terug && stop.terug()) return true; return false; };
+$('#back').addEventListener('click', e => { if (nu) { e.preventDefault(); W2.terug('index.html', true); } });
 addEventListener('hashchange', () => toon(location.hash.slice(1)));
 addEventListener('pagehide', sluitNu);
 toon(location.hash.slice(1));

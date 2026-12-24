@@ -1,0 +1,34 @@
+/* Jaarband: een verlichte radioschaal met jaren in plaats van FM. Alles staat onder .jb, zodat de radio zijn eigen kleuren houdt. */
+html:has(body.jbp){background:#0c1a1b}
+body.jbp{--acc:#ffb93b;--acc-ink:#2a1700;--bg:#0c1a1b;--panel:#132829;--panel2:#1d3839;--line:#2f5152;--muted:#a3c1bd}
+.jb{display:flex;flex-direction:column;gap:14px}
+.jb .kopje{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;min-height:28px}
+.jb .kopje>span:last-child{color:var(--muted);text-align:right}
+.jb .buis{display:inline-block;width:14px;height:24px;border-radius:8px 8px 3px 3px;margin-left:5px;vertical-align:middle;border:1.5px solid #6d8a86;background:linear-gradient(#0000 60%,#6d8a86 60%)}
+.jb .buis.aan{border-color:#ffd58a;background:radial-gradient(circle at 50% 38%,#fff2c9 0 18%,#ff9d2e 45%,#7a3a08 78%,#cfa25a 79%);box-shadow:0 0 10px #ff9d2e99}
+.jb .kast{border-radius:22px;padding:14px;background:linear-gradient(#4a2a18,#341b0e);border:1px solid #6d4227;box-shadow:inset 0 1px 0 #ffffff1f}
+.jb .glas{position:relative;border-radius:12px;height:132px;background:radial-gradient(120% 120% at 50% 100%,#ffe9b0,#f6cf7d 70%,#dfae55);color:#2a1700;overflow:hidden;box-shadow:inset 0 0 18px #7a450f88}
+.jb.zoekt .glas{filter:saturate(.45) brightness(.62)}
+.jb .schaal{position:absolute;inset:0 18px}
+.jb .vakje{position:absolute;top:0;bottom:0;background:#ff543629}
+.jb .str{position:absolute;bottom:30px;width:1px;height:12px;background:#2a170099}.jb .str.t{height:24px;width:2px;background:#2a1700}
+.jb .str b{position:absolute;top:28px;left:50%;transform:translateX(-50%);font:700 13px/1 var(--f-display)}
+.jb .st{position:absolute;top:12px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#0c5a58;box-shadow:0 0 0 2px #fff6dc}.jb .st.start{background:#fff6dc;box-shadow:0 0 0 2px #0c5a58}
+.jb .st::after{content:"";position:absolute;left:4.5px;top:12px;height:40px;width:1px;background:#0c5a5866}
+.jb .naald{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:#e8351b;box-shadow:0 0 0 1px #fff3,0 2px 6px #0007}.jb .naald.ander{background:#2b57c9}.jb .naald.echt{background:#0a7a4b}
+.jb .glas input{position:absolute;inset:0 4px;width:calc(100% - 8px);height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.jb .glas:focus-within{outline:3px solid var(--acc);outline-offset:3px}
+.jb .knop{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:10px;margin-top:12px;text-align:center}
+.jb .knop button{height:56px;border-radius:50%;border:2px solid #8a5a37;background:radial-gradient(circle at 40% 30%,#6d4a33,#23130a);color:#ffe9b0;font:800 24px/1 var(--f-display)}
+.jb .knop button:active{transform:scale(.94)}
+.jb .jaar{font:800 50px/1 var(--f-display);color:#ffd58a;font-variant-numeric:tabular-nums}.jb .waar{display:block;color:#f1d9b8;font-weight:600;min-height:22px;margin-top:4px}
+.jb .band{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.jb .band li{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line)}
+.jb .band li>b{font:800 20px/1.1 var(--f-display);color:var(--acc)}.jb .band small{display:block;color:var(--muted);font-size:14px}.jb .band .nw{background:#ffb93b1f}
+.jb .uitslag{text-align:center}.jb .uitslag .echt{font:800 76px/1 var(--f-display);color:var(--acc);display:block}.jb .uitslag .l{font:800 22px/1.2 var(--f-display);margin:8px 0 0}
+.jb .melding{border-radius:16px;padding:12px 14px;font-weight:700;text-align:center;background:#7a2a1c}.jb .melding.ok{background:#0f6a4a}
+.jb .naam{display:flex;gap:8px}.jb .naam input{flex:1;min-width:0}.jb .naam button{width:48px;border:1px solid var(--line);background:none;border-radius:14px;color:var(--muted);font-size:18px}
+.jb .stand{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}.jb .stand b{font-variant-numeric:tabular-nums}
+.jb p{margin:0}.jb h2{margin:6px 0 0}
+.jb input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:14px;min-height:48px;padding:0 14px;color:inherit;font:inherit}
+.jb .zwaai{animation:jbz 2.6s ease-in-out infinite alternate}@keyframes jbz{from{left:4%}to{left:96%}}
+@media (prefers-reduced-motion:reduce){.jb .zwaai{animation:none;left:50%}}

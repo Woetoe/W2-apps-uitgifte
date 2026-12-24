@@ -36,7 +36,6 @@ function vMenu() {
     <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
     <h1 style="font-size:34px">🦅 Legioen</h1>
     <p class="muted">Een Romeinse veldtocht als kaartspel tegen de computer. Trek als centurio door Gallië, Germanië en naar Rome. Kies je route, vecht met je kaarten, maak je stapel sterker en versla de drie aanvoerders.</p>
-    ${window.W2Potje ? window.W2Potje.regel('legioen') : ''}
     ${S && !['gewonnen', 'verloren'].includes(S.fase) ? `<button class="choice" data-a="verder"><b>▶ Verder met je veldtocht</b><span>${LG.ACTS[S.act].e} ${LG.ACTS[S.act].naam} · ❤️ ${S.hp}/${S.max} · 🪙 ${S.goud}</span></button>` : ''}
     <button class="choice" data-a="nieuw"><b>⚔️ Nieuwe veldtocht</b><span>Gewone tocht</span></button>
     <button class="choice" data-a="ere"><b>🏛️ Ere-tocht</b><span>Vijanden 20% sterker; winnen telt dubbel voor kasteelpunten</span></button>
@@ -160,7 +159,7 @@ function render() {
 
 /** Per waarde van act: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   nieuw() { nieuw(false); return []; },
   ere() { nieuw(true); return []; },
   verder() { view = 'tocht'; render(); return []; },

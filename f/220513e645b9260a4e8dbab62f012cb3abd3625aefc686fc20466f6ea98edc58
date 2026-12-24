@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raad de hit</title>
+<style>html{background:#180c2e}</style>
+<script>location.replace('../radio/index.html#raad');   // eigen tegel bij Spellen; het spel zelf hoort bij Radio</script>
+</head>
+<body>
+<script src="../w2.js"></script>
+</body>
+</html>

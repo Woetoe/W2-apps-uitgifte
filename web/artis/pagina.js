@@ -317,7 +317,7 @@ function vinkAf(id) {
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   gebied({ t }) { const g = A.gebied(t.dataset.g); zoomNaar(document.getElementById('plan'), g.r, () => ga({ v: 'gebied', g: g.id })); return []; },
   zaal({ t }) {
     const i = A.gebied(V.g).zalen.findIndex(z => z.id === t.dataset.z);

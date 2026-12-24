@@ -23,7 +23,7 @@ function menu() {
   if (stop) stop(); stop = null;
   const b = opslag.spel;
   app.innerHTML = `<div class="wrap"><div><button class="back" data-a="exit">${TERUG} Spellen</button></div><h1 style="font-size:38px">Kroonkogels</h1>
-    <p class="muted" style="margin:0">De stenen zakken elke beurt een rij. Schiet ze kapot met je parels voor ze bij de kasteelmuur zijn.</p>${window.W2Potje ? window.W2Potje.regel('kogels') : ''}
+    <p class="muted" style="margin:0">De stenen zakken elke beurt een rij. Schiet ze kapot met je parels voor ze bij de kasteelmuur zijn.</p>
     ${b ? `<button class="btn" data-a="verder">Verder bij golf ${b.golf}</button><button class="btn quiet" data-a="nieuw">Opnieuw beginnen</button>` : '<button class="btn" data-a="nieuw">Spelen</button>'}
     ${opslag.best ? `<div class="kaart" style="text-align:center">Jouw record: <b>golf ${opslag.best}</b></div>` : ''}
     <div class="kaart"><ul>${[[{ t: 'parel' }, 'Sleep over het veld om te richten en laat los. Alle parels gaan achter elkaar aan.'], [{ t: 'steen', n: 8 }, 'Het getal is hoe vaak je een steen moet raken. Een gouden rand is dubbel zo sterk.'], [{ t: 'kroon' }, 'Een kroon geeft je voortaan een parel erbij.'], [{ t: 'nar' }, 'De hofnar slaat je parels alle kanten op.'], [{ t: 'ridder' }, 'De zwarte ridder houdt één parel. Schiet er liever omheen.']].map(([, t], i) => `<li><canvas data-p="${i}"></canvas><span>${t}</span></li>`).join('')}</ul></div>
@@ -115,7 +115,7 @@ function speel() {
   maat(); cijfers(); requestAnimationFrame(lus);
 }
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; }, nieuw() { if (stop) stop(); begin(false); }, verder() { begin(true); }, menu() { onthoud(); menu(); if (window.W2 && W2.awake) W2.awake(false); },
+  exit() { W2.terug('../index.html#spellen'); }, nieuw() { if (stop) stop(); begin(false); }, verder() { begin(true); }, menu() { onthoud(); menu(); if (window.W2 && W2.awake) W2.awake(false); },
   pauze() { stop.pauze(); }, terug() { stop.terug(); }, geluid(a) { opslag.geluid = !opslag.geluid; a.textContent = opslag.geluid ? '🔊' : '🔇'; bewaar(); }
 };
 app.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && Object.prototype.hasOwnProperty.call(KNOP, a.dataset.a)) KNOP[a.dataset.a](a); });

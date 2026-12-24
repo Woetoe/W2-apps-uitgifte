@@ -139,7 +139,7 @@ app.addEventListener('pointerup', los); app.addEventListener('pointercancel', ()
 app.addEventListener('contextmenu', e => { if (e.target.closest('.c')) e.preventDefault(); });
 /** Knoppen (data-a). */
 const KNOP = {
-  exit: () => { location.href = '../index.html#spellen'; },
+  exit: () => { W2.terug('../index.html#spellen'); },
   niv: b => nieuw(b.dataset.n),
   opnieuw: () => nieuw(S.niveau),
   menu: () => { view = 'menu'; render(); },

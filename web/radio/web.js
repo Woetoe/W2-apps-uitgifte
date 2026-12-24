@@ -1,6 +1,6 @@
 /* W2 Apps — Radio in de webversie. Een pagina die weggaat neemt zijn geluid mee; daarom wordt de pagina waar je de radio
    start een vaste schil: de speler en de balk blijven staan en alles wat je daarna opent komt in een venster erbinnen.
-   De browser vertelt een pagina niet welk liedje er speelt, dus delen en Raad de hit zijn er alleen in de app. */
+   Welk liedje er speelt komt van de openbare lijst van de zender (bron en nuSpeelt in zenders.js). */
 (function () {
   'use strict';
   const SLEUTEL = 'w2-radio-tijd';
@@ -9,9 +9,12 @@
   const tijd = () => { try { const t = JSON.parse(localStorage.getItem(SLEUTEL)); if (t && t.dag === dag()) return t; } catch (e) { /* nog niets bewaard */ } return { dag: dag(), sec: 0 }; };
   const mobiel = () => { const c = navigator.connection; return !!(c && c.type === 'cellular'); };
 
+  /** Een pagina in dezelfde map, eventueel met een ander #-deel. */
+  const adres = hash => location.pathname + location.search + (hash == null ? location.hash : hash);
+
   function maakSchil() {
     const geluid = new Audio(); geluid.preload = 'none';
-    let plan = null, i = 0, s = 'uit', reden = '', laatst = 0, venster = null, balk = null;
+    let plan = null, i = 0, s = 'uit', reden = '', laatst = 0, venster = null, balk = null, titel = '';
     const z = () => (plan ? plan.zenders[i] : { id: '', naam: '' });
     function meld() {
       if (balk) { balk.hidden = s === 'uit' || s === 'fout'; balk.querySelector('b').textContent = '📻 ' + z().naam + (s === 'laadt' ? ' …' : s === 'pauze' ? ' · pauze' : ''); const p = balk.querySelector('[data-r=pauze],[data-r=verder]'); p.dataset.r = s === 'pauze' ? 'verder' : 'pauze'; p.textContent = s === 'pauze' ? '▶' : '❚❚'; p.setAttribute('aria-label', s === 'pauze' ? 'Radio verder' : 'Radio pauzeren'); }
@@ -20,8 +23,18 @@
       if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new window.MediaMetadata({ title: z().naam, artist: 'W2 Radio' }); navigator.mediaSession.playbackState = s === 'speelt' ? 'playing' : 'paused'; } catch (e) { /* oudere browser */ } }
     }
     const zet = (n, r) => { s = n; reden = r || ''; meld(); };
-    function speel() { zet('laadt'); geluid.src = z().url; const p = geluid.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') zet('fout', 'zender'); }); }
-    geluid.addEventListener('playing', () => { laatst = Date.now(); zet('speelt'); });
+    /** Elke paar tellen vragen welk liedje er speelt. */
+    async function kijk() {
+      const nu = z(), Z = window.W2Zenders, b = Z && (Z.ZENDERS[Z.plek(nu.id)] || {}).bron;
+      if (!b || s !== 'speelt') return;
+      try {
+        const r = await fetch(b, { cache: 'no-store' }), t = Z.nuSpeelt(await r.text(), Date.now());
+        if (z() === nu && t !== titel) { titel = t; meld(); }
+      } catch (e) { /* lijst even niet bereikbaar: volgende keer weer */ }
+    }
+    setInterval(kijk, 5000);
+    function speel() { titel = ''; zet('laadt'); geluid.src = z().url; const p = geluid.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') zet('fout', 'zender'); }); }
+    geluid.addEventListener('playing', () => { laatst = Date.now(); zet('speelt'); kijk(); });
     geluid.addEventListener('waiting', () => { if (s === 'speelt') zet('laadt'); });
     geluid.addEventListener('pause', () => { if (s === 'speelt') zet('pauze'); });
     geluid.addEventListener('error', () => { if (s !== 'uit' && geluid.getAttribute('src')) zet('fout', 'zender'); });
@@ -32,7 +45,7 @@
       if (mobiel()) api.doe('stop', 'wifi');
     }, 15000);
     const api = {
-      stand: () => ({ s, reden, id: z().id, naam: z().naam, titel: '', kort: false, vandaag: Math.round(tijd().sec), dag: dag() }),
+      stand: () => ({ s, reden, id: z().id, naam: z().naam, titel, kort: false, vandaag: Math.round(tijd().sec), dag: dag() }),
       start(p) { plan = p; i = p.i | 0; speel(); return 'ok'; },
       doe(c, waarom) {
         if (!plan) return;
@@ -42,7 +55,7 @@
     };
     if ('mediaSession' in navigator) [['play', 'verder'], ['pause', 'pauze'], ['nexttrack', 'volgende'], ['stop', 'stop']].forEach(([a, c]) => { try { navigator.mediaSession.setActionHandler(a, () => api.doe(c)); } catch (e) { /* kent deze knop niet */ } });
     /** Deze pagina leegmaken en er een venster met balk van maken. */
-    api.schil = () => {
+    api.schil = hash => {
       document.body.innerHTML = '<iframe title="W2 Apps" allow="camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; clipboard-write; fullscreen; screen-wake-lock"></iframe><div class="wr" hidden><b></b><button data-r="pauze"></button><button data-r="volgende" aria-label="Volgende zender">▶❙</button><button data-r="stop" aria-label="Radio uit">✕</button></div>';
       document.body.removeAttribute('class');
       const st = document.createElement('style');
@@ -51,18 +64,20 @@
       balk = document.querySelector('.wr'); venster = document.querySelector('iframe');
       balk.onclick = e => { const b = e.target.closest('[data-r]'); if (b) api.doe(b.dataset.r); };
       venster.onload = () => { try { const l = venster.contentWindow.location; document.title = venster.contentDocument.title; history.replaceState(null, '', l.pathname + l.search + l.hash); } catch (e) { /* venster wisselt net */ } meld(); };
-      venster.src = location.href;
+      venster.src = adres(hash);
       meld();
     };
     return api;
   }
 
   window.W2RadioWeb = {
-    start(plan) {
+    schil: () => !!boven(),
+    /** hash: welk scherm er in de schil opengaat (bv. '#speel' voor Raad de hit). */
+    start(plan, hash) {
       if (mobiel()) return 'wifi';
       const b = boven(); if (b) return b.start(plan);
       const r = window.__w2radio = maakSchil(), uit = r.start(plan);   // eerst starten: dat mag alleen meteen na een tik
-      r.schil();
+      r.schil(hash);
       return uit;
     }
   };

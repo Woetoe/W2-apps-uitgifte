@@ -563,7 +563,7 @@ document.addEventListener('contextmenu', e => { if (view === 'play') e.preventDe
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html'; return []; },
+  exit() { W2.terug('../index.html'); return []; },
   home() { view = 'home'; render(); return []; },
   museum() { view = 'museum'; render(); window.scrollTo(0, 0); return []; },
   settings() { sheet = { type: 'settings' }; renderSheet(); return []; },

@@ -1,12 +1,15 @@
-// radio: zenders kiezen, wat er nu speelt, delen in Samen en Raad de hit (raadspel.js).
+// radio: zenders kiezen, wat er nu speelt, delen in Samen, Raad de hit (raadspel.js) en Jaarband (jaarbandspel.js).
 'use strict';
-/* global W2Zenders, W2Raad, W2Potje, Samen, raadSpel */
+/* global W2Zenderkeuze, W2RadioWeb, W2Zenders, W2Raad, W2Potje, Samen, raadSpel, jaarbandSpel */
 /* exported zetZender, zorgWifi, thuis */
 const { esc, $, icon, toast, sheet } = UI, D = W2D, app = $('#app'), RADIO = W2.radio, THUIS = $('#back').getAttribute('href');
 const HALF = 1800, HALF_MAX = 5;   // elk half uur luisteren telt als een gespeeld potje, hoogstens vijf per dag
 const KAN = RADIO.app() || !!window.W2WEB;
 $('#back').innerHTML = icon('back');
 D.recent('radio');
+const VAN_SPELLEN = location.hash === '#raad';   // via de tegel Raad de hit bij Spellen
+const JAARBAND = /^#jaarband(speel)?$/.test(location.hash);   // via de tegel Jaarband; 'speel' = net binnen de speler geopend
+const LIEDJES = () => RADIO.app() || W2RadioWeb.schil();   // weten we hier welk liedje er speelt?
 let spel = null, stand = RADIO.stand();
 const plan = (id, kort) => ({ zenders: W2Zenders.ZENDERS.map(({ id: i, naam, url }) => ({ id: i, naam, url })), i: W2Zenders.plek(id), kort: !!kort });
 /** Een zender opzetten: 'ok', 'wifi', 'fout' of 'n/a'. */
@@ -30,26 +33,51 @@ function kaartNu() {
   const min = Math.floor((stand.vandaag || 0) / 60);
   return `<div class="nu">${beurt(z)}<div class="t"><b>${esc(z.naam)}</b><span>${stand.s === 'speelt' ? '<i class="golf"><i></i><i></i><i></i></i>Live' : stand.s === 'laadt' ? 'Verbinden…' : 'Op pauze'}${min ? ' · vandaag ' + (min >= 60 ? Math.floor(min / 60) + ' u ' + min % 60 + ' min' : min + ' min') : ''}</span></div></div>
     <div class="btns"><button class="btn" type="button" data-c="${stand.s === 'pauze' ? 'verder' : 'pauze'}">${stand.s === 'pauze' ? 'Verder' : 'Pauze'}</button><button class="btn q" type="button" data-c="stop">Uit</button></div>
-    ${RADIO.app() ? '<button class="btn q wide" type="button" data-deel>Dit liedje op een Samen-lijst zetten</button>' : ''}`;
+    ${RADIO.app() || z.bron ? '<button class="btn q wide" type="button" data-deel>Dit liedje op een Samen-lijst zetten</button>' : ''}`;
+}
+function raadKaart(open) {
+  const best = +D.get('raad-best', 0) || 0;
+  return `<div class="raad"><b>Raad de hit</b><p>Vijf liedjes die nu ergens live op de radio zijn. Wie hoor je, en hoe heet het?${best ? ' Je record: ' + best + '.' : ''}</p><button class="btn wide" type="button" data-raad>Spelen</button></div>${open ? W2Zenderkeuze.html('raadhit') : `<details><summary style="min-height:44px;padding:10px 0;font-weight:700">Zenders kiezen voor Raad de hit</summary>${W2Zenderkeuze.html('raadhit')}</details>`}`;
 }
 function toon() {
   if (spel) return;
   $('#title').textContent = 'Radio'; $('#back').setAttribute('href', THUIS);
   if (!KAN) { app.innerHTML = '<div class="empty"><b>Nog even bijwerken</b>De radio zit in de nieuwste versie van de app. Ga naar Instellingen › Updates en kom daarna terug.</div>'; return; }
-  const best = +D.get('raad-best', 0) || 0;
   const blok = g => `<div class="zg">${W2Zenders.ZENDERS.filter(z => z.groep === g).map(z => `<button type="button" data-z="${esc(z.id)}" class="${stand.id === z.id && RADIO.aan() ? 'on' : ''}">${beurt(z)}<span>${esc(z.naam)}</span></button>`).join('')}</div>`;
   app.innerHTML = `<div id="nu">${kaartNu()}</div>
     <h2>Grote zenders</h2>${blok('groot')}
     <h2>Thema's</h2>${blok('thema')}
-    <div class="raad"><b>Raad de hit</b><p>${RADIO.app() ? 'Vijf liedjes die nu ergens live op de radio zijn. Wie hoor je, en hoe heet het?' + (best ? ' Je record: ' + best + '.' : '') : 'Dit spel werkt alleen in de Android-app: een browser krijgt niet te horen welk liedje er speelt.'}</p>${RADIO.app() ? '<button class="btn wide" type="button" data-raad>Spelen</button>' : ''}</div>
+    ${raadKaart()}
+    <a class="row" href="../jaarband/index.html"><span class="ico">🎚️</span><span class="grow"><b>Jaarband</b><span class="sub">Uit welk jaar komt dit liedje?</span></span></a>
     <p class="muted small" style="margin:0">Alleen op wifi. Elk half uur luisteren levert een kasteelpunt op, hoogstens ${HALF_MAX} per dag samen met je gespeelde potjes. Muziek van spellen en het kasteel zwijgt zolang de radio speelt. In je kasteelkamer kun je een zender op de jukebox zetten.</p>`;
 }
-function thuis(wat) { if (spel) { spel.sluit(); spel = null; } app.onclick = klik; if (wat === 'raad') raad(); else { toon(); scrollTo(0, 0); } }
+function thuis(wat) {
+  if (spel) { spel.sluit(); spel = null; }
+  if (((VAN_SPELLEN && LIEDJES()) || JAARBAND) && KAN && wat !== 'raad') { W2.terug('../index.html#spellen', true); return; }
+  app.onclick = klik; if (wat === 'raad') raad(); else { toon(); scrollTo(0, 0); } }
 function raad() {
+  if (!LIEDJES()) {   // browser: eerst de schil met de speler maken, daarin gaat het spel open
+    const l = W2Zenderkeuze.nu('raadhit'), r = W2RadioWeb.start(plan(l[Math.floor(Math.random() * l.length)]), VAN_SPELLEN ? '#raad' : '#speel');
+    if (r === 'wifi') zorgWifi();
+    return;
+  }
   $('#title').textContent = 'Raad de hit'; $('#back').setAttribute('href', '#'); scrollTo(0, 0);
   app.onclick = null;
+  spel = { hoor() {}, sluit() {} };   // tijdens het opzetten komt er al bericht van de radio
   spel = raadSpel(app, () => { spel = null; thuis(); });
   if (spel) spel.hoor(RADIO.stand());
+}
+/** Jaarband. In een browser maakt de startknop eerst de schil met de speler; daarin gaat het bewaarde potje verder. */
+function jaarband(meteen) {
+  $('#title').textContent = 'Jaarband'; $('#back').setAttribute('href', '../index.html#spellen');
+  document.title = 'Jaarband'; app.onclick = null;
+  spel = { hoor() {}, sluit() {} };
+  spel = jaarbandSpel(app, { meteen, klaar: () => thuis(), start() {
+    if (LIEDJES()) return true;
+    const l = W2Zenderkeuze.nu('jaarband');
+    if (W2RadioWeb.start(plan(l[Math.floor(Math.random() * l.length)]), '#jaarbandspeel') === 'wifi') zorgWifi();
+    return false;
+  } });
 }
 /** Het liedje van nu op een gedeelde lijst zetten. */
 async function deel() {
@@ -66,6 +94,7 @@ async function deel() {
 }
 function klik(e) {
   const b = e.target.closest('button'); if (!b) return;
+  if (W2Zenderkeuze.klik(b)) return;
   if (b.dataset.z) {
     const r = zetZender(b.dataset.z);
     if (r === 'wifi') zorgWifi(); else if (r !== 'ok') toast('De radio start nu niet. Probeer het zo nog eens.');
@@ -81,5 +110,12 @@ window.UIback = () => { if (!spel) return false; thuis(); return true; };
 $('#back').addEventListener('click', e => { if (spel) { e.preventDefault(); thuis(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stand = RADIO.stand(); luisterpunten(); toon(); } });
 luisterpunten();
-thuis();
+if (KAN && JAARBAND) {
+  const meteen = location.hash === '#jaarbandspeel' && LIEDJES();
+  history.replaceState(null, '', location.pathname + '#jaarband');
+  jaarband(meteen);
+} else if (KAN && !RADIO.app() && LIEDJES() && /^#(raad|speel)$/.test(location.hash)) { if (!VAN_SPELLEN) history.replaceState(null, '', location.pathname); thuis('raad'); } else if (KAN && VAN_SPELLEN) {
+  // via de tegel: eerst een startscherm, zodat er niet zomaar muziek begint (en in een browser mag geluid pas na een tik)
+  app.onclick = klik; $('#title').textContent = 'Raad de hit'; $('#back').setAttribute('href', '../index.html#spellen'); app.innerHTML = raadKaart(true) + '<p class="muted small" style="margin:0">Alleen op wifi: je luistert echt naar de radio.</p>';
+} else thuis();
 if (window.Samen) Samen.start().catch(e => W2.stil && W2.stil(e, 'verbinding'));

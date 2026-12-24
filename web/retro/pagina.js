@@ -371,7 +371,7 @@ app.addEventListener('click', e => {
   const c = e.target.closest('[data-spel]'); if (c) { openSpel(c.dataset.spel); return; }
   const b = e.target.closest('[data-a]'); if (!b) return;
   switch (b.dataset.a) {
-    case 'exit': location.href = vanKasteel ? '../kasteel/index.html#arcade' : '../index.html#spellen'; return;
+    case 'exit': W2.terug(vanKasteel ? '../kasteel/index.html#arcade' : '../index.html#spellen'); return;
     case 'menu': view = 'menu'; render(); return;
     case 'terug': if (S && !S.over && !gepauzeerd) pauze(true); else { view = 'menu'; render(); } return;
     case 'start': start(); return;

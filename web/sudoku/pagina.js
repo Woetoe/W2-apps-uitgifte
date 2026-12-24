@@ -125,7 +125,7 @@ function spelOnder(s, over) {
 function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
 /** Knoppen (data-a). */
 const KNOP = {
-  exit: () => { slaOp(); location.href = '../index.html#spellen'; },
+  exit: () => { slaOp(); W2.terug('../index.html#spellen'); },
   niv: a => nieuw(a.dataset.n),
   verder: () => { t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); },
   menu: () => { slaOp(); view = 'menu'; render(); },

@@ -387,6 +387,43 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
     });
   }
 
+  // ------------------------------------------------------------------ terug = naar de vorige pagina
+  // Elke terugknop gaat naar waar je vandaan kwam. adres = waarheen als er geen vorige pagina is (bv. geopend vanuit een widget).
+  // stap = true: ook een stap binnen dezelfde pagina telt (een lijst in Samen, een hulpje in Gereedschap).
+  const lengteBegin = typeof history === 'undefined' ? 0 : history.length;
+  const blad = u => { try { const x = new URL(u, location.href); return x.origin === location.origin ? x.pathname + x.search : ''; } catch (e) { return ''; } };
+  /** Hoeveel stappen terug tot de vorige pagina van de app? 0 = die is er niet. */
+  function stappenTerug(stap) {
+    const hier = blad(location.href), nav = window.navigation;
+    if (nav && nav.entries && nav.currentEntry) {
+      const l = nav.entries(), nu = nav.currentEntry.index;
+      for (let i = nu - 1; i >= 0; i--) { const b = blad(l[i].url); if (b && (stap || b !== hier)) return nu - i; }
+      return 0;
+    }
+    // Oudere browsers: hoeveel stappen er op deze pagina bij kwamen, en van welke pagina je kwam.
+    const erbij = Math.max(0, history.length - lengteBegin), van = document.referrer && blad(document.referrer);
+    if (stap && erbij) return 1;
+    return van && van !== hier && history.length > erbij + 1 ? erbij + 1 : 0;
+  }
+  function terug(adres, stap) {
+    const n = stappenTerug(stap);
+    if (n) history.go(-n); else location.replace(adres);
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a#back, a#terug, a[data-terug]');
+    if (!a || e.defaultPrevented || !/\.html/.test(a.getAttribute('href') || '')) return;
+    e.preventDefault(); terug(a.getAttribute('href'));
+  });
+  // Terug op het startscherm: op dezelfde hoogte als waar je was.
+  if (document.querySelector('nav.tabs')) {
+    const HOOGTE = 'w2-hoogte';
+    addEventListener('pagehide', () => { try { sessionStorage.setItem(HOOGTE, location.hash + '|' + Math.round(scrollY)); } catch (e) { stil(e, 'opslaan'); } });
+    addEventListener('load', () => {
+      const n = (performance.getEntriesByType('navigation') || [])[0], [h, y] = (sessionStorage.getItem(HOOGTE) || '|0').split('|');
+      if (n && n.type === 'back_forward' && h === location.hash && +y) setTimeout(() => scrollTo(0, +y), 60);
+    });
+  }
+
   // Android-terugknop: eerst het blad dicht, dan pas wat de pagina zelf doet.
   (function () {
     let pageBack;
@@ -435,6 +472,8 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   window.W2 = {
     /** Bewust opgevangen fout in het logboek zetten: W2.stil(e, 'opslaan'). */
     stil,
+    /** Naar de vorige pagina: W2.terug('../index.html#spellen'). Zie hierboven. */
+    terug,
     inApp: !!native,
     net: {
       available: () => !!native || inetOK(),
@@ -585,6 +624,8 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         } catch (e) { stil(e, 'radio'); }
       }
     },
+    /** Deze pagina mag met de telefoon meedraaien (vanaf native 29). Een andere pagina is vanzelf weer staand. */
+    draaien(aan) { try { if (native && native.draaien) native.draaien(!!aan); } catch (e) { stil(e, 'draaien'); } },
     toestel: {
       kan: () => !!(native && native.timerZet),
       lamp(aan) { try { return !!(native && native.lamp && native.lamp(!!aan)); } catch (e) { return false; } },

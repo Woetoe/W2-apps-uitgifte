@@ -268,7 +268,7 @@ function teken() { if (!tekenRaf) tekenRaf = requestAnimationFrame(() => { teken
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   stats() { sheet = 'stats'; },
   menu() { sheet = 'menu'; },
   uitleg() { sheet = 'uitleg'; },

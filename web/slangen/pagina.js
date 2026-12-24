@@ -285,7 +285,7 @@ app.addEventListener('pointerdown', e => {
 });
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { view = 'home'; sheet = null; },
   speel({ el }) { const n = +el.dataset.n; if (n > V.max) return []; laad(n, n === V.max); return []; },
   dicht() { toast('Haal eerst level ' + V.max); return []; },

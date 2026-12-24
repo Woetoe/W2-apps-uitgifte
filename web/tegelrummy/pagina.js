@@ -510,7 +510,7 @@ window.addEventListener('resize', () => { if (view === 'game') sizeTiles(); });
 let dragged = false;
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { leaveNet(); location.href = '../index.html'; return []; },
+  exit() { leaveNet(); W2.terug('../index.html'); return []; },
   home() { if (role === 'host' && view === 'game') return []; leaveNet(); view = 'home'; ui.sheet = null; G = null; W = null; },
   settings() { ui.sheet = 'settings'; },
   rules() { ui.sheet = 'rules'; },

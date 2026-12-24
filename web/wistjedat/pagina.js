@@ -92,7 +92,7 @@ function render() {
 }
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   naar({ b }) { if (b.dataset.d && zie(b.dataset.d)) { datum = b.dataset.d; view = 'dag'; window.scrollTo(0, 0); } },
   dagview() { view = 'dag'; },
   themas() { view = 'themas'; window.scrollTo(0, 0); },

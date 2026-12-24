@@ -434,7 +434,7 @@ const KNOP = Object.assign(window.W2Spel.partijKnoppen({
   ui, S, bewaarS: saveS, klik: sMove, buzz, G: () => G, zetG: g => { G = g; }, naar: v => { view = v; }, load, render, schedule,
   startMode, takeBack, resign, agreeDraw, me, turnPlayer, commit, nextGame, newMatch
 }), window.W2Spel.netKnoppen({ ui, net, S, bewaarS: saveS, naar: v => { view = v; }, zetG: g => { G = g; }, laad: () => load('net'), inProgress }), {
-  exit() { location.href = '../index.html'; return []; },
+  exit() { W2.terug('../index.html'); return []; },
   home() { view = 'home'; ui.sheet = null; ui.token++; ui.thinking = false; net.stopSearching(); },
   close() { ui.sheet = null; ui.promo = null; },
   promo({ el }) { const m = ui.promo && ui.promo.find(x => x.promo === el.dataset.p); ui.sheet = null; ui.promo = null; if (m) { play(m); return []; } }

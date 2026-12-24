@@ -174,7 +174,7 @@ function vSetup(){
   const st=S.settings, cw=customWords().length;
   const total=genres().reduce((n,id)=>n+WORDS[id].split('|').length,0)+cw;
   return `<div class="wrap">
-  <a class="homelink" href="../index.html"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Spellen</a>
+  <a class="homelink" data-terug href="../index.html"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Spellen</a>
   <div class="logo"><h1>Leg ’t <span>Uit</span></h1><p>Vijf woorden. ${st.time} seconden. Jij legt uit, je team raadt.</p>
     <div class="chips">${genres().map(c=>`<i style="background:var(--c-${c})"></i>`).join('')}</div></div>
 

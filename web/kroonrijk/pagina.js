@@ -26,7 +26,6 @@
     return `<div class="wrap"><div><button class="back" data-a="exit">${TERUG} Spellen</button></div>
       <div class="held"><canvas id="held"></canvas><h1>Kroonrijk</h1></div>
       <p class="muted">Bouw van één slot een heel rijk. Laat je hofknechten verzamelen, leid een leger op en versla de Molratten en het Zwarte Hof.</p>
-      ${window.W2Potje ? W2Potje.regel('kroonrijk') : ''}
       ${sp ? `<button class="choice verder" data-a="verder"><span class="em">▶️</span><div><b>Verder spelen</b><span>${esc(lv.nr >= 0 ? L.LEVELS[lv.nr].naam : 'Los potje, ' + R.NIVEAU[lv.sterk].naam.toLowerCase())} · ${klok(sp.t / R.TIK)}</span></div></button>` : ''}
       <h3 class="kopster">Veldtocht <small>★ ${L.LEVELS.reduce((a, _, i) => a + (gehaald(i) ? gehaald(i).s : 0), 0)} van ${L.LEVELS.length * 3}</small></h3>
       ${L.LEVELS.map((l, i) => { const open = i === 0 || gehaald(i - 1) || gehaald(i), g = gehaald(i); return `<button class="choice" data-a="level" data-i="${i}" ${open ? '' : 'disabled'}><span class="em">${open ? l.e : '🔒'}</span><div><b>${i + 1}. ${esc(l.naam)}</b><span>${open ? 'Ongeveer ' + l.minuten + ' minuten' : 'Haal eerst level ' + i}</span></div>${g ? `<small class="ster">${ster(g.s)}<br>${klok(g.t)}</small>` : ''}</button>`; }).join('')}
@@ -277,7 +276,7 @@
   function sluitBlad() { blad = ''; toonBlad(); }
   function opnieuw() { const l = S.lvl; start(l.nr >= 0 ? L.maakLevel(l.nr) : L.maakVrij(l.vrij)); }
   const KNOP = {
-    exit() { location.href = '../index.html#spellen'; },
+    exit() { W2.terug('../index.html#spellen'); },
     zet(b) { const w = b.dataset.w; opslag.vrij[b.dataset.k] = b.dataset.k === 'tegen' ? +w : b.dataset.k === 'weer' ? w === 'true' : w; if (opslag.vrij.tegen === 2 && !['meren', 'geen'].includes(opslag.vrij.land)) opslag.vrij.land = 'meren'; bewaar(); const y = scrollY; app.innerHTML = vMenu(); heldPlaat(); window.scrollTo(0, y); },
     level(b) { if (opslag.spel && !zeker(b)) return; start(L.maakLevel(+b.dataset.i)); }, vrij(b) { if (opslag.spel && !zeker(b)) return; start(L.maakVrij(Object.assign({}, opslag.vrij, { zaad: Math.floor(Math.random() * 1e9) + 1 }))); },
     verder() { const s = K.laad(opslag.spel); if (s) { speel(s, false); pauze = true; hud(); meld('Tik op ▶ om verder te gaan'); } else { opslag.spel = null; menu(); } },

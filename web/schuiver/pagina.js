@@ -5,7 +5,7 @@
   const KEY = 'w2-schuiver';
   const van = new URLSearchParams(location.search).get('van');
   let s = null;
-  $('terug').onclick = () => { bewaar(); location.href = van === 'kasteel' ? '../kasteel/index.html#taverne' : '../index.html#spellen'; };
+  $('terug').onclick = () => { bewaar(); W2.terug(van === 'kasteel' ? '../kasteel/index.html#taverne' : '../index.html#spellen'); };
   window.__w2back = () => { if (sluitBlad()) return true; bewaar(); return false; };
   window.__schuiver = { klaar: false };
 

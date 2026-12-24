@@ -743,7 +743,7 @@ function startMode(mode) {
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html'; return []; },
+  exit() { W2.terug('../index.html'); return []; },
   home() {
     view = 'home';
     ui.sheet = null;

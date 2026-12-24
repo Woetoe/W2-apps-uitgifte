@@ -220,7 +220,7 @@ function render() {
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a;
-  if (a === 'exit') { location.href = '../index.html#spellen'; return; }
+  if (a === 'exit') { W2.terug('../index.html#spellen'); return; }
   if (a === 'menu') { view = 'menu'; stapelKeuze = null; render(); return; }
   if (a === 'verder') { view = 'spel'; render(); if (opslag.spel.st.beurt === 1) setTimeout(computer, 600); return; }
   if (a === 'tegen') { start(+b.dataset.i); return; }

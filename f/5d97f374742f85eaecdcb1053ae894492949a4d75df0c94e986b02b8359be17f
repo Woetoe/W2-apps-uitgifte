@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Samen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<link rel="stylesheet" href="../indeling.css">
+<style>
+:root{--acc:#ff7eb6;--acc-ink:#2a0716}
+.st{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--panel);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;flex:none}
+.st i{width:8px;height:8px;border-radius:4px;background:var(--muted)}
+.st.live i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.st.verbinden i{background:#ffc83d}
+.st.fout{color:var(--danger)} .st.fout i{background:var(--danger)}
+/* welkom */
+.hero{text-align:center;padding:18px 8px 4px}
+.hero .art{width:96px;height:96px;margin:0 auto 10px;display:block}
+.hero b{display:block;font:800 30px/1.1 var(--f-display);letter-spacing:-.02em;margin-bottom:6px}
+.hero p{margin:0;color:var(--muted)}
+.err{color:var(--danger);font-size:14px;font-weight:600}
+/* leden */
+.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.av{width:28px;height:28px;border-radius:14px;display:inline-grid;place-items:center;font:800 14px var(--f-display);color:#14161f;background:var(--c,#888);flex:none}
+.av.s{width:22px;height:22px;font-size:12px;border-radius:11px}
+.who .nm{font-weight:700;font-size:15px;margin-right:6px}
+/* lijsten */
+.new{display:inline-block;background:var(--acc);color:var(--acc-ink);border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:2px}
+/* overzicht: dezelfde kleine tegels als op het startscherm */
+.lt-kop{background:var(--panel);border-radius:22px;padding:14px 8px}
+.lt-kop h2{margin:0 8px 14px;font:800 17px/1.25 var(--f-display)}
+/* toevoegen */
+.add{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;background:var(--bg);padding:4px 0 8px;display:flex;flex-direction:column;gap:8px}
+.add form{display:flex;gap:8px}
+.add .in{min-height:52px;font-size:17px;border-radius:14px;background:var(--panel)}
+.add .btn{min-width:52px;padding:0 14px;border-radius:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.st.live span{display:none}
+.st.live{padding:6px 8px}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:color-mix(in srgb,var(--c,var(--acc)) 22%,var(--panel));border-color:var(--c,var(--acc));color:var(--text)}
+.chip .av{width:18px;height:18px;font-size:10px}
+.chip.sug{color:var(--muted)}
+.chip.sug b{color:var(--text);font-weight:700}
+.chips .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
+/* items */
+.grp{display:flex;align-items:center;gap:8px;margin:14px 2px 4px;font:800 15px var(--f-display);color:var(--muted)}
+.grp span{font-size:18px}
+.items{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;padding:12px 6px 12px 14px;border-bottom:1px solid var(--line);min-height:58px;cursor:pointer}
+.it:last-child{border-bottom:0}
+.it:active{background:var(--panel2)}
+.it .box{width:28px;height:28px;border-radius:14px;border:2px solid var(--muted);display:grid;place-items:center;flex:none;color:var(--acc-ink)}
+.it .box svg{width:18px;height:18px;opacity:0}
+.it.ok .box{background:var(--c,var(--acc));border-color:var(--c,var(--acc))}
+.it.ok .box svg{opacity:1}
+.it .tx{flex:1;min-width:0}
+.it .tx b{display:block;font-weight:600;font-size:17px;line-height:1.3;word-break:break-word}
+.it.ok .tx b{color:var(--muted);text-decoration:line-through;font-weight:500}
+.it .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:3px;font-size:13px;color:var(--muted)}
+.it .meta .pill{padding:1px 8px;font-size:12px}
+.it .meta .late{background:#3e1712;color:#ff8a7a}
+.it .meta .today{background:#3a2a10;color:#ffc83d}
+.it .qty{font:800 14px var(--f-display);background:var(--panel2);border-radius:8px;padding:3px 8px;color:var(--text);flex:none}
+.it .ed{border:0;background:transparent;color:var(--muted);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;cursor:pointer}
+.it .ed svg{width:20px;height:20px}
+.it.fresh{animation:fresh 1.6s ease-out}
+.it .st2{display:flex;gap:6px;flex:none}
+.it .st2 button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:6px 10px;font:700 13px var(--f-body);cursor:pointer}
+.it .st2 button.ja{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.it.pot .tx b{font-style:italic}
+.it .meta .vk{color:#8fd694}
+.grp.vs{color:#8fd694}
+.it .dotnew{width:8px;height:8px;border-radius:4px;background:var(--acc);flex:none}
+@keyframes fresh{from{background:color-mix(in srgb,var(--acc) 26%,var(--panel))}to{background:transparent}}
+.donehd{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 4px}
+.donehd b{font:800 15px var(--f-display);color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;cursor:pointer;padding:8px 4px}
+.code{font:800 26px/1.2 var(--f-display);letter-spacing:.06em;text-align:center;background:var(--bg);border:1px dashed var(--line);border-radius:14px;padding:14px;user-select:all;-webkit-user-select:all}
+.emojis,.colors{display:flex;gap:6px;flex-wrap:wrap}
+.emojis button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
+.emojis button.on,.colors button.on{outline:2px solid var(--text);outline-offset:2px}
+.colors button{width:34px;height:34px;border-radius:17px;border:0;cursor:pointer}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow b{flex:1}
+.undo{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:31;background:#f2efe8;color:#14161f;border-radius:14px;padding:8px 8px 8px 16px;font-weight:600;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.undo span{flex:1}
+/* groepen */
+.groepen{margin:-2px 0 14px}
+.groepen a.chip{text-decoration:none}
+.groepen .chip.nw{color:var(--muted);border-style:dashed}
+.undo button{border:0;background:#14161f;color:#f2efe8;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.it.fresh{animation:none}}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="title">Samen</h1><button class="st" id="st" type="button" hidden></button><button class="ib" id="menu" type="button" aria-label="Instellingen" hidden></button></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Nieuwe lijst" hidden></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../ai.js"></script>
+<script>window.W2_GROEPEN = 1;   // ?r=<groep>: een extra groep (bv. met een maat) in plaats van je eerste Samen</script>
+<script src="sync-net.js"></script>
+<script src="sync.js"></script>
+<script>document.documentElement.dataset.symbolen = W2D.get('start-symbolen', '') === 'plaatjes' ? 'plaatjes' : 'rustig';</script>
+<script src="tegels.js"></script>
+<script src="boodschappen.js"></script>
+<script src="herhaal.js"></script>
+<script src="pagina-bladen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -5,19 +5,23 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-24', titel: 'Radio, Gereedschap, Kroonrijk en nog drie nieuwe spellen',
+      datum: '2026-12-24', titel: 'Radio, Sport live, Gereedschap, Kroonrijk, Jaarband en meer nieuwe spellen',
       punten: [
         ['📱', 'Eerst even bijwerken', 'Voor de radio en een deel van het gereedschap heb je de nieuwe app-versie nodig. De app vraagt er vanzelf om, of ga naar Instellingen › Updates.'],
-        ['📻', 'Radio', 'Vijftien zenders die doorspelen terwijl je een spel doet of je scherm uitzet, met een balk onderin voor pauze, volgende en uit. Alleen op wifi, dus het kost geen bundel. Je vindt hem bij Persoonlijk.'],
-        ['🎧', 'Raad de hit', 'Vijf liedjes die op dat moment echt op de radio zijn. Wie hoor je, en hoe heet het? Hoe sneller, hoe meer punten. Alleen in de Android-app.'],
+        ['📻', 'Radio', 'Vijftien zenders die doorspelen terwijl je een spel doet of je scherm uitzet, met een balk onderin voor pauze, volgende en uit. Alleen op wifi, dus het kost geen bundel. Je vindt hem bij Persoonlijk, en op iPhone bij Samen.'],
+        ['⚽', 'Sport live', 'Nieuw bij Persoonlijk, en op iPhone en laptop bij Samen: voetbal en judo live, F1 met kwalificatie en snelste ronde, en de uitslagen van de grote dartstoernooien. Bekers en toernooien zie je als schema van links naar rechts.'],
+        ['🎧', 'Raad de hit', 'Vijf liedjes die op dat moment echt op de radio zijn. Wie hoor je, en hoe heet het? Hoe sneller, hoe meer punten. Je kiest zelf welke zenders meedoen. Staat bij Spellen en werkt nu ook op iPhone en laptop.'],
+        ['🎚️', 'Jaarband', 'Uit welk jaar komt het liedje dat nu op de radio is? Draai de naald naar het goede jaar en vul je eigen band. Alleen met drie radiobuizen, of met z\'n achten op één telefoon, waarbij je elkaar kunt storen. Staat bij Spellen › Feest.'],
         ['🧰', 'Gereedschap', 'Twintig hulpjes bij elkaar: timer, schaaktimer, stopwatch, kompas, waterpas, rekenmachine, rekening delen, darts en scorebord, zaklamp, en een QR-code waarmee bezoek zo op je wifi zit.'],
+        ['🔥', 'Spellen', 'Geen winstreeks meer bij spellen waarin het om ver komen gaat: Kroonrijk, Bolwerk, Kroonkogels, Legioen en Mollenoorlog. Bij puzzels en patience heet hij nu Op rij gewonnen. Je kasteelpunten houd je gewoon.'],
         ['👑', 'Kroonrijk', 'Nieuw strategiespel. Laat je hofknechten verzamelen, bouw een rijk op, roep een held op en versla de Molratten en het Zwarte Hof. Tien levels, en losse potjes waarin je zelf je volk kiest. Pas op voor de draak! Installeer de nieuwe app-versie om liggend te spelen.'],
         ['🔮', 'Kroonkogels', 'Schiet parels vanaf de kasteelmuur en houd de blokken tegen. Kronen geven een extra parel. Hoe ver kom jij?'],
-        ['🕷️', 'Spider', 'Het bekende kaartspel met acht rijen van heer tot aas, met één, twee of vier kleuren.'],
+        ['🕷️', 'Spider', 'Het bekende kaartspel met acht rijen van heer tot aas. Tik op een kaart of sleep hem, en draai je telefoon voor extra grote kaarten (met de nieuwste app-versie).'],
         ['🖼️', 'Kunstkamer', 'De tweede wereld is open: Oud-Egypte, met vijftien nieuwe levels en vijftien werken voor je museum. Pas op voor de losse vloer: die draagt je maar één keer.'],
         ['🌍', 'Wereldprik', 'Nieuwe werelden: eilanden in de Cariben en beroemde veldslagen. En je kunt de reizen van Darwin, Marco Polo en James Cook volgen.'],
+        ['↩️', 'Terug', 'De terugknop brengt je nu overal naar de pagina waar je vandaan kwam, op dezelfde plek. Ook uit een lijst, een spel of het kasteel.'],
         ['🎁', 'Spullen', 'Nieuw bij Samen: wat je ergens hebt gevonden of gezien en wie het zou willen hebben. Een verrassing blijft op je eigen telefoon staan.'],
-        ['📋', 'Samen', 'Jullie lijsten staan nu als kleine tegels onder het kopje waar ze bij horen, met het aantal erop. Oude lijsten die al in de Voorraadkast staan, ruim je met één knop op.'],
+        ['📋', 'Samen', 'Jullie lijsten staan nu als kleine tegels onder het kopje waar ze bij horen, met het aantal erop. Dat geldt nu ook voor je groepen met anderen. Oude lijsten die al in de Voorraadkast staan, ruim je met één knop op.'],
         ['🔤', 'Woordbord', 'Is de ander aan zet, dan kun je alvast letters op het bord uitproberen. Is de ander even weg, dan speel je gewoon door: je zet komt aan als jullie weer verbonden zijn. En je ziet altijd de laatste zet met de punten.'],
         ['🏰', 'Royal Lounge Castle', 'Zet een echte radiozender op de jukebox in je kamer; bezoek hoort hem ook. Op vrijdagavond draait de feestzender in de Troonzaal. In de winkel staan een buizenradio, een kaarttafel met spin en een rek met kroonkogels.']
       ]

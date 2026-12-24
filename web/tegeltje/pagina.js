@@ -366,7 +366,7 @@ function render() {
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = Object.assign({}, window.W2Spel.groepKnoppen({ G, S, naar: v => { view = v; }, hostStart }), {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { goHome(); },
   settings() { ui.sheet = 'settings'; },
   rules() { ui.sheet = 'rules'; },

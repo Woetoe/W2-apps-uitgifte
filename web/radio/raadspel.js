@@ -1,35 +1,36 @@
 // radio: het scherm van Raad de hit (de regels staan in raad.js). Zet zelf steeds een andere zender op en wacht tot die
 // doorgeeft welk liedje er speelt; is het geen liedje (reclame, nieuws), dan gaat hij stil door naar de volgende.
 'use strict';
-/* global W2Raad, W2Zenders, W2Potje, zetZender, zorgWifi, thuis */
+/* global W2Zenderkeuze, W2Raad, W2Zenders, W2Potje, zetZender, zorgWifi, thuis */
 /* exported raadSpel */
 function raadSpel(host, klaar) {
-  const { esc, toast } = UI, R = W2Raad, ZOEK_MS = 9000;
-  const st = { ronde: 0, punten: 0, goed: 0, gehad: [], zenders: [], id: 'rh' + Date.now().toString(36) };
+  const { esc, toast } = UI, R = W2Raad, ZOEK_MS = W2.radio.app() ? 9000 : 12000;
+  const st = { ronde: 0, punten: 0, goed: 0, gehad: [], id: 'rh' + Date.now().toString(36) };
   let lied = null, v = null, stap = '', t0 = 0, klok = 0, wacht = 0, weg = false, zoekt = false;
-  const kandidaten = W2Zenders.ZENDERS.filter(z => z.raad);
-  function volgendeZender() {
-    if (!st.zenders.length) st.zenders = kandidaten.map(z => z.id).sort(() => Math.random() - .5);
-    return st.zenders.shift();
-  }
+  const K = W2Zenderkeuze, rij = K.maakRij(K.nu('raadhit')); let zender = '', begonnen = 0;
   function kop() { return `<div class="kop"><span>Liedje ${Math.min(st.ronde + 1, R.AANTAL)} van ${R.AANTAL}</span><span>${st.punten} punten</span></div>`; }
-  let pogingen = 0;
+  const MAX_MS = 5 * 60000;
+  const volgende = () => { rij.geenLiedje(zender, Date.now()); zoek(); };   // hier is nu geen liedje
   function zoek() {
     if (weg) return;
     zoekt = true; lied = null; stap = ''; clearInterval(klok); clearTimeout(wacht);
-    if (pogingen++ > 14) { stop('Er speelt nu op te veel zenders reclame of nieuws. Probeer het zo nog eens.'); return; }
-    host.innerHTML = kop() + '<div class="draai stil"></div><p class="v">Even een zender zoeken…</p><p class="muted small" style="text-align:center;margin:0">Reclame en nieuws slaan we over.</p>';
-    const uit = zetZender(volgendeZender());
+    begonnen = begonnen || Date.now();
+    if (Date.now() - begonnen > MAX_MS) { stop('Er is nu geen liedje te vinden. Kies wat meer zenders, of probeer het zo nog eens.'); return; }
+    const was = zender; zender = rij.volgende(Date.now());
+    host.innerHTML = kop() + '<div class="draai stil"></div><p class="v">' + (rij.enige ? 'Wachten op een liedje…' : 'Even een zender zoeken…') + '</p><p class="muted small" style="text-align:center;margin:0">' + (rij.enige ? 'Je hebt één zender gekozen, dus we wachten tot daar een nieuw liedje begint.' : (was && was !== zender && !st.net ? 'Op ' + esc(K.naam(was)) + ' is nu geen liedje. ' : '') + 'We proberen ' + esc(K.naam(zender)) + '.') + (K.rondHeelUur(new Date()) ? '<br>Rond het hele uur is er vaker nieuws en reclame.' : '') + '</p>';
+    st.net = false;
+    if (rij.enige && was && W2.radio.stand().s === 'speelt') { hoor(W2.radio.stand()); if (zoekt) wacht = setTimeout(zoek, 20000); return; }
+    const uit = zetZender(zender);
     if (uit !== 'ok') { weg = true; if (uit === 'wifi') zorgWifi(); klaar(); return; }
-    wacht = setTimeout(zoek, ZOEK_MS);
+    wacht = setTimeout(volgende, ZOEK_MS);
   }
   function hoor(s) {
     if (weg || !zoekt) return;
-    if (s.s === 'uit' || s.s === 'fout') { if (s.reden === 'wifi') { weg = true; zorgWifi(); klaar(); } else { clearTimeout(wacht); wacht = setTimeout(zoek, 600); } return; }
+    if (s.s === 'uit' || s.s === 'fout') { if (s.reden === 'wifi') { weg = true; zorgWifi(); klaar(); } else { clearTimeout(wacht); wacht = setTimeout(volgende, 600); } return; }
     if (s.s !== 'speelt') return;
     const l = R.lees(s.titel, (W2Zenders.ZENDERS[W2Zenders.plek(s.id)] || {}).omgekeerd);
     if (!l || st.gehad.includes(R.plat(l.titel))) return;
-    zoekt = false; pogingen = 0; clearTimeout(wacht); lied = l; st.gehad.push(R.plat(l.titel)); v = R.vraag(l);
+    zoekt = false; begonnen = 0; st.net = true; clearTimeout(wacht); lied = l; st.gehad.push(R.plat(l.titel)); v = R.vraag(l);
     vraag('artiest');
   }
   function vraag(welke) {
@@ -67,7 +68,7 @@ function raadSpel(host, klaar) {
   host.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.k != null) antwoord(+b.dataset.k);
-    else if ('over' in b.dataset) { stap = ''; pogingen = 0; zoek(); } else if ('door' in b.dataset) { if (st.ronde >= R.AANTAL) einde(); else zoek(); } else if ('weer' in b.dataset) { sluit(); thuis('raad'); } else if ('klaar' in b.dataset) stop();
+    else if ('over' in b.dataset) { stap = ''; st.net = false; volgende(); } else if ('door' in b.dataset) { if (st.ronde >= R.AANTAL) einde(); else zoek(); } else if ('weer' in b.dataset) { sluit(); thuis('raad'); } else if ('klaar' in b.dataset) stop();
   };
   function sluit() { weg = true; clearInterval(klok); clearTimeout(wacht); host.onclick = null; }
   zoek();

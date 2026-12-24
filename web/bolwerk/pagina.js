@@ -41,7 +41,6 @@ function vMenu() {
     <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
     <h1 style="font-size:34px">🏰 Bolwerk</h1>
     <p class="muted">Het leger van slijm, goblins en draken trekt over de weg naar je kasteel. Bouw torens langs de weg, maak ze sterker en houd ze tegen, golf na golf.</p>
-    ${window.W2Potje ? W2Potje.regel('bolwerk') : ''}
     ${sp ? `<button class="choice" data-a="verder"><b>▶ Verder spelen</b><span>${esc(B.KAARTEN[sp.kaart].naam)} · ${B.MOEILIJK[sp.moeilijk].naam} · golf ${sp.golf + 1} van ${sp.laatste}${sp.vrij ? '+' : ''} · ❤️ ${sp.levens}</span></button>` : ''}
     <div class="blok sterren"><div><b>⭐ ${ster} ${ster === 1 ? 'ster' : 'sterren'}</b><div class="klein">${vrij} om te besteden in de smidse</div></div><button class="btn" data-a="smidse">🔨 Smidse</button></div>
     <div class="blok sterren"><div><b>🎖️ Meesters</b><div class="klein">${Object.keys(B.meesterVrij(opslag.kills)).length} van ${B.VOLGORDE.filter(k => B.TORENS[k].meester).length} vrijgespeeld</div></div><button class="btn" data-a="meesters">Bekijk</button></div>
@@ -528,7 +527,7 @@ function startBouw() { bouwStand = true; laOpen = true; gekozen = null; paneel(t
 function stopBouw() { const was = bouwStand || laOpen; bouwStand = false; laOpen = false; kies = null; if (was) { paneel(true); if (staand) setTimeout(() => { maatVeld(); teken(0); }, 30); } }
 /** Wat elke knop (data-a) doet; a is de knop. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; },
+  exit() { W2.terug('../index.html#spellen'); },
   kaart(a) { blad = () => bladKaart(+a.dataset.k); render(); },
   start(a) { blad = null; start(+a.dataset.k, a.dataset.m); },
   verder() { verder(); },

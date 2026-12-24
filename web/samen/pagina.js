@@ -11,7 +11,6 @@ const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch (
 // Gewone lijst: wat staat erop? Per lijst te kiezen (veld 'woord'; oudere versies tonen gewoon "op de lijst").
 // [telwoord, kort (onder het getal), leeg]
 const WOORDEN = { '': ['op de lijst', 'op lijst', 'Lijst is leeg'], aanwezig: ['aanwezig', 'aanwezig', 'Niets meer aanwezig'], open: ['open', 'open', 'Alles af'], halen: ['te halen', 'te halen', 'Niets te halen'] };
-const woordVan = l => WOORDEN[(l && l.woord) || ''] || WOORDEN[''];
 
 // ---------------------------------------------------------------- boodschappen (gedeeld met Recepten: boodschappen.js)
 const { CATS, guessCat, parseQty, cap, remember } = Boodschappen;
@@ -174,14 +173,16 @@ function volgendScherm() {
 /** Ga je weg uit de lijst die nu open is? */
 const lijstVerlaten = next => !!view && view.kind === 'lijst' && (next.kind !== 'lijst' || next.id !== view.id);
 addEventListener('hashchange', route);
-window.UIback = () => { if (view && view.kind === 'lijst') { location.hash = ''; return true; } return false; };
+// Terug uit een lijst: naar waar je vandaan kwam (startscherm, weekmenu of dit overzicht). Een lijst is een eigen stap in de geschiedenis.
+$('#back').addEventListener('click', e => { if (view && view.kind === 'lijst') { e.preventDefault(); W2.terug(GROEP ? groepHref(GROEP) : '../index.html#samen', true); } });
+addEventListener('pagehide', () => { if (view && view.kind === 'lijst') markSeen(view.id); });
 
 S.on(what => {
   renderStatus();
   if (what === 'data' && !document.hidden && view && view.kind !== 'setup') S.seen();   // live gezien: geen melding meer nodig
   if (what === 'status' || !view) return;
   if (view.kind === 'home') renderHome();
-  else if (view.kind === 'lijst') { if (!S.data.lijsten[view.id]) { location.hash = ''; return; } renderLijst(false); }
+  else if (view.kind === 'lijst') { if (!S.data.lijsten[view.id]) { view = null; W2.terug(GROEP ? groepHref(GROEP) : '../index.html#samen', true); return; } renderLijst(false); }
 });
 
 // ---------------------------------------------------------------- welkom / koppelen
@@ -318,25 +319,10 @@ function renderHome() {
     <div class="who">${m.map(x => `${av(x.id)}<span class="nm">${esc(x.naam)}${x.id === me().id ? ' <span class="muted small">(jij)</span>' : ''}</span>`).join('')}</div>
     ${alleen ? `<div class="card acc"><b>Nog niemand gekoppeld</b><div class="muted small" style="margin:4px 0 10px">${GROEP ? 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten en kosten. Op een iPhone kan het ook, via de webversie.' : 'Stuur de ander de code. Zodra die koppelt, zien jullie allebei dezelfde lijsten.'}</div><button class="btn" id="inv" type="button">Uitnodigen</button></div>` : ''}
     ${oudeLijsten(sum.lijsten)}
-    <div class="list">${ls.map(l => {
-      const s = byId[l.id] || { open: 0, klaar: 0, laat: 0, nieuw: 0 };
-      const sub = lijstSub(l, s);
-      return `<a class="row lrow" href="#l=${esc(l.id)}" style="--c:${esc(l.kleur || '#ff7eb6')}">
-        <div class="ico">${esc(l.emoji || '📝')}</div>
-        <div class="grow"><b>${esc(l.naam)}${s.nieuw ? `<span class="new">${s.nieuw} nieuw</span>` : ''}</b><div class="sub">${esc(sub)}</div></div>
-        <div class="cnt">${s.open}<small>${lijstEenheid(l)}</small></div></a>`;
-    }).join('') || `<div class="empty"><b>Nog geen lijsten</b>Maak er een met de plusknop.</div>`}</div>
-    <div class="list kos"><a class="row lrow" href="../kosten/index.html${GROEP ? '?r=' + encodeURIComponent(GROEP) : ''}" style="--c:#4fd1a5"><div class="ico">💶</div><div class="grow"><b>Kosten delen</b><div class="sub">Wie betaalde wat, en wie krijgt nog geld${GROEP ? ' (alleen in deze groep)' : ''}</div></div></a></div>`;
+${W2Tegels.kopjes(ls.map(l => Object.assign({ open: 0, klaar: 0, laat: 0, nieuw: 0 }, byId[l.id], l)), '../kosten/index.html' + (GROEP ? '?r=' + encodeURIComponent(GROEP) : ''))}
+    ${ls.length ? '' : '<div class="empty"><b>Nog geen lijsten</b>Maak er een met de plusknop.</div>'}`;
   const inv = $('#inv'); if (inv) inv.onclick = inviteSheet;
 }
-
-/** De regel onder een lijst in het overzicht. Een gewone lijst heeft geen taken, dus niet "open". */
-function lijstSub(l, s) {
-  if (l.soort === 'boodschappen') return (s.open ? `${s.open} te halen` : 'Alles in huis') + (s.klaar ? ` · ${s.klaar} in mandje` : '');
-  if (l.soort === 'lijst') return s.open ? `${s.open} ${woordVan(l)[0]}` : woordVan(l)[2];
-  return (s.open ? `${s.open} open` : 'Alles af') + (s.laat ? ` · ${s.laat} te laat` : '');
-}
-const lijstEenheid = l => l.soort === 'boodschappen' ? 'te halen' : l.soort === 'lijst' ? woordVan(l)[1] : 'open';
 
 $('#fab').onclick = () => lijstSheet(null);
 

@@ -481,7 +481,7 @@ function startCpu() {
 }
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { if (role) leaveNet(); view = 'home'; ui.sheet = null; ui.token++; clearTimeout(cpuTimer); ui.busy = false; },
   settings() { ui.sheet = 'settings'; },
   rules() { ui.sheet = 'rules'; },

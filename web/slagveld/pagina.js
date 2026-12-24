@@ -328,7 +328,7 @@ function tapBoard(b) {
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */
 const KNOP = Object.assign(window.W2Spel.netKnoppen({ ui, net, S, bewaarS: saveS, naar: v => { view = v; }, zetG: g => { G = g; }, laad: () => store.get(GKEY('net'), null), inProgress }), {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { view = 'home'; ui.sheet = null; ui.sel = null; ui.fight = null; clearTimeout(cpuTimer); ui.thinking = false; net.stopSearching(); },
   rules() { ui.sheet = 'rules'; },
   leger() { ui.sheet = 'leger'; },

@@ -275,6 +275,8 @@
   /** Potjes tegen de computer (speler/potje.js, /kas/pc): per dag +1 voor de eerste 5 gespeelde potjes en +3 voor de
       eerste 10 gewonnen (moeilijkste niveau ×2). Zelfde getallen als W2Potje.PC (een test bewaakt dat). */
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
+  /** Spellen waarin het om ver komen gaat: geen winstreeks (zelfde lijst als in speler/potje.js, een test bewaakt dat). */
+  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat'];
   /** Potjes tegen de computer van een speler (zoals ze in de database staan). */
   const pcLijst = (pid, alles) => Object.values(((alles && alles.pc) || {})[pid] || {});
   const opTijd = (a, b) => (+a.t || 0) - (+b.t || 0);
@@ -287,7 +289,7 @@
   /** Langste winstreeks tegen de computer van een speler, over alle spellen: { best, spel }. Verlies of opgeven breekt hem, gelijkspel niet. */
   function pcReeks(pid, alles) {
     const per = {};
-    for (const v of pcLijst(pid, alles)) if (v && /^[a-z]{3,16}$/.test(v.s || '') && /^[wvgo]$/.test(v.u)) (per[v.s] = per[v.s] || []).push(v);
+    for (const v of pcLijst(pid, alles)) if (v && /^[a-z]{3,16}$/.test(v.s || '') && !ZONDER_REEKS.includes(v.s) && /^[wvgo]$/.test(v.u)) (per[v.s] = per[v.s] || []).push(v);
     let best = 0, spel = '';
     for (const [s, l] of Object.entries(per)) { const r = langsteReeks(l); if (r > best) { best = r; spel = s; } }
     return { best, spel };
@@ -817,7 +819,7 @@
 
   const api = Object.assign({}, SAMEN, {
     K, CAT, SOORT, TE_KOOP, KAMER, kamerGroot, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, speelTekst,
-    ARCADE, judoTekst, EVOLUTIE, GROEI, evolutie, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
+    ZONDER_REEKS, ARCADE, judoTekst, EVOLUTIE, GROEI, evolutie, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,
     datum, week, zeldzaam, schatBuit, RAD, radVak, radBuit, hash, nieuwId, berichtId, kamerNaam,
     challengePunten, verdiend, DOE, doePunten, fitMedailles, bwMedailles, bezit, mijnBezit, zeldOver, magKopen, neergezet, ruilFout, ruilStatus, ranglijsten, lijstUit,

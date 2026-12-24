@@ -194,7 +194,7 @@ function startBom() { audio(); wakker(); E.startLont(G(), Date.now()); volgendeT
 function startTeam() { audio(); wakker(); const r = R(); r.eindigt = 0; E.startLont(G(), Date.now()); volgendeTik = 0; S.scherm = 'team'; save(); render(); sisAan(); raf = requestAnimationFrame(loop); }
 
 /* ---------- Schermen ---------- */
-const terug = `<a class="homelink" href="../index.html"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Spellen</a>`;
+const terug = `<a class="homelink" data-terug href="../index.html"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Spellen</a>`;
 function topBar() {
   const g = G();
   return `<div class="top"><span class="rnd">Ronde ${g.rondeNr}${g.lengte ? ' van ' + g.lengte : ''}</span>

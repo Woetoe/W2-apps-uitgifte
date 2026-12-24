@@ -65,9 +65,9 @@
     return 'plan';
   }
   /** Tegel van een lijst: het lijnsymbool op de kleur van het kopje, of het eigen plaatje (keuze Symbolen). */
-  function lijstTegel(l) {
+  function lijstTegel(l, hier) {   // hier: op de Samen-pagina zelf
     const g = groepVan(l), sym = teken(l.emoji || '📝');
-    return tegel('samen/index.html#l=' + l.id, l.emoji || '📝', l.naam, l.kleur, sub(l), (sym ? `<span class="ig-sym ig-${g}">${sym}</span>` : '') + teller(l)).replace('class="lt"', `class="lt lijst${sym ? ' heeft-sym' : ''}"`);
+    return tegel((hier ? '' : 'samen/index.html') + '#l=' + l.id, l.emoji || '📝', l.naam, l.kleur, sub(l), (sym ? `<span class="ig-sym ig-${g}">${sym}</span>` : '') + teller(l)).replace('class="lt"', `class="lt lijst${sym ? ' heeft-sym' : ''}"`);
   }
 
   const namen = l => { const n = l.map(x => x.naam); return n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1]; };
@@ -83,6 +83,14 @@
     orde(lijsten).forEach(l => { uit[!l.groep && OUD.test(plat(l.naam)) ? 'oud' : groepVan(l)] += lijstTegel(l); });
     return uit;
   }
+  /** De kopjes met tegels voor de Samen-pagina zelf (ook van een extra groep). kosten = adres van Kosten delen in deze groep. */
+  function kopjes(lijsten, kosten) {
+    const per = { eten: '', plan: '', thuis: '' };
+    orde(lijsten).forEach(l => { per[groepVan(l)] += lijstTegel(l, true); });
+    per.plan += tegel(kosten, '💶', 'Kosten delen', '#4fd1a5', 'wie betaalde wat, en wie krijgt nog geld',
+      '<span class="ig-sym ig-plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6.500A7.500 7.500 0 1 0 18 17.500 M3 10h9 M3 14h9"/></svg></span>').replace('class="lt"', 'class="lt lijst heeft-sym"');
+    return Object.entries(per).filter(([, h]) => h).map(([g, h]) => `<section class="lt-kop"><h2>${KOPJES[g]}</h2><div class="lt-r">${h}</div></section>`).join('');
+  }
   /** Extra groepen, elk met een eigen code: gs = [{ slot, naam, emoji, sm, mij, gekoppeld }]. */
   function groepen(gs) {
     const plus = tegel('samen/index.html#groep', '➕', 'Nieuwe groep', '#4a5070', 'samen met iemand anders');
@@ -96,7 +104,7 @@
   /** Link naar alle lijsten, met wie je deelt. */
   function deelRegel(sm, mij) {
     const met = (sm.leden || []).filter(n => n !== mij);
-    return `<a class="alle" href="samen/index.html">${met.length ? `Gedeeld met ${esc(met.join(' & '))} · alle lijsten ›` : 'Alle lijsten en uitnodigen ›'}</a>`;
+    return `<a class="alle" href="samen/index.html">${met.length ? `Gedeeld met ${esc(met.join(' & '))} · beheren ›` : 'Uitnodigen en beheren ›'}</a>`;
   }
   /** Lijsten in de kopjes zetten (vooraan), seintje of koppelkaart bovenaan, groepen onderaan. hero = zolang je niet gekoppeld bent. */
   function plaats(S, D, hero) {
@@ -116,7 +124,7 @@
     onder.innerHTML = groepen(gs) + (aan ? deelRegel(sm, S.cfg.me ? S.cfg.me.naam : '') : '');
   }
 
-  const api = { HOUDEN, KOPJES, SYM, oud, orde, sub, teller, namen, groepVan, lijstTegel, perKopje, seintje, groepen, deelRegel, plaats };
+  const api = { HOUDEN, KOPJES, SYM, oud, orde, sub, teller, namen, groepVan, lijstTegel, perKopje, kopjes, seintje, groepen, deelRegel, plaats };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.W2Tegels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

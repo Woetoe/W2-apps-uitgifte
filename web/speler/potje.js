@@ -7,6 +7,7 @@
    Kasteelpunten (gerekend in kasteel/wereld.js, pcPunten): per dag +1 voor de eerste 5 gespeelde potjes, en +3 voor
    de eerste 10 gewonnen potjes (op het moeilijkste niveau +6).
    Winstreeks: gewonnen potjes op rij per spel. Verlies en opgeven breken de reeks; een gelijkspel niet (dat telt niet mee).
+   Spellen waarin het om ver komen gaat (levels, golven) hebben geen winstreeks: ZONDER_REEKS. Punten geven ze wel.
 
    In de database (voor iedereen te lezen, net als de rest van /kas):
      /kas/pc/<speler-id>/<id> = { s: spel, d: datum, u: uitslag, m: 1 (moeilijk), n: je naam, t }
@@ -21,11 +22,16 @@
   const QKEY = 'w2-potjes', SKEY = 'w2-speler';
   // Zelfde getallen als W2Kasteel.PC (een test bewaakt dat).
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
+  // Zelfde lijst als W2Kasteel.ZONDER_REEKS (een test bewaakt dat).
+  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat'];
+  // Hier speel je alleen, zonder tegenstander: dan heet de reeks "Op rij gewonnen".
+  const ALLEEN = ['sudoku', 'mijnenveger', 'patience', 'spider', 'moordoku'];
+  const reeksNaam = spel => (ALLEEN.includes(spel) ? 'Op rij gewonnen' : 'Winstreeks tegen de computer');
   const UIT = { w: 'gewonnen', v: 'verloren', g: 'gelijk', o: 'opgegeven' };
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
     tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', mijnenveger: 'Mijnenveger',
-    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', radio: 'Radio', kogels: 'Kroonkogels' };
+    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
@@ -130,7 +136,7 @@
       return r.best >= 2 ? 'Reeks voorbij (record ' + r.best + ')' : '';
     }
     function melding(spel, u, punten, r) {
-      const delen = [reeksTekst(u, r)].filter(Boolean);
+      const delen = [ZONDER_REEKS.includes(spel) ? '' : reeksTekst(u, r)].filter(Boolean);
       if (punten > 0 && speler()) delen.push('+' + punten + (punten === 1 ? ' kasteelpunt' : ' kasteelpunten') + ' 🏰');
       if (!delen.length) return;
       const tekst = delen.join(' · ');
@@ -230,20 +236,21 @@
     }, 900);
   }
 
-  const api = { maak, PC, reeksUit, puntenVanDag, rangUit, NAMEN };
+  const api = { maak, PC, ZONDER_REEKS, ALLEEN, reeksNaam, reeksUit, puntenVanDag, rangUit, NAMEN };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') {
     const m = maak({});
     /** Regel voor het startscherm van een spel: je reeks tegen de computer en een knop naar de ranglijst. */
     m.regel = function (spel) {
+      if (ZONDER_REEKS.includes(spel)) return '';
       const r = m.reeks(spel);
-      return `<div class="w2p-regel"><span>🔥 Winstreeks tegen de computer: <b>${r.nu}</b>${r.best ? ' · record ' + r.best : ''}</span><button type="button" onclick="W2Potje.toon('${esc(spel)}')">Ranglijst</button></div>`;
+      return `<div class="w2p-regel"><span>🔥 ${reeksNaam(spel)}: <b>${r.nu}</b>${r.best ? ' · record ' + r.best : ''}</span><button type="button" onclick="W2Potje.toon('${esc(spel)}')">Ranglijst</button></div>`;
     };
     m.toon = async function (spel) {
       css();
       const blad = root.document.createElement('div'); blad.className = 'w2p-blad';
       const naam = NAMEN[spel] || spel;
-      blad.innerHTML = `<div role="dialog" aria-label="Ranglijst winstreeks"><h3>🔥 Langste winstreeks · ${esc(naam)}</h3><p>Gewonnen potjes op rij tegen de computer. Verlies of opgeven breekt de reeks, een gelijkspel niet.</p><div class="w2p-lijst">Laden…</div><button class="dicht" type="button">Sluiten</button></div>`;
+      blad.innerHTML = `<div role="dialog" aria-label="Ranglijst winstreeks"><h3>🔥 ${ALLEEN.includes(spel) ? 'Meeste op rij gewonnen' : 'Langste winstreeks'} · ${esc(naam)}</h3><p>${ALLEEN.includes(spel) ? 'Gewonnen potjes op rij. Verlies of opgeven breekt de reeks.' : 'Gewonnen potjes op rij tegen de computer. Verlies of opgeven breekt de reeks, een gelijkspel niet.'}</p><div class="w2p-lijst">Laden…</div><button class="dicht" type="button">Sluiten</button></div>`;
       const weg = () => blad.remove();
       blad.addEventListener('click', e => { if (e.target === blad || e.target.closest('button.dicht')) weg(); });
       root.document.body.appendChild(blad);
@@ -251,7 +258,7 @@
       const plek = n => ['🥇', '🥈', '🥉'][n] || (n + 1) + '.';
       blad.querySelector('.w2p-lijst').innerHTML = l.length
         ? l.slice(0, 25).map((x, n) => `<div class="w2p-rij ${x.ik ? 'ik' : ''}"><span>${plek(n)}</span><b>${esc(x.naam)}</b><span>nu ${x.nu}</span><i>${x.best}</i></div>`).join('')
-        : '<p>Nog niemand. Win een potje tegen de computer en je staat erop.</p>';
+        : `<p>Nog niemand. Win een potje${ALLEEN.includes(spel) ? '' : ' tegen de computer'} en je staat erop.</p>`;
     };
     root.W2Potje = m;
     if (root.addEventListener) root.addEventListener('online', () => { m.inhalen().catch(() => {}); });

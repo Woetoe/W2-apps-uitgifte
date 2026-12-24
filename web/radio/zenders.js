@@ -24,9 +24,26 @@
   ];
   const ZENDERS = L.map(([id, naam, groep, kleur, letter, url, raad]) => ({ id, naam, groep, kleur, letter, url, raad: !!raad,
     omgekeerd: url.startsWith(Q) }));   // Qmusic geeft "TITEL - ARTIEST" door, de rest andersom
+  /* Welk liedje speelt er? De app leest dat uit de stream zelf; een browser (iPhone, laptop) kan dat niet en vraagt het aan de
+     openbare "nu speelt"-lijst van de zender. Qmusic heeft er geen die een andere site mag lezen. */
+  const NPO = { npo2: 'https://www.nporadio2.nl/api/tracks', npo3: 'https://www.npo3fm.nl/api/tracks' };
+  ZENDERS.forEach(z => { z.bron = z.url.startsWith(T) ? 'https://np.tritondigital.com/public/nowplaying?numberToFetch=2&eventType=track&mountName=' + z.url.slice(T.length).replace('.mp3', '') : NPO[z.id] || ''; });
+  const ACHTER = 8000;   // zoveel loopt het geluid ongeveer achter op de lijst
+  /** Antwoord van een bron → "ARTIEST - TITEL" van het liedje van nu, of '' (reclame, praten). */
+  function nuSpeelt(tekst, nu) {
+    const t = nu - ACHTER, vak = (s, n) => (new RegExp('name="' + n + '"><!\\[CDATA\\[([\\s\\S]*?)\\]\\]>').exec(s) || [])[1] || '';
+    let l;
+    if (/^\s*</.test(tekst)) {
+      l = tekst.split('<nowplaying-info ').slice(1).map(s => { const van = +vak(s, 'cue_time_start'); return { van, tot: van + (+vak(s, 'cue_time_duration') || 0), a: vak(s, 'track_artist_name'), t: vak(s, 'cue_title') }; }).filter(x => x.van <= t && t < x.tot);
+    } else {
+      const hier = new Date(t).toLocaleString('sv-SE', { timeZone: 'Europe/Amsterdam' }).replace(' ', 'T');   // de lijst van NPO staat in onze eigen tijd
+      l = (JSON.parse(tekst).data || []).filter(x => x.startdatetime <= hier && hier < x.enddatetime).map(x => ({ a: x.artist, t: x.title }));
+    }
+    return l.length && l[0].a && l[0].t ? l[0].a + ' - ' + l[0].t : '';
+  }
   const JUKE = 5;   // de eerste vijf jukebox-nummers zijn de eigen deuntjes van het kasteel
   const api = {
-    ZENDERS, JUKE,
+    ZENDERS, JUKE, nuSpeelt,
     plek: id => ZENDERS.findIndex(z => z.id === id),
     /** Welke zender hoort bij jukebox-nummer j? null = een deuntje van het kasteel. */
     vanJuke: j => ZENDERS[(+j | 0) - JUKE] || null

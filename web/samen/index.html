@@ -15,6 +15,7 @@
 
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="../w2ui.css">
+<link rel="stylesheet" href="../indeling.css">
 <style>
 :root{--acc:#ff7eb6;--acc-ink:#2a0716}
 .st{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--panel);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;flex:none}
@@ -34,10 +35,10 @@
 .av.s{width:22px;height:22px;font-size:12px;border-radius:11px}
 .who .nm{font-weight:700;font-size:15px;margin-right:6px}
 /* lijsten */
-.lrow .ico{background:color-mix(in srgb,var(--c) 22%,var(--panel2));font-size:22px}
-.lrow .cnt{font:800 22px/1 var(--f-display);color:var(--c);text-align:right}
-.lrow .cnt small{display:block;font:600 12px var(--f-body);color:var(--muted)}
 .new{display:inline-block;background:var(--acc);color:var(--acc-ink);border-radius:999px;font-size:11px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:2px}
+/* overzicht: dezelfde kleine tegels als op het startscherm */
+.lt-kop{background:var(--panel);border-radius:22px;padding:14px 8px}
+.lt-kop h2{margin:0 8px 14px;font:800 17px/1.25 var(--f-display)}
 /* toevoegen */
 .add{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:4;background:var(--bg);padding:4px 0 8px;display:flex;flex-direction:column;gap:8px}
 .add form{display:flex;gap:8px}
@@ -101,7 +102,6 @@
 .groepen{margin:-2px 0 14px}
 .groepen a.chip{text-decoration:none}
 .groepen .chip.nw{color:var(--muted);border-style:dashed}
-.kos{margin-top:12px}
 .undo button{border:0;background:#14161f;color:#f2efe8;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.it.fresh{animation:none}}
 </style>
@@ -119,6 +119,7 @@
 <script>window.W2_GROEPEN = 1;   // ?r=<groep>: een extra groep (bv. met een maat) in plaats van je eerste Samen</script>
 <script src="sync-net.js"></script>
 <script src="sync.js"></script>
+<script>document.documentElement.dataset.symbolen = W2D.get('start-symbolen', '') === 'plaatjes' ? 'plaatjes' : 'rustig';</script>
 <script src="tegels.js"></script>
 <script src="boodschappen.js"></script>
 <script src="herhaal.js"></script>

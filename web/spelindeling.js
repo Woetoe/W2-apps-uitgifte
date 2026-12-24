@@ -27,6 +27,7 @@
   const SPELLEN = {
     explosie: { g: 'feest', s: [2, 16], m: 'e' },
     infiltrant: { g: 'feest', s: [3, 20], m: 'e' },
+    jaarband: { g: 'feest', s: [1, 8], m: 'e' },
     legtuit: { g: 'feest', s: [4, 20], m: 'e' },
     tekenen: { g: 'feest', s: [2, 8], m: 'en' },
     weerwolven: { g: 'feest', s: [5, 12], m: 'n' },
@@ -68,6 +69,7 @@
     mijnenveger: { g: 'puzzel', s: [1, 1], m: '' },
     patience: { g: 'puzzel', s: [1, 1], m: '' },
     spider: { g: 'puzzel', s: [1, 1], m: '' },
+    raadhit: { g: 'solo', s: [1, 1], m: '' },
 
     dagwoord: { g: 'dag', s: [1, 1], m: '' },
     wereldprik: { g: 'dag', s: [1, 1], m: '' },

@@ -109,7 +109,7 @@ function schud(el) { if (!el) return; el.classList.remove('schud'); void el.offs
 
 // Knoppen met data-a
 const KNOP = {
-  exit() { slaOp(); location.href = '../index.html#spellen'; },
+  exit() { slaOp(); W2.terug('../index.html#spellen'); },
   nieuw(a) { nieuw(+a.dataset.n); },
   verder() { t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); },
   menu() { slaOp(); view = 'menu'; render(); },

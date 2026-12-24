@@ -15,7 +15,6 @@ function vMenu() {
     <div class="top" style="padding:0"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
     <h1 style="font-size:32px">🐀 Mollenoorlog</h1>
     <p class="muted">Jouw molratten tegen die van de computer, om de beurt. Mik met je vinger, kies je wapen en schiet. De grond gaat kapot waar het ontploft, en molratten kunnen graven.</p>
-    ${window.W2Potje ? window.W2Potje.regel('molrat') : ''}
     <h3 style="font-size:18px">Levels</h3>
     <div class="levels">${MR.LEVELS.map((L, i) => `<button data-a="level" data-l="${i}" ${i > opslag.gehaald ? 'disabled' : ''} class="${i < opslag.gehaald ? 'gehaald' : ''}"><b>${i + 1}. ${L.naam} ${i < opslag.gehaald ? '✅' : i > opslag.gehaald ? '🔒' : ''}</b><span>${L.jij} tegen ${L.zij}${L.baas ? ' met de baas' : ''}${L.wind ? ', wind' : ''}${L.g ? ', weinig zwaartekracht' : ''}</span></button>`).join('')}</div>
     <button class="choice" data-a="samen"><b>👥 Samen op één telefoon</b><br><span class="muted" style="font-size:14px">Twee spelers om de beurt, op een willekeurig level</span></button>
@@ -284,7 +283,7 @@ app.addEventListener('click', e => {
   if (!a) return;
   if (a.dataset.a === 'dicht' && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
   switch (a.dataset.a) {
-    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'exit': W2.terug('../index.html#spellen'); return;
     case 'level': blad = null; start(+a.dataset.l, false); return;
     case 'samen': blad = null; start(Math.floor(Math.random() * MR.LEVELS.length), true); return;
     case 'opnieuw': blad = null; start(S.samen ? Math.floor(Math.random() * MR.LEVELS.length) : S.level, S.samen); return;

@@ -103,7 +103,7 @@ function vSpel() {
 function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
 /** Knoppen (data-a). */
 const KNOP = {
-  exit: () => { location.href = '../index.html#spellen'; },
+  exit: () => { W2.terug('../index.html#spellen'); },
   niv: a => nieuw(a.dataset.n),
   verder: () => { view = 'spel'; render(); },
   menu: () => { view = 'menu'; render(); },

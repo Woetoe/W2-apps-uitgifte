@@ -4,7 +4,6 @@
   const esc = window.W2Spel.esc;
   const back = document.getElementById('back');
   back.innerHTML = window.UI && UI.icon ? UI.icon('back') : '‹';
-  window.UIback = () => { location.href = '../index.html#spellen'; return true; };
   const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
 

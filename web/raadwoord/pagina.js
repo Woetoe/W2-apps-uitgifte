@@ -93,7 +93,7 @@ function render() { app.innerHTML = view === 'lijst' ? vLijst() : vBlad(); }
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   switch (b.dataset.a) {
-    case 'exit': location.href = '../index.html#spellen'; return;
+    case 'exit': W2.terug('../index.html#spellen'); return;
     case 'lijst': view = 'lijst'; break;
     case 'blad': view = 'blad'; break;
     case 'kies': antwoord(B.opties[+b.dataset.i]); return;

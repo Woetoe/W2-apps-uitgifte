@@ -177,7 +177,7 @@
   });
 
   const arcadeKnoppen = o => ({
-    exit() { o.leaveNet(); location.href = '../index.html'; return []; },
+    exit() { o.leaveNet(); W2.terug('../index.html'); return []; },
     home() { o.leaveNet(); o.naar('home'); o.ui.sheet = null; },
     settings() { o.ui.sheet = 'settings'; },
     menu() { o.ui.sheet = 'menu'; },

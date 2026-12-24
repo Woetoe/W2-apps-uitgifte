@@ -78,6 +78,15 @@
     for (let naar = 0; naar < KOL; naar++) { const z = { van, n, naar }; if (!geldig(s, z)) continue; const w = gewicht(s, z); if (w > bw) { bw = w; best = z; } }
     return bw > -40 ? best : null;
   }
+  /** Tik op de n-de kaart van onderen: wat bedoelt de speler? Eerst precies dat stapeltje, anders het langste deel van de
+      rij dat wel ergens past. Tik je op een kaart die vastligt, dan telt alles wat eronder los is. */
+  function tikZet(s, van, n) {
+    const r = reeks(s.tab[van]), wens = Math.min(n, r), z = besteZet(s, van, wens);
+    if (z) return z;
+    const l = [];
+    for (let m = r; m >= 1; m--) { const x = m !== wens && besteZet(s, van, m); if (x && gewicht(s, x) > 0) l.push(x); }
+    return l.sort((a, b) => gewicht(s, b) - gewicht(s, a))[0] || null;
+  }
   /** Een zet waar je iets aan hebt, 'deel', of null (vast). */
   function hint(s) {
     const l = zetten(s).map(z => [gewicht(s, z), z]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
@@ -88,6 +97,6 @@
     return vul[0] || null;
   }
   const gewonnen = s => s.klaar.length === 8;
-  const api = { KOL, nieuw, kloon, reeks, geldig, doe, deel, magDelen, zetten, besteZet, hint, gewonnen, gewicht, kleur, waarde, rood };
+  const api = { KOL, nieuw, kloon, reeks, geldig, doe, deel, magDelen, zetten, besteZet, tikZet, hint, gewonnen, gewicht, kleur, waarde, rood };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.Spider = api;
 })(typeof window !== 'undefined' ? window : globalThis);

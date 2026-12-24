@@ -356,7 +356,7 @@ const KNOP = Object.assign(window.W2Spel.partijKnoppen({
   ui, S, bewaarS: saveS, klik: sMove, buzz, G: () => G, zetG: g => { G = g; }, naar: v => { view = v; }, load, render, schedule,
   startMode, takeBack, resign, agreeDraw, me, turnPlayer, commit, nextGame, newMatch
 }), window.W2Spel.netKnoppen({ ui, net, S, bewaarS: saveS, naar: v => { view = v; }, zetG: g => { G = g; }, laad: () => load('net'), inProgress }), {
-  exit() { location.href = '../index.html#spellen'; return []; },
+  exit() { W2.terug('../index.html#spellen'); return []; },
   home() { view = 'home'; ui.sheet = null; ui.token++; ui.thinking = false; net.stopSearching(); },
   rules() { ui.sheet = 'rules'; },
   close() { ui.sheet = null; ui.choose = null; },

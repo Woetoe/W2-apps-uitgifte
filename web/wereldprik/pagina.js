@@ -149,7 +149,7 @@ function thuis() {
   tekenStand(); laadStand();
   /** Wat een knop op het beginscherm doet, per data-a. */
   const THUIS = {
-    exit: () => { location.href = '../index.html'; },
+    exit: () => { W2.terug('../index.html'); },
     tab: b => { standTab = b.dataset.t; tekenStand(); },
     delen: () => { S.delen = !S.delen; save(); tekenStand(); if (S.delen) laadStand(); },
     uitdaag: () => nieuweUitdaging(),

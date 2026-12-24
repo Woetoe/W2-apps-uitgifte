@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sport live – test</title>
+<style>
+:root{--ac:#0b6e4f;--bg:#f5f6f4;--vl:#fff;--tx:#17201c;--zw:#5d6862;--ln:#dde2de;--rood:#b3261e;--pad:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--vl:#1c221f;--tx:#eef2ef;--zw:#a3aea8;--ln:#303834;--rood:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif;padding-bottom:104px}
+button,select{font:inherit;color:inherit}
+header{background:var(--ac);color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:2}
+h1{font-size:19px;margin:0 0 10px}
+nav{display:flex;gap:4px}
+nav button{flex:1;min-height:44px;border:0;background:none;color:#fff;border-bottom:4px solid transparent;font-weight:600}
+nav button[aria-selected=true]{border-color:#fff}
+main{max-width:680px;margin:auto;padding:12px}
+.stand{display:flex;justify-content:space-between;gap:8px;color:var(--zw);font-size:14px;margin-bottom:10px}
+.fout{color:var(--rood);font-weight:600;margin:0 0 10px}
+.kop{font-size:15px;font-weight:700;margin:16px 0 6px}
+.rij{display:block;width:100%;text-align:left;background:var(--vl);border:1px solid var(--ln);border-radius:10px;padding:var(--pad);margin-bottom:6px}
+.rij.volg{border:2px solid var(--ac)}
+.rij.nieuw{animation:flits 4s}
+@keyframes flits{0%,50%{background:#ffe08a;color:#17201c}}
+.r{display:flex;justify-content:space-between;gap:10px}
+.r b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.k{color:var(--zw);font-size:14px}
+.live{color:var(--rood);font-weight:700}
+.keuze{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.keuze button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--ln);background:var(--vl)}
+.keuze button[aria-pressed=true]{background:var(--ac);color:#fff}
+details{background:var(--vl);border:1px solid var(--ln);border-radius:10px;padding:12px;margin-top:14px}
+summary{font-weight:700;min-height:28px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+select,input[type=color]{min-height:40px;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:0 8px}
+.groep{margin:0 0 8px}.groep .rij{margin:8px 0 0;background:var(--bg)}a{color:inherit}[hidden]{display:none!important}
+#log div{border-top:1px solid var(--ln);padding:8px 0;font-size:14px}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--vl);border-top:1px solid var(--ln);padding:10px 12px}
+#zag{display:block;width:100%;max-width:656px;margin:auto;min-height:52px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:700}
+#uitslag{text-align:center;font-size:14px;margin-top:4px}
+</style>
+</head>
+<body>
+<header><h1>Sport live – test</h1><nav role="tablist" id="tabs"></nav></header>
+<main>
+  <div class="stand"><span id="status" aria-live="polite">Laden…</span><span id="klok"></span></div>
+  <p class="fout" id="fout" hidden></p>
+  <div class="keuze" id="comp"></div>
+  <div id="lijst"></div>
+  <details open class="meet"><summary>Metingen</summary><div id="log"></div><button id="wis" class="rij" style="margin-top:8px">Metingen wissen</button></details>
+  <details><summary>Instellen</summary>
+    <label>Verversen <select id="tempo"><option value="10">elke 10 sec</option><option value="15">elke 15 sec</option><option value="30">elke 30 sec</option></select></label>
+    <label>Kleur <input type="color" id="kleur"></label>
+    <label>Rijen <select id="ruim"><option value="12">ruim</option><option value="6">compact</option></select></label>
+  </details>
+  <details class="meet"><summary>Zo meet je de vertraging</summary>
+    <p>Tik op een wedstrijd om die te volgen. Zie je op tv of in OneFootball een doelpunt, tijd of score, tik dan meteen op de grote knop. De pagina rekent uit hoeveel later of eerder de wijziging hier binnenkwam.</p>
+    <p>Houd het scherm aan. Op de achtergrond ververst de pagina niet.</p>
+  </details>
+</main>
+<footer class="meet"><button id="zag">Ik zie het nu elders</button><div id="uitslag"></div></footer>
+<script>
+'use strict';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const kan=(f,d)=>{try{return f()}catch(e){return d}};
+const bew=kan(()=>JSON.parse(localStorage.getItem('sportlive')),null)||{};
+const S=Object.assign({tab:'voetbal',tempo:10,kleur:'#0b6e4f',ruim:12,comps:['ned.1','eng.1'],darts:'wk',volg:{},log:[]},bew);
+const bewaar=()=>kan(()=>localStorage.setItem('sportlive',JSON.stringify(S)));
+const uur=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const dag=t=>new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const datum=t=>new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'long'});
+
+async function haal(u){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{
+    const r=await fetch(u,{cache:'no-store',signal:c.signal});
+    if(!r.ok)throw new Error('De bron geeft fout '+r.status+'.');
+    return await r.json();
+  }catch(e){
+    if(e.name==='AbortError')throw new Error('De bron reageert niet binnen 12 seconden.');
+    if(e instanceof TypeError)throw new Error('Geen verbinding: geen internet, of deze bron laat een losse pagina niet toe.');
+    throw e;
+  }finally{clearTimeout(t)}
+}
+
+/* Elke bron geeft: {titel, live, groepen:[{kop, items:[{id, html, sig, tekst, bron}]}]}
+   sig = wat telt als wijziging; bron = tijdstip volgens de bron zelf (ms) of null */
+const COMPS={'ned.1':'Eredivisie','ned.2':'KKD','uefa.champions':'Champions League','uefa.europa':'Europa League','eng.1':'Premier League','ger.1':'Bundesliga','esp.1':'La Liga'};
+async function voetbal(){
+  const uit=await Promise.allSettled(S.comps.map(c=>haal('https://site.api.espn.com/apis/site/v2/sports/soccer/'+c+'/scoreboard')));
+  if(uit.length&&uit.every(u=>u.status==='rejected'))throw uit[0].reason;
+  let live=false;const mis=[];
+  const groepen=uit.map((u,i)=>{
+    const naam=COMPS[S.comps[i]];
+    if(u.status==='rejected'){mis.push(naam);return{kop:naam+' (niet gelukt)',items:[]}}
+    return{kop:naam,items:(u.value.events||[]).map(e=>{
+      const c=e.competitions[0],st=(c.status||e.status),fase=st.type.state;
+      const t=c.competitors.find(x=>x.homeAway==='home'),g=c.competitors.find(x=>x.homeAway==='away');
+      if(fase==='in')live=true;
+      const tijd=fase==='pre'?dag(e.date):fase==='post'?'Afgelopen, '+datum(e.date):(st.type.name==='STATUS_HALFTIME'?'Rust':st.displayClock);
+      const goals=(c.details||[]).filter(d=>d.scoringPlay).map(d=>(d.clock?.displayValue||'')+' '+(d.athletesInvolved?.[0]?.shortName||'')+(d.ownGoal?' (e.d.)':'')).join(', ');
+      const stand=fase==='pre'?'–':t.score+' – '+g.score;
+      return{id:'v'+e.id,sig:fase+'|'+t.score+'|'+g.score,bron:null,tekst:t.team.shortDisplayName+' – '+g.team.shortDisplayName+' '+stand+(fase==='post'?' (afgelopen)':''),
+        html:`<div class="r"><span>${esc(t.team.shortDisplayName)} – ${esc(g.team.shortDisplayName)}</span><b>${esc(stand)}</b></div><div class="k ${fase==='in'?'live':''}">${esc(tijd)}</div>${goals?`<div class="k">${esc(goals)}</div>`:''}`};
+    })};
+  });
+  return{titel:mis.length?'Niet gelukt: '+mis.join(', '):'',live,groepen};
+}
+
+const isu='https://api.isuresults.eu/events/';
+let ijs={t:0,ev:null};
+async function schaatsen(){
+  if(!ijs.ev||Date.now()-ijs.t>6e5){
+    const n=new Date(),sz=n.getFullYear()+(n.getMonth()>5?1:0);
+    const lijst=((await haal(isu+'?season='+sz)).results||[]).filter(e=>!e.isCancelled);
+    const nu=n.toLocaleDateString('sv-SE');
+    const begonnen=lijst.filter(e=>e.start<=nu).sort((a,b)=>b.start.localeCompare(a.start));
+    const straks=lijst.filter(e=>e.start>nu).sort((a,b)=>a.start.localeCompare(b.start));
+    ijs={t:Date.now(),ev:begonnen[0]||straks[0],straks:straks[0]};
+  }
+  const ev=ijs.ev;
+  if(!ev)return{titel:'Geen wedstrijden dit seizoen gevonden.',live:false,groepen:[]};
+  const cs=await haal(isu+encodeURIComponent(ev.isuId)+'/competitions/');
+  const nu=Date.now(),l=cs.filter(c=>c.isLive);
+  const geweest=cs.filter(c=>Date.parse(c.start)<=nu).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start));
+  const kies=l.length?l:geweest.slice(0,1);
+  const rs=await Promise.all(kies.map(c=>haal(isu+encodeURIComponent(ev.isuId)+'/competitions/'+c.scheduleNumber+'/results/')));
+  const groepen=kies.map((c,i)=>({kop:c.title+(c.isLive?' – LIVE':', '+dag(c.start)),items:rs[i].slice().sort((a,b)=>(a.rank||999)-(b.rank||999)||(a.startNumber||0)-(b.startNumber||0)).map(r=>{
+    const k=r.competitor||{},s=k.skater,naam=s?s.firstName+' '+s.lastName:(k.team?.name||k.name||k.team?.country||k.country||'Ploeg');
+    const land=s?s.country:(k.country||k.team?.country||'');
+    const ronden=r.laps||[],la=ronden[ronden.length-1];
+    const tijd=r.time||(la?la.passageTime:'');
+    return{id:'s'+r.id,sig:(r.rank||'')+'|'+(r.time||'')+'|'+ronden.length,stil:!r.time&&!ronden.length,bron:Date.parse(r.modified)||null,
+      tekst:naam+' '+(r.time?r.time+' (plek '+r.rank+')':'ronde '+ronden.length+': '+tijd),
+      html:`<div class="r"><span>${r.rank?r.rank+'. ':''}${esc(naam)} <span class="k">${esc(land)}</span></span><b>${esc(tijd||'–')}</b></div><div class="k">${r.startNumber?'Rit '+r.startNumber:''}${r.timeBehind&&+r.timeBehind?' · +'+esc(r.timeBehind):''}${ronden.length?' · ronden '+esc(ronden.slice(-4).map(x=>x.time).join(' / ')):''}</div>`};
+  })}));
+  const st=ijs.straks;
+  return{titel:ev.name+(ev.track?', '+ev.track.city:'')+(l.length?'':'. Nu niets live, dit is de laatste afstand.'+(st?' Volgende: '+st.name+' in '+st.track?.city+', vanaf '+datum(st.start)+'.':'')),live:!!l.length,groepen};
+}
+
+const ijf=p=>'https://data.ijf.org/api/get_json?'+Object.entries(p).map(([k,v])=>encodeURIComponent('params['+k+']')+'='+encodeURIComponent(v)).join('&');
+let mat={t:0};
+const utc=s=>s?Date.parse(s.replace(' ','T')+'Z')||null:null;
+async function judo(){
+  if(!mat.ev||Date.now()-mat.t>6e5){
+    const j=new Date().getFullYear(),d=new Date().toLocaleDateString('sv-SE').replace(/-/g,'/');
+    const js=await Promise.all([j,j+1].map(y=>haal(ijf({action:'competition.get_list',year:y}))));
+    const al=js.flat().filter(c=>c.status!=='-1'&&!/kata|training camp|\bitc\b/i.test(c.name+' '+c.rank_name));
+    const bezig=al.filter(c=>c.date_from<=d&&c.date_to>=d);
+    const klaar=al.filter(c=>c.date_to<d&&c.has_results!=='0').sort((a,b)=>b.date_to.localeCompare(a.date_to));
+    const straks=al.filter(c=>c.date_from>d).sort((a,b)=>a.date_from.localeCompare(b.date_from));
+    const top=x=>x.find(c=>c.prime_event==='1')||x[0];
+    mat={t:Date.now(),ev:top(bezig)||klaar[0],nu:!!bezig.length,straks:straks[0],groot:straks.find(c=>c.prime_event==='1')};
+  }
+  const v=c=>c?c.name+' ('+datum(c.date_from.replace(/\//g,'-'))+')':'';
+  const wie=[v(mat.straks),mat.groot&&mat.groot!==mat.straks?v(mat.groot):''].filter(Boolean).join(' en ');
+  if(!mat.ev)return{titel:'Geen toernooi gevonden. Volgende: '+wie,live:false,groepen:[]};
+  const a=await haal(ijf({action:'contest.find',id_competition:mat.ev.id_competition}));
+  const server=utc(a.dbn),scheef=server?Date.now()-server:0;
+  const ps=(a.contests||[]).filter(c=>c.bye!=='1'&&(c.person_white||c.person_blue));
+  const begin=c=>+c.date_start_ts||(+c.first_hajime_at_ts*1000)||0;
+  const bezig=ps.filter(c=>c.is_finished!=='1'&&+c.first_hajime_at_ts>0);
+  const klaar=ps.filter(c=>c.is_finished==='1').sort((x,y)=>begin(y)-begin(x)).slice(0,20);
+  const wacht=ps.filter(c=>c.is_finished!=='1'&&!(+c.first_hajime_at_ts>0)).sort((x,y)=>+x.fight_no-+y.fight_no).slice(0,8);
+  const punt=(c,z)=>['ippon','waza','yuko'].map(n=>+c[n+'_'+z]||0).join('-')+((+c['penalty_'+z])?' s'+c['penalty_'+z]:'');
+  const item=c=>{
+    const f=c.is_finished==='1',w=f&&c.id_winner===c.id_person_white,b=f&&c.id_winner===c.id_person_blue;
+    const kant=(z,n)=>`<div class="r"><span>${n?'<strong>':''}${esc(c['person_'+z])}${n?' ✓</strong>':''} <span class="k">${esc(c['country_short_'+z])} · ${z==='white'?'wit':'blauw'}</span></span><b>${punt(c,z[0])}</b></div>`;
+    return{id:'j'+c.id_fight,sig:c.is_finished+'|'+punt(c,'w')+'|'+punt(c,'b'),bron:utc(c.updated_at)?utc(c.updated_at)+scheef:null,
+      tekst:(c.person_white||'?')+' '+punt(c,'w')+' tegen '+(c.person_blue||'?')+' '+punt(c,'b')+(f?' (klaar)':''),
+      html:kant('white',w)+kant('blue',b)+`<div class="k">${esc(c.weight)} kg · mat ${esc(c.mat)} · ${esc(c.round_name)}${f?' · '+esc((c.duration||'').replace(/^00:/,'')):''}${c.gs==='1'?' · golden score':''}</div>`};
+  };
+  return{titel:mat.ev.name+(mat.nu?'':'. Nu niets live, dit is het laatste toernooi.')+(wie?' Volgende: '+wie+'.':''),live:!!bezig.length,
+    uitleg:'Score: ippon-waza-ari-yuko, s = shido',
+    groepen:[{kop:'Bezig',items:bezig.map(item)},{kop:'Net klaar',items:klaar.map(item)},{kop:'Straks',items:wacht.map(item)}].filter(g=>g.items.length)};
+}
+
+/* Darts: uitslagen uit de schema's op de Engelse Wikipedia. Niet live. */
+const DARTS={wk:['WK','# PDC World Darts Championship'],matchplay:['World Matchplay','# World Matchplay'],gp:['World Grand Prix','# World Grand Prix (darts)'],pl:['Premier League','# Premier League Darts',1],slam:['Grand Slam','# Grand Slam of Darts'],uk:['UK Open','# UK Open',1],ek:['EK','# European Championship (darts)'],masters:['World Masters','# PDC World Masters'],pcf:['Players Champ. Finals','# Players Championship Finals']};
+const wiki=p=>'https://en.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',redirects:1,...p});
+const RONDE=[['Final','Finale',99],['Semi-finals?','Halve finales',98],['Quarter-finals?','Kwartfinales',97],['Sixth round','Zesde ronde',6],['Fifth round','Vijfde ronde',5],['Fourth round','Vierde ronde',4],['Third round','Derde ronde',3],['Second round','Tweede ronde',2],['First round','Eerste ronde',1],['Preliminary round','Voorronde',0]];
+const MND={January:'januari',February:'februari',March:'maart',April:'april',May:'mei',June:'juni',July:'juli',August:'augustus',September:'september',October:'oktober',November:'november',December:'december'};
+const nl=t=>t.replace(/[A-Z][a-z]+/g,w=>MND[w]||w).replace(/\bNight (\d+)/,'avond $1');
+function ronde(t){for(const[re,n,o]of RONDE)if(new RegExp('^\\W*'+re+'\\b','i').test(t))return[n,o];return[nl(t)||'Ronde',50]}
+const kaal=t=>t.replace(/\{\{[^{}]*\}\}/g,'').replace(/<[^>]*>/g,' ').replace(/'{2,}/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+function schoon(t){
+  return t.replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>/g,'').replace(/<ref[\s\S]*?<\/ref>/g,'').replace(/\{\{efn[^{}]*\}\}/gi,'')
+    .replace(/\[\[(?:[^\[\]|]*\|)?([^\[\]|]*)\]\]/g,'$1').replace(/\{\{nowrap\|(?:1=)?((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi,'$1');
+}
+function speler(v){
+  const m=/\{\{PDCFlag\|([^{}]*)\}\}/i.exec(v);
+  if(!m)return{naam:kaal(v),gem:''};
+  const d=m[1].split('|'),o={};let naam='';
+  d.forEach((x,i)=>{const k=/^\s*(\w+)\s*=(.*)$/.exec(x);if(k)o[k[1]]=k[2].trim();else if(i===0)naam=x.trim()});
+  if(!naam&&o.txt&&!/^\(/.test(o.txt))naam=o.txt;
+  return{naam,gem:o.avg||''};
+}
+function dartsLees(bron,metTabel){
+  const t=schoon(bron),uit=[];let kop='',h2='',vet='',br=null;
+  const klaar=()=>{if(!br)return;
+    for(const k in br.t){const[rd,n]=k.split('-').map(Number);if(n%2===0)continue;
+      const a=speler(br.t[k]),b=speler(br.t[rd+'-'+(n+1)]||'');if(!a.naam||!b.naam)continue;
+      const x=kaal(br.s[k]||''),y=kaal(br.s[rd+'-'+(n+1)]||''),[rn,ro]=ronde(br.kop[rd]||'');
+      uit.push({a,b,x,y,rn,ro,dag:br.dag,vol:uit.length});
+    }br=null};
+  const regels=t.split('\n');
+  for(let i=0;i<regels.length;i++){
+    const l=regels[i],h=/^(={2,5})\s*(.*?)\s*\1\s*$/.exec(l);
+    if(h){klaar();kop=kaal(h[2]);if(h[1].length===2)h2=kop;vet='';continue}
+    if(/TeamBracket|RoundBracket/i.test(l)){klaar();br={t:{},s:{},kop:{},dag:/night|avond/i.test(kop)?nl(kop):''}}
+    if(br){
+      for(const m of l.matchAll(/RD(\d+)(?:-(team|score)0*(\d+))?\s*=\s*(.*?)(?=\s*\|\s*RD\d|$)/g)){
+        if(!m[2])br.kop[m[1]]=kaal(m[4]);else(m[2]==='team'?br.t:br.s)[m[1]+'-'+m[3]]=m[4];
+      }
+      if(/^\s*\}\}\s*$/.test(l))klaar();
+    }else if(metTabel){
+      const v=/'{3}((?:Quarter|Semi)-finals|Final)'{3}/.exec(l);if(v)vet=v[1];
+      if(/^\|[-}]/.test(l)||!/PDCFlag/.test(l))continue;
+      const stuk=regels.slice(i,i+3).join(' ');
+      const m=/^(.*?\{\{PDCFlag\|[^{}]*\}\}[^\d{}]*?)(?:\|[^|]*?)?\|\s*'*(\d+)'*\s*[–-]\s*'*(\d+)'*\s*\|+[^{]*(\{\{PDCFlag\|[^{}]*\}\})/.exec(stuk);
+      if(m){const[rn,ro]=ronde(vet||kop);uit.push({a:speler(m[1]),b:speler(m[4]),x:m[2],y:m[3],rn,ro,dag:'',vol:uit.length})}
+    }
+  }
+  klaar();
+  const veld=n=>kaal(((new RegExp('\\|\\s*'+n+'\\s*=[ \\t]*(.*)').exec(t)||[])[1]||'').replace(/\{\{(?:flagathlete|PDCFlag)\|([^{}|]*)[^{}]*\}\}/gi,'$1'));
+  return{ps:uit,datum:nl(veld('dates')),winnaar:veld('winner')};
+}
+const dartsPag={};
+async function darts(){
+  const k=DARTS[S.darts]?S.darts:'wk',[naam,sjab,tabel]=DARTS[k];let best=dartsPag[k];
+  const pak=async titel=>{const q=(await haal(wiki({titles:titel,prop:'revisions',rvprop:'content|timestamp',rvslots:'main'}))).query.pages[0];
+    if(!q||q.missing||!q.revisions)return null;const v=q.revisions[0];return{titel,tijd:v.timestamp,...dartsLees(v.slots.main.content,tabel)}};
+  const j=new Date().getFullYear();let r=null;
+  for(const y of best?[best]:[j+1,j,j-1]){r=await pak(sjab.replace('#',y));if(r&&r.ps.some(p=>/\d/.test(p.x+p.y))){dartsPag[k]=y;break}r=null}
+  if(!r)throw new Error('Geen uitslagen gevonden voor '+naam+'.');
+  const g=new Map();
+  for(const p of r.ps){const gespeeld=/\S/.test(p.x+p.y),kop=gespeeld?(p.dag?p.dag+', ':'')+p.rn:'Nog te spelen';
+    if(!g.has(kop))g.set(kop,{kop,o:gespeeld?(p.dag?p.vol/1e4+10:p.ro+(tabel&&k==='pl'?1000:0)):1e6,items:[]});
+    const w=+p.x>+p.y||(p.y==='')&&p.x!=='',v=+p.y>+p.x||(p.x==='')&&p.y!=='';
+    const rij=(s,z,win)=>`<div class="r"><span>${win?'<strong>':''}${esc(s.naam)}${win?' ✓</strong>':''}${s.gem&&gespeeld?` <span class="k">gem. ${esc(s.gem)}</span>`:''}</span><b>${esc(z||(gespeeld?'':'–'))}</b></div>`;
+    g.get(kop).items.push({id:'d'+p.vol,sig:p.x+'|'+p.y,stil:true,bron:null,tekst:'',html:rij(p.a,p.x,w)+rij(p.b,p.y,v)+(gespeeld?'':`<div class="k">${esc(p.rn)}</div>`)});
+  }
+  const lijst=[...g.values()].sort((a,b)=>b.o-a.o);
+  lijst.forEach((x,i)=>x.dicht=i>1);
+  return{titel:r.titel+(r.datum?', '+r.datum:'')+(r.winnaar?'. Winnaar: '+r.winnaar:''),uitleg:k==='slam'?'Alleen de knock-outfase, zonder de poules.':'',live:false,groepen:lijst,
+    bronLink:'https://en.wikipedia.org/wiki/'+encodeURIComponent(r.titel.replace(/ /g,'_')),bijgewerkt:dag(r.tijd)};
+}
+
+const SPORT={voetbal:{n:'Voetbal',f:voetbal,min:10},schaatsen:{n:'Schaatsen',f:schaatsen,min:10},judo:{n:'Judo',f:judo,min:20},darts:{n:'Darts',f:darts,min:300,uitslag:true}};
+const vorige={};let timer,beurt=0,laatst=0,open=null;
+
+function meet(sport,w){ // koppelt een wijziging aan een tik, of andersom
+  const gem=S.log.filter(x=>x.sport===sport&&x.versch!=null).map(x=>x.versch);
+  if(!gem.length)return'';
+  const g=gem.slice().sort((a,b)=>a-b)[gem.length>>1];
+  return gem.length+(gem.length===1?' meting':' metingen')+', meestal '+(g>=0?Math.round(g)+' sec later':Math.round(-g)+' sec eerder')+' dan elders';
+}
+function telt(sport,id){const v=S.volg[sport]||[];return!v.length||v.includes(id)}
+function wijziging(sport,it){
+  const nu=Date.now(),r={sport,id:it.id,t:nu,tekst:it.tekst,versch:null,bron:null};
+  if(it.bron&&nu-it.bron>-5000&&nu-it.bron<9e5)r.bron=Math.max(0,(nu-it.bron)/1000);
+  if(open&&open.sport===sport&&nu-open.t<18e4&&telt(sport,it.id)){r.versch=(nu-open.t)/1000;open=null}
+  S.log.unshift(r);S.log=S.log.slice(0,60);
+}
+$('zag').onclick=()=>{
+  const nu=Date.now(),r=S.log.find(x=>x.sport===S.tab&&x.versch==null&&nu-x.t<18e4&&telt(S.tab,x.id));
+  if(r){r.versch=(r.t-nu)/1000;open=null;bewaar();tekenLog();return}
+  open={sport:S.tab,t:nu};tekenLog();
+};
+function tekenLog(){
+  const l=S.log.filter(x=>x.sport===S.tab);
+  $('log').innerHTML=l.length?l.map(x=>`<div>${uur(x.t)} ${esc(x.tekst)}${x.versch!=null?`<br><strong>${Math.abs(x.versch).toFixed(0)} sec ${x.versch>=0?'later':'eerder'} dan elders</strong>`:''}${x.bron!=null?`<br><span class="k">${x.bron.toFixed(0)} sec na de tijd die de bron zelf noteerde</span>`:''}</div>`).join(''):'<p class="k">Nog geen wijzigingen gezien.</p>';
+  if(open&&Date.now()-open.t>18e4)open=null;
+  $('uitslag').textContent=open&&open.sport===S.tab?'Getikt om '+uur(open.t)+', wacht op de wijziging hier':meet(S.tab)||'Nog niets gemeten';
+}
+function teken(sport,d,nieuw){
+  if(SPORT[sport].uitslag){
+    const openstaand=new Map([...$('lijst').querySelectorAll('details')].map(x=>[x.dataset.k,x.open]));
+    $('lijst').innerHTML=`<p>${esc(d.titel)}</p>`+(d.uitleg?`<p class="k">${esc(d.uitleg)}</p>`:'')+d.groepen.map(g=>`<details class="groep" data-k="${esc(g.kop)}" ${(openstaand.get(g.kop)??!g.dicht)?'open':''}><summary>${esc(g.kop)} (${g.items.length})</summary>${g.items.map(i=>`<div class="rij">${i.html}</div>`).join('')}</details>`).join('')+`<p class="k">Bron: <a href="${esc(d.bronLink)}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA), bijgewerkt ${esc(d.bijgewerkt)}</p>`;
+    return;
+  }
+  $('lijst').innerHTML=(d.titel?`<p>${esc(d.titel)}</p>`:'')+(d.uitleg?`<p class="k">${esc(d.uitleg)}</p>`:'')+d.groepen.map(g=>`<div class="kop">${esc(g.kop)}</div>`+(g.items.length?g.items.map(i=>{const v=(S.volg[sport]||[]).includes(i.id);return`<button class="rij ${v?'volg':''} ${nieuw.has(i.id)?'nieuw':''}" data-id="${esc(i.id)}" aria-pressed="${v}">${i.html}</button>`}).join(''):'<p class="k">Geen wedstrijden.</p>')).join('');
+}
+$('lijst').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;const v=S.volg[S.tab]||=[],i=v.indexOf(b.dataset.id);i<0?v.push(b.dataset.id):v.splice(i,1);b.classList.toggle('volg',i<0);b.setAttribute('aria-pressed',i<0);bewaar()};
+async function ververs(){
+  clearTimeout(timer);const mijn=++beurt,sport=S.tab;let live=false;
+  try{
+    const d=await SPORT[sport].f();
+    if(mijn!==beurt)return;
+    live=d.live;const oud=vorige[sport],sigs={},nieuw=new Set();
+    d.groepen.forEach(g=>g.items.forEach(i=>{sigs[i.id]=i.sig;if(oud&&!i.stil&&oud[i.id]!==undefined&&oud[i.id]!==i.sig){nieuw.add(i.id);wijziging(sport,i)}}));
+    vorige[sport]={...oud,...sigs};
+    teken(sport,d,nieuw);if(nieuw.size)bewaar();
+    laatst=Date.now();$('fout').hidden=true;
+    $('status').innerHTML=SPORT[sport].uitslag?'Uitslagen, niet live':live?'<span class="live">● Live</span>':'Nu niets live';
+  }catch(e){
+    if(mijn!==beurt)return;
+    $('fout').textContent=SPORT[sport].n+': '+e.message;$('fout').hidden=false;$('status').textContent='Niet bijgewerkt';
+  }
+  tekenLog();
+  if(!document.hidden)timer=setTimeout(ververs,1000*(SPORT[sport].uitslag?300:live?Math.max(S.tempo,SPORT[sport].min):Math.max(S.tempo,sport==='voetbal'?15:30)));
+}
+function kiesComp(){
+  $('comp').innerHTML=S.tab==='voetbal'?Object.entries(COMPS).map(([k,n])=>`<button data-c="${k}" aria-pressed="${S.comps.includes(k)}">${n}</button>`).join(''):S.tab==='darts'?Object.entries(DARTS).map(([k,d])=>`<button data-c="${k}" aria-pressed="${k===S.darts}">${esc(d[0])}</button>`).join(''):'';
+  const u=!!SPORT[S.tab].uitslag;document.querySelectorAll('.meet').forEach(x=>x.hidden=u);
+}
+$('comp').onclick=e=>{const k=e.target.dataset.c;if(!k)return;if(S.tab==='darts'){S.darts=k;$('lijst').innerHTML='';$('status').textContent='Laden…';bewaar();kiesComp();ververs();return}const i=S.comps.indexOf(k);i<0?S.comps.push(k):S.comps.splice(i,1);bewaar();kiesComp();ververs()};
+function tabs(){$('tabs').innerHTML=Object.entries(SPORT).map(([k,s])=>`<button role="tab" data-t="${k}" aria-selected="${k===S.tab}">${s.n}</button>`).join('')}
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t||t===S.tab)return;S.tab=t;open=null;laatst=0;delete vorige[t];bewaar();tabs();kiesComp();$('lijst').innerHTML='';$('fout').hidden=true;$('status').textContent='Laden…';tekenLog();ververs()};
+function stijl(){document.documentElement.style.setProperty('--ac',S.kleur);document.documentElement.style.setProperty('--pad',S.ruim+'px')}
+for(const k of['tempo','kleur','ruim']){$(k).value=S[k];$(k).onchange=()=>{S[k]=k==='kleur'?$(k).value:+$(k).value;bewaar();stijl();if(k==='tempo')ververs()}}
+$('wis').onclick=()=>{S.log=S.log.filter(x=>x.sport!==S.tab);bewaar();tekenLog()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else{delete vorige[S.tab];ververs()}});
+setInterval(()=>{$('klok').textContent=laatst?Math.round((Date.now()-laatst)/1000)+' sec geleden':''},1000);
+stijl();tabs();kiesComp();tekenLog();ververs();
+</script>
+</body>
+</html>

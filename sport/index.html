@@ -250,6 +250,8 @@ async function darts(){
 }
 
 const SPORT={voetbal:{n:'Voetbal',f:voetbal,min:10},schaatsen:{n:'Schaatsen',f:schaatsen,min:10},judo:{n:'Judo',f:judo,min:20},darts:{n:'Darts',f:darts,min:300,uitslag:true}};
+const hs=/^#(\w+)(?:-(\w+))?$/.exec(location.hash);if(hs&&SPORT[hs[1]]){S.tab=hs[1];if(DARTS[hs[2]])S.darts=hs[2]}
+if(!SPORT[S.tab])S.tab='voetbal';
 const vorige={};let timer,beurt=0,laatst=0,open=null;
 
 function meet(sport,w){ // koppelt een wijziging aan een tik, of andersom
@@ -299,6 +301,7 @@ async function ververs(){
   }catch(e){
     if(mijn!==beurt)return;
     $('fout').textContent=SPORT[sport].n+': '+e.message;$('fout').hidden=false;$('status').textContent='Niet bijgewerkt';
+    if(sport==='schaatsen'&&!vorige.schaatsen){$('fout').textContent='De schaatsbond laat deze testpagina de standen niet ophalen. Bekijk ze voorlopig op hun eigen live-site.';$('lijst').innerHTML='<a class="rij" style="text-align:center;font-weight:700" href="https://live.isuresults.eu/home" target="_blank" rel="noopener">Open de live-site van de ISU</a>'}
   }
   tekenLog();
   if(!document.hidden)timer=setTimeout(ververs,1000*(SPORT[sport].uitslag?300:live?Math.max(S.tempo,SPORT[sport].min):Math.max(S.tempo,sport==='voetbal'?15:30)));

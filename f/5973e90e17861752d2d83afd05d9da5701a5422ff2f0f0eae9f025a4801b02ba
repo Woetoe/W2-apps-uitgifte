@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonnetjes</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ffe08a;--acc-ink:#332500}
+.info{display:flex;flex-direction:column;gap:6px}.info div{display:flex;justify-content:space-between;gap:14px}.info span:first-child{color:var(--muted)}.info span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}.mega{font:800 46px/1.1 var(--f-display);text-align:center;overflow-wrap:anywhere}
+.bon{width:52px;height:62px;border-radius:10px;overflow:hidden}.bon img{width:100%;height:100%;object-fit:cover;display:block}.row .gar{color:var(--text);white-space:normal}.row.let{border-color:var(--acc)}.row.let .gar{color:var(--acc);font-weight:700}
+.gfoto{width:100%;max-height:340px;object-fit:contain;border-radius:16px;background:var(--panel2)}label.f>span:empty{display:none}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Bonnetjes</h1></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../ai.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../w2lijst.js"></script>
+<script src="bonnen.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

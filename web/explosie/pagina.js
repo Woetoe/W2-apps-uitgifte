@@ -130,6 +130,7 @@ function begin() {
   if (f) { ui.fout = f; render(); return; }
   ui.fout = '';
   S.game = E.maak(o);
+  if (window.W2Potje) S.game.pid = W2Potje.nieuwId();
   if (S.game.teams) S.game.teams.forEach((t, i) => { t.naam = S.settings.teamnamen[i] || t.naam; });
   audio(); wakker();
   if (S.game.modus === 'team') { S.scherm = 'teams'; save(); render(); return; }
@@ -139,10 +140,16 @@ function volgende() {
   const g = G(); stopLoop(); sisUit();
   const Rr = E.nieuweRonde(g);
   S.gebruikt = g.gebruikt;
-  if (!Rr) { S.scherm = 'einde'; save(); render(); toon(660, .15); setTimeout(() => toon(880, .15), 150); setTimeout(() => toon(1320, .4), 300); return; }
+  if (!Rr) { S.scherm = 'einde'; telPotje(g); save(); render(); toon(660, .15); setTimeout(() => toon(880, .15), 150); setTimeout(() => toon(1320, .4), 300); return; }
   ui.gewezen = [];
   S.scherm = Rr.soort === 'bom' ? 'bomstart' : Rr.soort === 'team' ? 'teamstart' : (Rr.wijze === 'geheim' ? 'geef' : 'wie');
   save(); render();
+}
+/** Een afgelopen potje telt als gespeeld voor de kasteelpunten (één telefoon voor iedereen: geen winnaar van deze telefoon). */
+function telPotje(g) {
+  if (!window.W2Potje) return;
+  g.pid = g.pid || W2Potje.nieuwId();
+  W2Potje.klaar('explosie', 'g', { id: g.pid });
 }
 function naarBoem() { stopLoop(); sisUit(); S.gebruikt = G().gebruikt; S.scherm = 'boem'; save(); render(); const r = R(); if (r.slachtoffers.length) ontplof(); else { toon(523, .12); setTimeout(() => toon(784, .25), 120); tril(60); } }
 
@@ -253,7 +260,7 @@ function vSetup() {
     <li><b>Wie zou…?</b> De vraag staat op het scherm. Na 3, 2, 1 wijst iedereen tegelijk de persoon aan die het best past. Wie de meeste vingers krijgt, ontploft. Bij geheim stemmen gaat de telefoon rond en ziet niemand wie wat koos.</li>
     <li><b>Hete bom.</b> Er staat een categorie, bijvoorbeeld "Noem een kaassoort". Wie de telefoon heeft, noemt er een en tikt <i>Door!</i>. Niets bedenken of iets dubbel noemen? Dan houd je de bom. Hoe lang de lont is, weet niemand; je hoort alleen het tikken sneller gaan.</li>
     <li><b>Teamstrijd.</b> Twee teams krijgen dezelfde categorie. Noem samen zo veel mogelijk voor de lont op is; iemand van het andere team telt mee met +1. Het team met minder ontploft.</li>
-    <li>Wie aan het eind het minst ontploft is, is <b>Bomvrij</b>. Wie het vaakst ontplofte, is het <b>Kruitvat</b>.</li></ul></div></details>
+    <li>Wie aan het eind het minst ontploft is, is <b>Bomvrij</b>. Wie het vaakst ontplofte, is het <b>Kruitvat</b>.</li>${window.W2Potje ? '<li>Elk uitgespeeld potje telt als gespeeld potje voor je kasteelpunten in Royal Lounge Castle.</li>' : ''}</ul></div></details>
 
   ${ui.fout ? `<div class="err" role="alert">${esc(ui.fout)}</div>` : ''}
   <div class="dock"><button class="btn" data-a="begin">Steek de lont aan</button></div></div>`;

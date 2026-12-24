@@ -86,7 +86,15 @@
     return uit;
   }
 
-  const api = { schoon, afstand, nakijken, puntenRader, puntenTekenaar, hintVolgorde, aantalHints, masker, pot, kies3 };
+  /** Uitslag voor speler ik aan het eind (kasteelpunten): 'w' alleen de meeste punten, 'g' gedeeld de meeste, anders 'v'. */
+  function uitslag(punten, ik) {
+    if (!Array.isArray(punten) || !(ik >= 0 && ik < punten.length)) return null;
+    const top = Math.max(...punten), mijn = punten[ik];
+    if (mijn < top) return 'v';
+    return punten.filter(p => p === top).length > 1 ? 'g' : 'w';
+  }
+
+  const api = { schoon, afstand, nakijken, puntenRader, puntenTekenaar, hintVolgorde, aantalHints, masker, pot, kies3, uitslag };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TEKEN = api;
 })(typeof window !== 'undefined' ? window : globalThis);

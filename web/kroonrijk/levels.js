@@ -201,7 +201,15 @@
     geheimen(S, starts, { kisten: Math.round(n / 9), eenhoorn: true, draak: true });
     return K.bereid(S);
   }
-  const doelenVan = S => (S.lvl.nr >= 0 ? LEVELS[S.lvl.nr].doelen : S.sp.map((sp, i) => (i && !sp.wild ? D.versla(i, 'Verover het slot van de ander.') : null)).filter(Boolean));
+  /** Potje tegen een ander met twee telefoons. o = { volk: [host, gast], maat, land, weer, zaad } */
+  function maakNet(o) {
+    const n = MATEN[o.maat].n, starts = [[9, 9], [n - 10, n - 10]], kaart = maakKaart({ n, zaad: o.zaad, starts, water: o.land });
+    const S = K.nieuw(kaart, [{ volk: o.volk[0] }, { volk: o.volk[1] }, { volk: 'wild' }], { zaad: o.zaad, wr: o.weer !== false, lvl: { nr: -1, net: true, sterk: 'normaal', gedaan: [false], golf: 0, vrij: o } });
+    starts.forEach((s, p) => begin(S, p, s[0], s[1], 5)); geheimen(S, starts, { kisten: Math.round(n / 9), eenhoorn: true, draak: true }); return K.bereid(S);
+  }
+  /** Twee telefoons: het spel is uit zodra een van de twee verslagen is. */
+  function regieNet(S, ik) { if (!S.uit && (S.sp[0].uit || S.sp[1].uit)) S.uit = { w: !S.sp[ik].uit, t: S.t }; }
+  const doelenVan = S => (S.lvl.nr >= 0 ? LEVELS[S.lvl.nr].doelen : S.sp.map((sp, i) => (i !== S._.ik && !sp.wild ? D.versla(i, 'Verover het slot van de ander.') : null)).filter(Boolean));
   /** Sterren na een gewonnen level: 1 voor winnen, 1 voor de tijd, 1 voor weinig verlies. */
   function sterren(S) { const L = LEVELS[S.lvl.nr]; if (!L || !S.uit || !S.uit.w) return 0; return 1 + (S.uit.t / S1 <= L.ster.tijd ? 1 : 0) + (S.sp[0].tel.weg <= L.ster.weg ? 1 : 0); }
   const sterZinnen = L => ['Haal het level', 'Binnen ' + Math.floor(L.ster.tijd / 60) + ':' + String(L.ster.tijd % 60).padStart(2, '0'), L.ster.weg ? 'Verlies er hooguit ' + L.ster.weg : 'Verlies niemand'];
@@ -271,6 +279,6 @@
     S._.ev.push({ s: 'golf', x: plek[0], y: plek[1] });
   }
 
-  const api = { LEVELS, MATEN, LAND, maakKaart, maakLevel, maakVrij, doelenVan, sterren, sterZinnen, voortgang, doelTekst, regie };
+  const api = { LEVELS, MATEN, LAND, maakKaart, maakLevel, maakVrij, maakNet, regieNet, doelenVan, sterren, sterZinnen, voortgang, doelTekst, regie };
   if (node) module.exports = api; else root.KLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

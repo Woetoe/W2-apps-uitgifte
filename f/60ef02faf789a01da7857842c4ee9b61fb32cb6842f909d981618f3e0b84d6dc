@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Uit eten</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff9d7a;--acc-ink:#3b1003}
+.info{display:flex;flex-direction:column;gap:6px}.info div{display:flex;justify-content:space-between;gap:14px}.info span:first-child{color:var(--muted)}.info span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}.mega{font:800 46px/1.1 var(--f-display);text-align:center;overflow-wrap:anywhere}
+.cijf{flex:none;min-width:46px;text-align:center;padding:7px 8px;border-radius:12px;background:var(--acc);color:var(--acc-ink);font:800 19px var(--f-display)}
+.f2{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:6px}input[type=range]{width:100%;accent-color:var(--acc);min-height:36px}#pr button{font-size:14px;padding:4px 2px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#samen" aria-label="Terug"></a><h1 id="titel">Uit eten</h1></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script>window.W2_GROEPEN = true;</script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../samen/deel.js"></script>
+<script src="../w2lijst.js"></script>
+<script src="uiteten.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Abonnementen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#b9a4ff;--acc-ink:#1d1140}
+.info{display:flex;flex-direction:column;gap:6px}.info div{display:flex;justify-content:space-between;gap:14px}.info span:first-child{color:var(--muted)}.info span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}.mega{font:800 46px/1.1 var(--f-display);text-align:center;overflow-wrap:anywhere}
+.row .end b{color:var(--text);font-size:16px}.row .sub{white-space:normal}.row.uit{opacity:.55}.let{color:#ffc83d;font-weight:700}
+.balk{display:flex;flex-direction:column;gap:12px}.balk div{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.balk i{grid-column:1/-1;height:7px;border-radius:4px;background:var(--acc)}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html#persoonlijk" aria-label="Terug"></a><h1 id="titel">Abonnementen</h1></div>
+<main class="page" id="app"></main>
+<button class="fab" id="fab" type="button" aria-label="Toevoegen"></button>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="abo.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -89,6 +89,9 @@
     orde(lijsten).forEach(l => { per[groepVan(l)] += lijstTegel(l, true); });
     per.plan += tegel(kosten, '💶', 'Kosten delen', '#4fd1a5', 'wie betaalde wat, en wie krijgt nog geld',
       '<span class="ig-sym ig-plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6.500A7.500 7.500 0 1 0 18 17.500 M3 10h9 M3 14h9"/></svg></span>').replace('class="lt"', 'class="lt lijst heeft-sym"');
+    const sym = (g, d) => `<span class="ig-sym ig-${g}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></span>`, naar = m => kosten.replace('kosten/', m + '/');
+    per.plan += tegel(naar('prikker'), '📅', 'Prikker', '#8fb8ff', 'een datum prikken of stemmen', sym('plan', 'M8 2v4 M16 2v4 M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8 M3 10h18 M16 20l2 2 4-4')).replace('class="lt"', 'class="lt lijst heeft-sym"');
+    per.eten += tegel(naar('uiteten'), '🍽️', 'Uit eten', '#ff9d7a', 'restaurants waar jullie heen willen', sym('eten', 'M3 2v7c0 1.100.9 2 2 2h4a2 2 0 0 0 2-2V2 M7 2v20 M21 15V2a5 5 0 0 0-5 5v6c0 1.100.9 2 2 2h3zm0 0v7')).replace('class="lt"', 'class="lt lijst heeft-sym"');
     return Object.entries(per).filter(([, h]) => h).map(([g, h]) => `<section class="lt-kop"><h2>${KOPJES[g]}</h2><div class="lt-r">${h}</div></section>`).join('');
   }
   /** Extra groepen, elk met een eigen code: gs = [{ slot, naam, emoji, sm, mij, gekoppeld }]. */

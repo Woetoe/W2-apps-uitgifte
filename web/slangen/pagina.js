@@ -11,6 +11,9 @@ const saveV = () => store.set('sk-voortgang', V);
 const C = 10;   // celgrootte in het plaatje
 
 let view = 'home', L = null, P = null, sheet = null, hintId = -1, tip = '';
+let gid = '';   // id van deze poging (voor de kasteelpunten: hetzelfde potje telt één keer)
+/** Vanaf dit level telt een gehaald level dubbel voor de kasteelpunten. */
+const MOEILIJK_VANAF = 30;
 const anims = new Map();   // slang-id → lopende animatie
 
 // ------------------------------------------------------------------ geluid
@@ -108,17 +111,20 @@ function bordSVG() {
 // ------------------------------------------------------------------ spel
 function bewaar() {
   if (!L || !P) return;
-  store.set('sk-spel', { n: L.n, weg: P.weg, op: P.eten.map(e => e.op), fouten: P.fouten, hints: P.hints, gegeten: P.gegeten, klaar: P.klaar, dood: P.dood });
+  store.set('sk-spel', { n: L.n, gid, weg: P.weg, op: P.eten.map(e => e.op), fouten: P.fouten, hints: P.hints, gegeten: P.gegeten, klaar: P.klaar, dood: P.dood });
 }
 function laad(n, verder) {
   L = E.maak(n); P = E.start(L); hintId = -1; tip = ''; anims.clear();
   const g = verder && store.get('sk-spel', null);
+  gid = nieuwGid();
   if (g && g.n === n && g.weg && g.weg.length === L.slangen.length && !g.klaar && !g.dood) {
+    if (/^[a-z0-9]{8,24}$/.test(g.gid || '')) gid = g.gid;
     P.weg = g.weg; g.op.forEach((o, k) => { if (P.eten[k]) P.eten[k].op = o; }); P.fouten = g.fouten; P.hints = g.hints; P.gegeten = g.gegeten;
   }
   view = 'game'; sheet = null;
   bewaar(); render();
 }
+function nieuwGid() { return window.W2Potje ? W2Potje.nieuwId() : 's' + Date.now().toString(36); }
 function themaKleuren() {
   const th = L ? (E.THEMAS.find(t => t.id === L.thema) || E.THEMAS[0]) : E.THEMAS[0];
   const r = document.documentElement.style;
@@ -187,6 +193,8 @@ function klaar() {
   if (st > (V.sterren[L.n] || 0)) V.sterren[L.n] = st;
   if (L.n + 1 > V.max) V.max = L.n + 1;
   saveV(); sWin(); buzz([40, 50, 40, 50, 120]);
+  // kasteelpunten: alleen een gehaald level telt (vastlopen niet); elke poging één keer
+  if (window.W2Potje) W2Potje.klaar('slangen', 'w', { id: gid, moeilijk: L.n >= MOEILIJK_VANAF });
   sheet = 'klaar'; render();
 }
 function updateStat() {
@@ -267,6 +275,7 @@ function sheetHTML() {
       <p><b>Eten:</b> onderweg eet een slang op wat hij lust. 🥚 Eieren lust iedereen. De oranje gestreepte <b>muizenslang</b> eet 🐭 muizen, de groene <b>kikkerslang</b> eet 🐸 kikkers. Een muis voor een kikkerslang (of een kikker voor een muizenslang) blokkeert de weg, net als een slang. Laat dus eerst de juiste slang dat hapje opeten!</p>
       <p><b>Sterren:</b> ★★★ zonder botsen, elke botsing kost een ster. Met een hint haal je hoogstens ★★.</p>
       <p><b>Levels:</b> ze worden steeds groter, met andere vormen en terrariums. Er komen er eindeloos bij.</p>
+      ${window.W2Potje ? `<p><b>Kasteelpunten:</b> elk gehaald level telt mee voor Royal Lounge Castle, vanaf level ${MOEILIJK_VANAF} dubbel. Vastlopen levert niets op.</p>` : ''}
       <p class="muted" style="font-size:13px">Een eigen versie van de pijltjespuzzels zoals Point Out, met slangen in plaats van pijlen.</p></div>`;
   }
   return '';

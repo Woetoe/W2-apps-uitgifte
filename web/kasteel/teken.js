@@ -143,6 +143,17 @@
   ]);
 
   // ------------------------------------------------------------------ hulpjes bij het tekenen van de zaal en aantikken
+  /** Doet het baasje (speler s) een salto, dan doet zijn huisdier die een fractie later na: de stand, of null. */
+  function saltoVan(s) {
+    if (!s || s.e !== 'salto') return null;
+    const em = W().EMOTE.salto;
+    return root.W2KasteelDieren.saltoStand((performance.now() - (s.eAt || 0)) / 1000, em && em.duur ? em.duur : 3);
+  }
+  /** Salto van een dier dat in een kamer rondscharrelt: alleen in de kamer van zijn baasje, als die er is (niet in zijn verblijf). */
+  function kamerSalto(T, d) {
+    if (d.thuis || !T.zaal || T.zaal.eigen !== d.eig) return null;
+    return saltoVan(T.spelers.get(d.eig));
+  }
   /** Alles wat rechtop staat (meubels, spelers, dieren, het spook), van achter naar voor. */
   function dingenOpVolgorde(cs) {
     const { dier, meubel, poppetje, spookTeken, T } = cs;
@@ -150,9 +161,9 @@
     for (const m of T.zaal.meubels) { const c = W().CAT[m.i]; if (!c || c.plat) continue; const [w, d] = W().maat(m); dingen.push({ d: m.x + w - 1 + m.y + d - 1 + .01, f: () => meubel(m) }); }
     for (const s of T.spelers.values()) {
       dingen.push({ d: s.fx + s.fy + .5, f: () => poppetje(s) });
-      if (s.dier) dingen.push({ d: s.dier.fx + s.dier.fy + .45, f: () => dier(s) });
+      if (s.dier) dingen.push({ d: s.dier.fx + s.dier.fy + .45, f: () => dier(s, saltoVan(s)) });
     }
-    for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + (d.thuis ? .56 : .45), f: () => dier({ dier: d, richting: d.richting }) });
+    for (const d of T.dieren) dingen.push({ d: d.fx + d.fy + (d.thuis ? .56 : .45), f: () => dier({ dier: d, richting: d.richting }, kamerSalto(T, d)) });
     if (T.spook && !W().CAT[T.spook.i].plat) { const [w, d] = W().maat(T.spook); dingen.push({ d: T.spook.x + w - 1 + T.spook.y + d - 1 + .02, f: spookTeken }); }
     return dingen.sort((a, b) => a.d - b.d);
   }

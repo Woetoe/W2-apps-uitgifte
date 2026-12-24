@@ -47,7 +47,7 @@ function jaarbandSpel(host, env) {
       <div class="seg"><button type="button" data-vorm="solo" class="${samen ? '' : 'on'}">Alleen</button><button type="button" data-vorm="samen" class="${samen ? 'on' : ''}">Samen</button></div>
       ${samen ? `<h2>Wie doen er mee?</h2>${namen.map((x, i) => `<div class="naam"><input type="text" maxlength="16" data-naam="${i}" value="${esc(x)}" placeholder="Speler ${i + 1}" aria-label="Naam van speler ${i + 1}">${namen.length > 2 ? `<button type="button" data-min="${i}" aria-label="Speler ${i + 1} weghalen">✕</button>` : ''}</div>`).join('')}
         ${namen.length < J.MAX_SPELERS ? '<button class="btn q" type="button" data-plus>Speler erbij</button>' : ''}
-        <h2>Hoeveel liedjes om te winnen?</h2><div class="seg">${J.DOELEN.map(x => `<button type="button" data-doel="${x}" class="${x === doel ? 'on' : ''}">${x}</button>`).join('')}</div>` : `<p class="muted">Je hebt drie radiobuizen. Elke misser kost er een.${best ? ` Je record: ${n(best)}.` : ''}</p>`}
+        <h2>Hoeveel liedjes om te winnen?</h2><div class="seg">${J.DOELEN.map(x => `<button type="button" data-doel="${x}" class="${x === doel ? 'on' : ''}">${x}</button>`).join('')}</div>` : `<p class="muted">Je hebt drie radiobuizen. Elke misser kost er een.${best ? ` Je record: ${n(best)}.` : ''}</p>${W2Potje.regel('jaarband')}`}
       ${K.html('jaarband')}
       <button class="btn wide${kan ? ' q' : ''}" type="button" data-start>${kan ? 'Nieuw potje' : 'Radio aan'}</button>
       <button class="btn q wide" type="button" data-uitleg>Uitleg</button>
@@ -59,7 +59,8 @@ function jaarbandSpel(host, env) {
     <li><b>Zuiver</b>: hoogstens één jaar ernaast. Alleen krijg je dan een buis terug, samen krijg je een stoorzender.</li>
     <li>Zet je de naald precies op een jaar dat je al hebt, dan is alleen dat jaar goed.</li>
     <li><b>Samen</b>: de telefoon gaat rond. Denk je dat de ander fout zit? Zet dan een stoorzender in en kies een andere plek op zijn band. Heb jij het goed en hij niet, dan is het liedje voor jou.</li>
-    <li>Aan het eind van een ronde wint wie genoeg liedjes heeft. Bij gelijke stand speel je door.</li></ul>`, [{ label: 'Duidelijk', value: null }]);
+    <li>Aan het eind van een ronde wint wie genoeg liedjes heeft. Bij gelijke stand speel je door.</li>
+    <li><b>Kasteelpunten</b>: elk potje telt mee voor Royal Lounge Castle. Alleen is ${J.WINST} of meer liedjes op je band een winst; samen telt het als gespeeld.</li></ul>`, [{ label: 'Duidelijk', value: null }]);
   function start() {
     namen = namen.map(x => x.trim()); D.set('jaarband-namen', namen);
     st = J.nieuw({ vorm, doel, namen: namen.map((x, i) => x || 'Speler ' + (i + 1)) }); slaOp();
@@ -160,6 +161,8 @@ function jaarbandSpel(host, env) {
       teken(`<div class="uitslag"><span class="echt">${a}</span><p class="l">${esc(J.oordeel(a))}</p><p class="muted">${a === 1 ? 'liedje' : 'liedjes'} op je band · ${a > best ? 'nieuw record!' : 'je record is ' + best}</p></div>
         <button class="btn wide" type="button" data-start>Nog een keer</button><button class="btn q" type="button" data-klaar>Klaar</button><h2>Jouw band</h2>${lijst(p.band)}`);
     } else {
+      // samen op één telefoon: telt als gespeeld potje (de telefoon weet niet wie van de spelers jij bent)
+      W2Potje.klaar('jaarband', 'g', { id: st.id });
       const w = st.spelers[st.winnaar];
       teken(`<div class="uitslag"><p class="muted">Na ${st.ronde} ${st.ronde === 1 ? 'ronde' : 'rondes'} wint</p><p class="l" style="font-size:44px;overflow-wrap:anywhere">${esc(w.naam)}</p></div>
         <div>${st.spelers.slice().sort((a, b) => J.aantal(b) - J.aantal(a)).map(p => `<div class="stand"><span>${esc(p.naam)}</span><b>${n(J.aantal(p))}</b></div>`).join('')}</div>

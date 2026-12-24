@@ -187,7 +187,15 @@ function ontvang(s) {
   // geluiden en trillen bij veranderingen
   if (prev && prev.gid === L.gid) geluidenNa(prev);
   else if (L.mode === 'net') inkReset(L.beurt);
+  if (L.fase === 'einde') telPotje();
   render();
+}
+/** Spel uit: kasteelpunten voor deze telefoon. Via internet heeft ieder zijn eigen telefoon: de meeste punten is winst.
+    Op één telefoon telt het als gespeeld. Hetzelfde spel (gid) telt één keer. */
+function telPotje() {
+  if (!window.W2Potje || !/^[a-z0-9]{8,24}$/.test(L.gid || '')) return;
+  const u = L.mode === 'local' ? 'g' : L.spelers.length >= 2 ? T.uitslag(L.punten, mijnPlek()) : null;
+  if (u) W2Potje.klaar('tekenen', u, { id: L.gid });
 }
 function zetDeadline() {
   if (L.r) ui.deadline = Date.now() + (L.r.rest != null ? L.r.rest : (L.fase === 'teken' ? L.r.eindAt - Date.now() : 0));
@@ -492,7 +500,8 @@ function sheetRules() {
     <p>Om de beurt tekent iemand. De tekenaar kiest uit drie woorden en heeft ${S.tijd} seconden. De rest typt wat ze denken dat het is.</p>
     <p><b>Punten:</b> wie het raadt krijgt 50 tot 150 punten, meer naarmate er nog meer tijd over is, en wie het als eerste heeft krijgt 20 extra. De tekenaar krijgt 30 per speler die het raadt, en 30 extra als iedereen het had.</p>
     <p>Na de helft van de tijd verschijnt er een letter als hint, na driekwart nog een. Typ je er bijna naast, dan zie je dat alleen zelf. Meervoud of verkleinwoord telt ook als goed.</p>
-    <p><b>Op één telefoon:</b> de tekenaar houdt de telefoon vast en tikt aan wie het als eerste hardop goed had.</p>`;
+    <p><b>Op één telefoon:</b> de tekenaar houdt de telefoon vast en tikt aan wie het als eerste hardop goed had.</p>
+    ${window.W2Potje ? '<p><b>Kasteelpunten:</b> elk uitgespeeld spel telt als gespeeld potje voor Royal Lounge Castle. Speel je via internet en heb jij de meeste punten, dan telt het als winst.</p>' : ''}`;
 }
 function render() {
   // het tekenvel en het invulveld blijven bestaan tussen het tekenen door

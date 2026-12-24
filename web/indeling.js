@@ -25,12 +25,12 @@
   const OVERIG = { id: 'overig', naam: 'Overig' };
   /* Per onderdeel (map in www/) de groep; de volgorde hier is de volgorde op het scherm. */
   const ONDERDELEN = {
-    weekmenu: 'eten', recepten: 'eten', voorraad: 'eten', bak: 'eten', smaak: 'eten', bier: 'eten', wijn: 'eten', drank: 'eten',
-    reizen: 'plan', aftellen: 'plan', kosten: 'plan',
-    planten: 'thuis', spullen: 'thuis', verzameling: 'thuis',
-    projecten: 'regel', taken: 'regel', huis: 'regel', kluis: 'regel', gereedschap: 'regel', radio: 'regel',
+    weekmenu: 'eten', recepten: 'eten', voorraad: 'eten', bak: 'eten', smaak: 'eten', bier: 'eten', wijn: 'eten', drank: 'eten', uiteten: 'eten',
+    reizen: 'plan', aftellen: 'plan', kosten: 'plan', prikker: 'plan',
+    planten: 'thuis', spullen: 'thuis', verzameling: 'thuis', bonnen: 'thuis',
+    projecten: 'regel', taken: 'regel', huis: 'regel', kluis: 'regel', aandelen: 'regel', gereedschap: 'regel', radio: 'regel', abonnementen: 'regel',
     hardlopen: 'sport', fitness: 'sport', judo: 'sport',
-    rai: 'leer', film: 'leer', boek: 'leer', sportlive: 'leer'
+    rai: 'leer', film: 'leer', boek: 'leer', sportlive: 'leer', jaar: 'leer'
   };
   // Symbolen: lijntekeningen op 24×24 (Lucide, ISC-licentie; judo is eigen werk). g-… horen bij de groepen van Spellen.
   const PAD = {
@@ -46,12 +46,18 @@
     aftellen: 'M5 22h14 M5 2h14 M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22 M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2',
     kosten: 'M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17 M7 21l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9 M2 16l6 6 M13.1 9a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0 M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
     planten: 'M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3 M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4 M5 21h14',
+    prikker: 'M8 2v4 M16 2v4 M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8 M3 10h18 M16 20l2 2 4-4',
+    uiteten: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2 M7 2v20 M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7',
+    bonnen: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z M8 8h8 M8 12h8 M8 16h4',
+    abonnementen: 'M3 12a9 9 0 0 1 9-9 9.750 9.750 0 0 1 6.740 2.740L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.750 9.750 0 0 1-6.740-2.740L3 16 M8 16H3v5',
+    jaar: 'M12 3v4 M12 17v4 M3 12h4 M17 12h4 M5.600 5.600l2.800 2.800 M15.600 15.600l2.800 2.800 M5.600 18.400l2.800-2.800 M15.600 8.400l2.800-2.800',
     spullen: 'M3 8h18v4H3z M12 8v13 M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7 M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5',
     verzameling: 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M6 12c0-1.7.7-3.2 1.8-4.2 M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M18 12c0 1.7-.7 3.2-1.8 4.2',
     projecten: 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M16.24 7.76l-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z',
     taken: 'M21.801 10A10 10 0 1 1 17 3.335 M9 11l3 3L22 4',
     huis: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z',
     kluis: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M7 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M7.9 7.9l2.7 2.7 M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M13.4 10.6l2.7-2.7 M7 16.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M7.9 16.1l2.7-2.7 M16 16.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0 M13.4 13.4l2.7 2.7 M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    aandelen: 'M16 7h6v6 M22 7l-8.5 8.5-5-5L2 17',
     radio: 'M6 9l11 -5 M4 9h16a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-9a1 1 0 0 1 1 -1z M8 12a2.500 2.500 0 1 0 .01 0 M14 13h4 M14 17h4',
     gereedschap: 'M7 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1h3 M3 8h4 M3 12h3 M3 16h4 M15 3h5v5h-1v13h-3v-13h-1z',
     hardlopen: 'M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0 M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0 M16 17h4 M4 13h4',

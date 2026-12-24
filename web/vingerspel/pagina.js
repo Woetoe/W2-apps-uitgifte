@@ -82,6 +82,8 @@
     result = { mode, at: now, items, flood, endAt: null };
     state = 'result';
     chime(); buzz([40, 40, 110]);
+    // kasteelpunten: een echte, afgeronde keuze telt als gespeeld potje (geen winnaar van deze telefoon)
+    if (window.W2Potje) window.W2Potje.klaar('vingerspel', 'g', { id: window.W2Potje.nieuwId() });
     updateUI();
   }
 

@@ -3,7 +3,8 @@
      tint(kleur, f)                     kleur lichter (f > 0) of donkerder (f < 0)
      dierTekenaar(ctx)                  { teken(o), vliegt(i) } op een willekeurige 2d-context
      dierPlaatje(i, lv, px, silhouet)   los plaatje (dataURL) voor het dierblad
-     maak(ctx, P, opts)                 { dier(s) } voor de wereld van teken.js */
+     maak(ctx, P, opts)                 { dier(s, salto) } voor de wereld van teken.js
+     saltoStand(t, duur)                salto van een huisdier dat zijn baasje nadoet (zie daar) */
 (function (root) {
   'use strict';
   const W = () => root.W2Kasteel;
@@ -748,6 +749,18 @@
     return dierPlaatjes[key];
   }
 
+  // ------------------------------------------------------------------ salto: het huisdier doet zijn baasje na
+  /** Een rondje duurt even lang als bij het poppetje (teken-poppetje.js); het dier begint een fractie later en springt minder hoog. */
+  const SALTO = { rondje: 1.5, later: 0.25, hoog: 22 };
+  /** Salto van een huisdier: t = seconden sinds zijn baasje de salto begon, duur = hoe lang de emote duurt.
+      Geeft { hoog (px boven de grond), hoek (radialen, 0 tot 2π) } of null als het dier (nog of weer) gewoon staat. */
+  function saltoStand(t, duur) {
+    const u = t - SALTO.later;
+    if (!(u >= 0 && u < duur)) return null;
+    const f = (u % SALTO.rondje) / SALTO.rondje;
+    return { hoog: Math.sin(f * Math.PI) * SALTO.hoog, hoek: f * Math.PI * 2 };
+  }
+
   /** Huisdieren in de wereld van teken.js: ctx, P (wereld → scherm) en opts ({ dierNiveau }) komen van daar. */
   function maak(ctx, P, opts) {
     /** Niveau van een huisdier (1–10) via app.js; bepaalt hoe ver hij in zijn groeipad is (evolutie). */
@@ -767,7 +780,8 @@
       ctx.font = '13px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
       ctx.fillText(tekst, sx + 10, wy + 1);
     }
-    function dier(s) {
+    /** salto (uit saltoStand, of niets): het dier draait een rondje in de lucht; de schaduw blijft op de grond. */
+    function dier(s, salto) {
       const D = s.dier, c = W().CAT[D.i]; if (!c) return;
       if (D.richting) s = { richting: D.richting };
       const [sx, sy0] = P(D.fx + .5, D.fy + .5, D.z || 0), t = performance.now();
@@ -775,7 +789,10 @@
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(sx, sy0, 10, 5, 0, 0, 7); ctx.fill();
       const y = DT.vliegt(D.i) ? sy - 22 - Math.sin(t / 300) * 3 : sy;
-      DT.teken({ i: D.i, k: c.k || '#ccc', sx, y, sy0, r: s.richting || 1, lv: niveauVan(D), t, loopt: D.loopt, hup, wolk: D.wolk });
+      const r = s.richting || 1;
+      if (salto) { const mid = y - 10; ctx.save(); ctx.translate(sx, mid - salto.hoog); ctx.rotate(-r * salto.hoek); ctx.translate(-sx, -mid); }
+      DT.teken({ i: D.i, k: c.k || '#ccc', sx, y, sy0, r, lv: niveauVan(D), t, loopt: D.loopt, hup, wolk: D.wolk });
+      if (salto) ctx.restore();
       if (D.wolk) wolkje(D.wolk, sx, y, t);
       D.raak = [sx - 16, y - 34, 32, sy0 - y + 40];
       D.kop = [sx, y - 30];
@@ -784,5 +801,5 @@
     return { dier };
   }
 
-  root.W2KasteelDieren = { tint, dierTekenaar, dierPlaatje, maak };
+  root.W2KasteelDieren = { tint, dierTekenaar, dierPlaatje, maak, saltoStand, SALTO };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -37,7 +37,7 @@ function kaartNu() {
 }
 function raadKaart(open) {
   const best = +D.get('raad-best', 0) || 0;
-  return `<div class="raad"><b>Raad de hit</b><p>Vijf liedjes die nu ergens live op de radio zijn. Wie hoor je, en hoe heet het?${best ? ' Je record: ' + best + '.' : ''}</p><button class="btn wide" type="button" data-raad>Spelen</button></div>${open ? W2Zenderkeuze.html('raadhit') : `<details><summary style="min-height:44px;padding:10px 0;font-weight:700">Zenders kiezen voor Raad de hit</summary>${W2Zenderkeuze.html('raadhit')}</details>`}`;
+  return `<div class="raad"><b>Raad de hit</b><p>Vijf liedjes die nu ergens live op de radio zijn. Wie hoor je, en hoe heet het?${best ? ' Je record: ' + best + '.' : ''} Haal je ${W2Raad.WINST} punten of meer, dan telt het als winst voor je kasteelpunten.</p>${W2Potje.regel('raadhit')}<button class="btn wide" type="button" data-raad>Spelen</button></div>${open ? W2Zenderkeuze.html('raadhit') : `<details><summary style="min-height:44px;padding:10px 0;font-weight:700">Zenders kiezen voor Raad de hit</summary>${W2Zenderkeuze.html('raadhit')}</details>`}`;
 }
 function toon() {
   if (spel) return;

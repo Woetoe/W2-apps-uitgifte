@@ -18,7 +18,7 @@
      /kas/doe/<speler>/<id>         punten voor iets buiten de spellen (speler/doe.js): { a (soort), t }
      /kas/pc/<speler>/<id>          potje tegen de computer (speler/potje.js): { s (spel), d, u (w/v/g/o), m (moeilijk), n, t }
      /kas/cc/<speler>               je Chess.com-naam (schaaktafel in je kamer): { u, t }
-     /kas/media/<speler>/<tv|kast|bank|tap|reis|klok|wijn>  wat bezoekers op je tv / in je boekenkast / op je halterbank / biertap / reiskoffers / aftelklok / wijnrek zien: { l (lijst als tekst), t } (alleen met dat meubel in je kamer)
+     /kas/media/<speler>/<tv|kast|bank|tap|reis|klok|wijn|dart>  wat bezoekers op je tv / in je boekenkast / op je halterbank / biertap / reiskoffers / aftelklok / wijnrek zien: { l (lijst als tekst), t } (alleen met dat meubel in je kamer)
      /kas/judo/<speler>             je judo (judomat in je kamer): { b (band), c (club), f (favoriete techniek), x (uit de judoplanner), t }
      /kas/vriend/<speler>/<vriend>  wie je als vriend hebt toegevoegd (tijd)
      /kas/lob/<spel>                tafel in de speelzaal: { s, a, an, b, bn, c (spelcode), g (gestart), t }

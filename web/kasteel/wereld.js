@@ -275,8 +275,9 @@
   /** Potjes tegen de computer (speler/potje.js, /kas/pc): per dag +1 voor de eerste 5 gespeelde potjes en +3 voor de
       eerste 10 gewonnen (moeilijkste niveau ×2). Zelfde getallen als W2Potje.PC (een test bewaakt dat). */
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
-  /** Spellen waarin het om ver komen gaat: geen winstreeks (zelfde lijst als in speler/potje.js, een test bewaakt dat). */
-  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat'];
+  /** Spellen waarin het om ver komen gaat, en de partyspellen: geen winstreeks (zelfde lijst als in speler/potje.js, een test bewaakt dat). */
+  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz'];
   /** Potjes tegen de computer van een speler (zoals ze in de database staan). */
   const pcLijst = (pid, alles) => Object.values(((alles && alles.pc) || {})[pid] || {});
   const opTijd = (a, b) => (+a.t || 0) - (+b.t || 0);

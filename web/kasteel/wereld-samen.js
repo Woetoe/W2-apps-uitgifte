@@ -62,7 +62,8 @@
     tap: { meubel: 'biertap', titel: '🍺 Biertap', kop: 'Laatst getapt', leeg: 'Nog niets getapt', app: 'bier', appNaam: 'Bierkeuze', std: true },
     reis: { meubel: 'reiskoffers', titel: '🧳 Reiskoffers', kop: 'Volgende reis', leeg: 'Nog geen reis gepland', app: 'reizen', appNaam: 'Reizen', std: false },
     klok: { meubel: 'aftelklok', titel: '⏰ Aftelklok', kop: 'Aftellen naar', leeg: 'Niets om naar af te tellen', app: 'aftellen', appNaam: 'Aftellen', std: true },
-    wijn: { meubel: 'wijnrek', titel: '🍷 Wijnrek', kop: 'Favoriete wijnen', leeg: 'Het wijnrek is nog leeg', app: 'wijn', appNaam: 'Wijnkelder', std: true }
+    wijn: { meubel: 'wijnrek', titel: '🍷 Wijnrek', kop: 'Favoriete wijnen', leeg: 'Het wijnrek is nog leeg', app: 'wijn', appNaam: 'Wijnkelder', std: true },
+    dart: { meubel: 'dartbord', titel: '🎯 Dartbord', kop: 'Aan het bord', leeg: 'Nog geen potje darts gespeeld', app: 'gereedschap', haakje: '#darts', appNaam: 'Darts', std: true }
   };
   const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   const isoDag = s => /^\d{4}-\d{2}-\d{2}/.test(String(s || '')) ? String(s).slice(0, 10) : '';
@@ -107,6 +108,15 @@
       .sort((a, b) => b.s - a.s).filter((x, i, l) => l.findIndex(y => y.w.id === x.w.id) === i).slice(0, 3)
       .map(x => [schoon([x.w.naam, x.w.jaargang].filter(Boolean).join(' '), 60), '★'.repeat(Math.round(x.s)) + '☆'.repeat(5 - Math.round(x.s))]);
     return rijenTekst(r);
+  }
+  /** Dartbord: je eigen cijfers uit Darts (l = de laatste potjes). Staat je naam er niet bij, dan wie er het vaakst speelt. */
+  function dartTekst(l, naam) {
+    const plat = s => String(s || '').trim().toLowerCase(), mens = (Array.isArray(l) ? l : []).filter(p => p && Array.isArray(p.s)).flatMap(p => p.s.map((x, i) => ({ x, i, p })).filter(q => q.x && !q.x.pc));
+    if (!mens.length) return '';
+    const tel = {}; mens.forEach(q => { const k = plat(q.x.n); tel[k] = (tel[k] || 0) + 1; });
+    const ik = tel[plat(naam)] ? plat(naam) : Object.keys(tel).sort((a, b) => tel[b] - tel[a])[0], m = mens.filter(q => plat(q.x.n) === ik), hoogst = k => Math.max(0, ...m.map(q => +q.x[k] || 0));
+    const samen = m.filter(q => q.p.s.length > 1), w = samen.filter(q => (q.p.w || []).includes(q.i)).length, n180 = m.reduce((a, q) => a + (+q.x.n180 || 0), 0), gem = hoogst('gem'), uit = hoogst('uit');
+    return rijenTekst([samen.length ? ['Gewonnen', w + ' van ' + samen.length] : ['Gespeeld', m.length + (m.length === 1 ? ' potje' : ' potjes')], gem && ['Beste gemiddelde', String(Math.round(gem * 10) / 10).replace('.', ',')], uit && ['Hoogste uitgooi', String(uit)], n180 && ['180 gegooid', n180 + ' keer']].filter(Boolean));
   }
   /** Terug van tekst naar [[titel, sub]] (wat een ander erin zette: voorzichtig lezen). */
   function appLees(l) {
@@ -202,7 +212,7 @@
   const lobbyCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = (root.crypto || globalThis.crypto), a = new Uint8Array(6); if (c && c.getRandomValues) c.getRandomValues(a); else a.forEach((_, i) => { a[i] = Math.random() * 256; }); return Array.from(a, b => A[b % A.length]).join(''); };
 
   const api = {
-    schoon, chatSchoon, mediaTekst, mediaLees, bankTekst, bankLees, APPMEDIA, tapTekst, reisTekst, klokTekst, wijnTekst, wijnScore, appLees, ccNaam, ccLinks, ccRatings, FEEST, feestNu, volgendFeest, EMOTE, emoteId, BANDEN, bandVan,
+    schoon, chatSchoon, mediaTekst, mediaLees, bankTekst, bankLees, APPMEDIA, tapTekst, reisTekst, klokTekst, wijnTekst, dartTekst, wijnScore, appLees, ccNaam, ccLinks, ccRatings, FEEST, feestNu, volgendFeest, EMOTE, emoteId, BANDEN, bandVan,
     LOBBY, LOBBY_OUD, LOBBY_START, KAMERSPEL, kamerZitters, kamerStand, lobbyStand, lobbyCode
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -30,6 +30,8 @@
     jaarband: { g: 'feest', s: [1, 8], m: 'e' },
     legtuit: { g: 'feest', s: [4, 20], m: 'e' },
     tekenen: { g: 'feest', s: [2, 8], m: 'en' },
+    ontsnap: { g: 'feest', s: [2, 2], m: 'n' },
+    pubquiz: { g: 'feest', s: [1, 16], m: 'n' },
     weerwolven: { g: 'feest', s: [5, 12], m: 'n' },
     vingerspel: { g: 'feest', s: [2, 10], m: 'e' },
     kronkel: { g: 'feest', s: [1, 8], m: 'pn' },
@@ -38,6 +40,7 @@
     dammen: { g: 'bord', s: [1, 2], m: 'pen' },
     halma: { g: 'bord', s: [1, 6], m: 'pen' },
     backgammon: { g: 'bord', s: [1, 2], m: 'pen' },
+    biljart: { g: 'bord', s: [1, 2], m: 'pen' },
     slagveld: { g: 'bord', s: [1, 2], m: 'pn' },
     zeeslag: { g: 'bord', s: [1, 2], m: 'pen' },
 
@@ -60,8 +63,9 @@
     legioen: { g: 'solo', s: [1, 1], m: 'p' },
     hofkaarten: { g: 'kaart', s: [1, 1], m: 'p' },
     bolwerk: { g: 'solo', s: [1, 1], m: '' },
-    kroonrijk: { g: 'solo', s: [1, 1], m: 'p' },
+    kroonrijk: { g: 'solo', s: [1, 2], m: 'pn' },
     kogels: { g: 'solo', s: [1, 1], m: '' },
+    vrijetrap: { g: 'solo', s: [1, 1], m: '' },
     artis: { g: 'solo', s: [1, 1], m: '' },
 
     sudoku: { g: 'puzzel', s: [1, 1], m: '' },

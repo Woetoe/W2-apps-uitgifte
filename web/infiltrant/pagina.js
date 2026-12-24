@@ -79,6 +79,7 @@ function begin() {
   if (f) { ui.fout = f; render(); return; }
   ui.fout = '';
   S.game = E.maak(o);
+  if (window.W2Potje) S.game.pid = W2Potje.nieuwId();
   S.gebruikt = S.game.gebruikt;
   audio(); wakker();
   ui.gezien = false;
@@ -104,6 +105,8 @@ function schermVoor(g) {
 function telPotje(g) {
   if (g.geteld) return;
   g.geteld = true; S.stand = E.telOp(S.stand, g); S.potjes++; later(200, fanfare); tril([80, 60, 80]);
+  // kasteelpunten: telt als gespeeld potje (één telefoon voor iedereen: deze telefoon heeft geen eigen winnaar)
+  if (window.W2Potje) { g.pid = g.pid || W2Potje.nieuwId(); W2Potje.klaar('infiltrant', 'g', { id: g.pid }); }
 }
 function telAf() {
   audio(); let n = 3; ui.tel = n; render(); toon(660, .12); tril(40);
@@ -178,7 +181,7 @@ function vSetup() {
     <li>Om de beurt zegt iedereen <b>één woord</b> of een korte omschrijving bij zijn woord. Niet het woord zelf, en niet te duidelijk: dan weet de infiltrant het ook.</li>
     <li>Daarna stemmen jullie wie eruit moet. Diens rol wordt onthuld. Ligt Blanco eruit, dan mag hij nog één keer het woord van de burgers raden: goed is meteen gewonnen.</li>
     <li>De <b>burgers</b> winnen als alle infiltranten en Blanco's eruit liggen. Is er nog maar één burger over, dan winnen de infiltranten en Blanco's die nog meedoen.</li>
-    <li>Punten: burgers ${E.PUNTEN.burger}, infiltrant ${E.PUNTEN.infiltrant}, Blanco ${E.PUNTEN.blanco}. Ze tellen op over de avond.</li></ul></div></details>
+    <li>Punten: burgers ${E.PUNTEN.burger}, infiltrant ${E.PUNTEN.infiltrant}, Blanco ${E.PUNTEN.blanco}. Ze tellen op over de avond.</li>${window.W2Potje ? '<li>Elk uitgespeeld potje telt als gespeeld potje voor je kasteelpunten in Royal Lounge Castle.</li>' : ''}</ul></div></details>
 
   ${rl.length ? `<section class="panel"><span class="label">Stand van de avond (${S.potjes} ${S.potjes === 1 ? 'potje' : 'potjes'})</span>
     <div class="rank">${rl.slice(0, 5).map(x => `<div><b>${x.plek}</b><span>${esc(x.naam)}</span><span class="p">${x.punten}</span></div>`).join('')}</div>

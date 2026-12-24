@@ -44,10 +44,14 @@ const P = Object.assign({ top: 1, hi: 0, hiLv: 0, done: [] },
 if (!Array.isArray(P.done)) P.done = [];
 P.top = Math.max(1, Math.min(K.LEVELS_N, P.top | 0));
 const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
+/** Vanaf dit level telt een gehaald level dubbel voor de kasteelpunten (de laatste twee werelden). */
+const MOEILIJK_VANAF = 51;
 function levelDone(n) {
 if (!P.done.includes(n)) P.done.push(n);
 P.top = Math.max(P.top, Math.min(K.LEVELS_N, n + 1));
 saveP();
+// kasteelpunten: elk gehaald level telt (op elke telefoon voor zichzelf, ook samen); een spel dat je opnieuw begint is een nieuw potje
+if (window.W2Potje && G) { G.pid = G.pid || W2Potje.nieuwId(); W2Potje.klaar('pressure', 'w', { id: G.pid + 'l' + n, moeilijk: n >= MOEILIJK_VANAF }); }
 }
 function scoreSeen(sc, lv) { if (sc > P.hi) { P.hi = sc; P.hiLv = lv; saveP(); } }
 const clampLv = n => Math.max(1, Math.min(P.top, n | 0));
@@ -318,6 +322,7 @@ return `<div class="wrap">
       <li>Raakt een rookwolk het plafond, dan is hij in één keer weg, met alle punten plus een bonus.</li>
       <li>Dubbele plant en plakplant gelden alleen in het level waarin je ze pakt. Het schild gaat mee naar het volgende level, tot het een klap opvangt of je een leven verliest.</li>
       <li>Vier werelden van 25 levels: strand, jungle (plankjes), reggae-stad (muren die wegzakken als een kant leeg is) en de ruimte (minder zwaartekracht). Elke wereld eindigt met een eindbaas.</li>
+      ${window.W2Potje ? `<li>Kasteelpunten: elk gehaald level telt mee voor Royal Lounge Castle, vanaf level ${MOEILIJK_VANAF} dubbel. Game over levert niets op.</li>` : ''}
     </ul>
     <div class="items">${K.ITEMS.map(it => `<div><img src="${A.itemURL(it.id)}" alt=""><span><b>${it.name}</b>${it.desc}</span></div>`).join('')}</div>
     </details>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pubquiz</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Pubquiz: een donkere kroeg met neon. Elke ronde heeft zijn eigen gloed (--gloed); vier vaste kleuren voor de antwoorden. */
+:root{
+  --room:#150f1c; --room-2:#241a30; --panel:#33264a; --line:#4d3b69; --gloed:#7a2f6b;
+  --accent:#ffc861; --accent-ink:#2a1a02; --text:#f6f3ff; --muted:#b9bbd6; --good:#86e0a0; --warn:#ff8f7a;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  --ng-panel:var(--panel); --ng-line:var(--line); --ng-accent:var(--accent); --ng-accent-ink:var(--accent-ink); --ng-warn:var(--warn);
+  color-scheme:dark;
+}
+body{background:radial-gradient(120% 60% at 50% 0,var(--gloed),transparent 70%) fixed,var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 20px)}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.1}h1{font-size:38px}h2{font-size:25px}
+p{margin:0}.muted{color:var(--muted)}.small{font-size:14px}.midden{text-align:center}
+.back{border:0;background:none;color:var(--text);display:inline-flex;gap:6px;align-items:center;font-weight:700;padding:8px 8px 8px 0;min-height:44px}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.lab{font-weight:700;margin-bottom:6px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--room-2);color:var(--text);border-radius:12px;min-height:46px;font-weight:700;font-size:15px;padding:6px 4px}.seg .aan{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.kop{display:flex;align-items:center;gap:10px}.kop b{flex:1;font:800 19px var(--f-display)}.kn{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--room-2);color:var(--text);font-size:18px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:12px 16px;min-height:66px;color:var(--text)}.choice .em{font-size:28px;width:36px;text-align:center}.choice b{display:block;font-size:17px;color:var(--text)}.choice small{display:block;color:var(--muted);font-size:14px}.choice .g{flex:1;min-width:0}
+.vakken{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vakken button{display:flex;gap:9px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--room-2);color:var(--text);border-radius:13px;padding:9px 11px;min-height:52px;font-weight:700;font-size:15px;line-height:1.2}.vakken .em{font-size:21px}
+.rondes{display:flex;flex-direction:column;gap:7px;counter-reset:r}.rondes>div{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:6px 6px 6px 13px;font-weight:700}.rondes>div::before{counter-increment:r;content:counter(r);font:800 17px var(--f-display);color:var(--accent);width:16px}.rondes span{flex:1}.rondes button{border:0;background:none;color:var(--muted);min-width:42px;min-height:40px;font-size:17px}
+.balk{height:9px;border-radius:5px;background:#ffffff22;overflow:hidden}.balk i{display:block;height:100%;width:100%;background:var(--accent);border-radius:5px;transform-origin:left}
+.vraag{font:800 26px/1.22 var(--f-display);text-align:center;margin:2vh 0;text-wrap:balance}
+.ant{display:flex;flex-direction:column;gap:10px}.ant>*{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid transparent;border-radius:16px;padding:12px 14px;min-height:62px;font-weight:700;font-size:18px;color:#fff;line-height:1.2}.ant .lt{width:32px;height:32px;border-radius:9px;background:#0003;display:grid;place-items:center;font:800 17px var(--f-display);flex:none}.ant .g{flex:1}.ant small{font-weight:700;font-size:13px;opacity:.95}
+.a0{background:#c2403b}.a1{background:#2f63c4}.a2{background:#b57912}.a3{background:#2b8653}.ant .dof{opacity:.32}.ant .ik{border-color:#fff}.ant .ok{box-shadow:0 0 0 4px var(--good);opacity:1}
+.gross{font:800 60px/1 var(--f-display);text-align:center;color:var(--accent)}.in{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:17px;color:inherit;-webkit-user-select:text;user-select:text}.in.groot{font:800 30px var(--f-display);text-align:center}label.f{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.rang{display:flex;flex-direction:column;gap:7px}.rang>div{display:flex;gap:10px;align-items:center;background:var(--room-2);border:1px solid var(--line);border-radius:13px;padding:10px 14px;font-weight:700}.rang .pl{font:800 19px var(--f-display);width:26px}.rang .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rang .pt{font:800 20px var(--f-display);color:var(--accent)}.rang .ik{border-color:var(--accent)}.rang small{color:var(--good)}
+.schak{display:flex;align-items:center;gap:12px;background:var(--room-2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--text);text-align:left;min-height:56px;font-weight:700}.schak span{flex:1}.schak small{display:block;font-weight:500;color:var(--muted)}.schak i{width:46px;height:28px;border-radius:14px;background:#ffffff2a;position:relative;flex:none}.schak i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.schak.aan i{background:var(--good)}.schak.aan i::after{transform:translateX(18px)}
+.scrim{position:fixed;inset:0;background:#05060cc0;display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}.sheet{width:100%;max-width:500px;max-height:92vh;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);background:#0b0c15f5;border:1px solid var(--line);font-weight:700;padding:10px 16px;border-radius:12px;z-index:40;text-align:center;width:max-content;max-width:86vw}
+.onder{margin-top:auto}.err{color:var(--warn);font-weight:600}
+@media (min-width:760px){.wrap.wijd{max-width:900px}.wijd .vraag{font-size:44px}.wijd .ant{display:grid;grid-template-columns:1fr 1fr}.wijd .ant>*{min-height:92px;font-size:24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../ai.js"></script>
+<script src="../w2groep.js"></script>
+<script src="../radio/zenders.js"></script>
+<script src="../radio/zenderkeuze.js"></script>
+<script src="../radio/hits.js"></script>
+<script src="../radio/raad.js"></script>
+<script src="vragen.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

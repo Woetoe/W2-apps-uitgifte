@@ -1,0 +1,243 @@
+/* Startscherm: tabbladen onderin en het overzicht (dashboard).
+   Het overzicht leest alleen samenvattingen die de tools zelf bijhouden (w2d-dash-*), zodat het ook
+   werkt als Reizen of de Kluis op slot zit. */
+(function () {
+  const D = window.W2D;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let peekAt = 0;
+  if (window.W2Indeling) W2Indeling.koppel();   // groepen met kleine tegels, symbolen en zoeken (indeling.js)
+  const TABS = ['overzicht', 'samen', 'persoonlijk', 'spellen'];
+  const TITEL = { overzicht: 'Overzicht', samen: 'Samen', persoonlijk: 'Persoonlijk', spellen: 'Spellen' };
+  // Oude tabbladen (van voor de indeling Samen / Persoonlijk / Spellen)
+  const OLD = { tools: 'samen', koken: 'samen', sport: 'persoonlijk' };
+
+  // ---------------------------------------------------------------- tabbladen
+  function show(tab, push) {
+    tab = OLD[tab] || tab;
+    if (!TABS.includes(tab)) tab = 'overzicht';
+    TABS.forEach(t => {
+      document.getElementById('p-' + t).classList.toggle('on', t === tab);
+      const b = document.querySelector(`nav.tabs [data-tab="${t}"]`);
+      b.classList.toggle('on', t === tab);
+      b.setAttribute('aria-current', t === tab ? 'page' : 'false');
+    });
+    document.getElementById('tabnaam').textContent = TITEL[tab];
+    try { localStorage.setItem('w2-tab', tab); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }
+    if (push !== false) history.replaceState(null, '', '#' + tab);
+    window.scrollTo(0, 0);
+    if (tab === 'overzicht') { renderDash(); peekSamen(renderDash); }
+    if (tab === 'samen') { renderSamen(); peekSamen(renderSamen, true); }
+    if (window.W2Startkeuze) W2Startkeuze.stop();
+  }
+  document.querySelector('nav.tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b) show(b.dataset.tab);
+  });
+  // Koude start: overzicht. Terug uit een spel of tool: het tabblad waar je was.
+  let first = true;
+  try { first = !sessionStorage.getItem('w2-started'); sessionStorage.setItem('w2-started', '1'); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }
+  let start = (location.hash || '').slice(1);
+  if (!start) { try { start = first ? 'overzicht' : (localStorage.getItem('w2-tab') || 'overzicht'); } catch (e) { start = 'overzicht'; } }
+  show(start, true);
+  // Android-terugknop: eerst terug naar het overzicht, pas daarna de app uit.
+  window.__w2back = () => {
+    const cur = TABS.find(t => document.getElementById('p-' + t).classList.contains('on'));
+    if (cur && cur !== 'overzicht') { show('overzicht'); return true; }
+    return false;
+  };
+  // ---------------------------------------------------------------- zelf kiezen wat er op Samen, Persoonlijk en Spellen staat
+  // (startkeuze.js: ✎ Aanpassen met een kruisje per tegel, + Toevoegen met een lijst om aan te vinken)
+  if (window.W2Spelindeling) window.W2Spelindeling.koppel();   // groepen, filters en favorieten op Spellen (spelindeling.js)
+  if (window.W2Startkeuze) W2Startkeuze.koppel({ panelen: ['p-samen', 'p-persoonlijk', 'p-spellen'], persoonlijk: 'p-persoonlijk' });
+  // Samen-lijst of -groep lang indrukken = als eigen icoon op het startscherm van je telefoon
+  if (window.W2Snel) W2Snel.koppelSamen(document.getElementById('p-samen'), pad => {
+    if (pad !== 'samen/index.html') return 'Samen';
+    const sm = D && D.get('dash-samen', null), mij = window.Samen && Samen.cfg && Samen.cfg.me ? Samen.cfg.me.naam : '';
+    const met = ((sm && sm.leden) || []).filter(n => n !== mij);
+    return met.length ? 'Samen met ' + met.join(' & ') : 'Samen';
+  });
+
+  // Gebruikte onderdelen onthouden voor "Snel naar"
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a.tile');
+    if (a && D) D.recent(a.getAttribute('href').split('/')[0]);
+  });
+
+  // ---------------------------------------------------------------- overzicht
+
+  /** Jouw jaar in W2: alleen rond oud en nieuw. */
+  function kaartJaar(nu, t) {
+    if (t.slice(5) < '12-20' && t.slice(5) > '01-15') return;
+    const j = +t.slice(0, 4) - (t.slice(5) < '07-01' ? 1 : 0);
+    nu.insertAdjacentHTML('afterbegin', `<a href="jaar/index.html" style="display:flex;align-items:center;gap:12px;border-radius:18px;padding:14px 16px;text-decoration:none;color:#fff;background:linear-gradient(120deg,#5b2a9d,#c9437f 60%,#ff9d4a)"><span style="font-size:32px">🎆</span><span><b style="display:block;font:800 18px var(--f-display)">Jouw ${j} in W2</b><span style="font-size:14px">Blader door je jaar</span></span></a>`);
+  }
+  function renderDash() {
+    const host = document.getElementById('dash');
+    if (!host || !D) return;
+    const t = D.date.today();
+    document.getElementById('today').textContent = D.date.parse(t).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    // Weer van je hoofdplaats (weer/weer.js): uit het geheugen, en vers ophalen als het ouder is dan een kwartier
+    if (window.W2Weer) window.W2Weer.kaart(document.getElementById('weercard'), D, esc);
+
+    const items = D.dash.items();
+
+    // widget op het startscherm (vanaf native 9)
+    D.dash.publish(items);
+    // Vandaag (en wat te laat is) apart van wat nog komt; samen hooguit acht
+    const nu = document.getElementById('dashnu'), top = items.slice(0, 8), straks = top.filter(it => it.days >= 1);
+    nu.innerHTML = top.filter(it => it.days < 1).map(kaartItem).join('');
+    kaartenItems(host, straks, !items.length);
+    document.getElementById('k-straks').hidden = !straks.length && items.length > 0;
+
+    kaartJaar(nu, t);
+    kaartTaken(nu);
+    kaartVoorraad(nu);
+    kaartOntwikkeling(nu);
+
+    renderProjecten();
+
+    kaartHardlopen(t);
+
+    // Snel naar
+    snelNaar();
+  }
+  // Vier vaste onderdelen die je zelf kiest (indeling.js); nog niets gekozen: wat je laatst gebruikte
+  function snelNaar() {
+    if (window.W2Indeling) document.getElementById('quickwrap').hidden = !W2Indeling.snel(document.getElementById('quick')).length;
+  }
+  document.getElementById('quickkies').addEventListener('click', () => W2Indeling.snelBlad(snelNaar));
+  // De kaarten van D.dash.items, of een uitnodiging als er nog niets is
+  function kaartenItems(host, items, niets) {
+    if (niets) {
+      host.innerHTML = `<div class="dempty"><b>Nog niets om naar uit te kijken</b>Zet een reis, toernooi of verjaardag erin, dan tel je hier af.
+        <div class="quick" style="justify-content:center;margin-top:12px"><a href="reizen/index.html#nieuw"><i style="--c:#2ec4b6"></i>Reis toevoegen</a><a href="aftellen/index.html#nieuw"><i style="--c:#ff6b6b"></i>Evenement</a></div></div>`;
+    } else {
+      host.innerHTML = items.map(kaartItem).join('');
+    }
+  }
+  function kaartItem(it) {
+    return `
+        <a class="dcard" href="${it.href}" style="--c:${it.c};--ci:${it.ci}">
+          <div class="big">${it.big}</div>
+          <div class="tx"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span>
+            ${it.meter != null ? `<div class="meter"><i style="width:${Math.round(it.meter * 100)}%"></i></div>` : ''}
+            ${it.chips.length ? `<div class="chips">${it.chips.map(c => `<em>${esc(c)}</em>`).join('')}</div>` : ''}
+          </div></a>`;
+  }
+  // Taken (Persoonlijk): wat te laat is of vandaag moet
+  function kaartTaken(host) {
+    const tk = D.get('dash-taken', null);
+    if (tk && (tk.laat || tk.vandaag)) {
+      const big = tk.laat ? `<b>${tk.laat}</b><small>te laat</small>` : `<b>${tk.vandaag}</b><small>vandaag</small>`;
+      const sub = [tk.laat && tk.vandaag ? `${tk.vandaag} vandaag` : '', tk.week ? `${tk.week} deze week` : '', `${tk.open} open`].filter(Boolean).join(' · ');
+      host.insertAdjacentHTML('beforeend', `<a class="dcard" href="taken/index.html" style="--c:#ff9671;--ci:#2e0f05">
+        <div class="big">${big}</div><div class="tx"><b>✅ ${esc(tk.eerst ? tk.eerst.titel : 'Taken')}</b><span>${esc(sub)}</span></div></a>`);
+    }
+  }
+  // Voorraadkast: wat vandaag of morgen over de datum gaat, of te lang ligt
+  function kaartVoorraad(host) {
+    const vk = D.get('dash-voorraad', null);
+    if (vk && vk.totaal && vk.eerst && vk.eerst.length) {
+      const big = vk.vandaag ? `<b>${vk.vandaag}</b><small>vandaag</small>` : vk.morgen ? `<b>${vk.morgen}</b><small>morgen</small>` : `<b>${vk.totaal}</b><small>aandacht</small>`;
+      const e = vk.eerst[0];
+      host.insertAdjacentHTML('beforeend', `<a class="dcard" href="voorraad/index.html" style="--c:#8fd694;--ci:#0b2a10">
+        <div class="big">${big}</div><div class="tx"><b>🥬 ${esc(e.naam)}: ${esc(e.tekst.toLowerCase())}</b><span>${esc(vk.eerst.slice(1).map(x => x.naam).join(', ') || 'Voorraad')}${vk.totaal > vk.eerst.length ? ` en nog ${vk.totaal - vk.eerst.length}` : ''}</span></div></a>`);
+    }
+  }
+  // Ontwikkeling: wat je zelf nog moet regelen na een nieuwe versie
+  function kaartOntwikkeling(host) {
+    if (window.W2Taken) {
+      const og = D.get('ontwikkeling', null) || {}, klaar = og.klaar || {};
+      const open = W2Taken.taken.filter(x => !klaar[x.id]).length + (og.eigen || []).filter(x => !x.klaar).length;
+      if (open) host.insertAdjacentHTML('beforeend', `<a class="dcard" href="ontwikkeling/index.html" style="--c:#ffc83d;--ci:#2b1f00">
+        <div class="big"><b>${open}</b><small>te doen</small></div><div class="tx"><b>🛠 Te doen voor de app</b><span>Na de laatste versie nog zelf te regelen</span></div></a>`);
+    }
+  }
+  // Hardlopen deze week
+  function kaartHardlopen(t) {
+    const hl = D.get('hardlopen', null);
+    const rc = document.getElementById('runcard');
+    if (hl && (hl.log || []).length) {
+      const now = D.date.parse(t), dow = (now.getDay() + 6) % 7;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+      const week = hl.log.filter(r => D.date.parse(r.datum) >= monday);
+      const km = week.reduce((s, r) => s + (+r.km || 0), 0);
+      const goal = hl.doel || 3;
+      const last = hl.log.slice().sort((a, b) => (b.datum > a.datum ? 1 : -1))[0];
+      rc.innerHTML = `<a class="dcard" href="hardlopen/index.html" style="--c:#a7e35a;--ci:#1d2c12;display:block">
+        <div class="tx"><b>🏃 Deze week</b><span>Laatste run: ${esc(D.date.rel(D.date.days(last.datum)))}${last.km ? ', ' + String(last.km).replace('.', ',') + ' km' : ''}</span>
+        <div class="run"><div><b>${week.length}/${goal}</b><span>runs</span></div><div><b>${km.toFixed(1).replace('.', ',')}</b><span>km</span></div><div><b>${hl.log.length}</b><span>totaal</span></div></div>
+        <div class="meter"><i style="width:${Math.min(100, Math.round(week.length / goal * 100))}%"></i></div></div></a>`;
+    } else rc.innerHTML = '';
+    document.getElementById('k-run').hidden = !rc.innerHTML;
+  }
+  // Projecten (Persoonlijk): waar je mee verder kunt, en waar je aandacht de laatste 4 weken heen ging
+  function renderProjecten() {
+    const host = document.getElementById('projcard');
+    if (!host) return;
+    const pj = window.Projecten ? Projecten.samenvatting(Projecten.heel(D.get('projecten', null)), D.date.today()) : D.get('dash-projecten', null);
+    if (!pj || !pj.open) { host.innerHTML = ''; return; }
+    const ST = { actief: ['🔥', '#ff7a59'], wacht: ['⏳', '#f2b53a'], achter: ['💤', '#8a93a6'], idee: ['💡', '#7cb7ff'], klaar: ['✅', '#2fbf71'] };
+    const dl = n => n == null ? '' : n < 0 ? `<em class="laat">${-n} d te laat</em>` : `<em>${n === 0 ? 'vandaag' : 'nog ' + n + ' d'}</em>`;
+    const max = Math.max(1, ...(pj.gebieden || []).map(g => g.akt));
+    host.innerHTML = `<div class="pcard"><a class="ph" href="projecten/index.html"><b>🧭 Verder met</b><span>${pj.open} lopend${pj.wacht ? ` · ${pj.wacht} wacht` : ''} ›</span></a>
+      ${(pj.vragen || []).length ? `<a class="pnote" style="margin:8px 0 4px;background:#1d2440;border-color:#3d4f8f;color:#c9d6ff" href="projecten/index.html#p=${encodeURIComponent(pj.vragen[0].id)}">❓ ${pj.vragen.length === 1 ? 'Claude heeft een vraag over ' + esc(pj.vragen[0].naam) : 'Claude heeft ' + pj.vragen.length + ' vragen'}. Beantwoorden ›</a>` : ''}
+      ${(pj.verder || []).map(p => { const s = ST[p.status] || ST.actief; return `<a class="pr" href="projecten/index.html#p=${encodeURIComponent(p.id)}" style="--sc:${s[1]}"><i>${s[0]}</i>
+        <div><b>${esc(p.naam)}</b><span>${esc(p.emoji)} ${esc(p.volgende ? '→ ' + p.volgende : p.gebied)}</span></div>${dl(p.dl)}</a>`; }).join('')}
+      ${pj.meer ? `<a class="pmeer" href="projecten/index.html">Nog ${pj.meer} meer ›</a>` : ''}
+      ${pj.stil ? `<a class="pnote" href="projecten/index.html">${pj.stil === 1 ? 'Eén actief project ligt' : pj.stil + ' actieve projecten liggen'} al 3 weken stil. Nog actief?</a>` : ''}
+      ${(pj.gebieden || []).length ? `<div class="pteg">${pj.gebieden.map(g => `<a href="projecten/index.html" style="--p:${Math.round(6 + g.akt / max * 44)}%"><b>${esc(g.emoji)} ${esc(g.naam)}</b><span>${g.n} lopend · ${g.akt}× iets gedaan</span></a>`).join('')}</div>` : ''}</div>`;
+  }
+
+  // ---------------------------------------------------------------- samen
+  /** Jullie lijsten als tegels onder de kopjes, en de extra groepen (samen/tegels.js, ook in de webversie). */
+  function renderSamen() {
+    W2Tegels.plaats(window.Samen, D, `<a class="samenhero" href="samen/index.html"><b>👥 Samen delen</b><span>Boodschappenlijst, to-do's, reizen, recepten en aftellen: jullie zien en vullen allebei hetzelfde aan, live op je telefoon en laptop.</span><em>Beginnen of koppelen</em></a>`);
+  }
+  // Eenmalig bijwerken met wat de ander intussen heeft gedaan (geen live verbinding op het startscherm)
+  function peekSamen(after, force) {
+    const S = window.Samen;
+    if (!S || (!S.cfg && !(S.groepen && S.groepen().length > 1)) || (!force && Date.now() - peekAt < 60000)) return;
+    peekAt = Date.now();
+    // Planten: gaf een ander water, dan ook hier de kaart en de meldingen bijwerken
+    S.peek().then(ok => { if (ok) { try { if (window.Planten) window.Planten.bijwerken((S.data || {}).planten); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'planten bijwerken'); } after(); } });
+    if (S.groepen) S.groepen().slice(1).forEach(g => { const r = S.ruimte(g.slot); if (r.cfg) r.peek().then(ok => { if (ok) after(); }); });
+  }
+
+  // Planten: elke dag dat de app opengaat het schema (seizoen, weer) en de meldingen opnieuw uitrekenen
+  setTimeout(() => { try { if (window.Planten) window.Planten.bijwerken((window.Samen && Samen.data || {}).planten); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'planten bijwerken'); } }, 3000);
+
+  // Automatische back-up: even na het openen, en alleen als het weer tijd is (de app houdt dat bij)
+  setTimeout(() => { try { D && D.backup.auto(false); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'gegevens'); } }, 4000);
+  // Melding als de automatische back-up niet lukte
+  if (window.W2 && W2.net) W2.net.on(ev => {
+    if (ev.type === 'autobackup' && ev.state === 'error') {
+      const f = document.getElementById('ver');
+      if (f) f.innerHTML = 'Automatische back-up lukte niet. <a href="instellingen/index.html#backup" style="color:inherit">Bekijk</a>';
+    }
+  });
+
+  // Feedback die nog wacht (geen internet toen je hem schreef): stil alsnog versturen.
+  setTimeout(() => {
+    try {
+      const f = D && D.get('feedback', null);
+      if (!f || !(f.lijst || []).some(x => x.status !== 'verstuurd') || navigator.onLine === false) return;
+      const laad = src => new Promise((ok, nee) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = nee; document.head.appendChild(s); });
+      laad('feedback/zegel.js').then(() => laad('feedback/post.js')).then(() => W2Feedback.inhalen(D)).catch(() => {});
+    } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'gegevens'); }
+  }, 5000);
+
+  // Projecten: updates uit Claude-sessies (alleen met de ontwikkelaarscode op deze telefoon)
+  if (window.Projecten && window.W2Ontw) Projecten.vanClaude(D, W2Ontw, window.W2ProjectenDicht, W2.publish, { fetch: window.fetch.bind(window), sha256: Projecten.sha256hex }).then(r => {
+    if (r && (r.nieuw.length || r.bijgewerkt.length) && document.getElementById('p-overzicht').classList.contains('on')) renderDash();
+  }).catch(() => {});
+
+  // Ontwikkeling (alleen met de ontwikkelaarscode op deze telefoon): taken openen en de kaart erbij zetten.
+  if (window.W2Ontw) W2Ontw.laad().then(t => { if (t && document.getElementById('p-overzicht').classList.contains('on')) renderDash(); });
+
+  addEventListener('pageshow', () => {
+    if (document.getElementById('p-overzicht').classList.contains('on')) { renderDash(); peekSamen(renderDash); }
+    if (document.getElementById('p-samen').classList.contains('on')) { renderSamen(); peekSamen(renderSamen, true); }
+  });
+})();

@@ -2,7 +2,7 @@
 'use strict';
 
 // ---------------------------------------------------------------- schaaktimer
-GS.schaaktimer = { naam: 'Schaaktimer', groep: 'Tijd', pad: '<path d="M7 3h10M8 3c0 4 1.6 5 1.6 8L7 19h10l-2.6-8C14.4 8 16 7 16 3M6 21h12"/>', open(host) {
+GS.schaaktimer = { naam: 'Schaaktimer', groep: 'Spel en sport', pad: '<path d="M7 3h10M8 3c0 4 1.6 5 1.6 8L7 19h10l-2.6-8C14.4 8 16 7 16 3M6 21h12"/>', open(host) {
   const O = opslag('schaak', { min: 5, inc: 0 }); let c = O.lees(), stop = null, k = null, vol = null;
   const TEMPO = [[1, 0], [3, 2], [5, 0], [10, 0], [15, 10], [30, 0]];
   function kies() {

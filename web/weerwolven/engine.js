@@ -358,7 +358,15 @@
     return k;
   }
 
-  const api = { ROLLEN, BIJZONDER, MIN, wolvenVoor, verdeel, nieuw, taak, wachtOp, zet, verder, winnaar, kijk, levend, telStemmen, sterf };
+  /** Uitslag voor speler p als het potje uit is (voor de kasteelpunten): 'w' als zijn kant won (ook als hij al dood is),
+      anders 'v'; null zolang er geen winnaar is of p geen speler is. Winnen de geliefden, dan winnen alleen zij. */
+  function uitslagVoor(s, p) {
+    if (!s || !s.winnaar || !s.spelers || !s.spelers[p] || !s.spelers[p].rol) return null;
+    if (s.winnaar === 'geliefden') return s.geliefden && s.geliefden.includes(p) ? 'w' : 'v';
+    return (isWolf(s, p) ? 'wolf' : 'hof') === s.winnaar ? 'w' : 'v';
+  }
+
+  const api = { ROLLEN, BIJZONDER, MIN, wolvenVoor, verdeel, nieuw, taak, wachtOp, zet, verder, winnaar, kijk, levend, telStemmen, sterf, uitslagVoor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WEERW = api;
 })(typeof window !== 'undefined' ? window : globalThis);

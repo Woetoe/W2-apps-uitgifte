@@ -1,6 +1,6 @@
 // gereedschap: het menu en het openen en sluiten van de hulpjes (#timer opent meteen de timer).
 'use strict';
-const app = $('#app'), GROEPEN = ['Tijd', 'Rekenen en tellen', 'Meten'], THUIS = $('#back').getAttribute('href');
+const app = $('#app'), GROEPEN = ['Spel en sport', 'Tijd', 'Rekenen', 'Meten'], THUIS = $('#back').getAttribute('href');
 $('#back').innerHTML = icon('back');
 D.recent('gereedschap');
 let nu = '', stop = null;

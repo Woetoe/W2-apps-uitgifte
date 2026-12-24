@@ -74,6 +74,7 @@ function startGame(){
   const st=S.settings;
   S.game={teams:st.teams.map(t=>({name:(t.name||'').trim()||('Team '+TEAMS[t.c][0]),c:t.c,pos:0,
     players:(t.players||'').split(',').map(p=>p.trim()).filter(Boolean),next:0})),turn:0,round:1,dice:null,card:null,checked:[],endsAt:0,last:null,winner:null,length:st.length};
+  if(window.W2Potje) S.game.pid=W2Potje.nieuwId();
   if(!st.dice) S.game.dice=0;
   S.screen='pass'; save(); requestWake(); audio(); render();
 }
@@ -115,7 +116,7 @@ function confirmTurn(){
   const from=t.pos, to=Math.min(g.length,from+steps);
   g.last={team:g.turn,from,to,steps,who:explainer(t)}; t.pos=to;
   if((t.players||[]).length) t.next=((t.next||0)+1)%t.players.length;
-  if(to>=g.length) g.winner=g.turn;
+  if(to>=g.length){ g.winner=g.turn; telPotje(g); }
   S.screen='move'; save();
   ui.anim={team:g.turn,pos:from}; render();
   if(steps===0){ui.anim=null;render();return;}
@@ -123,6 +124,12 @@ function confirmTurn(){
     ui.anim.pos++; beep(440+ui.anim.pos*12,0.06,'triangle',0.15); paintBoard(ui.anim.pos);
     if(ui.anim.pos>=to){clearInterval(iv);ui.anim=null;if(g.winner!=null){beep(660,0.15);setTimeout(()=>beep(880,0.15),150);setTimeout(()=>beep(1320,0.35),300);buzz([80,50,80,50,200]);}render();}
   },300);
+}
+/** Een uitgespeeld potje telt als gespeeld voor de kasteelpunten (teams op één telefoon: geen winnaar van deze telefoon). */
+function telPotje(g){
+  if(!window.W2Potje) return;
+  g.pid=g.pid||W2Potje.nieuwId();
+  W2Potje.klaar('legtuit','g',{id:g.pid});
 }
 function nextTurn(){
   const g=S.game;
@@ -212,7 +219,7 @@ function vSetup(){
     <li>Gooi eerst de dobbelsteen. Druk dan op start: je ziet vijf woorden.</li>
     <li>Omschrijf ze zonder het woord of een deel ervan te zeggen. Niet aanwijzen, niet vertalen, geen ‘rijmt op’.</li>
     <li>Tik een woord aan zodra het geraden is.</li>
-    <li>Geraden min dobbelsteen is het aantal stappen. Wie als eerste de finish haalt, wint.</li></ol>
+    <li>Geraden min dobbelsteen is het aantal stappen. Wie als eerste de finish haalt, wint.</li>${window.W2Potje?'<li>Elk uitgespeeld potje telt als gespeeld potje voor je kasteelpunten in Royal Lounge Castle.</li>':''}</ol>
     <span>${total} woorden in het spel. Woorden komen pas terug als een categorie op is.</span></div></details>
 
   <button class="btn" data-a="start">Start het spel</button>

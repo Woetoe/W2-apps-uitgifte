@@ -2,12 +2,15 @@
 
    Elk spel met een computer-tegenstander meldt aan het eind van een potje de uitslag:
      W2Potje.klaar(spel, uitslag, { moeilijk, id })   uitslag: 'w' gewonnen, 'v' verloren, 'g' gelijk, 'o' opgegeven
-   (id optioneel: hetzelfde potje twee keer melden telt één keer).
+   (id optioneel: hetzelfde potje twee keer melden telt één keer; W2Potje.nieuwId() maakt er een).
+   Sinds 24 december 2026 doen ook de andere spellen mee: Snakemunch en High Pressure melden elk gehaald level als 'w',
+   de partyspellen een afgerond potje als 'g' (dan betekent het gewoon "gespeeld": +1, geen winstbonus) of, als ieder op
+   zijn eigen telefoon speelt en de telefoon de winnaar kent, als 'w' of 'v'.
 
    Kasteelpunten (gerekend in kasteel/wereld.js, pcPunten): per dag +1 voor de eerste 5 gespeelde potjes, en +3 voor
    de eerste 10 gewonnen potjes (op het moeilijkste niveau +6).
    Winstreeks: gewonnen potjes op rij per spel. Verlies en opgeven breken de reeks; een gelijkspel niet (dat telt niet mee).
-   Spellen waarin het om ver komen gaat (levels, golven) hebben geen winstreeks: ZONDER_REEKS. Punten geven ze wel.
+   Spellen waarin het om ver komen gaat (levels, golven) en de partyspellen hebben geen winstreeks: ZONDER_REEKS. Punten geven ze wel.
 
    In de database (voor iedereen te lezen, net als de rest van /kas):
      /kas/pc/<speler-id>/<id> = { s: spel, d: datum, u: uitslag, m: 1 (moeilijk), n: je naam, t }
@@ -23,15 +26,19 @@
   // Zelfde getallen als W2Kasteel.PC (een test bewaakt dat).
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
   // Zelfde lijst als W2Kasteel.ZONDER_REEKS (een test bewaakt dat).
-  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat'];
+  // Ook de partyspellen: daar speel je niet tegen de computer en is een reeks onzin.
+  const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz'];
   // Hier speel je alleen, zonder tegenstander: dan heet de reeks "Op rij gewonnen".
   const ALLEEN = ['sudoku', 'mijnenveger', 'patience', 'spider', 'moordoku'];
   const reeksNaam = spel => (ALLEEN.includes(spel) ? 'Op rij gewonnen' : 'Winstreeks tegen de computer');
   const UIT = { w: 'gewonnen', v: 'verloren', g: 'gelijk', o: 'opgegeven' };
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
     tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
-    kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', mijnenveger: 'Mijnenveger',
-    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Hofkaarten', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels' };
+    kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', biljart: 'Biljart', mijnenveger: 'Mijnenveger',
+    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Aetherium', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels',
+    slangen: 'Snakemunch', pressure: 'High Pressure', explosie: 'Explosie', infiltrant: 'Infiltrant', legtuit: "Leg 't Uit", tekenen: 'Teken & Raad',
+    weerwolven: 'Weerwolven der Royalen', vingerspel: 'Vingerspel', vrijetrap: 'Vrije Trap', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
@@ -132,6 +139,7 @@
     }
 
     function reeksTekst(u, r) {
+      if (u === 'g') return '';   // gelijk (of gewoon gespeeld): de reeks blijft staan
       if (u === 'w') return r.nu >= 2 ? '🔥 ' + r.nu + ' op rij' + (r.nu === r.best && r.nu >= 3 ? ', record!' : '') : '🔥 Reeks: 1';
       return r.best >= 2 ? 'Reeks voorbij (record ' + r.best + ')' : '';
     }
@@ -236,10 +244,10 @@
     }, 900);
   }
 
-  const api = { maak, PC, ZONDER_REEKS, ALLEEN, reeksNaam, reeksUit, puntenVanDag, rangUit, NAMEN };
+  const api = { maak, PC, ZONDER_REEKS, ALLEEN, reeksNaam, reeksUit, puntenVanDag, rangUit, NAMEN, nieuwId };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') {
-    const m = maak({});
+    const m = maak({}); m.NAMEN = NAMEN;
     /** Regel voor het startscherm van een spel: je reeks tegen de computer en een knop naar de ranglijst. */
     m.regel = function (spel) {
       if (ZONDER_REEKS.includes(spel)) return '';
@@ -260,6 +268,8 @@
         ? l.slice(0, 25).map((x, n) => `<div class="w2p-rij ${x.ik ? 'ik' : ''}"><span>${plek(n)}</span><b>${esc(x.naam)}</b><span>nu ${x.nu}</span><i>${x.best}</i></div>`).join('')
         : `<p>Nog niemand. Win een potje${ALLEEN.includes(spel) ? '' : ' tegen de computer'} en je staat erop.</p>`;
     };
+    /** Nieuwe id voor een potje (14 tekens a-z0-9), voor spellen die er zelf geen hebben. */
+    m.nieuwId = nieuwId;
     root.W2Potje = m;
     if (root.addEventListener) root.addEventListener('online', () => { m.inhalen().catch(() => {}); });
     setTimeout(() => { if (m.aantalWacht()) m.inhalen().catch(() => {}); }, 3000);

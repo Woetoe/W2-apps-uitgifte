@@ -126,9 +126,17 @@ function ontvang(k) {
   const f = K.s.fase, pf = prev && prev.gid === K.gid ? prev.s.fase : null;
   if (f !== pf || (prev && prev.s.nacht !== K.s.nacht)) nieuweFase(f);
   if (nieuweTaak(prev) && ['jager', 'opvolger', 'beslis', 'alchemist'].includes(K.s.taak.soort)) buzz([60, 40, 60]);
+  if (f === 'einde') telPotje();
   document.body.classList.toggle('nacht', f === 'nacht' || f === 'nacht2');
   document.body.classList.toggle('dag', ['ochtend', 'kroning', 'discussie', 'stemmen', 'uitslag'].includes(f));
   render();
+}
+/** Potje uit: kasteelpunten voor deze telefoon. Een speler wint of verliest met zijn kant; de spelleider die niet
+    meespeelt heeft gewoon gespeeld. Wie alleen meekijkt, krijgt niets. Hetzelfde potje (gid) telt één keer. */
+function telPotje() {
+  if (!window.W2Potje || !K || !/^[a-z0-9]{8,24}$/.test(K.gid || '')) return;
+  const u = K.ik >= 0 ? W.uitslagVoor(K.s, K.ik) : K.leider ? 'g' : null;
+  if (u) W2Potje.klaar('weerwolven', u, { id: K.gid });
 }
 function doe(a) {
   if (!K) return;
@@ -368,7 +376,8 @@ function sheetRollen() {
     <p>Aan het koninklijk hof verschuilen zich weerwolven. 's Nachts grijpen ze iemand; overdag kiest het hof wie er verbannen wordt. Het hof wint als alle weerwolven weg zijn. De weerwolven winnen als ze minstens zo talrijk zijn als de rest.</p>
     ${Object.keys(R).map(r => `<div class="rolinfo"><i style="background:${R[r].kleur}"></i><div><b>${R[r].naam}</b><div class="note">${R[r].kort}</div></div></div>`).join('')}
     <div class="rolinfo"><i style="background:var(--gold)"></i><div><b>De Kroon</b><div class="note">Op de eerste dag kiest het hof een koning(in). Diens stem telt dubbel en bij gelijke stand beslist de Kroon. Sterft die, dan wijst die een opvolger aan.</div></div></div>
-    <p class="note">Wie 's nachts niets te doen heeft, tikt toch iemand aan die hij verdenkt. Zo kan niemand aan het tikken zien wie een gave heeft.</p>`;
+    <p class="note">Wie 's nachts niets te doen heeft, tikt toch iemand aan die hij verdenkt. Zo kan niemand aan het tikken zien wie een gave heeft.</p>
+    ${window.W2Potje ? `<p class="note">Kasteelpunten: elk uitgespeeld potje telt als gespeeld, en wint jouw kant (ook als je al dood bent), dan telt het als winst. De spelleider die niet meespeelt krijgt het gespeelde potje.</p>` : ''}`;
 }
 function sheetMenu() {
   return `<div class="sheet-head"><h2>Menu</h2>${close('Sluiten')}</div><div class="list">

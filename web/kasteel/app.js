@@ -122,6 +122,7 @@
     if (soort === 'tap') return W.tapTekst((D.get('bier', null) || {}).log);
     if (soort === 'reis') return W.reisTekst(D.get('dash-reizen', []), vandaag);
     if (soort === 'klok') return W.klokTekst((D.get('aftellen', null) || {}).events, vandaag);
+    if (soort === 'dart') return W.dartTekst((D.get('gs-dartstand', null) || {}).l, ik.naam);
     if (soort === 'wijn') { const w = D.get('wijn', null) || {}, cfg = D.get('samen-cfg', null); return W.wijnTekst(w.wijnen, w.beoord, (cfg && cfg.me && cfg.me.id) || 'ik'); }
     return '';
   }
@@ -137,7 +138,7 @@
     const html = `<style>.mrij{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#333)}.mrij div{flex:1;min-width:0}.mrij b{display:block}.mrij small{color:var(--muted,#aaa)}</style>
       ${rijen.length ? `<h3 style="margin:0;font:800 16px var(--f-display)">${esc(a.kop)}</h3>${rijen.map(r => `<div class="mrij"><div><b>${esc(r[0])}</b>${r[1] ? `<small>${esc(r[1])}</small>` : ''}</div></div>`).join('')}`
         : `<p class="muted" style="margin:0">${zelf && !aan ? 'Bezoekers zien hier niets: je laat het niet zien.' : esc(a.leeg) + '.'}</p>`}
-      ${zelf ? `<div class="toggle" style="margin-top:10px"><div class="grow"><b>Laten zien aan bezoekers</b><small class="muted" style="display:block">${soort === 'reis' ? 'Alleen de naam van de reis en de maand, geen data of tickets.' : soort === 'tap' ? 'Alleen de namen van je laatste bieren, niet wat je erbij at.' : soort === 'klok' ? 'Alleen het eerstvolgende waar je naar aftelt.' : 'Alleen je wijnen met 4 sterren of meer.'}</small></div><button type="button" class="sw${aan ? ' on' : ''}" data-sw="toon" aria-label="Laten zien aan bezoekers"></button></div>` : ''}`;
+      ${zelf ? `<div class="toggle" style="margin-top:10px"><div class="grow"><b>Laten zien aan bezoekers</b><small class="muted" style="display:block">${soort === 'reis' ? 'Alleen de naam van de reis en de maand, geen data of tickets.' : soort === 'tap' ? 'Alleen de namen van je laatste bieren, niet wat je erbij at.' : soort === 'dart' ? 'Alleen je eigen cijfers, niet tegen wie je speelde.' : soort === 'klok' ? 'Alleen het eerstvolgende waar je naar aftelt.' : 'Alleen je wijnen met 4 sterren of meer.'}</small></div><button type="button" class="sw${aan ? ' on' : ''}" data-sw="toon" aria-label="Laten zien aan bezoekers"></button></div>` : ''}`;
     const kn = zelf ? [{ label: 'Sluiten', value: null, kind: 'q' }, { label: 'Naar ' + a.appNaam, value: 'ga' }] : [{ label: 'Sluiten', value: null, kind: 'q' }];
     const b = U.sheet(a.titel + ' · ' + naam, html, kn);
     const sw = b.el && b.el.querySelector('[data-sw="toon"]');
@@ -148,7 +149,7 @@
       mediaZet(soort, nieuw && W.neergezet(((S.alles || {}).kamers || {})[ik.id] || {}, a.meubel) > 0 ? appMediaTekst(soort) : '');
       toast(nieuw ? 'Bezoekers zien dit nu' : 'Bezoekers zien dit niet meer');
     });
-    b.done.then(r => { if (r.value === 'ga') { verlaat(); location.href = '../' + a.app + '/index.html'; } });
+    b.done.then(r => { if (r.value === 'ga') { verlaat(); location.href = '../' + a.app + '/index.html' + (a.haakje || ''); } });
   }
   function fitRecords() {
     const d = window.W2D && W2D.get('fit-data', null);

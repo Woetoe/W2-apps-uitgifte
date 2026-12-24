@@ -1,8 +1,8 @@
-// gereedschap: rekenen, tellen en kiezen (rekenmachine, eenheden, rekening delen, scorebord, darts, kiezer).
+// gereedschap: rekenen, tellen en kiezen (rekenmachine, eenheden, rekening delen, scorebord, kiezer).
 'use strict';
 
 // ---------------------------------------------------------------- rekenmachine
-GS.rekenmachine = { naam: 'Rekenmachine', groep: 'Rekenen en tellen', pad: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>', open(host) {
+GS.rekenmachine = { naam: 'Rekenmachine', groep: 'Rekenen', pad: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>', open(host) {
   const O = opslag('reken', { l: [] }), s = O.lees(); let som = '', vers = false;
   const T = ['C', '( )', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '⌫', '0', ',', '='];
   const mooi = x => R.nl(x, 10), uitslag = () => { try { return mooi(R.reken(som)); } catch (e) { return ''; } };
@@ -29,7 +29,7 @@ GS.rekenmachine = { naam: 'Rekenmachine', groep: 'Rekenen en tellen', pad: '<rec
 } };
 
 // ---------------------------------------------------------------- eenheden
-GS.eenheden = { naam: 'Eenheden', groep: 'Rekenen en tellen', pad: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', open(host) {
+GS.eenheden = { naam: 'Eenheden', groep: 'Rekenen', pad: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', open(host) {
   const O = opslag('eenheden', { soort: 'lengte', x: '1', per: {} }); const s = O.lees();
   const nu = () => s.per[s.soort] || [R.EENHEDEN[s.soort].van, R.EENHEDEN[s.soort].naar];
   const fmt = v => R.nl(v, Math.abs(v) >= 100 ? 1 : Math.abs(v) >= 1 ? 3 : 6);
@@ -52,7 +52,7 @@ GS.eenheden = { naam: 'Eenheden', groep: 'Rekenen en tellen', pad: '<path d="M4 
 } };
 
 // ---------------------------------------------------------------- rekening delen
-GS.fooi = { naam: 'Rekening delen', groep: 'Rekenen en tellen', pad: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>', open(host) {
+GS.fooi = { naam: 'Rekening delen', groep: 'Rekenen', pad: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>', open(host) {
   const O = opslag('fooi', { fooi: 5, n: 2, stap: 0 }), s = O.lees(); let bedrag = '';
   const eur = x => x.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' });
   function scherm() {
@@ -77,7 +77,7 @@ GS.fooi = { naam: 'Rekening delen', groep: 'Rekenen en tellen', pad: '<path d="M
 } };
 
 // ---------------------------------------------------------------- scorebord
-GS.scorebord = { naam: 'Scorebord', groep: 'Rekenen en tellen', pad: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M7 9.5v5M16 9.5h2v2.5h-2v2.5h2"/>', open(host) {
+GS.scorebord = { naam: 'Scorebord', groep: 'Spel en sport', pad: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M7 9.5v5M16 9.5h2v2.5h-2v2.5h2"/>', open(host) {
   const KL = ['#1f5fa8', '#b3372a', '#1f7a45', '#8a5a00', '#6b3fa0', '#0f6f78', '#a02f6b', '#4a5568'];
   const O = opslag('scorebord', { l: [{ n: 'Wij', p: 0 }, { n: 'Zij', p: 0 }], stap: 1 }), s = O.lees();
   function scherm() {
@@ -99,77 +99,31 @@ GS.scorebord = { naam: 'Scorebord', groep: 'Rekenen en tellen', pad: '<rect x="3
   return () => W2.awake(false);
 } };
 
-// ---------------------------------------------------------------- darts
-GS.darts = { naam: 'Dartsteller', groep: 'Rekenen en tellen', pad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>', open(host) {
-  const O = opslag('darts', { namen: ['Speler 1', 'Speler 2'], start: 501, dubbel: true, st: null, oud: [] }), s = O.lees(); let in_ = '';
-  const bewaar = () => O.zet(s);
-  function kies() {
-    W2.awake(false);
-    host.innerHTML = `<h2>Vanaf</h2>${kiesChips('start', [301, 501, 701].map(n => [n, n]), s.start)}<h2>Uitgooien</h2>${kiesChips('dub', [['1', 'Met een dubbel'], ['0', 'Maakt niet uit']], s.dubbel ? '1' : '0')}
-      <h2>Wie doen mee?</h2><div class="list">${s.namen.map((n, i) => `<input class="in" data-naam="${i}" maxlength="18" value="${esc(n)}" aria-label="Naam van speler ${i + 1}">`).join('')}</div><div class="btns"><button class="btn q" type="button" data-erbij ${s.namen.length > 5 ? 'disabled' : ''}>Speler erbij</button><button class="btn q" type="button" data-eraf ${s.namen.length < 2 ? 'disabled' : ''}>Laatste weg</button></div>
-      <button class="btn wide" type="button" data-begin>Game on!</button>`;
-  }
-  function spel() {
-    const st = s.st, p = st.spelers[st.beurt], uit = st.dubbel ? R.uitgooi(p.rest) : null;
-    host.innerHTML = `<div class="dp">${st.spelers.map((x, i) => `<div class="p${i === st.beurt ? ' aan' : ''}"><span>${esc(x.naam)}</span><b>${x.rest}</b><small>${x.laatst === 'dood' ? 'Dood' : x.laatst == null ? '&nbsp;' : 'Gooide ' + x.laatst}</small><small>${x.legs} ${x.legs === 1 ? 'leg' : 'legs'} · gem. ${R.nl(R.dartsGem(x), 1)}</small></div>`).join('')}</div>
-      <div class="mid">${uit ? `Uitgooien: <b>${uit.join(' · ')}</b>` : `<span class="muted">${esc(p.naam)} gooit</span>`}</div><div class="mega" style="font-size:60px" id="in">${in_ || '0'}</div>
-      <div class="chips" style="justify-content:center">${[26, 41, 45, 60, 85, 100, 140, 180].map(n => `<button type="button" data-snel="${n}">${n}</button>`).join('')}</div>
-      <div class="rek" style="grid-template-columns:repeat(3,1fr)">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].map(t => `<button type="button" data-t="${t}" class="${t === 'OK' ? 'is' : t === '⌫' ? 'op' : ''}">${t}</button>`).join('')}</div>
-      <div class="btns"><button class="btn q" type="button" data-terug ${s.oud.length ? '' : 'disabled'}>Beurt terug</button><button class="btn q" type="button" data-stop>Stoppen</button></div>`;
-  }
-  async function pijlen(score) {
-    const u = R.uitgooi(score), min = s.st.dubbel && u ? u.length : score > 120 ? 3 : score > 60 ? 2 : 1;
-    if (min === 3) return 3;
-    const r = await sheet('Uitgegooid!', '<div>Met hoeveel pijlen?</div>', [1, 2, 3].filter(n => n >= min).map(n => ({ label: String(n), value: n }))).done;
-    return r.value;
-  }
-  async function gooi(score) {
-    const wie = s.st.spelers[s.st.beurt];
-    if (R.dartsBeurt(s.st, score, 3).wat === 'fout') { in_ = ''; spel(); return toast(score === wie.rest ? `${score} kun je niet met een dubbel uitgooien.` : `${score} kan niet met drie pijlen.`); }
-    let n = 3; if (score === wie.rest) { n = await pijlen(score); if (!n) return; }
-    const r = R.dartsBeurt(s.st, score, n);
-    s.oud = s.oud.concat(JSON.stringify(s.st)).slice(-60); s.st = r.st; in_ = ''; bewaar(); spel();
-    if (r.wat === 'leg') { toast(`🎯 Leg voor ${wie.naam}!`, 3500); geluid.alarm(); } else if (r.wat === 'dood') toast('Dood: de punten tellen niet.'); else if (score === 180) { toast('Honderdtachtig! 🎯🎯🎯', 3500); geluid.alarm(); }
-  }
-  host.oninput = e => { if (e.target.dataset.naam) { s.namen[+e.target.dataset.naam] = e.target.value; bewaar(); } };
-  host.onclick = async e => {
-    const q = x => e.target.closest(x), a = q('[data-start]'), d = q('[data-dub]'), t = q('[data-t]'), n = q('[data-snel]');
-    if (a) { s.start = +a.dataset.start; kies(); } else if (d) { s.dubbel = d.dataset.dub === '1'; kies(); }
-    else if (q('[data-erbij]')) { s.namen.push('Speler ' + (s.namen.length + 1)); kies(); } else if (q('[data-eraf]')) { s.namen.pop(); kies(); }
-    else if (q('[data-begin]')) { s.st = R.dartsNieuw(s.namen.map((x, i) => x.trim() || 'Speler ' + (i + 1)), s.start, s.dubbel); s.oud = []; in_ = ''; W2.awake(true); spel(); }
-    else if (n) return gooi(+n.dataset.snel);
-    else if (t) { const k = t.dataset.t; if (k === 'OK') return gooi(+(in_ || 0)); in_ = k === '⌫' ? in_.slice(0, -1) : (in_ + k).replace(/^0+/, '').slice(0, 3); $('#in', host).textContent = in_ || '0'; return; }
-    else if (q('[data-terug]')) { s.st = JSON.parse(s.oud.pop()); in_ = ''; spel(); }
-    else if (q('[data-stop]')) { if (!(await bevestig('Dit potje stoppen?', 'Stoppen'))) return; s.st = null; s.oud = []; kies(); }
-    else return;
-    bewaar();
-  };
-  if (s.st) { W2.awake(true); spel(); } else kies();
-  return () => W2.awake(false);
-} };
-
 // ---------------------------------------------------------------- kiezer: munt, dobbelstenen, naam
-GS.kiezer = { naam: 'Kiezer', groep: 'Rekenen en tellen', pad: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="3"/>', open(host) {
-  const O = opslag('kiezer', { wat: 'munt', n: 2, namen: '' }), s = O.lees(); let uit = '', bezig = 0;
+GS.kiezer = { naam: 'Kiezer', groep: 'Spel en sport', pad: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="3"/>', open(host) {
+  const O = opslag('kiezer', { wat: 'munt', n: 2, namen: '', teams: 2, tot: 100 }), s = O.lees(); let uit = '', bezig = 0;
   const OGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   const steen = n => `<svg viewBox="0 0 60 60" role="img" aria-label="${n}"><rect x="2" y="2" width="56" height="56" rx="12" fill="#f2efe8"/>${OGEN[n].map(i => `<circle cx="${15 + i % 3 * 15}" cy="${15 + Math.floor(i / 3) * 15}" r="5" fill="#14161f"/>`).join('')}</svg>`;
   const namen = () => s.namen.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
   function trek() {
     if (s.wat === 'munt') return `<div class="mega" style="font-size:64px">${R.loot(2) ? 'Kop' : 'Munt'}</div>`;
     if (s.wat === 'steen') { const l = Array.from({ length: s.n }, () => R.loot(6) + 1); return `<div class="steen">${l.map(steen).join('')}</div>${l.length > 1 ? `<div class="mid" style="margin-top:12px">Samen <b>${l.reduce((a, b) => a + b)}</b></div>` : ''}`; }
+    if (s.wat === 'getal') return `<div class="mega">${R.loot(s.tot) + 1}</div>`;
+    if (s.wat === 'team') return `<div class="stand">${window.RekenMeer.teams(namen(), s.teams, R.loot).map((t, i) => `<div class="card"><b>Team ${i + 1}</b>${t.map(n => `<div>${esc(n)}</div>`).join('')}</div>`).join('')}</div>`;
     const l = namen(); return `<div class="mega" style="font-size:44px;overflow-wrap:anywhere">${esc(l[R.loot(l.length)])}</div>`;
   }
   function scherm() {
-    host.innerHTML = `<div class="seg">${[['munt', 'Kop of munt'], ['steen', 'Dobbelen'], ['naam', 'Naam']].map(([k, t]) => `<button type="button" data-wat="${k}" class="${s.wat === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-      <div class="card" id="uit" style="min-height:150px;display:grid;place-content:center" aria-live="polite">${uit || '<span class="muted">Tik op de knop</span>'}</div><button class="btn wide" type="button" data-trek>${{ munt: 'Gooi', steen: 'Gooi', naam: 'Kies iemand' }[s.wat]}</button>
-      ${s.wat === 'steen' ? `<div class="card">${plusMin('n', String(s.n), s.n === 1 ? 'dobbelsteen' : 'dobbelstenen')}</div>` : ''}${s.wat === 'naam' ? `<label class="f">Namen (één per regel)<textarea class="in" id="nm" placeholder="Flip&#10;Tessa">${esc(s.namen)}</textarea></label>` : ''}`;
+    host.innerHTML = `<div class="chips">${[['munt', 'Kop of munt'], ['steen', 'Dobbelen'], ['naam', 'Naam'], ['team', 'Teams'], ['getal', 'Getal']].map(([k, t]) => `<button type="button" data-wat="${k}" class="${s.wat === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="card" id="uit" style="min-height:150px;display:grid;place-content:center" aria-live="polite">${uit || '<span class="muted">Tik op de knop</span>'}</div><button class="btn wide" type="button" data-trek>${{ munt: 'Gooi', steen: 'Gooi', naam: 'Kies iemand', team: 'Maak teams', getal: 'Trek een getal' }[s.wat]}</button>
+      ${s.wat === 'steen' ? `<div class="card">${plusMin('n', String(s.n), s.n === 1 ? 'dobbelsteen' : 'dobbelstenen')}</div>` : ''}${s.wat === 'team' ? `<div class="card">${plusMin('teams', String(s.teams), 'teams')}</div>` : ''}${s.wat === 'getal' ? `<h2>Van 1 tot en met</h2>${kiesChips('tot', [6, 10, 20, 50, 100, 1000].map(n => [n, n]), s.tot)}` : ''}${s.wat === 'naam' || s.wat === 'team' ? `<label class="f">Namen (één per regel)<textarea class="in" id="nm" placeholder="Flip&#10;Tessa">${esc(s.namen)}</textarea></label>` : ''}`;
   }
   host.oninput = e => { if (e.target.id === 'nm') { s.namen = e.target.value.slice(0, 2000); O.zet(s); } };
   host.onclick = e => {
-    const w = e.target.closest('[data-wat]'), p = e.target.closest('[data-plus],[data-min]');
-    if (w) { s.wat = w.dataset.wat; uit = ''; } else if (p) { s.n = R.klem(s.n + (p.dataset.plus ? 1 : -1), 1, 8); uit = ''; }
+    const w = e.target.closest('[data-wat]'), p = e.target.closest('[data-plus],[data-min]'), g = e.target.closest('[data-tot]');
+    if (w) { s.wat = w.dataset.wat; uit = ''; } else if (g) { s.tot = +g.dataset.tot; uit = ''; }
+    else if (p) { const k = p.dataset.plus || p.dataset.min; s[k] = R.klem(s[k] + (p.dataset.plus ? 1 : -1), k === 'n' ? 1 : 2, 8); uit = ''; }
     else if (e.target.closest('[data-trek]')) {
-      if (s.wat === 'naam' && namen().length < 2) return toast('Vul minstens twee namen in.');
+      if ((s.wat === 'naam' || s.wat === 'team') && namen().length < 2) return toast('Vul minstens twee namen in.');
       let k = 0; clearInterval(bezig); tril(20);
       bezig = setInterval(() => { uit = trek(); $('#uit', host).innerHTML = uit; if (++k > 7) { clearInterval(bezig); tril(40); } }, 70); return;
     } else return;

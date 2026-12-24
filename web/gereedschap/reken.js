@@ -143,17 +143,21 @@
     }
     return (uitCache[rest] = uit);
   }
-  const dartsNieuw = (namen, start, dubbel) => ({ start, dubbel, beurt: 0, begint: 0, spelers: namen.map(naam => ({ naam, rest: start, legs: 0, punten: 0, pijlen: 0, hoogste: 0, laatst: null })) });
-  /** Eén beurt van drie pijlen. pijlen: bij uitgooien hoeveel je er nodig had. Geeft {st, wat: 'ok' | 'dood' | 'leg' | 'fout'}. */
-  function dartsBeurt(st, score, pijlen) {
+  /** legs: wie het eerst zoveel legs heeft wint (0 = eindeloos door). */
+  const dartsNieuw = (namen, start, dubbel, legs) => ({ start, dubbel, tot: legs || 0, beurt: 0, begint: 0, spelers: namen.map(naam => ({ naam, rest: start, legs: 0, punten: 0, pijlen: 0, hoogste: 0, n180: 0, ton: 0, uit: 0, laatst: null })) });
+  /** Eén beurt van drie pijlen. pijlen: bij uitgooien hoeveel je er nodig had. dood: de pijlen zijn los geteld en het ging mis (bijvoorbeeld niet met een dubbel uit).
+      Geeft {st, wat: 'ok' | 'dood' | 'leg' | 'klaar' | 'fout'}. */
+  function dartsBeurt(st, score, pijlen, dood) {
     if (!Number.isInteger(score) || score < 0 || score > 180 || KAN_NIET.has(score)) return { st, wat: 'fout' };
     const n = JSON.parse(JSON.stringify(st)), s = n.spelers[n.beurt], over = s.rest - score;
-    if (over === 0 && st.dubbel && !uitgooi(score)) return { st, wat: 'fout' };
+    if (over === 0 && !dood && st.dubbel && !uitgooi(score)) return { st, wat: 'fout' };
     const volgende = i => (i + 1) % n.spelers.length;
-    if (over < 0 || (st.dubbel && over === 1)) { s.pijlen += 3; s.laatst = 'dood'; n.beurt = volgende(n.beurt); return { st: n, wat: 'dood' }; }
+    if (dood || over < 0 || (st.dubbel && over === 1)) { s.pijlen += 3; s.laatst = 'dood'; n.beurt = volgende(n.beurt); return { st: n, wat: 'dood' }; }
     s.punten += score; s.pijlen += over ? 3 : klem(pijlen || 3, 1, 3); s.hoogste = Math.max(s.hoogste, score); s.laatst = score; s.rest = over;
+    if (score === 180) s.n180 = (s.n180 || 0) + 1; if (score >= 100) s.ton = (s.ton || 0) + 1; if (!over) s.uit = Math.max(s.uit || 0, score);
     if (over) { n.beurt = volgende(n.beurt); return { st: n, wat: 'ok' }; }
-    s.legs++; n.begint = volgende(n.begint); n.beurt = n.begint; n.spelers.forEach(x => { x.rest = n.start; x.laatst = null; });
+    s.legs++; if (st.tot && s.legs >= st.tot) return { st: n, wat: 'klaar' };
+    n.begint = volgende(n.begint); n.beurt = n.begint; n.spelers.forEach(x => { x.rest = n.start; x.laatst = null; });
     return { st: n, wat: 'leg' };
   }
   const dartsGem = s => (s.pijlen ? s.punten / s.pijlen * 3 : 0);

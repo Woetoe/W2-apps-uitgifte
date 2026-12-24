@@ -64,7 +64,7 @@
   // ---------------------------------------------------------------- opzetten, bewaren en laden
   /** Alles wat uit de staat volgt en niet bewaard hoeft te worden. */
   function bereid(S) {
-    const n = S.n, _ = { op: new Map(), blok: new Uint8Array(n * n), geb: new Int32Array(n * n), zie: new Uint8Array(n * n), poort: new Uint8Array(n * n), ev: [], vuil: false, bak: [] };
+    const n = S.n, _ = { op: new Map(), blok: new Uint8Array(n * n), geb: new Int32Array(n * n), zie: new Uint8Array(n * n), poort: new Uint8Array(n * n), ev: [], vuil: false, bak: [], ik: 0, blind: false };
     Object.defineProperty(S, '_', { value: _, enumerable: false, configurable: true, writable: true });
     for (let i = 0; i < n * n; i++) if (S.ter[i] === 'w' || S.rt[i] !== '.') _.blok[i] = 1;
     for (const e of S.e) { _.op.set(e.id, e); if (e.k === 'g') vul(S, e, true); }
@@ -109,8 +109,8 @@
   function kijk(S) {
     const n = S.n, zie = S._.zie, donker = nacht(S); zie.fill(0);
     for (const e of S.e) {
-      if ((e.p !== 0 && !(e.t === 'slot' && S.sp[0].spion > S.t)) || onder(e)) continue;
-      const [mx, my] = midden(e), z = e.p !== 0 ? 11 : e.k === 'g' && e.af >= 0 ? 2 : info(e).zicht * (1 - donker * (e.k === 'g' ? 0.15 : 0.35)), z2 = z * z;
+      if ((e.p !== S._.ik && !(e.t === 'slot' && S.sp[S._.ik].spion > S.t)) || onder(e)) continue;
+      const [mx, my] = midden(e), z = e.p !== S._.ik ? 11 : e.k === 'g' && e.af >= 0 ? 2 : info(e).zicht * (1 - donker * (e.k === 'g' ? 0.15 : 0.35)), z2 = z * z;
       for (let y = Math.max(0, Math.floor(my - z)); y <= Math.min(n - 1, my + z); y++) for (let x = Math.max(0, Math.floor(mx - z)); x <= Math.min(n - 1, mx + z); x++) {
         const dx = x + 0.5 - mx, dy = y + 0.5 - my;
         if (dx * dx + dy * dy <= z2) { zie[y * n + x] = 1; S.gez[y * n + x] = 1; }
@@ -118,8 +118,10 @@
     }
   }
   /** Ziet speler 0 dit nu? */
+  /** Door wiens ogen kijken we op deze telefoon? gezien = wat die speler al ontdekt had (tekst van nullen en enen), of leeg. */
+  function kijker(S, p, gezien) { S._.ik = p; const g = gezien && gezien.length === S.n * S.n ? Array.from(gezien, Number) : null; for (let i = 0; i < S.gez.length; i++) S.gez[i] = g ? g[i] : 0; kijk(S); return S; }
   function zichtbaar(S, e) {
-    if (onder(e)) return false; if (e.p === 0) return true;
+    if (onder(e)) return false; if (e.p === S._.ik) return true;
     const w = e.k === 'g' ? info(e).w : 1, bx = Math.floor(e.x), by = Math.floor(e.y);
     for (let y = by; y < by + w; y++) for (let x = bx; x < bx + w; x++) if (S._.zie[y * S.n + x]) return true;
     return false;
@@ -293,7 +295,7 @@
       const g = S._.geb[i] && pak(S, S._.geb[i]);
       if (t === 'poort' && g && g.t === 'muur' && g.p === p) continue;    // een poort mag in je eigen muur
       if (S.ter[i] !== '.' || S.rt[i] !== '.' || g) return 'Hier is geen plek';
-      if (p === 0 && !S.gez[i]) return 'Daar ben je nog niet geweest';
+      if (p === S._.ik && !S._.blind && !S.gez[i]) return 'Daar ben je nog niet geweest';
     }
     for (const e of S.e) if (e.k === 'u' && e.p !== p && !onder(e) && afst(e.x, e.y, { k: 'g', t, x, y }) < 0.3) return 'Er staat een vijand in de weg';
     return null;
@@ -525,7 +527,7 @@
     mol(S, p, c, K) {
       const us = eigen(S, p, c.ids).filter(u => soldaat(u) && !EENHEID[u.t].tuig && !EENHEID[u.t].vliegt && !onder(u)).slice(0, K.max); if (!us.length) return 'Kies eerst soldaten';
       if (!(c.x > 1 && c.y > 1 && c.x < S.n - 1 && c.y < S.n - 1)) return 'Daar kun je niet bovenkomen';
-      if (p === 0 && !S.gez[vakI(S, c.x, c.y)]) return 'Daar ben je nog niet geweest';
+      if (p === S._.ik && !S._.blind && !S.gez[vakI(S, c.x, c.y)]) return 'Daar ben je nog niet geweest';
       if (S.e.some(e => e.k === 'g' && vijand(S, p, e.p) && info(e).schiet && afst(c.x, c.y, e) < 6)) return 'Te dicht bij een toren of slot van de vijand';
       for (const u of us) { const d = Math.sqrt((u.x - c.x) * (u.x - c.x) + (u.y - c.y) * (u.y - c.y)); meld(S, { s: 'duik', x: u.x, y: u.y, p }); opdracht(u, { s: 'graaf', x: c.x, y: c.y, tot: S.t + 25 + Math.round(d * 4) }); }
       return null;
@@ -641,6 +643,7 @@
     }
   };
   /** Een opdracht van speler p uitvoeren. Geeft null (gelukt) of een zin waarom het niet kan. */
+  DOE.geefop = (S, p) => { verslagen(S, p); return null; };
   function doe(S, p, c) { if (S.uit || S.sp[p].uit || !DOE[c.c]) return 'Dat kan niet'; return DOE[c.c](S, p, c); }
 
   // ---------------------------------------------------------------- geheimen op de kaart
@@ -690,6 +693,6 @@
   /** Gebeurtenissen sinds de vorige keer (voor geluid en effecten op het scherm). */
   function gebeurd(S) { const e = S._.ev; S._.ev = []; return e; }
 
-  const api = { R, nieuw, bereid, eenheid, gebouw, bewaar, laad, doe, tik, gebeurd, toeval, pak, info, afst, midden, kanBetalen, maxVolk, volk, heeft, zichtbaar, magBouwen, zoekBron, zoekDoel, akkerVrij, inleverpunt, schade, kijk, item, soldaat, onder, dicht, magHeld, lijn, vondst, vrijeVak, nacht, regent, vijand };
+  const api = { R, nieuw, bereid, eenheid, gebouw, bewaar, laad, doe, tik, gebeurd, toeval, pak, info, afst, midden, kanBetalen, maxVolk, volk, heeft, zichtbaar, kijker, magBouwen, zoekBron, zoekDoel, akkerVrij, inleverpunt, schade, kijk, item, soldaat, onder, dicht, magHeld, lijn, vondst, vrijeVak, nacht, regent, vijand };
   if (node) module.exports = api; else root.Kroonrijk = api;
 })(typeof window !== 'undefined' ? window : globalThis);

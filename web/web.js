@@ -6,6 +6,8 @@
 (function () {
   window.W2WEB = 1;
   var here = document.currentScript && document.currentScript.src;
+  // Geopend vanaf tv.html (de tv-app): bediening met de afstandsbediening erbij, nog vóór het spel zelf begint.
+  try { if (here && sessionStorage.getItem('w2-tv') === '1') document.write('<script src="' + new URL('tv.js', here).href + '"><\/script>'); } catch (e) { /* geen opslag: gewone webversie */ }
   if ('serviceWorker' in navigator && here) {
     try {
       // Was er al een versie actief? Dan is een nieuwe service worker een update (geen eerste keer).
@@ -19,7 +21,7 @@
       // Nieuwe versie binnen: op de startpagina meteen herladen, elders een balk om te vernieuwen (niet midden in een spel of formulier).
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (!hadVersie) { hadVersie = true; return; }
-        var start = /\/web\/(index\.html)?$/.test(location.pathname);
+        var start = /\/web\/(index\.html|tv\.html)?$/.test(location.pathname);
         if (start && document.visibilityState === 'visible' && !document.querySelector('.sheet')) { location.reload(); return; }
         if (document.getElementById('w2-update')) return;
         var b = document.createElement('button');

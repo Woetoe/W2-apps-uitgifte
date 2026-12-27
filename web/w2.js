@@ -516,6 +516,8 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       via: () => via,
       /** Welke manier gekozen is, ook als er nu niets loopt (bv. na een fout): 'near' | 'inet'. */
       mode: () => via || pref(multi),
+      /** De spelcode van het spel dat dit apparaat via internet heeft klaargezet, of ''. */
+      code() { const i = via === 'inet' ? INET.info() : null; return i && i.role === 'host' && i.live ? i.code : ''; },
       /** Uitleg tonen als de database-regels nog ontbreken. */
       showRules: showRulesSheet,
       can: () => ({ near: !!native, inet: inetOK() }),

@@ -5,9 +5,10 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-27', titel: 'Een dorp bij het kasteel, duelkasten en drie nieuwe kaartspellen',
+      datum: '2026-12-27', titel: 'W2 op je tv, een dorp bij het kasteel en drie nieuwe kaartspellen',
       punten: [
         ['📱', 'Eerst even bijwerken', 'Installeer de nieuwe app-versie voor de verjaardagen in de widget. De app is ook een stuk kleiner: ongeveer 46 in plaats van 63 MB.'],
+        ['📺', 'W2 op je tv', 'Er is nu een aparte app voor tv\'s met Google TV. De tv stelt de vragen van de Pubquiz, jullie scannen de code en antwoorden op je telefoon. En je speelt de Retrokelder met je afstandsbediening.'],
         ['🏘️', 'Kasteel: het dorp', 'Iedereen heeft nu een eigen huis met een vast huisnummer en zijn hele naam erop. In elke straat staan zes huizen, en voor nieuwe mensen is er altijd plek. Binnen is je kamer gewoon zoals je hem had.'],
         ['🎨', 'Kasteel: jouw huis', 'Bepaal zelf hoe je huis eruitziet: vorm, hoogte, gevel, kleur, ramen, voordeur, voortuin en iets extra\'s zoals een balkon of kunst op de gevel.'],
         ['🐴', 'Kasteel: paard en wagen', 'In elke straat staat een paard en wagen klaar. Eén tik en je bent in het kasteel.'],

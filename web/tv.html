@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>W2 TV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Startscherm op de tv: twee rijen, te bedienen met de pijltjes en OK. Een tv is hier 960 × 540. */
+:root{--f-display:"Bricolage Grotesque",system-ui,sans-serif;--f-body:"Figtree",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(90% 90% at 85% 0,#5b2a63,transparent 65%),radial-gradient(70% 80% at 0 100%,#1c3f6e,transparent 70%),#110d18;color:#f6f3ff;font:16px/1.4 var(--f-body)}
+main{height:100%;padding:27px 48px 24px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:baseline}
+header b{font:800 24px var(--f-display)}header time{font:800 24px var(--f-display);font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none;outline:0}
+.quiz{flex:1;min-height:0;border-radius:22px;background:linear-gradient(110deg,#8a2f6d,#4a2a7c 70%);display:flex;align-items:center;gap:28px;padding:20px 34px}
+.quiz .em{font-size:104px;line-height:1}
+.quiz h1{font:800 50px/1 var(--f-display);margin:0 0 10px;letter-spacing:-.02em}
+.quiz p{margin:0;font-size:19px;max-width:27em;color:#f0e2f5}
+h2{font:800 20px var(--f-display);margin:0 0 10px}
+.rij{display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+.rij a{border-radius:16px;background:#251c36;border-bottom:5px solid var(--k);padding:12px 4px 10px;text-align:center;font-weight:700;font-size:14px;line-height:1.15;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.rij span{font-size:32px;line-height:1}
+footer{color:#c3bad6;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <header><b>W2 TV</b><time id="klok"></time></header>
+  <a class="quiz" id="t-quiz" href="pubquiz/index.html"><span class="em" aria-hidden="true">🍻</span><div><h1>Pubquiz</h1><p>De tv stelt de vragen, iedereen antwoordt op zijn eigen telefoon.</p></div></a>
+  <section><h2>Retrokelder, met je afstandsbediening</h2><div class="rij" id="retro"></div></section>
+  <footer>Pijltjes om te kiezen, OK om te openen, Terug om te stoppen. In de Retrokelder is OK de rode knop.</footer>
+</main>
+<script>
+  try { sessionStorage.setItem('w2-tv', '1'); } catch (e) { /* zonder opslag werkt alleen dit startscherm */ }
+  // Zelfde spellen als www/retro/spel-*.js; tests/tv.test.js bewaakt dat de lijst klopt.
+  const RETRO = [
+    ['python', '🐍', 'Python', '#3fd16a'], ['blokken', '🧱', 'Blokkenval', '#47d7ff'], ['ruimtevloot', '👾', 'Ruimtevloot', '#ff6bd6'], ['tonnen', '🛢️', 'Tonnenklimmer', '#ff7a3d'],
+    ['kaas', '🧀', 'Kaasdoolhof', '#ffd23f'], ['muur', '🏓', 'Muurbreker', '#ff9b3d'], ['eend', '🦆', 'Eendensprong', '#5ee06a'], ['rotsen', '☄️', 'Ruimterotsen', '#c9d1dc']
+  ];
+  document.getElementById('retro').innerHTML = RETRO.map(([id, e, naam, k]) => `<a id="t-${id}" href="retro/index.html#${id}" style="--k:${k}"><span aria-hidden="true">${e}</span>${naam}</a>`).join('');
+  const klok = () => { document.getElementById('klok').textContent = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); };
+  klok(); setInterval(klok, 5000);
+</script>
+<script src="web.js"></script>
+</body>
+</html>

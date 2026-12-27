@@ -49,6 +49,13 @@ p{margin:0}.muted{color:var(--muted)}.small{font-size:14px}.midden{text-align:ce
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 66px);transform:translateX(-50%);background:#0b0c15f5;border:1px solid var(--line);font-weight:700;padding:10px 16px;border-radius:12px;z-index:40;text-align:center;width:max-content;max-width:86vw}
 .onder{margin-top:auto}.err{color:var(--warn);font-weight:600}
 @media (min-width:760px){.wrap.wijd{max-width:900px}.wijd .vraag{font-size:44px}.wijd .ant{display:grid;grid-template-columns:1fr 1fr}.wijd .ant>*{min-height:92px;font-size:24px}}
+/* op de tv (960 × 540, bediend met de afstandsbediening) */
+.tv .wrap{padding:22px 48px;gap:12px}
+.tv .vakken{grid-template-columns:repeat(3,1fr);gap:7px}.tv .vakken button{min-height:46px;padding:5px 9px;font-size:14px}.tv .s-maken .rondes>div{padding:2px 6px 2px 13px}.tv .s-maken .seg button{min-height:40px}.tv .s-maken .btn{min-height:44px;padding:9px 16px}.tv .s-maken{row-gap:9px;display:grid;grid-template-columns:320px 1fr;align-content:start;column-gap:28px}.tv .s-maken>*{grid-column:2}.tv .s-maken>:first-child,.tv .s-maken>h2,.tv .s-maken>.rondes,.tv .s-maken>.btn:last-child{grid-column:1}.tv .s-maken>.vakken{grid-row:1/4}.tv .s-maken>:first-child{grid-row:1}.tv .s-maken>h2{grid-row:2}.tv .s-maken>.rondes{grid-row:3/7}.tv .s-maken>.btn:last-child{grid-row:7}
+.tvlobby{display:flex;gap:30px;align-items:center}.tvlobby .g{flex:1}.tvlobby p{font-size:19px;margin-top:6px}#tvqr{width:212px;height:212px;border-radius:14px;overflow:hidden;background:#fff;flex:none}#tvqr svg{display:block;width:100%;height:100%}
+.tvcode{font:800 68px/1.1 var(--f-display);color:var(--accent);letter-spacing:.05em}
+.tvspelers{display:flex;flex-wrap:wrap;gap:9px}.tvspelers span{color:#111;font-weight:800;font-size:19px;border-radius:99px;padding:6px 16px}
+.tv .wijd .vraag{font-size:36px;margin:1vh 0}.tv .wijd .ant>*{min-height:74px;font-size:22px}.tv .f-antwoord .vraag{font-size:27px;margin:0}.tv .f-antwoord .ant>*{min-height:56px;font-size:18px;padding:6px 12px}.tv .f-antwoord .rang{display:grid;grid-template-columns:1fr 1fr}.tv .f-antwoord .rang>div{padding:5px 14px}.tv .f-stand .rang,.tv .f-klaar .rang{display:grid;grid-template-columns:1fr 1fr}
 </style>
 </head>
 <body>

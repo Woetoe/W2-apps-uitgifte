@@ -17,8 +17,8 @@ function defaults() {
     straf: true, geluid: true, trillen: true, eigenWie: '', eigenCat: '', volw: false, teamnamen: ['Team Lont', 'Team Kruit'] },
     gebruikt: { wie: [], cat: [], opd: [] }, game: null };
 }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings || {}); return s; } } catch (e) { /* kapotte of lege opslag: standaard houden */ } return null; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* opslag vol of uit: niet erg */ } }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings || {}); return s; } } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } return null; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
 let S = load() || defaults();
 const ui = { fout: '', stand: false, stop: false, volw: false, tel: null, gewezen: [], nieuweNaam: '' };
 

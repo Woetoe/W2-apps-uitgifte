@@ -4,6 +4,8 @@
      /kas/on/<speler>               wie er online is en waar: { n, a, z, r, x, y, t }
      /kas/chat/<zaal>/<datum>/<id>  chatberichten: { p, n, m, t } (alleen nieuwe, niets overschrijven)
      /kas/kamer/<speler>            je kamer: { n, v, mu, m: { slot: "item,x,y,r" } }
+     /kas/huisnr/n<nummer>          wie op dit huisnummer in het dorp woont: speler (eenmaal vergeven blijft vergeven)
+     /kas/huis/<speler>             hoe je huis eruitziet: { g (code, zie dorp.js), t }
      /kas/koop/<speler>/<id>        aankopen: { i, w (week, bij zeldzaam), t }
      /kas/zeld/<week>/<item>/<speler>  wie dit zeldzame ding deze week kocht (voorraad)
      /kas/ruil/<id>                 ruilvoorstellen: { v, vn, n, nn, gi, gp, wi, wp, t, a: { s: j/n/w, t } } (a = antwoord, één keer)
@@ -144,6 +146,8 @@
       klob: (kamer, spel, v) => (ok(kamer) ? (v ? schrijf('/kas/klob/' + kamer + '/' + spel, Object.assign({}, v, { t: SV })) : wis('/kas/klob/' + kamer + '/' + spel)) : Promise.reject(new Error('kamer'))),
       lob: (spel, v) => (v ? schrijf('/kas/lob/' + spel, Object.assign({}, v, { t: SV })) : wis('/kas/lob/' + spel)),
       kamer: (pid, k) => vraag('/kas/kamer/' + pid, 'PUT', k),
+      huisNr: (nr, pid) => vraag('/kas/huisnr/n' + nr, 'PUT', pid),
+      huis: (pid, g) => schrijf('/kas/huis/' + pid, { g, t: SV }),
       koop: (pid, i, w) => schrijf('/kas/koop/' + pid + '/' + root.W2Kasteel.nieuwId(12), w ? { i, w, t: SV } : { i, t: SV }),
       zeldTel: (w, i, pid) => vraag('/kas/zeld/' + w + '/' + i + '/' + pid, 'PUT', SV),
       ruil: (id, r) => schrijf('/kas/ruil/' + id, Object.assign({}, r, { t: SV })),
@@ -168,14 +172,15 @@
       tafel: (id, v) => (v ? schrijf('/kas/tafel/' + id, Object.assign({}, v, { t: SV })) : wis('/kas/tafel/' + id)),
       /** Alles wat nodig is voor punten, bezit en ranglijsten. */
       async alles(spellen) {
-        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, rad, pc, ...h] = await Promise.all([
+        const [koop, ruil, schat, potje, bez, zeld, kamers, dier, zorg, oppas, asiel, doe, rad, pc, huisnr, huis, ...h] = await Promise.all([
           lees('/kas/koop'), lees('/kas/ruil'), lees('/kas/schat'), lees('/kas/potje'), lees('/kas/bez'), lees('/kas/zeld'), lees('/kas/kamer'),
           lees('/kas/dier'), lees('/kas/zorg'), lees('/kas/oppas'), lees('/kas/asiel'), lees('/kas/doe').catch(() => null), lees('/kas/rad').catch(() => null), lees('/kas/pc').catch(() => null),
+          lees('/kas/huisnr').catch(() => false), lees('/kas/huis').catch(() => null),
           ...spellen.map(s => lees('/h/' + s).catch(() => null))
         ]);
         const hh = {}; spellen.forEach((s, i) => { hh[s] = h[i] || {}; });
         const W = root.W2Kasteel;
-        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, rad: rad || {}, pc: pc || {}, h: hh, challenges: W.challengePunten(hh) };
+        return { koop: koop || {}, ruil: ruil || {}, schat: schat || {}, potje: potje || {}, bez: bez || {}, zeld: zeld || {}, kamers: kamers || {}, dier: dier || {}, zorg: zorg || {}, oppas: oppas || {}, asiel: asiel || {}, doe: doe || {}, rad: rad || {}, pc: pc || {}, huisnr: huisnr || {}, huisnrOk: huisnr !== false, huis: huis || {}, h: hh, challenges: W.challengePunten(hh) };
       }
     };
     return net;

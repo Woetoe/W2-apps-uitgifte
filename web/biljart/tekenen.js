@@ -10,7 +10,7 @@
       /** Maat van het scherm; laat ruimte voor de krachtbalk en de knoppen. */
       maat(so) {
         soort = so; M = B.maten(so); dpr = Math.min(3, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; recht = H >= W; const rand = 7.5;
-        const st = getComputedStyle(document.documentElement).getPropertyValue('--boven'), top = 66 + (parseFloat(st) || 0), l = recht ? 8 : 12, r = recht ? 62 : 96, onder = recht ? 74 : 12, vw = W - l - r, vh = H - (recht ? top : 66) - onder, tb = (recht ? M.h : M.b) + rand * 2, th = (recht ? M.b : M.h) + rand * 2;
+        const st = getComputedStyle(document.documentElement).getPropertyValue('--boven'), beurt = document.querySelector('.w2b:not([hidden])'), top = 66 + (parseFloat(st) || 0) + (recht && beurt ? 42 : 0), l = recht ? 8 : 12, r = recht ? 62 : 96, onder = recht ? 74 : 12, vw = W - l - r, vh = H - (recht ? top : 66) - onder, tb = (recht ? M.h : M.b) + rand * 2, th = (recht ? M.b : M.h) + rand * 2;
         s = Math.min(vw / tb, vh / th); ox = l + (vw - tb * s) / 2 + rand * s; oy = (recht ? top : 66) + (vh - th * s) / 2 + rand * s; plaat = new Map(); tafel = null;
         balk = recht ? { x: W - 46, y: oy, b: 34, h: Math.min(M.b * s, 420) } : { x: W - 62, y: oy, b: 38, h: M.h * s };
         T.knop = recht ? { x: W - 29, y: Math.min(H - 40, balk.y + balk.h + 46), r: 23 } : { x: W - 110 < ox + M.b * s ? W - 43 : W - 110, y: 34, r: 22 };

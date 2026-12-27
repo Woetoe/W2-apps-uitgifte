@@ -13,7 +13,7 @@
     const L = {
       GROEP, fotos, data: schoon(D.get(KEY, null)),
       /** Wie ben ik: je naam in deze Samen-groep, en anders de naam die je bij spellen gebruikt. */
-      ik() { const me = S && S.cfg && S.cfg.me; if (me) return { id: me.id, naam: me.naam }; let id = D.get('lijst-ik', ''); if (!id) { id = D.uid(); D.set('lijst-ik', id); } let n = ''; try { n = localStorage.getItem('w2-name') || ''; } catch (e) { /* geen opslag */ } return { id, naam: n || 'Ik' }; },
+      ik() { const me = S && S.cfg && S.cfg.me; if (me) return { id: me.id, naam: me.naam }; let id = D.get('lijst-ik', ''); if (!id) { id = D.uid(); D.set('lijst-ik', id); } let n = ''; try { n = localStorage.getItem('w2-name') || ''; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } return { id, naam: n || 'Ik' }; },
       leden() { const l = S && S.data && S.data.leden ? Object.entries(S.data.leden).map(([id, m]) => ({ id, naam: m.naam })) : []; return l.length ? l : [L.ik()]; },
       soort: pre => Object.entries(L.data).filter(([k]) => k.startsWith(pre + ':')).map(([, v]) => v),
       zet(k, v) { const x = o.schoon[k.split(':')[0]](v); if (x) L.data[k] = x; L.bewaar(); },

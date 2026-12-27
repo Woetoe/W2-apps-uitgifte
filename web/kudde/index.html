@@ -98,6 +98,10 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 .handvak .kaart{width:92px}
 .leeg{width:72px;aspect-ratio:100/140;border:2px dashed #ffffff30;border-radius:9px}
 .status{text-align:center;font-weight:700;min-height:22px;font-size:15px}
+/* de tafel en je eigen kaarten onderin beeld, bij je duim */
+.wrap{min-height:100vh;min-height:100dvh}
+.w2b:not([hidden])~#app .wrap{min-height:calc(100dvh - 40px - env(safe-area-inset-top,0px))}
+.wrap>.tafel{margin-top:auto}
 .mijn{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 4px}
 .mijn .kaart{width:100%;max-width:96px;justify-self:center}
 .mijnkop{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--muted);padding:0 4px}
@@ -153,6 +157,7 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../spelhulp.js"></script>
 <script src="../speler/potje.js"></script>
 <script src="../w2groep.js"></script>
+<script src="../w2beurt.js"></script>
 <script src="engine.js"></script>
 <script src="pagina.js"></script>
 </body>

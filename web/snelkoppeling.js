@@ -155,7 +155,7 @@
   /** Alle [sleutel, waarde] uit de opslag, behalve wat niet mee hoeft (NIET). */
   function uitOpslag() {
     const alles = [];
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !NIET.test(k)) alles.push([k, localStorage.getItem(k) || '']); } } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !NIET.test(k)) alles.push([k, localStorage.getItem(k) || '']); } } catch (e) { stil(e, 'opslag lezen'); }
     return alles;
   }
   function meeNemen() {

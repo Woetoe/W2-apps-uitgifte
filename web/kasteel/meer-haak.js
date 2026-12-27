@@ -6,6 +6,10 @@
   function nieuwMeldingen(hk, id) {
     const { bewaarInstel, instel, toast } = hk;
     if (!instel.intro) return;
+    if (id === 'hal' && !hk.naarWim && !instel.dorpNieuw) {
+      instel.dorpNieuw = 1; bewaarInstel();
+      setTimeout(() => toast('🏘️ Nieuw: het dorp! Iedereen heeft een eigen huis, en jij bepaalt hoe het jouwe eruitziet. Ga door de deur Dorp.', 6000), 2500);
+    }
     if (id === 'hal' && !hk.naarWim && !instel.wimNieuw && root.W2Weer) {
       instel.wimNieuw = 1; bewaarInstel();
       setTimeout(() => toast('🌦️ Nieuw: Weerman Wim staat in de Grote Hal. Tik op hem en hij vertelt het weer!', 5000), 1500);
@@ -13,6 +17,10 @@
     if ((id === 'hal' || id === 'kerker') && instel.schuiverNieuw && !instel.arcadeNieuw) {
       instel.arcadeNieuw = 1; bewaarInstel();
       setTimeout(() => toast('🕹️ Nieuw in de kelder: de Arcadehal! Achter de Kerker staat een kast per Retrokelder-spel.', 5000), id === 'hal' ? 9000 : 1500);
+    }
+    if ((id === 'hal' || id === 'kerker' || id === 'arcade') && instel.arcadeNieuw && !instel.duelNieuw) {
+      instel.duelNieuw = 1; bewaarInstel();
+      setTimeout(() => toast('🏒 Nieuw in de Arcadehal: acht duelkasten. Ga zitten en speel tegen elkaar!', 5000), id === 'hal' ? 6000 : 1500);
     }
     if ((id === 'hal' || id === 'taverne') && !instel.schuiverNieuw) {
       instel.schuiverNieuw = 1; bewaarInstel();
@@ -23,14 +31,15 @@
   const HAAK = {
     /** Net binnen in een zaal. */
     binnen(hk, id) {
-      const { bewaarInstel, ctx, feestCheck, instel, kamerOpstaan, kamerTafelVolg, KL, L, lobbyBijwerken, lobbyVolg, muziekBij, ok, opstaan, S, T, weerBlad, weerInZaal } = hk;
-      lobbyVolg(id === 'speelzaal');
+      const { bewaarInstel, ctx, feestCheck, instel, kamerOpstaan, kamerTafelVolg, KL, L, lobbyBijwerken, lobbyVolg, muziekBij, ok, opstaan, S, T, W, weerBlad, weerInZaal } = hk;
+      const tafels = id === 'speelzaal' || id === 'arcade';
+      lobbyVolg(tafels);
       const kmr = String(id || '').startsWith('k-') ? String(id).slice(2) : null;
       if (KL.mijn && KL.kamer !== kmr) kamerOpstaan(true);
       kamerTafelVolg(ok(kmr) ? kmr : null);
-      if (id !== 'speelzaal' && L.mijn) opstaan(true);
+      if (L.mijn && id !== W.lobbyZaal(L.mijn)) opstaan(true);
       T.labelsWeg();
-      if (id === 'speelzaal') lobbyBijwerken();
+      if (tafels) lobbyBijwerken();
       muziekBij();
       feestCheck();
       weerInZaal(id);

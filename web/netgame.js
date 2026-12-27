@@ -8,8 +8,8 @@
 
   function sharedName() {
     let n = '';
-    try { n = localStorage.getItem('w2-name') || ''; } catch (e) { /* kapotte of lege opslag: standaard houden */ }
-    if (!n) { try { n = (JSON.parse(localStorage.getItem('bg-settings') || '{}').name) || ''; } catch (e) { /* kapotte of lege opslag: standaard houden */ } }
+    try { n = localStorage.getItem('w2-name') || ''; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }
+    if (!n) { try { n = (JSON.parse(localStorage.getItem('bg-settings') || '{}').name) || ''; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } }
     return n;
   }
   function setSharedName(n) { try { localStorage.setItem('w2-name', n); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
@@ -17,7 +17,7 @@
   function writeRole(r) { try { localStorage.setItem('w2-net-role', r); localStorage.setItem('bg-net-role', r); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const GAME_NAMES = { chess: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', kroonrijk: 'Kroonrijk', biljart: 'Biljart', ontsnap: 'Ontsnap uit het kasteel' };
+  const GAME_NAMES = { duel: 'Arcadeduel', chess: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', kroonrijk: 'Kroonrijk', biljart: 'Biljart', ontsnap: 'Ontsnap uit het kasteel' };
 
   // Lobby-opmaak; kleuren komen uit de CSS-variabelen van het spel zelf
   const css = `

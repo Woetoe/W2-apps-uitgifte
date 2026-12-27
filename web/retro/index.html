@@ -82,6 +82,9 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .kast.scan::after{background:repeating-linear-gradient(0deg,#0000 0 2px,#0003 2px 3px)}
 .laag{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#06030fcc;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .laag .doos{background:var(--room-2);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(380px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:center}
+.laag.tel{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+.laag.tel b{font:800 54px/1 var(--f-display);color:#fff;text-shadow:0 0 18px var(--k),0 3px 0 #000;animation:tel .48s ease-out}
+@keyframes tel{from{transform:scale(1.7);opacity:0}40%{opacity:1}}
 .laag h2{font-size:26px}
 .laag ul{text-align:left;margin:0;padding-left:18px;color:var(--muted);font-size:14px}
 .laag li{margin:3px 0}
@@ -97,7 +100,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.
 .pad{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;touch-action:none;
   padding:8px max(34px,calc(env(safe-area-inset-right,0px) + 26px)) 14px max(34px,calc(env(safe-area-inset-left,0px) + 26px))}
 .pad.enkel{justify-content:center}
-.links{display:flex;flex-direction:column;align-items:center;gap:4px}
+.links{touch-action:none;display:flex;flex-direction:column;align-items:center;gap:4px}
 .hint{font:700 11px var(--f-mono);color:var(--muted);letter-spacing:.04em;text-align:center;min-height:14px}
 /* joystick: zwarte plaat, rode bol op een steel */
 .stick,.draai{position:relative;width:150px;height:150px;flex:none;touch-action:none}

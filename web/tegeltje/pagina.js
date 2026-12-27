@@ -354,6 +354,12 @@ function meldPotje() {
     return !gelijk.includes(ik) ? 'v' : gelijk.length > 1 ? 'g' : 'w';
   });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !M || M.over || G.lostHost) return null;
+  const p = M.beurt;
+  return { p, ik: mijnPlek(), naam: M.spelers[p].name, cpu: isCpu(p), mensen: M.mode === 'net', spel: M.gid };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'album' ? vAlbum() : vHome();
@@ -362,6 +368,7 @@ function render() {
     if (inner) html += `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${inner()}</div></div>`;
   }
   window.W2Spel.metFocus(app, html);
+  window.W2Beurt.toon(beurtNu());
 }
 
 /** Per waarde van a: wat er gebeurt (was één grote switch). Geeft [waarde] terug om te stoppen, anders gaat het daarna verder. */

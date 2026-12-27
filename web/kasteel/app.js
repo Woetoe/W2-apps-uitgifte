@@ -78,8 +78,7 @@
       mediaBijwerken();
       // in een kamer: de maat bijwerken als de eigenaar net een kameruitbreiding heeft (of die nu pas bekend is)
       if (S.zaalId && S.zaalId.startsWith('k-') && !S.inricht && S.zaal) { const z = Z(S.zaalId, S.kamer); if (z.w !== S.zaal.w) { S.zaal = z; T.vernieuw(S.zaal); } }
-      // in de Gastenvleugel: deuren bijwerken als er kamers bij kwamen
-      if (S.zaalId === 'vleugel' && !S.inricht) { const k = JSON.stringify(vleugelKamers()); if (k !== S.vleugelSleutel) { S.vleugelSleutel = k; S.zaal = Z('vleugel'); T.vernieuw(S.zaal); } }
+      Dorp.bijwerken(); Dorp.uitgeven();   // nieuwe buren, verbouwde huizen, nieuwe huisnummers
     } catch (e) { if (e.regels) regelsMelding(); }
     $('puntental').textContent = S.alles ? S.mijn.punten : '…';
   }
@@ -193,24 +192,14 @@
   const bezVan = pid => (S.bezit && S.bezit[pid]) || { punten: S.alles ? W.verdiend(pid, S.alles) : 0, spullen: {}, uitgegeven: 0, ruilen: 0 };
 
   // ------------------------------------------------------------------ zalen
-  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', arcade: '🕹️', speelzaal: '🎲', toren: '🗼', vleugel: '🚪' };
-  /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. In de Gastenvleugel
-      krijgt elke kamer een deur met een bordje (jij eerst, dan vrienden, wie thuis is, en de mooist ingerichte kamers). */
-  const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), kamers: id === 'vleugel' ? vleugelKamers() : null,
+  const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', arcade: '🕹️', speelzaal: '🎲', toren: '🗼', dorp: '🏘️' };
+  /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. In een
+      straat van het dorp de zes huizen met hun bewoners. */
+  const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), huizen: W.DORP.straatId(id) ? Dorp.huizen(W.DORP.straatId(id)) : null,
     groot: String(id).startsWith('k-') && W.kamerGroot(bezVan(String(id).slice(2))) });
   const maxDingen = () => (W.kamerGroot(S.mijn) ? W.KAMER.maxGroot : W.KAMER.max);
-  function vleugelKamers() {
-    const pids = new Set([ik.id, ...Object.keys((S.alles && S.alles.kamers) || {}), ...Object.keys(S.online).filter(p => /^[a-z0-9]{16}$/.test(p))]);
-    const bez = (S.alles && S.alles.bez) || {};
-    return [...pids].map(pid => ({ pid, n: Object.keys((((S.alles && S.alles.kamers) || {})[pid] || {}).m || {}).length, b: Object.keys(bez[pid] || {}).length,
-      thuis: isOnline(S.online[pid]) && S.online[pid].r === 'k-' + pid, vr: !!(M && M.isVriend(pid)) }))
-      .sort((a, b) => (b.pid === ik.id) - (a.pid === ik.id) || b.vr - a.vr || b.thuis - a.thuis || b.n - a.n || b.b - a.b)
-      .map(k => {
-        const kamer = ((S.alles && S.alles.kamers) || {})[k.pid] || {}, naam = naamVan(k.pid);
-        const wie = naam !== 'Iemand' ? naam : kamer.n ? W.kamerNaam(kamer) : 'Kamer';
-        return { p: k.pid, t: k.pid === ik.id ? '🏠 Jij' : (k.thuis ? '🟢 ' : k.vr ? '⭐ ' : '🚪 ') + wie.slice(0, 12) };
-      });
-  }
+  // het dorp: straten, dorpsbord, je huis veranderen en paard en wagen (app-dorp.js)
+  const Dorp = window.W2KasteelDorpApp({ $, S, W, N, T, U, ik, esc, toast, isOnline: o => isOnline(o), naamVan, gaNaar, laadAlles, regelsMelding, Z, isVriend: p => !!(M && M.isVriend(p)) });
   let M = null;   // de uitbreiding uit meer.js (lift, speelzaal, emotes, vrienden, badges, judo, boeken, muziek)
   function naamVan(pid) {
     const o = S.online[pid]; if (o && o.n) return W.schoon(o.n, 20);
@@ -218,7 +207,9 @@
     return pid === ik.id ? ik.naam : 'Iemand';
   }
   function zaalTitel(id, kamer) {
-    id = String(id || '');
+    id = String(id || ''); if (id === 'vleugel') id = 'dorp';
+    const st = W.DORP.straatId(id); if (st) return '🏘️ ' + W.DORP.straatNaam(st);
+    if (id === 'dorp') return '🏘️ Het dorp';
     if (!id.startsWith('k-')) return W.ZALEN[id] ? (ZAALEMOJI[id] || '🏰') + ' ' + W.ZALEN[id].naam : '🏰 Ergens in het kasteel';
     const pid = id.slice(2);
     return '🏠 ' + (kamer && kamer.n ? W.kamerNaam(kamer) : (pid === ik.id ? 'Mijn kamer' : 'Kamer van ' + naamVan(pid)));
@@ -227,7 +218,7 @@
   /** Bij welke deurletter je binnenkomt in zaal z, als je uit zaal `van` komt. */
   function deurLetter(z, van) {
     const heeft = l => { for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (z.cel(x, y) === l) return true; return false; };
-    if (z.id === 'hal') return van && van.startsWith('k-') || van === 'vleugel' ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
+    if (z.id === 'hal') return van && van.startsWith('k-') || van && van.startsWith('d-') || van === 'koets' ? 'G' : Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
     if (z.id.startsWith('k-')) return 'G';
     // terug langs de deur waar je vandaan komt (bv. van de Arcadehal terug in de Kerker), anders bij de hal-deur of de lift
     const terugDeur = van && van !== 'hal' && van !== 'lift' && Object.keys(W.DEUR).find(k => W.DEUR[k] === van);
@@ -246,7 +237,7 @@
     return null;
   }
   function plekBij(z, van) {
-    if (z.id === 'vleugel' && van && van.startsWith('k-') && z.deurVan(van.slice(2))) { const [dx, dy] = z.deurVan(van.slice(2)); return dx === 0 ? [1, dy] : [dx, 1]; }
+    const h = z.huizen && van && van.startsWith('k-') && z.huizen.find(b => b.p === van.slice(2)); if (h) return h.links ? [h.x + 1, h.y] : [h.x, h.y + 1];   // op je tuinpad
     const letter = deurLetter(z, van);
     const bijDeur = letter ? naastDeur(z, letter) : null;
     if (bijDeur) return bijDeur;
@@ -257,6 +248,7 @@
   }
   async function gaNaar(id, van) {
     id = W.zaalId(id) || 'hal';
+    if (id === 'dorp') id = await Dorp.resolve();
     if (S.inricht) stopInrichten(true);
     if (S.chatStop) { S.chatStop(); S.chatStop = null; }
     if (S.kamerStop) { S.kamerStop(); S.kamerStop = null; }
@@ -266,7 +258,6 @@
       if (S.zaalId !== id) return;
     }
     S.zaal = Z(id, S.kamer);
-    if (id === 'vleugel') S.vleugelSleutel = JSON.stringify(vleugelKamers());
     T.zaal(S.zaal);
     const [x, y] = plekBij(S.zaal, van);
     T.speler(ik.id, Object.assign({ naam: ik.naam, av: ik.av, z: bijMe(), x, y, ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) }, M ? M.ikExtra() : {}));
@@ -281,6 +272,7 @@
     logSys('Je bent in ' + zaalTitel(id, S.kamer).replace(/^\S+ /, '') + '.');
     zegWaar();
     toonOnline();
+    Dorp.balk();
     S.chatStop = N.volg('/kas/chat/' + id + '/' + W.datum(), chatBinnen);
     kamerDierenZetten();
     if (M) M.binnen(id);
@@ -320,7 +312,7 @@
     $, bewaarInstel, bezVan, esc, ik, instel, isOnline, laadAlles, laadVlot, N, naamVan, regelsMelding, S, toast,
     U, W
   });
-  N.volg('/kas/on', boom => { S.online = boom || {}; toonOnline(); if (M) M.onlineVeranderd(); });
+  N.volg('/kas/on', boom => { S.online = boom || {}; toonOnline(); Dorp.bijwerken(); Dorp.uitgeven(); if (M) M.onlineVeranderd(); });
   function toonOnline() {
     let n = 0;
     const hier = new Set();
@@ -447,8 +439,18 @@
     if (S.inricht) { tikInrichten(r); return; }
     if (r.soort === 'speler') { spelerBlad(r.id); return; }
     if (r.soort === 'dier') { dierBlad(r.eig, r.i); return; }
+    if (r.soort === 'huis') { tikHuis(r.b); return; }
     if (r.soort === 'meubel') { tikMeubel(r.m); return; }
     if (r.soort === 'tegel') tikTegel(r);
+  }
+  /** Tik op een huis: naar de voordeur en naar binnen; een vrije kavel wacht op een nieuwe buur. */
+  function tikHuis(b) {
+    if (b.p) {
+      let binnen = false; const straat = S.zaalId, ga = () => { if (!binnen && S.zaalId === straat) { binnen = true; gaNaar('k-' + b.p, straat); } };
+      loopNaar(b.x, b.y, ga);
+      // woont hij aan de andere kant van de straat, dan hoef je de hele wandeling niet af te wachten (tenzij je ergens anders heen loopt)
+      setTimeout(() => { const me = T.ik(), eind = me && me.pad[me.pad.length - 1]; if (eind && eind[0] === b.x && eind[1] === b.y) ga(); }, 1800);
+    } else toast('🚧 Kavel ' + b.nr + ' is nog vrij, voor de volgende nieuwe buur');
   }
   /** Tik op een meubel: spelen, schatkist, rad, kamers, of erheen lopen. */
   function tikMeubel(m) {
@@ -459,7 +461,8 @@
     if (x.spel) { loopNaast(m, () => tafelBlad(x.tafel, x.spel)); return; }
     if (x.actie === 'schat') { loopNaast(m, schatkist); return; }
     if (x.actie === 'rad') { loopNaast(m, radDraai); return; }
-    if (x.actie === 'kamers') { loopNaast(m, kamersBlad); return; }
+    if (x.actie === 'dorp') { loopNaast(m, Dorp.dorpBlad); return; }
+    if (x.actie === 'koets') { loopNaast(m, () => Dorp.koets(S.zaal.huizen ? 'hal' : 'dorp')); return; }
     if (S.zaalId && S.zaalId.startsWith('k-') && kamerMeubel(m, S.zaalId.slice(2))) return;
     if (c.zit) { const [a, b] = W.tegelsVan(m)[0]; loopNaar(a, b); return; }
     loopNaast(m, () => { if (c.zeld) toast('✨ ' + c.naam + ' (zeldzaam)'); });
@@ -500,7 +503,8 @@
   function deur(letter, x, y) {
     const naar = W.DEUR[letter];
     if (M && M.deur(letter)) return;
-    if (naar === 'kamer') { const p = S.zaal.deurNaar(x, y); if (p) gaNaar('k-' + p, 'vleugel'); return; }
+    if (naar === 'kamer') { const p = S.zaal.deurNaar(x, y); if (p) gaNaar('k-' + p, S.zaalId); return; }
+    if (naar === 'dorp') { if (String(S.zaalId).startsWith('k-')) Dorp.naarHuis(S.zaalId.slice(2)); else Dorp.koets('dorp'); return; }
     if (naar === 'hal') gaNaar('hal', S.zaalId);
     else gaNaar(naar, String(S.zaalId).startsWith('k-') || S.zaalId === 'arcade' || naar === 'arcade' ? S.zaalId : 'hal');
   }
@@ -531,8 +535,8 @@
     const av = zelf ? ik.av : AV.uitCode(o.a);
     const naam = zelf ? ik.naam : naamVan(pid);
     const knoppen = zelf
-      ? [{ label: '🎒 Mijn spullen', value: 'spullen', kind: 'q' }, { label: '✏️ Avatar', value: 'avatar' }]
-      : [{ label: '🏠 Kamer', value: 'kamer', kind: 'q' }, { label: '🔄 Ruilen', value: 'ruil' }];
+      ? [{ label: '🎒 Mijn spullen', value: 'spullen', kind: 'q' }, { label: '🎨 Mijn huis', value: 'huis', kind: 'q' }, { label: '✏️ Avatar', value: 'avatar' }]
+      : [{ label: '🏠 Huis', value: 'kamer', kind: 'q' }, { label: '🔄 Ruilen', value: 'ruil' }];
     if (!zelf && isOnline(o) && o.r !== S.zaalId) knoppen.unshift({ label: '🚶 Ga erheen', value: 'erheen', kind: 'q' });
     const bez = S.bezit && S.bezit[pid];
     const spul = String(o.z || (zelf ? draagt() : '')).split(',').filter(i => W.CAT[i]).map(i => W.CAT[i].e || '').join(' ');
@@ -552,6 +556,7 @@
     });
     sh.done.then(r => {
       if (r.value === 'kamer') gaNaar('k-' + pid, S.zaalId);
+      if (r.value === 'huis') setTimeout(Dorp.huisBlad, 230);
       if (r.value === 'erheen') gaNaar(o.r, S.zaalId);
       if (r.value === 'ruil') ruilMaken(pid);
       if (r.value === 'spullen') spullenBlad();
@@ -574,17 +579,6 @@
 
   // ---------------- kaart / zalen
   $('zaalnaam').onclick = () => { if (M) M.liftBlad(false); };
-  function kamersBlad() {
-    const pids = new Set([ik.id, ...Object.keys((S.alles && S.alles.kamers) || {}), ...Object.keys(S.online).filter(p => /^[a-z0-9]{16}$/.test(p))]);
-    const bez = (S.alles && S.alles.bez) || {};
-    const lijst = [...pids].map(pid => {
-      const k = (S.alles && S.alles.kamers[pid]) || {}, n = Object.keys(k.m || {}).length;
-      return { pid, naam: naamVan(pid), kamer: k.n ? W.kamerNaam(k) : '', n, bezoek: Object.keys(bez[pid] || {}).length, on: isOnline(S.online[pid]) && S.online[pid].r === 'k-' + pid };
-    }).sort((a, b) => (b.pid === ik.id) - (a.pid === ik.id) || b.on - a.on || b.n - a.n);
-    const html = `<div class="lijst">${lijst.map(k => `<div class="rij2 ${k.pid === ik.id ? 'ik' : ''}"><div class="pk" style="font-size:24px;width:34px">${k.on ? '🟢' : '🚪'}</div><div class="t"><b>${esc(k.kamer || (k.pid === ik.id ? 'Mijn kamer' : 'Kamer van ' + k.naam))}</b><small>${esc(k.naam)} · ${k.n} meubels · ${k.bezoek} bezoekers</small></div><button class="btn q" data-k="${k.pid}" type="button">Bezoek</button></div>`).join('')}</div>`;
-    const b = U.sheet('🚪 Gastenvleugel', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
-    b.el.addEventListener('click', e => { const k = e.target.closest('button[data-k]'); if (k) { b.close(); gaNaar('k-' + k.dataset.k, S.zaalId); } });
-  }
 
   // ---------------- punten
   $('punten').onclick = () => {
@@ -857,11 +851,11 @@
   // de uitbreiding (meer.js)
   M = window.W2KasteelMeer ? window.W2KasteelMeer({
     S, T, N, W, U, ik, esc, toast, instel, bewaarInstel, gaNaar, loopNaar, loopNaast, zegWaar, zaalTitel, naamVan, isOnline,
-    regelsMelding, laadVlot, laadAlles, naarFeedback, mediaBijwerken, kamersBlad, rangBlad, verlaat, ikBijwerken, tekenLog,
+    regelsMelding, laadVlot, laadAlles, naarFeedback, mediaBijwerken, naarDorp: () => Dorp.koets('dorp'), rangBlad, verlaat, ikBijwerken, tekenLog,
     vernieuwZaal() { if (S.zaal && S.zaalId && !S.inricht) { S.zaal = Z(S.zaalId, S.kamer); T.vernieuw(S.zaal); M.binnen(S.zaalId); } }
   }) : null;
   // voor de browsertest
-  window.__kasteelTest = { tafel: tafelBlad, schat: schatkist, rad: radDraai, dier: dierBlad, gaNaar, tik, T, M: () => M, S };
+  window.__kasteelTest = { Dorp, tafel: tafelBlad, schat: schatkist, rad: radDraai, dier: dierBlad, gaNaar, tik, T, M: () => M, S };
   laadAlles().then(() => { intro(); nieuwBlad(); if (M) M.judoBijwerken(); });
   setInterval(() => { if (!document.hidden) laadAlles(); }, 90000);
   gaNaar(W.zaalId(decodeURIComponent(location.hash.slice(1))) || 'hal', null);

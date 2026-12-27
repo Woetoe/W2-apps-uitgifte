@@ -63,7 +63,7 @@
   function tafelStatus(t, st, klaar, mijnBeurt, naamA, naamB) {
     if (!t.b) return 'Wacht op een tegenstander…';
     if (klaar) return st.uitslag === 3 ? 'Gelijkspel!' : (st.uitslag === 1 ? naamA : naamB) + ' wint! 🎉';
-    return mijnBeurt ? 'Jouw beurt' : (st.beurt === 1 ? naamA : naamB) + ' is aan de beurt';
+    return mijnBeurt ? '👉 Jij bent aan de beurt' : '⏳ ' + (st.beurt === 1 ? naamA : naamB) + ' is aan de beurt';
   }
   /** Knoppen onder het bord: meedoen, tegen de computer, meekijken, nog een potje. */
   function tafelKnoppen(t, mijn, klaar) {
@@ -83,7 +83,7 @@
     const status = tafelStatus(t, st, klaar, mijnBeurt, naamA, naamB);
     const vak = (v, n) => spel === 'bke' ? `<button type="button" data-z="${n}" class="${v ? 'r' + v : ''}">${v === 1 ? '✕' : v === 2 ? '◯' : ''}</button>` : `<button type="button" data-z="${n % SPEL.w}" class="${v ? 'r' + v : ''}" aria-label="kolom ${n % SPEL.w + 1}"></button>`;
     const html = `<div class="spelers"><div class="${!klaar && st.beurt === 1 ? 'beurt' : ''}">${tekenA} ${esc(naamA)}</div><div class="${!klaar && st.beurt === 2 ? 'beurt' : ''}">${tekenB} ${esc(naamB)}</div></div>
-        <p style="margin:0;text-align:center;font-weight:800">${esc(status)}</p>
+        <p class="wiebeurt ${mijnBeurt ? 'jij' : ''}">${esc(status)}</p>
         <div class="bord ${spel}">${st.b.map(vak).join('')}</div>
         ${tafelKnoppen(t, mijn, klaar)}
         <p class="muted small" style="margin:0">Win je van een ander, dan krijg je 🪙 ${W.POTJE} (max ${W.POTJES_PER_DAG} potjes per dag).</p>`;
@@ -145,7 +145,14 @@
         t = Object.assign({}, t, { z: nz }); teken();
         schrijf(t);
       });
-      stop = N.volg('/kas/tafel/' + id, v => { t = v; teken(); });
+      let was = 0;
+      stop = N.volg('/kas/tafel/' + id, v => {
+        t = v; teken();
+        // even trillen als de ander net gezet heeft en jij weer mag
+        const nu = !leeg(t) && t.b && zit(t) && W.bord(spel, t.z).beurt === zit(t) ? 1 : 0;
+        if (nu && !was) try { navigator.vibrate && navigator.vibrate(40); } catch (e) { /* trillen kan niet op dit toestel: niet erg */ }
+        was = nu;
+      });
       b.done.then(() => {
         if (stop) stop();
         clearTimeout(robot);

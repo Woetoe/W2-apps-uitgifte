@@ -44,8 +44,8 @@
     { id: 'ruine', naam: 'De Oude Ruïne', niveau: 'Gevorderd', thema: 'ruine', twist: '🧱 Weinig plek tussen de muren, maar 30% meer goud na elke golf',
       beperk: '🔒 Oude wapens: alleen Boogschutter, Kanon, Ballista, Torenwacht en Valstrikbouwer', regel: { golfgeld: 1.3, alleen: ['boog', 'kanon', 'ballista', 'wacht', 'valstrik', 'goudmijn', 'vaandel'] }, paden: [[[-1, 13], [7, 13], [7, 4], [14, 4], [14, 13], [21, 13], [21, 4], [27, 4], [27, 9], [29, 9]]],
       deco: { muur: [[3, 4, 1.4], [3, 9, 1.4], [3.5, 15.5, 1.2], [10.5, 6.5, 1.5], [10.5, 10.5, 1.5], [10.5, 1.3, 1], [10.5, 15.5, 1.2], [17.5, 1.5, 1.2], [17.5, 6.5, 1.5], [17.5, 10.5, 1.5], [14, 16.3, 1], [24, 7, 1.4], [24, 11, 1.2], [24.3, 1.3, 1], [24.5, 15.5, 1.3], [30, 14.5, 1.2], [29.8, 3, 1], [6.5, 1.2, 1]], boom: 5, rots: 3 } },
-    { id: 'vulkaan', naam: 'De Vulkaan', niveau: 'Expert', thema: 'lava', twist: '🦎 Een spiraal rond het lavameer, vol vuursalamanders',
-      regel: { vuur: 4, vuurVanaf: 8 }, paden: [[[-1, 1], [30, 1], [30, 16], [2, 16], [2, 5], [26, 5], [26, 12], [7, 12], [7, 9], [13, 9]]],
+    { id: 'vulkaan', naam: 'De Vulkaan', niveau: 'Expert', thema: 'lava', twist: '🦎 Een spiraal rond het lavameer, vol vuursalamanders, met 30% meer vijanden',
+      regel: { vuur: 4, vuurVanaf: 8, veel: 1.3 }, paden: [[[-1, 1], [30, 1], [30, 16], [2, 16], [2, 5], [26, 5], [26, 12], [7, 12], [7, 9], [13, 9]]],
       deco: { lava: [[19.5, 8.5, 2.3], [16, 14, 0.9], [16, 3, 0.9], [28.3, 8.5, 0.6]], vijver: [[4.5, 8.5, 1.1]], rots: 10 } },
     { id: 'burcht', naam: 'De Drakenburcht', niveau: 'Expert', thema: 'burcht', twist: '🐉 Elke baas is een draak (op golf 10 een jonge), en er vliegt van alles',
       beperk: '🔒 Zware wapens tegen draken: geen Boogschutter, IJskristal, Vuurpot of Woudloper', regel: { baas: 'draak', lucht: 2, golfgeld: 1.15, alleen: ['ballista', 'kanon', 'wacht', 'griffioen', 'vulkaan', 'raket', 'repeteer', 'magier', 'valstrik', 'bliksem', 'goudmijn', 'vaandel', 'tovenaar'] }, paden: [
@@ -73,7 +73,7 @@
   };
   const MOEILIJK = {
     m: { naam: 'Makkelijk', golven: 40, levens: 200, prijs: 0.85, hp: 1, baas: 0.75, snel: 1, sterren: 1, e: '🥉' },   // baas: bazen iets minder taai, zodat een beginner de laatste baas ook haalt
-    n: { naam: 'Normaal', golven: 60, levens: 150, prijs: 1, hp: 1, laat: 0.005, snel: 1, sterren: 2, e: '🥈' },
+    n: { naam: 'Normaal', golven: 60, levens: 150, prijs: 1, hp: 1, laat: 0.006, snel: 1, sterren: 2, e: '🥈' },
     z: { naam: 'Moeilijk', golven: 80, levens: 100, prijs: 1.08, hp: 1.1, laat: 0.015, snel: 1.06, sterren: 3, e: '🥇' },   // laat: vanaf golf 40 per golf zoveel taaier (Wouter haalde golf 80 zonder iets te veranderen)
     // vierde stand (19 dec 2026): pas open als je de kaart op moeilijk hebt gewonnen
     l: { naam: 'Legende', golven: 100, levens: 60, prijs: 1.15, hp: 1.3, laat: 0.02, snel: 1.1, sterren: 4, e: '💎', na: 'z' }
@@ -215,7 +215,7 @@
   const BAASGOLF = n => n % 10 === 0;
   /** Levens van een baas op golf n (tussen de vaste punten in rekenen we door). */
   // Balans (19 dec 2026): bazen ± ×1,7 per tien golven, afgestemd op wat een sterke speler aan schade op een baas kan zetten (was ×2,5). Zie tools/bolwerk/balans.js.
-  const BAASHP = { trol: [[10, 40], [30, 300], [40, 490], [50, 1000], [70, 3000], [90, 7500]], draak: [[20, 150], [40, 550], [60, 1900], [80, 5000], [100, 11000]] };   // 19 dec: na golf 40 taaier, nu de Ballista een echte bazenjager is
+  const BAASHP = { trol: [[10, 40], [30, 300], [40, 440], [50, 760], [70, 2400], [90, 6600]], draak: [[20, 150], [40, 550], [60, 1380], [80, 4400], [100, 10000]] };   // 27 dec: na golf 40 iets minder taai, zodat een baas ook zonder Ballista te doen is
   function baasHp(soort, n) {
     const l = BAASHP[soort];
     if (n <= l[0][0]) return l[0][1];

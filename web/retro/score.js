@@ -69,7 +69,7 @@
   }
   /** Geweigerd: staat er al een hogere score (bv. van een andere telefoon)? Dan is het ook goed. */
   async function alGemeld(F, p, x) {
-    try { const g = await F(p); const d = g.ok ? await g.json() : null; if (d && +d.s >= x.s) x.gemeld = true; } catch (e) { /* geen internet: de volgende keer opnieuw */ }
+    try { const g = await F(p); const d = g.ok ? await g.json() : null; if (d && +d.s >= x.s) x.gemeld = true; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'scores online'); }   // geen internet: de volgende keer opnieuw
   }
   /** Je record uit de database (bv. gehaald op een andere telefoon) ook op deze telefoon bewaren. */
   function dbRecordErbij(q, id, l, nu) {
@@ -112,7 +112,7 @@
   function localOpslag() {
     return {
       get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* opslag vol of uit: niet erg */ } }
+      set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
     };
   }
 
@@ -161,7 +161,7 @@
     async alles(a) {
       const { url, F, nu, speler, staat, bewaar } = a;
       let data = null, gelukt = false;
-      try { const r = await F(url() + '/kas/arc.json', { cache: 'no-store' }); if (r.ok) { data = await r.json(); gelukt = true; } } catch (e) { /* geen internet: de volgende keer opnieuw */ }
+      try { const r = await F(url() + '/kas/arc.json', { cache: 'no-store' }); if (r.ok) { data = await r.json(); gelukt = true; } } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'scores online'); }   // geen internet: de volgende keer opnieuw
       if (!gelukt) throw new Error('geen verbinding');
       const ik = speler(), q = staat(); q.rang = q.rang || {};
       const uit = {};
@@ -187,7 +187,7 @@
       const { url, F, speler } = a;
       const ik = speler(); if (!ik) return;
       const p = url() + '/kas/on/' + ik.id + '/r.json';
-      try { await F(await eigenAdres(a, p), { method: 'PUT', body: JSON.stringify('weg'), keepalive: true }); } catch (e) { /* geen internet: de volgende keer opnieuw */ }
+      try { await F(await eigenAdres(a, p), { method: 'PUT', body: JSON.stringify('weg'), keepalive: true }); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'scores online'); }   // geen internet: de volgende keer opnieuw
     }
   };
   function maak(env) {

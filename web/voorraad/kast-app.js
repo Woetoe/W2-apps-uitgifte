@@ -95,7 +95,7 @@
   async function vraag(body) {
     if (!W()) throw new Error('Claude is op deze pagina niet beschikbaar.');
     const r = await W().post(body);
-    if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* kapotte of lege opslag: standaard houden */ } throw new Error(W().foutTekst(r.status, j, r.viaCode)); }
+    if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* antwoord is geen JSON: foutmelding zonder details */ } throw new Error(W().foutTekst(r.status, j, r.viaCode)); }
     return antwoord(r.status, r.txt, vandaag());
   }
   const ai = {

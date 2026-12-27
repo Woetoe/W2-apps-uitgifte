@@ -4,10 +4,12 @@
   'use strict';
   // Uit engine.js (gezet door maak hieronder).
   let VIJANDEN, TORENS, afst2, maakVijand;
+  const NAT_DUUR = 4;   // zo lang (s) blijft een vijand nat
   /** Een vijand wordt geraakt door toren t (met waarden st). */
   function treffer(S, e, st, t) {
     const V = VIJANDEN[e.v];
     if (!eersteKlap(S, e, st, t)) return;
+    if (st.nat) { e.nat = Math.max(e.nat || 0, st.nat); e.natT = NAT_DUUR; }
     if (st.terug) terugslag(e, st, V);
     if (!V.ijsvast || st.baasTraag) vertraag(e, st, V);
     if (st.brandDps && (!V.vuurvast || st.gif)) steekAan(e, st, V, t);
@@ -25,6 +27,7 @@
     let s = st.schade + e.bros + (e.auraBros || 0);
     if (V.baas && st.baasx) s *= st.baasx;
     if (V.scherpHalf && st.soort === 'scherp' && !st.zwaar) s /= 2;   // zware schichten (Ballista) gaan door steen
+    if (e.nat > 1 && st.soort !== 'water') s *= e.nat;   // natgemaakt door een Kraken: alle andere torens raken harder
     return s * extraSchade(st, V);
   }
   /** Dubbele schade: smelten tegen pantser, water tegen vuurvast; luchtschade tegen vliegers. */

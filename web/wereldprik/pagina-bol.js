@@ -1,6 +1,6 @@
 // wereldprik: de draaibare wereldbol (projectie, tekenen, slepen) (uit pagina.js; wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global AARDE, G, WPKaart, LAND110 -- namen uit de andere scripts van deze pagina */
+/* global AARDE, AardeGL, G, WPKaart, LAND110 -- namen uit de andere scripts van deze pagina */
 /* exported Bol -- gebruikt door de andere scripts van deze pagina */
 'use strict';
 // ------------------------------------------------------------------ de wereldbol
@@ -47,15 +47,17 @@ function bolFoto(ctx, st) {
   };
 }
 // De bol zelf: gloed eromheen, dan de foto (of een eenvoudige kaart zolang de foto er nog niet is).
-function bolKaart({ ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
+function bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
   const land = LAND110, meren = window.WP_MEREN110;
+  const chip = AardeGL.teken(canvas, st, R, cx, cy);      // de bol zelf staat dan op het doek erachter
   // gloed om de bol
   if (R < Math.max(st.w, st.h)) {
     const gl = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.18);
     gl.addColorStop(0, '#3a74b855'); gl.addColorStop(1, '#3a74b800');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); if (chip) ctx.arc(cx, cy, R, 0, 7, true); ctx.fill('evenodd');
   }
-  if (AARDE) {
+  if (chip) WPKaart.teken(ctx, st, beweegt, R, cx, cy);
+  else if (AARDE) {
     // de aarde als kaart met reliëf: bos, woestijn, ijs en de diepte van de zee; geen grenzen
     tekenAarde(R, cx, cy, beweegt ? 0.5 : st.dpr, !beweegt);
     WPKaart.teken(ctx, st, beweegt, R, cx, cy);      // rivieren, bomen, bergen, en ingezoomd een scherpe kust
@@ -105,14 +107,29 @@ function bolVlag({ ctx, proj, zichtbaar }, p) {
   ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#3b2a05'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
 }
-// Aanraken: één vinger draait, twee vingers zoomen, kort tikken prikt; met het muiswiel zoomen.
+// Aanraken: één vinger draait, twee vingers zoomen, kort tikken prikt, twee keer snel tikken zoomt daar in, en de speld kun je
+// verslepen; met het muiswiel zoomen.
 function bolAanraken(canvas, h) {
-  const { st, bw, proj, opts, zet, zichtbaar, draai, zoomNaar, stopAnim } = h;
-  const ptr = new Map(); let tik = null, knijp = null, laatste = null;
+  const { st, bw, proj, opts, zet, zichtbaar, draai, zoomNaar, stopAnim, naar, lagen } = h;
+  const ptr = bw.vingers; let tik = null, knijp = null, laatste = null, speld = null, vorigeTik = null;
+  /** De plek op aarde onder (x, y) op het scherm, of null naast de bol. */
+  const plekBij = (x, y) => {
+    const r = canvas.getBoundingClientRect(); zet();
+    const ll = proj.invert([x - r.left, y - r.top]);
+    return ll && isFinite(ll[0]) && isFinite(ll[1]) && zichtbaar(ll[0], ll[1]) ? { lon: ll[0], lat: ll[1] } : null;
+  };
+  /** Pakt deze vinger de speld vast? Dan onthouden hoe ver de punt van de vinger zit. */
+  const pakSpeld = e => {
+    if (!lagen.gok || !opts.speldLos || !opts.speldLos() || !zichtbaar(lagen.gok.lon, lagen.gok.lat)) return null;
+    const r = canvas.getBoundingClientRect(); zet();
+    const [x, y] = proj([lagen.gok.lon, lagen.gok.lat]), dx = x + r.left - e.clientX, dy = y + r.top - e.clientY;
+    return Math.abs(dx) < 24 && dy > -14 && dy < 46 ? { dx, dy } : null;      // de bol van de speld staat 24 boven de punt
+  };
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
     stopAnim();
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    speld = ptr.size === 1 ? pakSpeld(e) : null;
     if (ptr.size === 1) { tik = { x: e.clientX, y: e.clientY, t: performance.now(), weg: 0 }; laatste = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 }; }
     else { tik = null; const [a, b] = [...ptr.values()]; knijp = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: st.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; }
   });
@@ -122,7 +139,10 @@ function bolAanraken(canvas, h) {
     p.x = e.clientX; p.y = e.clientY;
     if (ptr.size === 1) {
       if (tik) tik.weg += Math.abs(dx) + Math.abs(dy);
-      if (!tik || tik.weg > 8) {
+      if (speld) {
+        if (tik && tik.weg <= 6) return;
+        tik = null; const ll = plekBij(e.clientX + speld.dx, e.clientY + speld.dy); if (ll) opts.tik(ll, true);
+      } else if (!tik || tik.weg > 8) {
         draai(dx, dy);
         const t = performance.now(), dt = Math.max(1, t - laatste.t);
         laatste = { x: e.clientX, y: e.clientY, t, vx: 0.7 * dx / dt + 0.3 * laatste.vx, vy: 0.7 * dy / dt + 0.3 * laatste.vy };
@@ -140,10 +160,12 @@ function bolAanraken(canvas, h) {
     if (ptr.size === 1) { const [a] = [...ptr.values()]; laatste = { x: a.x, y: a.y, t: performance.now(), vx: 0, vy: 0 }; knijp = null; return; }
     if (ptr.size) return;
     knijp = null;
+    if (speld && !tik) { speld = null; return; }
     if (e.type === 'pointerup' && tik && tik.weg <= 8 && performance.now() - tik.t < 600) {
-      const r = canvas.getBoundingClientRect(); zet();
-      const ll = proj.invert([e.clientX - r.left, e.clientY - r.top]);
-      if (ll && isFinite(ll[0]) && zichtbaar(ll[0], ll[1]) && opts.tik) opts.tik({ lon: ll[0], lat: ll[1] });
+      const ll = plekBij(e.clientX, e.clientY), nu = performance.now(), v = vorigeTik;
+      vorigeTik = { x: e.clientX, y: e.clientY, t: nu };
+      if (ll && v && nu - v.t < 320 && Math.hypot(e.clientX - v.x, e.clientY - v.y) < 28) { vorigeTik = null; naar(ll.lon, ll.lat, st.zoom * 2.4, 420); }
+      else if (ll && opts.tik) opts.tik(ll);
     } else if (laatste && performance.now() - laatste.t < 80 && Math.hypot(laatste.vx, laatste.vy) > 0.2) {
       bw.traag = { vx: laatste.vx * 16, vy: laatste.vy * 16 };
       const stap = () => { const traag = bw.traag; if (!traag) return; draai(traag.vx, traag.vy); traag.vx *= 0.92; traag.vy *= 0.92; if (Math.hypot(traag.vx, traag.vy) > 0.3) requestAnimationFrame(stap); else bw.traag = null; };
@@ -173,7 +195,7 @@ function Bol(canvas, opts) {
   const path = G.geoPath(proj, ctx);
   const st = { lon: opts.lon || 10, lat: opts.lat || 25, zoom: opts.zoom || 1, w: 1, h: 1, dpr: 1, R0: 1, oy: 0, onder: 0 };
   let raf = 0, beweegt = false, rustTimer = 0;
-  const bw = { anim: null, traag: null };   // lopende beweging: naar een plek, of uitdraaien na een veeg
+  const bw = { anim: null, traag: null, vingers: new Map() };   // lopende beweging: naar een plek, of uitdraaien na een veeg
   const tekenAarde = bolFoto(ctx, st);
   const lagen = { gok: null, doel: null, lijn: false, vlak: null, vlakken: [] };
 
@@ -186,11 +208,11 @@ function Bol(canvas, opts) {
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
     ctx.clearRect(0, 0, st.w, st.h);
     const R = st.R0 * st.zoom, cx = st.w / 2, cy = st.h / 2 + st.oy;
-    bolKaart({ ctx, path, st, beweegt, tekenAarde }, R, cx, cy);
+    bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy);
     bolLagen({ ctx, path, proj, lagen, zichtbaar }, R, cx, cy);
   }
   function teken() { if (!raf) raf = requestAnimationFrame(tekenNu); }
-  function rust() { clearTimeout(rustTimer); rustTimer = setTimeout(() => { beweegt = false; teken(); }, 140); }
+  function rust() { clearTimeout(rustTimer); rustTimer = setTimeout(() => { if (bw.vingers.size) { rust(); return; } beweegt = false; teken(); }, 140); }
   function draai(dx, dy) {
     const k = 180 / Math.PI / (st.R0 * st.zoom);
     st.lon = ((st.lon - dx * k + 540) % 360) - 180;
@@ -200,7 +222,7 @@ function Bol(canvas, opts) {
   function zoomNaar(z) { st.zoom = Math.max(0.9, Math.min(140, z)); beweegt = true; rust(); teken(); }
   function stopAnim() { bw.anim = null; bw.traag = null; }
 
-  bolAanraken(canvas, { st, bw, proj, opts, zet, zichtbaar, draai, zoomNaar, stopAnim });
+  bolAanraken(canvas, { st, bw, proj, opts, zet, zichtbaar, draai, zoomNaar, stopAnim, naar, lagen });
 
   // vloeiend naar een plek en zoom
   function naar(lon, lat, zoom, ms) {

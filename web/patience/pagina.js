@@ -4,9 +4,10 @@ const P = window.Patience, app = document.getElementById('app');
 const KEY = 'w2-patience';
 const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
 const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
-const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC = { menu: ic('M4 7h16 M4 12h16 M4 17h16'), nieuw: ic('M12 5v14 M5 12h14'), undo: ic('M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3'), klaar: ic('M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z'), back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
 const SYM = ['♠', '♥', '♦', '♣'], W = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H'];
-let view = opslag.spel ? 'spel' : 'menu', S = opslag.spel || null, terug = [], sel = null, t0 = Date.now() - ((S && S.duur) || 0), afrond = null;
+let view = opslag.spel ? 'spel' : 'menu', S = opslag.spel || null, terug = [], sel = null, t0 = Date.now() - ((S && S.duur) || 0), afrond = null, vraag = false;
 
 function nieuw(trekN) {
   if (S && !S.klaar && S.zetten > 3 && window.W2Potje) window.W2Potje.klaar('patience', 'o', { id: S.id, moeilijk: S.trek === 3 });
@@ -40,7 +41,7 @@ function geefOp() {
 }
 
 function kaart(k, top, extra) {
-  return `<button class="k ${P.rood(k) ? 'r' : ''} ${extra || ''}" style="top:${top}px"><span class="h">${W[P.waarde(k)]}<br>${SYM[P.kleur(k)]}</span><span class="m">${SYM[P.kleur(k)]}</span></button>`;
+  return `<button class="k ${P.rood(k) ? 'r' : ''} ${extra || ''}" style="top:${top}px"><span class="h"><b>${W[P.waarde(k)]}</b><i>${SYM[P.kleur(k)]}</i></span><span class="m">${SYM[P.kleur(k)]}</span></button>`;
 }
 function vMenu() {
   return `<div class="wrap">
@@ -54,10 +55,10 @@ function vMenu() {
       ${S && !S.klaar ? `<button data-a="verder"><span><b>Verder met je potje</b><br><span>${S.zetten} zetten gedaan</span></span><span style="font-size:22px">›</span></button>` : ''}
     </div>
     <div class="kaart uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
-      <li>Tik op een kaart: hij gaat vanzelf naar de beste plek (eerst naar de basis rechtsboven).</li>
+      <li>Tik op een kaart: hij gaat vanzelf naar de beste plek (eerst naar de basis linksboven).</li>
       <li>Kan hij nergens heen, dan wordt hij gekozen: tik daarna op de stapel waar hij heen moet.</li>
       <li>In het tableau leg je om en om rood en zwart, steeds één lager. Een lege plek is voor een heer.</li>
-      <li>Tik op de stapel linksboven om kaarten te trekken. ↶ maakt een zet ongedaan.</li>
+      <li>Tik onderin op Trekken, of op de stapel rechts, voor nieuwe kaarten. Terug maakt een zet ongedaan.</li>
       ${opslag.gewonnen ? `<li>Al ${opslag.gewonnen} keer gewonnen${opslag.best ? ', beste in ' + opslag.best + ' zetten' : ''}.</li>` : ''}</ul></div>
   </div>`;
 }
@@ -72,51 +73,62 @@ function kolomHTML(T, t, { open, dicht, kh }) {
   const h = (T.length ? y - (T[T.length - 1].op ? open : dicht) : 0) + kh;
   return { html: `<div class="kol" data-doel="t${t}" style="height:${h}px">${T.length ? html : `<div class="plek" data-doel="t${t}"><span class="kenmerk">H</span></div>`}</div>`, h };
 }
-/** Onder de tafel: de uitslag, of de knoppen terug/afronden/opgeven. */
-function onderPatience(s) {
-  return s.klaar ? `<div class="kaart uitslag"><h2>${s.opgegeven ? 'Opgegeven' : '🎉 Gewonnen!'}</h2>
-        <p class="muted">${s.opgegeven ? 'Deze ging niet meer. Nieuwe kansen!' : 'In ' + s.zetten + ' zetten' + (s.record ? ' · nieuw record!' : '')}</p>
-        <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="nieuw" data-n="${s.trek}">Nieuw potje</button></div></div>`
-      : `<div class="knoppen"><button data-a="terug" ${terug.length ? '' : 'disabled'}>↶ Terug</button>${P.autoKlaar(s) ? '<button data-a="afronden" style="background:var(--accent);color:var(--accent-ink)">✨ Afronden</button>' : ''}<button data-a="opgeven">Opgeven</button></div>`;
+/** Onderin beeld: de uitslag, of de vraag of je echt een ander potje wilt. */
+function bladPatience(s) {
+  if (vraag) return `<div class="onderblad" data-a="door"><div data-a="niets"><h2>Nieuw potje?</h2><p>Dit potje telt dan als opgegeven.</p><button class="btn" data-a="nieuw" data-n="${s.trek}">Nieuw potje</button><button class="btn quiet" data-a="opgeven">Opgeven</button><button class="btn quiet" data-a="door">Doorspelen</button></div></div>`;
+  return s.klaar ? `<div class="onderblad"><div><h2>${s.opgegeven ? 'Opgegeven' : '🎉 Gewonnen!'}</h2>
+        <p>${s.opgegeven ? 'Deze ging niet meer. Nieuwe kansen!' : 'In ' + s.zetten + ' zetten' + (s.record ? ' · nieuw record!' : '')}</p>
+        <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="nieuw" data-n="${s.trek}">Nieuw potje</button></div></div></div>` : '';
+}
+const klok = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+/** De knoppen onderin. Rechts trekken, want dat doe je het vaakst. Kan de rest vanzelf, dan komt Afronden op de plek van Nieuw. */
+function duimPatience(s) {
+  const af = P.autoKlaar(s), stok = s.stapel.length;
+  return `<div class="duim"><button data-a="menu">${IC.menu}Menu</button>${af ? `<button data-a="afronden" class="vol">${IC.klaar}Afronden</button>` : `<button data-a="vraag">${IC.nieuw}Nieuw</button>`}
+    <button data-a="terug" ${terug.length ? '' : 'disabled'}>${IC.undo}Terug</button><button data-a="trek" ${stok || s.open.length ? '' : 'disabled'}><span class="st">${stok ? '<i></i><i></i><i></i>' : '<b style="font-size:26px">↻</b>'}</span>${stok ? `Trekken · ${stok}` : 'Omdraaien'}</button></div>`;
+}
+/** De basis, de getrokken kaarten en de stapel. */
+function bovenrij(s, kw) {
+  const toon = s.open.slice(-(s.trek === 3 ? 3 : 1)), over = kw * .36, start = 2 * kw - (toon.length - 1) * over - kw;
+  return `${s.fund.map((F, f) => `<div class="plek" data-doel="f${f}" data-bron="${F.length ? 'f' + f : ''}">${F.length ? kaart(F[F.length - 1], 0, sel && sel.van === 'f' + f ? 'sel' : '') : `<span class="kenmerk">${SYM[f]}</span>`}</div>`).join('')}
+    <div class="plek" style="grid-column:span 2;border:0" data-bron="open">${toon.map((k, i) => `<div style="position:absolute;top:0;left:${start + i * over}px;width:${kw}px" ${i === toon.length - 1 ? 'data-bron="open"' : ''}>${kaart(k, 0, i === toon.length - 1 && sel && sel.van === 'open' ? 'sel' : '')}</div>`).join('')}</div>
+    <div class="plek" data-a="trek">${s.stapel.length ? `<button class="k dicht" style="top:0" data-a="trek" aria-label="Trekken"></button>` : `<span class="kenmerk">↻</span>`}</div>`;
+}
+/** Alles op tafel. De kaarten liggen laag, bij je duim; wordt een rij lang, dan schuift de tafel omhoog en daarna de rij in elkaar. */
+function tafelHTML(br, hoog) {
+  const s = S, gap = br < 380 ? 4 : 6, kw = (br - 6 * gap) / 7, kh = Math.min(kw * 1.5, hoog * .24), fs = Math.max(13, Math.round(Math.min(kw * .42, 34)));
+  const dicht = Math.max(5, kh * .11), vrij = hoog - kh - 14 - kh - 4, aantal = T => [T.filter(c => !c.op).length, Math.max(0, T.filter(c => c.op).length - 1)];
+  let open = Math.max(fs * 1.45, kh * .34);
+  for (const T of s.tab) { const [d, o] = aantal(T); if (o && d * dicht + o * open > vrij) open = Math.max(8, (vrij - d * dicht) / o); }
+  const kol = s.tab.map((T, t) => kolomHTML(T, t, { open, dicht, kh })), lang = Math.max(...kol.map(k => k.h)) + kh + 14;
+  const top = Math.max(0, Math.min(hoog * .2, hoog - lang - 4)), maat = `--gap:${gap}px;--fs:${fs}px;--kh:${kh}px`;
+  return `<div class="tafel" style="top:${top}px;${maat}"><div class="rij" style="margin-bottom:14px">${bovenrij(s, kw)}</div><div class="rij">${kol.map(k => k.html).join('')}</div></div>`;
 }
 function vSpel() {
-  const s = S, br = Math.min(window.innerWidth, 620) - 16, gap = br < 380 ? 4 : 6, kw = (br - 6 * gap) / 7, kh = kw * 1.4;
-  const fs = Math.max(11, Math.round(kw * .3)), dicht = Math.max(6, kh * .12), open = Math.max(16, kh * .3);
-  const toonOpen = s.open.slice(-(s.trek === 3 ? 3 : 1));
-  let top = `<div class="rij" style="--gap:${gap}px;--fs:${fs}px;--kh:${kh}px;align-items:start">
-    <div class="plek" data-a="trek">${s.stapel.length ? `<button class="k dicht" style="top:0" data-a="trek"></button>` : `<span class="kenmerk">↻</span>`}</div>
-    <div class="plek" style="grid-column:span 2;border:0" data-bron="open">${toonOpen.map((k, i) => `<div style="position:absolute;top:0;left:${i * kw * .32}px;width:${kw}px" ${i === toonOpen.length - 1 ? 'data-bron="open"' : ''}>${kaart(k, 0, i === toonOpen.length - 1 && sel && sel.van === 'open' ? 'sel' : '')}</div>`).join('')}</div>
-    ${s.fund.map((F, f) => `<div class="plek" data-doel="f${f}" data-bron="${F.length ? 'f' + f : ''}">${F.length ? kaart(F[F.length - 1], 0, sel && sel.van === 'f' + f ? 'sel' : '') : `<span class="kenmerk">${SYM[f]}</span>`}</div>`).join('')}
-  </div>`;
-  let kols = '';
-  let maxH = kh;
-  s.tab.forEach((T, t) => {
-    const { html, h } = kolomHTML(T, t, { open, dicht, kh });
-    maxH = Math.max(maxH, h);
-    kols += html;
-  });
-  const sec = Math.floor((s.klaar ? s.duur : Date.now() - t0) / 1000);
-  return `<div class="wrap">
-    <div class="top"><button class="back" data-a="menu">${IC.back} Patience</button><span class="muted">${s.trek === 3 ? 'Drie kaarten' : 'Eén kaart'}</span></div>
-    <div class="balk"><span>${s.zetten} zetten</span><span>${s.fund.reduce((a, F) => a + F.length, 0)}/52 op de basis</span><span>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</span></div>
-    ${top}
-    <div class="rij" style="--gap:${gap}px;--fs:${fs}px;--kh:${kh}px;align-items:start;min-height:${maxH + 10}px">${kols}</div>
-    ${onderPatience(s)}
-  </div>`;
+  const s = S;
+  return `<div class="spel"><div class="standbalk"><span>${s.zetten} ${s.zetten === 1 ? 'zet' : 'zetten'}</span><span id="tijd">${klok(s.klaar ? s.duur : Date.now() - t0)}</span><span>${s.fund.reduce((a, F) => a + F.length, 0)} van 52</span></div>
+    <div class="veld"></div>${duimPatience(s)}${bladPatience(s)}</div>`;
 }
-function render() { app.innerHTML = view === 'spel' && S ? vSpel() : vMenu(); }
+function render() {
+  const spel = view === 'spel' && S;
+  app.innerHTML = spel ? vSpel() : vMenu();
+  if (spel) { const v = app.querySelector('.veld'); v.innerHTML = tafelHTML(v.clientWidth, v.clientHeight); }
+}
 function schud(el) { if (!el) return; el.classList.remove('schud'); void el.offsetWidth; el.classList.add('schud'); }
 
 // Knoppen met data-a
 const KNOP = {
   exit() { slaOp(); W2.terug('../index.html#spellen'); },
-  nieuw(a) { nieuw(+a.dataset.n); },
+  nieuw(a) { vraag = false; nieuw(+a.dataset.n); },
+  vraag() { vraag = true; render(); },
+  door() { vraag = false; render(); },
+  niets() { /* tik op het blad zelf: niets doen */ },
   verder() { t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); },
-  menu() { slaOp(); view = 'menu'; render(); },
+  menu() { slaOp(); view = 'menu'; vraag = false; render(); },
   trek() { if (!S.klaar) zet('trek'); },
   terug() { if (terug.length) { S = terug.pop(); sel = null; slaOp(); render(); } },
   afronden() { afronden(); },
-  opgeven() { geefOp(); },
+  opgeven() { vraag = false; geefOp(); },
 };
 app.addEventListener('click', e => {
   const a = e.target.closest('[data-a]');
@@ -146,6 +158,6 @@ function kiesBron(b) {
 }
 window.addEventListener('resize', () => { if (view === 'spel') render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); });
-setInterval(() => { if (view === 'spel' && S && !S.klaar) { const el = app.querySelector('.balk span:last-child'); if (el) { const s = Math.floor((Date.now() - t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } } }, 1000);
-window.__w2back = function () { if (view !== 'menu') { slaOp(); view = 'menu'; render(); return true; } return false; };
+setInterval(() => { if (view === 'spel' && S && !S.klaar) { const el = document.getElementById('tijd'); if (el) el.textContent = klok(Date.now() - t0); } }, 1000);
+window.__w2back = function () { if (vraag) { KNOP.door(); return true; } if (view !== 'menu') { KNOP.menu(); return true; } return false; };
 render();

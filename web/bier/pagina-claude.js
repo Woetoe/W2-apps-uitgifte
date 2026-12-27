@@ -1,7 +1,7 @@
 // bier: foto's en advies via Claude, feedback en de smaakscoring (uit pagina.js; wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
 /* global $, BB, BC, BD, bewerkBier, cfg, ctx, D, data, directVoorIedereen, ervId, esc, HEX, ied, iedereen,
-   isBeheerder, kandidaten, KENM, kennisKaart, kennisNu, meedoen, naarAdvies, nu, pickFoto, publiceer, render,
+   isBeheerder, kandidaten, KENM, kennisKaart, kennisNu, meedoen, mijnWinkel, naarAdvies, nu, pickFoto, publiceer, render,
    renderKast, S, save, saveNu, sheet, stuurIedereen, sub, TESSA, toast, VK, voegToe, zetGerecht -- namen uit de andere scripts van deze pagina */
 /* exported bierErbij, feedback, gerechtFoto, kaartFotoClaude, renderScoring */
 /** Claude aan? Zo niet: uitleg en meteen kunnen aanzetten. */
@@ -30,31 +30,71 @@ async function metWachten(tekst, foto, vraag) {
   w.klaar();
   return { uit };
 }
-/** Recept-link plakken: het recept ophalen zoals in Recepten (alleen in de app) en naam + ingrediënten lezen. */
+/** Recept-link plakken: het recept ophalen zoals in Recepten (alleen in de app) en naam + ingrediënten lezen.
+    Ook: een recept kiezen uit Recepten, of de tekst van een recept plakken (zo kan het ook in de webversie). */
 async function receptLink() {
-  if (!(window.W2 && W2.page && W2.page.available())) {
-    await sheet('Recept-link', `<div class="muted">Een recept van een website ophalen kan alleen in de app op je telefoon${W2 && W2.inApp ? ' (met de nieuwste versie: Instellingen › Updates)' : ''}. Zet het recept eerst in Recepten (in de app), of typ hier de naam van het gerecht.</div>`,
-      [{ label: 'Oké', value: null }]).done;
-    return;
-  }
+  const kan = !!(window.W2 && W2.page && W2.page.available());
+  const recepten = await mijnRecepten();
   let plak = '';
-  try { plak = WebRecept.findUrl(await navigator.clipboard.readText()); } catch (e) { /* geen toegang tot het klembord: dan zelf plakken */ }
-  const r = await sheet('Recept-link', `<label class="f">Link naar het recept<input class="in" name="url" inputmode="url" placeholder="https://…" value="${esc(plak)}"></label>
-    <div class="muted small">Bijvoorbeeld van Allerhande, Jumbo of Leukerecepten. De app leest de naam en de ingrediënten en zoekt er een bier bij.</div>`,
-    [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Ophalen', value: 'ok', check: f => WebRecept.findUrl(f.url) ? '' : 'Plak een link die begint met https://' }]).done;
-  if (r.value !== 'ok') return;
-  const url = WebRecept.findUrl(r.form.url);
+  if (kan) { try { plak = WebRecept.findUrl(await navigator.clipboard.readText()); } catch (e) { /* geen toegang tot het klembord: dan zelf plakken */ } }
+  const s = sheet('Recept-link', `${kan ? `<label class="f">Link naar het recept<input class="in" name="url" inputmode="url" placeholder="https://…" value="${esc(plak)}"></label>
+    <div class="muted small">Bijvoorbeeld van Allerhande, Jumbo of Leukerecepten. De app leest de naam en de ingrediënten en zoekt er een bier bij.</div>`
+    : `<div class="notice">Een recept van een website ophalen kan alleen in de app op je telefoon${W2 && W2.inApp ? ' (met de nieuwste versie: Instellingen › Updates)' : ''}. Tip: zet het recept eerst in <b>Recepten</b> (in de app met de link), dan kies je het hier. Of plak de tekst van het recept.</div>`}
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      ${recepten.length ? `<button class="btn q wide" type="button" data-kies="rec">📖 Kies uit je Recepten (${recepten.length})</button>` : ''}
+      <button class="btn q wide" type="button" data-kies="tekst">📋 Tekst van het recept plakken</button></div>`,
+  kan ? [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Ophalen', value: 'ok', check: f => WebRecept.findUrl(f.url) ? '' : 'Plak een link die begint met https://' }]
+    : [{ label: 'Sluiten', value: null, kind: 'q' }]);
+  s.el.addEventListener('click', e => { const k = e.target.closest('[data-kies]'); if (k) s.close(k.dataset.kies); });
+  const r = await s.done;
+  if (r.value === 'rec') return kiesRecept(recepten);
+  if (r.value === 'tekst') return receptTekst();
+  if (r.value === 'ok') return haalRecept(WebRecept.findUrl(r.form.url));
+}
+/** Het recept achter de link ophalen (W2.page.get, zoals Recepten) en naar de herkenning van het gerecht. */
+async function haalRecept(url) {
   toast('Recept ophalen bij ' + (WebRecept.host(url) || 'de website') + '…', 45000);
   const res = await W2.page.get(url);
   toast('');
-  if (!res.status || res.status >= 400 || res.body == null) {
-    toast(WebRecept.host(url) + ': ' + (!res.status ? (res.fout || 'geen verbinding') : res.status === 403 || res.status === 429 ? 'de website laat de app niet binnen' : res.status === 404 ? 'de pagina bestaat niet' : 'fout ' + res.status), 5000);
-    return;
-  }
-  let rec;
-  try { rec = WebRecept.parse(res.body, res.url || url); } catch (e) { toast(e.message, 5000); return; }
-  zetGerecht(rec.titel, rec.ingr.join('. '));
-  toast(`${rec.titel}: ${rec.ingr.length} ingrediënten gelezen`, 3500);
+  const rec = S.receptUitPagina(res, url, WebRecept);
+  if (!rec.ok) return receptMislukt(rec.fout);
+  zetGerecht(rec.titel, rec.ing.join('. '));
+  toast(`${rec.titel}: ${rec.ing.length} ingrediënten gelezen`, 3500);
+}
+async function receptMislukt(fout) {
+  const r = await sheet('Recept niet opgehaald', `<div class="notice">${esc(fout)}</div>
+    <div class="muted small" style="margin-top:8px">Plak de tekst van het recept (de naam en de ingrediënten), dan zoekt de app er toch een bier bij.</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: '📋 Tekst plakken', value: 'tekst' }]).done;
+  if (r.value === 'tekst') receptTekst();
+}
+/** Tekst van een recept plakken: eerste regel de naam, daaronder de ingrediënten. */
+async function receptTekst() {
+  const r = await sheet('Tekst van het recept', `<label class="f">Plak het recept<textarea class="in" name="tekst" rows="8" placeholder="Pasta met zalm&#10;200 g zalm&#10;200 ml room&#10;1 citroen"></textarea></label>
+    <div class="muted small">De eerste regel is de naam van het gerecht, daaronder de ingrediënten.</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bier zoeken', value: 'ok', check: f => S.receptUitTekst(f.tekst).titel ? '' : 'Plak eerst de tekst van het recept' }], { focus: true }).done;
+  if (r.value !== 'ok') return;
+  const rec = S.receptUitTekst(r.form.tekst);
+  zetGerecht(rec.titel, rec.ing.join('. '));
+}
+/** Je recepten uit Recepten (alleen lezen), op naam. */
+async function mijnRecepten() {
+  try { return ((await D.idb('w2-recepten').all()) || []).filter(x => x && x.titel).sort((a, b) => a.titel.localeCompare(b.titel, 'nl')); } catch (e) { return []; }
+}
+async function kiesRecept(lijst) {
+  const s = sheet('Kies een recept', `<input class="in" id="zoekrec" placeholder="Zoek in je recepten" autocomplete="off">
+    <div class="list" id="recres" style="max-height:46vh;overflow:auto;gap:6px;margin-top:8px"></div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }], { focus: true });
+  const zoek = () => {
+    const q = S.norm($('#zoekrec', s.el).value);
+    $('#recres', s.el).innerHTML = lijst.map((x, i) => [x, i]).filter(([x]) => !q || S.norm(x.titel + ' ' + (x.ingr || []).join(' ')).includes(q)).slice(0, 40)
+      .map(([x, i]) => `<div class="row" data-rec="${i}"><div class="ico">🍲</div><div class="grow"><b>${esc(x.titel)}</b><span class="sub">${(x.ingr || []).length} ingrediënten</span></div></div>`).join('') || '<div class="muted small">Niets gevonden.</div>';
+  };
+  $('#zoekrec', s.el).addEventListener('input', zoek);
+  zoek();
+  s.el.addEventListener('click', e => { const r = e.target.closest('[data-rec]'); if (r) s.close(+r.dataset.rec); });
+  const r = await s.done;
+  const rec = typeof r.value === 'number' ? lijst[r.value] : null;
+  if (rec) zetGerecht(String(rec.titel).slice(0, 80), (rec.ingr || []).join('. '));
 }
 
 /** Foto van je gerecht → smaakprofiel. Heb jij (of Tessa) dit gerecht al eens bijgesteld, dan gaat dat voor. */
@@ -359,6 +399,10 @@ function renderScoring() {
 
     <h2>Geleerd van jou</h2>
     <div class="card">${geleerdLijst()}</div>
+
+    <h2>Bier kopen</h2>
+    <div class="card"><label class="f">Jouw speciaalbierwinkel<input class="in" id="winkel" maxlength="40" placeholder="Bijvoorbeeld Buurtbier" value="${esc(mijnWinkel())}" autocomplete="off"></label>
+      <div class="muted small">Staat bij "Beter bier om te kopen" achter speciaalbierwinkel. Alleen op deze telefoon, niet gedeeld.</div></div>
 
     <button class="btn danger wide" type="button" id="reset">Alles terug naar standaard</button>`;
 }

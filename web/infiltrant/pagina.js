@@ -17,8 +17,8 @@ function defaults() {
   return { scherm: 'setup', settings: { namen: [], auto: true, inf: 1, blanco: 0, stemwijze: 'wijzen', pakketten: ['alledaags', 'eten', 'dieren', 'nederland'],
     weetRol: false, geluid: true, trillen: true, eigen: '' }, gebruikt: [], stand: {}, potjes: 0, game: null };
 }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings || {}); return s; } } catch (e) { /* kapotte of lege opslag: standaard houden */ } return null; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* opslag vol of uit: niet erg */ } }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings || {}); return s; } } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } return null; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
 let S = load() || defaults();
 const ui = { dicht: false, fout: '', menu: false, stop: false, nul: false, tel: null, keus: -1, gezien: false, herzien: null, gokFout: '' };
 

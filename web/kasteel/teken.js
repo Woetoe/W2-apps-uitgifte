@@ -20,9 +20,10 @@
   const tint = (c, f) => root.W2KasteelDieren.tint(c, f);   // kleur lichter of donkerder (teken-dieren.js)
   const VLOER = {
     steen: ['#7d7f8c', '#737583'], marmer: ['#d9d3c7', '#cdc6b8'], gras: ['#5aa04a', '#519545'], hout: ['#a8743f', '#9b6a38'],
-    kerker: ['#4a4752', '#423f49'], tegel: ['#e6e1d6', '#3c3a44'], tapijt: ['#8a3a5a', '#7f3452'], ijs: ['#bfe6ff', '#acdcfa']
+    kerker: ['#4a4752', '#423f49'], tegel: ['#e6e1d6', '#3c3a44'], tapijt: ['#8a3a5a', '#7f3452'], straat: ['#b8a99a', '#ad9d8e'], ijs: ['#bfe6ff', '#acdcfa']
   };
   const WANDH = 2.6;
+  const buitenlucht = u => (u >= 8 && u < 17 ? ['#7dbde8', '#a9d18f'] : u >= 6 && u < 21 ? ['#4a4f8c', '#c98a6a'] : ['#141a3a', '#2b4a35']);
 
   // ------------------------------------------------------------------ hulpjes bij spelers en bewegen
   /** Nieuwe emote: onthoud wanneer hij begon en laat het weten (bv. voor het geluid van een scheetje). */
@@ -69,6 +70,7 @@
     const { cam, T } = cs;
     const ik = [...T.spelers.values()].find(s => s.ik);
     if (!(ik && cam.volg && performance.now() - cam.handmatig > 4000)) return;
+    if (cam.heel && cam.s <= cam.heel + .01) return;   // alles is al in beeld
     const [sx, sy] = W().naarScherm(ik.fx, ik.fy);
     const px = (sx - cam.x) * cam.s, py = (sy - cam.y) * cam.s;
     const mx = cs.bw * .3, my = cs.bh * .22;
@@ -170,7 +172,7 @@
   function zaalTeken(cs) {
     const { ballonnen, bordjes, cam, ctx, deurBordjes, dierPraat, disco, doelTegel, effectenTeken, meubel, midY, muren, naamkaartje, plekStippen, spookTeken, T, vloer, weerTeken } = cs;
     ctx.setTransform(cs.dpr * cam.s, 0, 0, cs.dpr * cam.s, cs.dpr * (cs.bw / 2 - cam.x * cam.s), cs.dpr * (midY() - cam.y * cam.s));
-    muren(); vloer();
+    if (T.zaal.huizen) root.W2KasteelDorpTeken.straat(cs); else { muren(); vloer(); }
     // platte dingen (tapijt) eerst
     for (const m of T.zaal.meubels) if (W().CAT[m.i] && W().CAT[m.i].plat) meubel(m);
     if (T.spook && W().CAT[T.spook.i].plat) spookTeken();
@@ -178,7 +180,7 @@
     plekStippen();
     doelTegel();
     dingenOpVolgorde(cs).forEach(x => x.f());
-    deurBordjes();
+    if (T.zaal.huizen) root.W2KasteelDorpTeken.bordjes(cs); else deurBordjes();
     bordjes();
     for (const s of T.spelers.values()) naamkaartje(s);
     for (const s of T.spelers.values()) ballonnen(s);
@@ -231,6 +233,11 @@
       cam.s = Math.max(.5, Math.min(1.25, Math.min(cs.bw / breed, (cs.bh - 250) / hoog)));
       const [mx, my] = W().naarScherm((z.w - 1) / 2, (z.h - 1) / 2);
       cam.x = mx; cam.y = my - WANDH * W().HZ / 2 + 10;
+      cam.heel = 0;
+      if (z.huizen) {   // de hele straat in beeld; op een klein scherm schuift hij mee als je loopt
+        const past = Math.min((cs.bw - 6) / 530, (cs.bh - 334) / 775);
+        cam.s = Math.max(.48, Math.min(1.15, past)); cam.x = 0; cam.y = 232; if (past >= .48) cam.heel = cam.s;
+      }
       cam.handmatig = 0;
       for (const s of T.spelers.values()) if (!s.ik) T.spelers.delete(s.id);
     },
@@ -291,7 +298,7 @@
     // ------------------------------------------------------------------ bewegen
     beweeg(cs, dt) {
       const { T } = cs;
-      const v = 3.4 * dt;
+      const v = (T.zaal && T.zaal.huizen ? 6.4 : 3.4) * dt;   // in de lange straat stap je flink door
       for (const s of T.spelers.values()) {
         if (s.pad.length) stapOpPad(T, s, v, dt);
         else s.stap = 0;
@@ -590,7 +597,8 @@
       if (T.zaal) { beweeg(dt); scharrel(dt); }
       ctx.setTransform(cs.dpr, 0, 0, cs.dpr, 0, 0);
       const bg = ctx.createLinearGradient(0, 0, 0, cs.bh);
-      bg.addColorStop(0, '#0d0e18'); bg.addColorStop(1, '#1a1530');
+      const lucht = T.zaal && T.zaal.huizen && buitenlucht(new Date().getHours());   // in het dorp zie je de lucht van dit uur
+      bg.addColorStop(0, lucht ? lucht[0] : '#0d0e18'); bg.addColorStop(1, lucht ? lucht[1] : '#1a1530');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, cs.bw, cs.bh);
       if (T.zaal) zaalTeken(cs);
       root.requestAnimationFrame(teken);
@@ -621,6 +629,8 @@
       const [tx, ty] = W().vanScherm(wx, wy);
       const m = raakMeubel(cs, wx, wy, tx, ty);
       if (m) return m;
+      const huis = T.zaal.huizen && root.W2KasteelDorpTeken.raakHuis(cs, wx, wy);
+      if (huis) return huis;
       const plat = T.zaal.meubels.find(m => W().CAT[m.i].plat && W().tegelsVan(m).some(([a, b]) => a === tx && b === ty));
       if (T.zaal.cel(tx, ty) !== ' ') return { soort: 'tegel', x: tx, y: ty, plat: plat || null };
       return null;

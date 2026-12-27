@@ -62,11 +62,25 @@ const dagWoord = d => (d < 0 ? 'geweest' : d === 0 ? 'vandaag' : d === 1 ? 'dag'
 const metPunt = t => (t ? ' · ' + esc(t) : '');
 /** Onderste knoppen van een formulier: nieuw = Annuleren, bestaand = prullenbak; daarna Bewaren met een controle. */
 const formKnoppen = (isNew, check) => (isNew ? [{ label: 'Annuleren', value: null, kind: 'q' }] : [{ label: icon('trash'), value: 'del', kind: 'danger' }]).concat([{ label: 'Bewaren', value: 'ok', check }]);
+/** Reizen, je judo-examen en je RAI-examen tellen hier vanzelf mee: [[datum, kaart]]. Ze worden alleen getoond, niet gedeeld;
+    je examens ziet dus alleen jij. */
+function uitAndere() {
+  const reis = (D.get('dash-reizen', []) || []).filter(r => r.van).map(r => ({ datum: r.van, tot: r.tot || r.van, naam: r.naam, emoji: r.emoji || '✈️', kleur: '#2ec4b6', href: '../reizen/index.html#' + r.id, bij: 'Reizen' }));
+  const ju = D.get('dash-judo', null) || {}, rai = D.get('dash-rai', null) || {};
+  const ex = [ju.examen && { datum: ju.examen, naam: 'Examen ' + ju.naam, emoji: '🥋', kleur: '#5b9bff', href: '../judo/index.html', bij: 'Judo, alleen jij ziet dit' },
+    rai.examen && { datum: rai.examen, naam: 'RAI-examen', emoji: '🎓', kleur: '#9d8cff', href: '../rai/index.html', bij: 'RAI, alleen jij ziet dit' }].filter(Boolean);
+  return reis.concat(ex).filter(x => (x.tot || x.datum) >= D.date.today()).map(x => {
+    const d = Math.max(0, D.date.days(x.datum)), nu = x.datum < D.date.today();
+    return [x.datum, `<a class="ev elders" href="${esc(x.href)}" style="--c:${UI.kleur(x.kleur)}"><div class="hd"><div class="num"><b>${nu ? '!' : dagGetal(d)}</b><span>${nu ? 'nu' : dagWoord(d)}</span></div>
+      <div class="t"><b>${esc(x.emoji)} ${esc(x.naam)}</b><span>${esc(D.date.nice(x.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span><span class="uit">Uit ${esc(x.bij)}</span></div><span class="muted">›</span></div></a>`];
+  });
+}
 function renderEvents() {
   const today = D.date.today();
   const up = data.events.filter(e => e.datum >= today).sort((a, b) => a.datum < b.datum ? -1 : 1);
   const past = data.events.filter(e => e.datum < today).sort((a, b) => a.datum > b.datum ? -1 : 1);
-  if (!data.events.length) {
+  const elders = uitAndere();
+  if (!data.events.length && !elders.length) {
     app.innerHTML = `<div class="empty"><b>Nog niets om af te tellen</b>Een judotoernooi, een feest, een concert. Met een lijstje van wat je nog moet regelen.<br><button class="btn" data-act="newev" type="button">${icon('plus')}Toevoegen</button></div>`;
     return;
   }
@@ -83,19 +97,20 @@ function renderEvents() {
         <div class="btns"><button class="btn q" data-edit="${esc(ev.id)}" type="button">${icon('edit')}Bewerken</button><button class="btn danger" data-del="${esc(ev.id)}" type="button">${icon('trash')}</button></div>
       </div></div>`;
   };
-  app.innerHTML = `<div class="list">${up.map(card).join('') || '<p class="muted">Niets meer gepland.</p>'}</div>` +
+  const komt = up.map(e => [e.datum, card(e)]).concat(elders).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(x => x[1]);
+  app.innerHTML = `<div class="list">${komt.join('') || '<p class="muted">Niets meer gepland.</p>'}</div>` +
     (past.length ? `<h2>Geweest</h2><div class="list" style="opacity:.7">${past.slice(0, 10).map(card).join('')}</div>` : '');
 }
 
 function renderJarigen() {
   if (!data.jarigen.length) {
-    app.innerHTML = `<div class="empty"><b>Nog geen verjaardagen</b>Zet ze erin, dan zie je op het overzicht wie er binnenkort jarig is en hoe oud ze worden.<br><button class="btn" data-act="newjr" type="button">${icon('plus')}Verjaardag toevoegen</button></div>`;
+    app.innerHTML = `<div class="empty"><b>Nog geen verjaardagen</b>Zet ze erin, dan zie je op de dag zelf groot op het overzicht en in de widget wie er jarig is.<br><button class="btn" data-act="newjr" type="button">${icon('plus')}Verjaardag toevoegen</button></div>`;
     return;
   }
   const list = data.jarigen.map(j => ({ j, nb: D.date.nextBirthday(j.datum) })).filter(x => x.nb).sort((a, b) => a.nb.date < b.nb.date ? -1 : 1);
   app.innerHTML = `<div class="list">${list.map(({ j, nb }) => {
     const d = D.date.days(nb.date);
-    return `<button class="row jr" data-jr="${esc(j.id)}" type="button"><span class="ico">${d === 0 ? '🎉' : '🎂'}</span><span class="grow"><b>${esc(j.naam)}</b><span class="sub">${esc(D.date.nice(nb.date, { weekday: 'short', day: 'numeric', month: 'long' }))}${nb.age ? ' · wordt ' + nb.age : ''}${(n => n ? ' · 💡 ' + n : '')(openIdeeen(j.naam).length)}</span></span><span class="end">${d === 0 ? '<span class="pill acc">vandaag</span>' : D.date.rel(d)}</span></button>`;
+    return `<button class="row jr" data-jr="${esc(j.id)}" type="button"><span class="ico">${d === 0 ? '🎉' : '🎂'}</span><span class="grow"><b>${esc(j.naam)}</b><span class="sub">${esc(D.date.nice(nb.date, { weekday: 'short', day: 'numeric', month: 'long' }))}${nb.age ? ' · wordt ' + nb.age : ''}${(n => n ? ' · 💡 ' + n : '')(openIdeeen(j.naam).length)}</span></span>${d === 0 ? '<span class="end"><span class="pill acc">vandaag</span></span>' : ''}</button>`;
   }).join('')}</div>`;
 }
 
@@ -109,7 +124,7 @@ function renderCadeaus() {
   app.innerHTML = `<p class="muted small" style="margin:0">Alleen op deze telefoon, niet gedeeld: cadeaus voor elkaar blijven een verrassing.</p>` + (namen.length ? namen.map(n => {
     const nb = jr[norm(n)], d = nb ? D.date.days(nb.date) : null;
     const list = cad.ideeen.filter(i => norm(i.voor) === norm(n)).sort((a, b) => Object.keys(STATUS_C).indexOf(a.status) - Object.keys(STATUS_C).indexOf(b.status));
-    return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font:800 18px var(--f-display)">🎁 ${esc(n)}</b>${d != null ? `<span class="pill${d <= 30 ? ' acc' : ''}">jarig ${esc(D.date.rel(d))}</span>` : ''}</div>
+    return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font:800 18px var(--f-display)">🎁 ${esc(n)}</b>${d != null ? `<span class="pill${d <= 30 ? ' acc' : ''}">${d === 0 ? 'vandaag jarig' : 'jarig ' + esc(D.date.nice(nb.date, { day: 'numeric', month: 'long' }))}</span>` : ''}</div>
       ${list.map(i => `<div class="check${i.status === 'gegeven' ? ' on' : ''}" data-cad="${esc(i.id)}"><span class="t"><b style="font-weight:700">${esc(i.tekst)}</b>${i.prijs || i.link || i.notitie ? `<span class="muted small" style="display:block">${esc([i.prijs ? '± €' + i.prijs : '', i.notitie].filter(Boolean).join(' · '))}${i.link ? ` · <a href="${esc(i.link)}" target="_blank" rel="noopener">link</a>` : ''}</span>` : ''}</span><span class="pill${i.status === 'gekocht' ? ' acc' : ''}">${STATUS_C[i.status]}</span></div>`).join('')}
       <div class="addline" style="margin-top:8px"><input class="in" data-addcad="${esc(n)}" placeholder="Nieuw idee voor ${esc(n)}" enterkeyhint="done"><button class="btn q" data-addcadbtn="${esc(n)}" type="button" aria-label="Toevoegen">${icon('plus')}</button></div></div>`;
   }).join('') : `<div class="empty"><b>Nog geen cadeau-ideeën</b>Hoor je iemand iets noemen? Schrijf het meteen op. Bij de verjaardag zie je dan wat je al had bedacht.<br><button class="btn" data-act="newcad" type="button">${icon('plus')}Idee toevoegen</button></div>`);

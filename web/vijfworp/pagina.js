@@ -327,6 +327,13 @@ function meldPotje() {
     return tot[ik] < max ? 'v' : tot.filter(t => t === max).length > 1 ? 'g' : 'w';
   });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !M || M.over || G.lostHost) return null;
+  const p = M.beurt, hier = M.spelers.map((s, i) => i).filter(i => M.spelers[i].type === 'human');
+  const samen = M.mode === 'local' && hier.length > 1;
+  return { p, ik: M.mode === 'net' ? G.myIndex() : samen ? null : hier[0], naam: M.spelers[p].name, cpu: isCpu(p), mensen: M.mode === 'net' || samen, spel: M.gid };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'game' && M ? vGame() : view === 'host' ? vHost() : view === 'join' ? vJoin() : view === 'localsetup' ? vLocalSetup() : vHome();
@@ -335,6 +342,7 @@ function render() {
     if (inner) html += `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${inner()}</div></div>`;
   }
   window.W2Spel.metFocus(app, html);
+  window.W2Beurt.toon(beurtNu());
 }
 function startCpu() {
   const sp = [{ name: G.myName() || 'Jij', type: 'human' }];

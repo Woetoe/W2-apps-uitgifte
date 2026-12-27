@@ -7,7 +7,7 @@
    schemas, scherm: writable, setTekst, sheet, SP, spierVelden, staaf, startSheet, subOk, tab: writable,
    techPills, thema, tijd, tipsKaart, toast, trainingRij, trs, uid, vanaf, vandaag, zetInstel, zetThema -- namen uit de andere scripts van deze pagina */
 /* exported bezigId, instellingen, inzichten, lichaam, oefScherm, progressie, schemaScherm, scherm, tab,
-   trainingen */
+   trainingen, weegUitAdres */
 // ================================================================= TRAININGEN (historie en schema's)
 function trainingen() {
   const alle = trs().reverse(), a = actief();
@@ -276,7 +276,7 @@ function metingenRest(m, v) {
     const ks = [['taille', 'Taille'], ['borst', 'Borst'], ['arm', 'Arm'], ['been', 'Been'], ['heup', 'Heup']].filter(([k]) => om.some(x => F.num(x[k]) > 0));
     h += `<h2>Omvang <small>cm</small></h2><div class="card">${lijn(ks.map(([k, n], i) => ({ naam: n, kleur: KLEUR[i % KLEUR.length], punten: om.filter(x => F.num(x[k]) > 0 && x.datum >= v).map(x => ({ x: x.datum, y: F.num(x[k]), t: datum(x.datum) + ': ' + n.toLowerCase() + ' ' + F.fmt(F.num(x[k]), 1) + ' cm' })) })), { legenda: true })}</div>`;
   }
-  h += `<h2>Alle metingen</h2><div class="card"><table class="tabel">${m.slice().reverse().slice(0, 60).map(x => `<tr><td>${datum(x.datum)} <span class="muted small">${tijd(x.datum)}</span>${x.training ? ' <span class="muted small">· training</span>' : ''}</td><td class="r"><b>${F.fmt(x.kg, 1)} kg</b>${['taille', 'borst', 'arm', 'been', 'heup'].filter(k => F.num(x[k])).map(k => `<br><small class="muted">${k} ${F.fmt(F.num(x[k]), 1)}</small>`).join('')}</td><td class="r"><button class="ib2" type="button" data-mweg="${esc(x.id)}" aria-label="Verwijderen">${icon('trash')}</button></td></tr>`).join('')}</table></div>`;
+  h += `<h2>Alle metingen</h2><div class="card"><table class="tabel">${m.slice().reverse().slice(0, 60).map(x => `<tr><td>${datum(x.datum)} <span class="muted small">${tijd(x.datum)}</span>${x.training ? ' <span class="muted small">· training</span>' : x.bron === 'weegschaal' ? ' <span class="muted small">· ⚖️ weegschaal</span>' : ''}</td><td class="r"><b>${F.fmt(x.kg, 1)} kg</b>${F.num(x.vet) ? `<br><small class="muted">vet ${F.fmt(F.num(x.vet), 1)}%</small>` : ''}${['taille', 'borst', 'arm', 'been', 'heup'].filter(k => F.num(x[k])).map(k => `<br><small class="muted">${k} ${F.fmt(F.num(x[k]), 1)}</small>`).join('')}</td><td class="r"><button class="ib2" type="button" data-mweg="${esc(x.id)}" aria-label="Verwijderen">${icon('trash')}</button></td></tr>`).join('')}</table></div>`;
   return h;
 }
 function lichaam() {
@@ -287,7 +287,8 @@ function lichaam() {
   let h = `<div class="card acc"><b>Gewicht invoeren</b>
       <div class="grid2" style="margin-top:10px"><label class="f">Kilogram<input class="in" id="lkg" inputmode="decimal" placeholder="${laatst ? inv(laatst.kg) : 'bv. 82,4'}"></label><label class="f">Wanneer<input class="in" type="datetime-local" id="ldt" value="${dtLocal(nu())}"></label></div>
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-weight:700">Omvang meten (optioneel, cm)</summary><div class="grid2" style="margin-top:10px">${[['taille', 'Taille'], ['borst', 'Borst'], ['arm', 'Arm'], ['been', 'Been'], ['heup', 'Heup']].map(([k, n]) => `<label class="f">${n}<input class="in" data-om="${k}" inputmode="decimal"></label>`).join('')}</div></details>
-      <button class="btn wide" type="button" id="lsave" style="margin-top:12px">Opslaan</button></div>`;
+      <button class="btn wide" type="button" id="lsave" style="margin-top:12px">Opslaan</button>
+      ${D.inApp ? '' : '<button class="btn q wide" type="button" id="lweeg" style="margin-top:8px">⚖️ Van je weegschaal (iPhone)</button>'}</div>`;
   h += periodeChips();
   if (!m.length) h += '<div class="empty"><b>Nog geen metingen</b>Vul hierboven je gewicht in, of bij een training onder Vóór de training.</div>';
   else h += gewichtHTML(m, inP, wk, mnd, laatst) + krachtTegenGewicht(inP, v) + metingenRest(m, v);
@@ -296,6 +297,7 @@ function lichaam() {
   main.onclick = async e => {
     const w = e.target.closest('[data-mweg]');
     if (w && await bevestig('Deze meting verwijderen?', 'Verwijderen', true)) { DB.del('metingen', w.dataset.mweg); }
+    if (e.target.closest('#lweeg')) weegUitleg();
   };
   $('#lsave').onclick = () => {
     const k = F.num($('#lkg').value), t = new Date($('#ldt').value).getTime();
@@ -350,6 +352,7 @@ function instellingen() {
       <label class="f">Weergave<div class="seg" id="sth">${[['auto', 'Automatisch'], ['donker', 'Donker'], ['licht', 'Licht']].map(([k, n]) => `<button type="button" data-t="${k}" class="${thema() === k ? 'on' : ''}">${n}</button>`).join('')}</div></label>
       <button class="btn q wide" type="button" id="sxls">${icon('download')}Exporteren naar Excel</button>
       <button class="btn q wide" type="button" id="simp">📋 Logboek plakken (importeren)</button>
+      <button class="btn q wide" type="button" id="sweeg">⚖️ Weegschaal koppelen (iPhone)</button>
       <div class="card"><b>Jouw fitnesscode</b><p class="muted small" style="margin:4px 0 10px">Dit is je account. Alles staat versleuteld in je eigen database (Firebase); met deze code zie je hetzelfde in de webversie op je iPhone of laptop, of op een nieuwe telefoon. Deel hem met niemand.</p>
         <div class="codebox">${esc(DB.prettyCode(DB.code))}</div>
         <div class="btns"><button class="btn q" type="button" id="scopy">${icon('copy')}Kopiëren</button><button class="btn q" type="button" id="skoppel">Andere code</button></div>
@@ -370,23 +373,87 @@ function instellingen() {
     const gs = e.target.closest('[data-gs]'); if (gs) { zetInstel({ geslacht: gs.dataset.gs }); $$('#sgs [data-gs]', sh.el).forEach(b => b.classList.toggle('on', b === gs)); render(); return; }
     const t = e.target.closest('[data-t]'); if (t) { zetThema(t.dataset.t); $$('#sth [data-t]', sh.el).forEach(b => b.classList.toggle('on', b === t)); return; }
     if (e.target.closest('#scopy')) return kopieerCode();
-    const k = e.target.closest('#ssubs, #sxls, #simp, #skoppel');
+    const k = e.target.closest('#ssubs, #sxls, #simp, #skoppel, #sweeg');
     if (k) { sh.close(null); return INSTEL_DOOR[k.id](); }
   });
 }
 /** Knoppen in de instellingen die het blad sluiten en iets anders openen. */
-const INSTEL_DOOR = { ssubs: () => eigenSubsSheet(), sxls: () => exporteer(), simp: () => importeer(), skoppel: () => andereCode() };
+const INSTEL_DOOR = { ssubs: () => eigenSubsSheet(), sxls: () => exporteer(), simp: () => importeer(), skoppel: () => andereCode(), sweeg: () => weegUitleg() };
+
+// ================================================================= WEEGSCHAAL (idee van Robin)
+// Fitdays zet je gewicht in Apple Gezondheid; een webpagina kan daar niet bij. Een Opdracht op de iPhone wel: die opent
+// fitness/index.html#gewicht=82.4 en dan zet Fitness het hier als meting neer (rekenwerk in weegschaal.js).
+const WEB_FITNESS = 'https://woetoe.github.io/W2-apps-uitgifte/web/fitness/index.html';
+/** Het adres van deze pagina in de webversie (zo klopt het altijd); in de app het vaste adres van de webversie. */
+const weegAdres = () => (D.inApp ? WEB_FITNESS : location.href.split(/[?#]/)[0]) + '#gewicht=';
+/** Bij het openen: staat er een gewicht in het adres? Dan opslaan, uit het adres halen en Lichaam laten zien. */
+function weegUitAdres() {
+  const W = window.FitWeeg, m = W && W.uitAdres(location.hash, location.search, nu());
+  if (!m) return;
+  history.replaceState(null, '', W.schoonAdres(location.pathname, location.search, '') + '#lichaam');
+  tab = 'lichaam'; scherm = null;
+  if (m.fout != null) { toast('⚖️ Geen geldig gewicht in de link ("' + String(m.fout).slice(0, 24) + '"). Kijk de Opdracht na (tandwiel › Weegschaal koppelen).', 6000); return; }
+  // nieuwe browser zonder gegevens (de Opdracht opent Safari, niet de app op je beginscherm): eerst vragen
+  if (!DB.cfg || (!trs().length && !mets().length)) { weegNieuw(m); return; }
+  weegZet(m);
+}
+const weegTekst = m => F.fmt(m.kg, 1) + ' kg' + (m.vet != null ? ' (vet ' + F.fmt(m.vet, 1) + '%)' : '');
+function weegZet(m) {
+  const dag = F.dagKey(m.datum) === vandaag() ? '' : ' (' + datum(m.datum) + ')';
+  const al = window.FitWeeg.dubbel(mets(), m);
+  if (al) {
+    if (m.vet != null && !F.num(al.vet)) DB.put('metingen', al.id, Object.assign({}, al, { vet: m.vet }));
+    toast('⚖️ ' + F.fmt(m.kg, 1) + ' kg stond al bij je metingen' + (dag || ' van vandaag'), 4500);
+    return;
+  }
+  DB.put('metingen', window.FitWeeg.meetId(m), Object.assign({ datum: m.datum, kg: m.kg, bron: 'weegschaal' }, m.vet != null ? { vet: m.vet } : {}));
+  toast('⚖️ ' + weegTekst(m) + ' van je weegschaal opgeslagen' + dag, 4500);
+}
+async function weegNieuw(m) {
+  const r = await sheet('⚖️ Gewicht van je weegschaal', `<div class="codebox">${esc(weegTekst(m))}</div>
+      <p class="muted small" style="margin:10px 0 0">In deze browser staan nog geen Fitness-gegevens. Gebruik je Fitness al op je telefoon of als app op je beginscherm? Koppel dan eerst je fitnesscode (staat bij het tandwiel), anders komt dit gewicht in een nieuw, leeg account.</p>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Code koppelen', value: 'code', kind: 'q' }, { label: 'Opslaan', value: 'ok' }]).done;
+  if (!r || !r.value) return;
+  if (r.value === 'code' && !(await andereCode())) return weegNieuw(m);
+  weegZet(m);
+}
+/** Uitleg: een Opdracht maken die het laatste gewicht uit Gezondheid naar Fitness stuurt. */
+function weegUitleg() {
+  const adres = weegAdres();
+  const s = sheet('⚖️ Weegschaal koppelen (iPhone)', `
+      ${D.inApp ? '<div class="notice">Dit is voor de <b>iPhone</b> (webversie in Safari). Op Android vul je je gewicht in bij Lichaam. Stuur Robin of wie het wil gebruiken het adres hieronder.</div>' : ''}
+      <p class="muted small" style="margin:0">Je weegschaal-app (bv. Fitdays) zet je gewicht in Apple Gezondheid. Een webpagina kan Gezondheid niet lezen, een <b>Opdracht</b> wel: die stuurt je laatste gewicht met één tik naar Fitness.</p>
+      <div class="card weeg"><b>Het adres voor de Opdracht</b><div class="adres" id="wadres">${esc(adres)}</div>
+        <button class="btn q wide" type="button" id="wcopy">${icon('copy')}Adres kopiëren</button></div>
+      <ol class="stappen">
+        <li>Open de app <b>Opdrachten</b> (Shortcuts) en tik op <b>＋</b>.</li>
+        <li>Voeg de actie <b>Zoek naar gezondheidsgegevens</b> toe (Find Health Samples). Kies <b>Gewicht</b>, sorteer op <b>Begindatum</b>, <b>Nieuwste eerst</b>, en zet <b>Limiet</b> aan op <b>1</b>.</li>
+        <li>Voeg de actie <b>Open URL's</b> toe. Plak het adres hierboven en zet er direct achter de variabele <b>Gezondheidsgegevens</b>. Tik op die variabele en kies <b>Waarde</b>.</li>
+        <li>Noem de opdracht bv. <b>Weegschaal</b> en tik op <b>Gereed</b>. Eerste keer: geef toestemming voor Gezondheid.</li>
+      </ol>
+      <div class="card"><b>Tip: één tik of vanzelf</b><div class="small" style="margin-top:4px;line-height:1.5">Zet hem op je beginscherm (tik op de naam bovenaan › <b>Zet op beginscherm</b>). Of laat hem vanzelf lopen: Opdrachten › <b>Automatisering</b> › ＋ › <b>App</b> › Fitdays › <b>Is gesloten</b> › <b>Voer direct uit</b> › kies Weegschaal. Dan opent Fitness na het wegen met je nieuwe gewicht.</div></div>
+      <details class="card"><summary>Extra: datum en vetpercentage</summary><div class="small" style="margin-top:8px;line-height:1.5">
+        <p style="margin:0 0 6px"><b>Datum</b> (aanrader bij een automatisering): zet achter de waarde <b>&amp;datum=</b> met de variabele Gezondheidsgegevens › <b>Begindatum</b> (datumnotatie ISO 8601). Dan komt een oude weging niet bij vandaag.</p>
+        <p style="margin:0 0 6px"><b>Vetpercentage:</b> nog een actie Zoek naar gezondheidsgegevens met <b>Vetpercentage</b>, en in het adres <b>&amp;vet=</b> met die Waarde.</p>
+        <p style="margin:0">Voorbeeld: <span class="adres-klein">…/fitness/index.html#gewicht=82,4&amp;vet=18,2&amp;datum=2026-12-27</span></p></div></details>
+      <p class="muted small" style="margin:0">Twee keer hetzelfde gewicht op één dag telt als één meting. Gebruik je Fitness als app op je beginscherm? Een Opdracht opent Safari: zet daar één keer je fitnesscode (tandwiel › Andere code), dan zie je overal hetzelfde.</p>`,
+  [{ label: 'Sluiten', value: null, kind: 'q' }]);
+  $('#wcopy', s.el).onclick = async () => {
+    try { await navigator.clipboard.writeText(adres); toast('Adres gekopieerd'); } catch (x) { toast('Houd het adres ingedrukt om te kopiëren'); }
+  };
+}
 async function kopieerCode() {
   try { await navigator.clipboard.writeText(DB.prettyCode(DB.code)); toast('Code gekopieerd'); } catch (x) { toast('Houd de code ingedrukt om te kopiëren'); }
 }
 async function andereCode() {
   const r = await sheet('Code van een ander apparaat', `<p class="muted" style="margin:0">Plak de fitnesscode van je telefoon (Fitness › tandwiel). Daarna zie je hier dezelfde trainingen. Wat op dit apparaat stond onder de huidige code blijft in Firebase bewaard bij die code.</p><input class="in" name="code" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" autocapitalize="characters"><p class="muted small" style="margin:0">Huidige code: ${esc(DB.prettyCode(DB.code))}</p>`,
     [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Koppelen', value: 'ok' }], { focus: true }).done;
-  if (r.value !== 'ok') return;
-  try { toast('Bezig…', 8000); const n = await DB.koppel(r.form.code); toast(n + ' training' + (n === 1 ? '' : 'en') + ' gevonden'); bezigId = null; render(); }
+  if (r.value !== 'ok') return false;
+  try { toast('Bezig…', 8000); const n = await DB.koppel(r.form.code); toast(n + ' training' + (n === 1 ? '' : 'en') + ' gevonden'); bezigId = null; render(); return true; }
   catch (e) {
-    if (e.leeg && await bevestig('Bij deze code staat nog niets. Toch deze code gebruiken (bv. om opnieuw te beginnen)?', 'Gebruiken')) { await DB.koppel(r.form.code, { leegMag: true }); render(); }
+    if (e.leeg && await bevestig('Bij deze code staat nog niets. Toch deze code gebruiken (bv. om opnieuw te beginnen)?', 'Gebruiken')) { await DB.koppel(r.form.code, { leegMag: true }); render(); return true; }
     else if (!e.leeg) toast(e.message, 4000);
+    return false;
   }
 }
 // Logboek uit je notities plakken (idee van Robin): eerst laten zien wat er herkend is, pas daarna bewaren.

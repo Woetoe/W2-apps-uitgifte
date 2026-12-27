@@ -155,6 +155,7 @@ function vijandLijf(c, e, w) {
 function vijandVuurEnSterren(c, e, bob, tt) {
   const r = B.VIJANDEN[e.v].r;
   if (e.brandT > 0) for (let i = 0; i < 3; i++) { const fx = e.x - r * 0.5 + ((tt * 37 + i * 13) % 1) * r, fy = e.y + bob - ((tt * 3 + i * 0.33) % 1) * r; c.fillStyle = i % 2 ? 'rgba(255,200,60,.9)' : 'rgba(255,110,30,.9)'; c.beginPath(); c.ellipse(fx, fy, 2.4, 3.6, 0, 0, 7); c.fill(); }
+  if (e.natT > 0) for (let i = 0; i < 3; i++) { const v = (tt * 1.6 + i * 0.33) % 1; c.fillStyle = `rgba(110,190,255,${0.95 - v * 0.7})`; c.beginPath(); c.ellipse(e.x + (i - 1) * r * 0.6, e.y + bob - r * 0.5 + v * r * 1.4, 1.7, 2.6, 0, 0, 7); c.fill(); }
   if (e.verdoof > 0) { c.fillStyle = '#ffe36a'; for (let i = 0; i < 3; i++) { const h = tt * 5 + i * 2.1; c.beginPath(); c.arc(e.x + Math.cos(h) * r * 0.8, e.y - r - 3 + Math.sin(h) * 3 + bob, 2, 0, 7); c.fill(); } }
 }
 /** Slijmpje: zelf getekend in plaats van een emoji. */

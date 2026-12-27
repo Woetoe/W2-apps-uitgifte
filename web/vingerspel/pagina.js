@@ -6,7 +6,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem('vingerspel') || 'null');
     if (saved && typeof saved === 'object') Object.assign(settings, saved);
-  } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+  } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }
   const save = () => { try { localStorage.setItem('vingerspel', JSON.stringify(settings)); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
 
   // ---------- colors ----------

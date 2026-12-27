@@ -456,13 +456,21 @@ function focusTerug(keep) {
   el.focus();
   try { el.setSelectionRange(keep.pos, keep.pos); } catch (e) { /* oude WebView: niet erg */ }
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.over || verbindingWeg()) return null;
+  const p = G.turn, samen = G.mode !== 'net' && humansHere() > 1;
+  return { p, ik: G.mode === 'net' ? me() : samen ? null : G.players.findIndex(q => q.type === 'human'), naam: G.players[p].name, cpu: isCpuNow(p),
+    mensen: G.mode === 'net' || samen, stil: ui.cover, spel: G.gid };
+}
 function render() {
 window.W2Spel.veilig(meldPotje, 'scores bijwerken');
-if (view === 'game' && G) { renderSpel(); return; }
+if (view === 'game' && G) { renderSpel(); window.W2Beurt.toon(beurtNu()); return; }
 const html = lobbyScherm() + sheetHTML();
 const keep = invoerFocus();
 const sc = document.scrollingElement, sy = sc ? sc.scrollTop : 0;
 app.innerHTML = html;
 if (sc) sc.scrollTop = sy;
 focusTerug(keep);
+window.W2Beurt.toon(null);
 }

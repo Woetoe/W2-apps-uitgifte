@@ -1,6 +1,7 @@
 /* W2 Apps — Filmscore: de cijfers van IMDb, Rotten Tomatoes en Metacritic in één keer (idee van Julian).
    Gegevens komen van OMDb (omdbapi.com): via het tussenstation van Wouter (code W2AI:… uit Instellingen › Claude)
-   of met een eigen gratis OMDb-sleutel. Dit bestand: het rekenwerk (ook voor de tests in node). */
+   of met een eigen gratis OMDb-sleutel. Ontbreekt Rotten Tomatoes of Metacritic daar, dan vullen we aan uit Wikidata.
+   Dit bestand: het rekenwerk (ook voor de tests in node). */
 (function (root) {
   'use strict';
 
@@ -97,7 +98,70 @@
     return e || 'Er ging iets mis (' + status + ').';
   }
 
-  const api = { cijfers, samen, oordeel, oneens, kort, leesZoek, titel, imdbUrl, rtUrl, foutTekst, SOORT };
+  // ------------------------------------------------------------------ aanvulling uit Wikidata
+  // OMDb heeft bij series en nieuwere films vaak geen Rotten Tomatoes (en soms geen Metacritic). Wikidata (open gegevens,
+  // mag vanuit de browser) heeft ze vaak wel: eigenschap P444 'review score' met P447 'review score by' = Rotten Tomatoes
+  // (Q105584) of Metacritic (Q150248), P585 de datum en P459 het soort score. We zoeken op het IMDb-nummer (P345).
+  const WD_RT = 'Q105584', WD_MC = 'Q150248';
+  const WD_SPARQL = 'https://query.wikidata.org/sparql';
+  const imdbOk = id => /^tt\d{5,10}$/.test(String(id || ''));
+  /** De SPARQL-vraag voor één IMDb-nummer. */
+  function wikidataVraag(id) {
+    if (!imdbOk(id)) throw new Error('geen IMDb-nummer');
+    return 'SELECT ?score ?door ?datum ?methode WHERE {\n' +
+      '  ?film wdt:P345 "' + id + '"; p:P444 ?st.\n' +
+      '  ?st ps:P444 ?score; pq:P447 ?door; wikibase:rank ?rang.\n' +
+      '  FILTER(?door IN (wd:' + WD_RT + ', wd:' + WD_MC + ') && ?rang != wikibase:DeprecatedRank)\n' +
+      '  OPTIONAL { ?st pq:P585 ?datum. }\n' +
+      '  OPTIONAL { ?st pq:P459 ?m. ?m rdfs:label ?methode. FILTER(LANG(?methode) = "en") }\n' +
+      '}';
+  }
+  const wikidataUrl = id => WD_SPARQL + '?format=json&query=' + encodeURIComponent(wikidataVraag(id));
+  /** Eén waarde: Rotten Tomatoes alleen als percentage ('88%'; niet het gemiddelde '7.6/10'), Metacritic als '75/100'
+      of los getal. Publieks-/gebruikersscores tellen niet (wij tonen het oordeel van critici). */
+  function wdWaarde(soort, tekst, methode) {
+    if (/audience|popcorn|user|verified/i.test(methode || '')) return null;
+    const t = String(tekst || '').trim();
+    let m = null;
+    if (soort === 'rt') m = /^(\d{1,3}(?:[.,]\d+)?)\s*%$/.exec(t);
+    else m = /^(\d{1,3})\s*(?:\/\s*100)?$/.exec(t);
+    if (!m) return null;
+    const n = Math.round(parseFloat(m[1].replace(',', '.')));
+    return n >= 0 && n <= 100 ? n : null;
+  }
+  /** Het SPARQL-antwoord (JSON) → {rt, mc}: per site de nieuwste geldige score (P585), null als hij ontbreekt. */
+  function uitWikidata(j) {
+    const r = { rt: null, mc: null }, wanneer = { rt: null, mc: null };
+    const rijen = (j && j.results && j.results.bindings) || [];
+    for (const b of rijen) {
+      const door = String((b.door && b.door.value) || '').split('/').pop();
+      const soort = door === WD_RT ? 'rt' : door === WD_MC ? 'mc' : '';
+      if (!soort) continue;
+      const v = wdWaarde(soort, b.score && b.score.value, b.methode && b.methode.value);
+      if (v == null) continue;
+      const d = (b.datum && b.datum.value) || '';
+      if (wanneer[soort] == null || d > wanneer[soort]) { r[soort] = v; wanneer[soort] = d; }
+    }
+    return r;
+  }
+  /** Ophalen bij Wikidata. fetchFn = fetch (in de tests een nep). Geeft {rt, mc}; gooit bij een netwerkfout. */
+  async function haalWikidata(id, fetchFn, signal) {
+    const r = await fetchFn(wikidataUrl(id), { signal });
+    if (!r.ok) throw new Error('Wikidata gaf fout ' + r.status);
+    return uitWikidata(await r.json());
+  }
+  /** Moet deze titel nog langs Wikidata? (RT of Metacritic ontbreekt en we keken nog niet.) */
+  const wikidataNodig = d => Boolean(d && d.c && imdbOk(d.id) && !d.wd && (d.c.rt == null || d.c.mc == null));
+  /** Titel aangevuld met wat OMDb niet had; c.via zegt welke cijfers uit Wikidata komen. d.wd = wanneer gekeken. */
+  function aanvullen(d, wd, nu) {
+    const c = Object.assign({}, d.c), via = Object.assign({}, c.via || {});
+    ['rt', 'mc'].forEach(k => { if (c[k] == null && wd && wd[k] != null) { c[k] = wd[k]; via[k] = 'wikidata'; } });
+    if (Object.keys(via).length) c.via = via;
+    return Object.assign({}, d, { c, s: samen(c), wd: nu || Date.now() });
+  }
+
+  const api = { cijfers, samen, oordeel, oneens, kort, leesZoek, titel, imdbUrl, rtUrl, foutTekst, SOORT,
+    wikidataVraag, wikidataUrl, uitWikidata, haalWikidata, wikidataNodig, aanvullen };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.FILM = api;
 })(typeof window !== 'undefined' ? window : globalThis);

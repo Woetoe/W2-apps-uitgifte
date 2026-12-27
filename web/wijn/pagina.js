@@ -422,10 +422,17 @@ function onlineVenster(info) {
   if (!info || !(info.vanaf || info.tot)) return '';
   return `<div class="muted small">Online: op dronk ${info.vanaf ? 'vanaf ' + info.vanaf : ''} ${info.tot ? 'tot ' + info.tot : ''}.</div>`;
 }
+/** Laatste fles op: als voorstel naar de boodschappenlijst; toch weer een fles erbij: het voorstel weer weg. */
+function leegOfNiet(w, voor, na) {
+  const x = { tekst: [w.producent && !Wn.N(w.naam).includes(Wn.N(w.producent)) ? w.producent : '', w.naam].filter(Boolean).join(' '), van: 'wijn' }, stand = ((D.get('voorraad', null) || {}).inst || {}).opLijst;
+  if (voor > 0 && !na) { if (W2Stroom.isLeeg(window.Samen, x, stand, D.date.today())) toast('🛒 Laatste fles op: staat als voorstel op de boodschappenlijst', 3500); }
+  else if (!voor && na > 0) W2Stroom.tochNietLeeg(window.Samen, x, D.date.today());
+}
 function tel(w, d) {
   w.kelder = Object.assign({ aantal: 0 }, w.kelder);
-  w.kelder.aantal = Math.max(0, (w.kelder.aantal || 0) + d);
-  w.t = Date.now(); bewaar();
+  const voor = w.kelder.aantal || 0;
+  w.kelder.aantal = Math.max(0, voor + d);
+  w.t = Date.now(); bewaar(); leegOfNiet(w, voor, w.kelder.aantal);
 }
 
 // ---------------------------------------------------------------- navigatie en tikken

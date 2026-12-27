@@ -1,0 +1,57 @@
+/* W2 Apps — de kaarttafel (kaarttafel.js): FreeCell, TriPeaks en Veertig Rovers. Elk spel kiest zelf zijn kleuren (:root op de pagina).
+   De knoppen onderin (.duim), de stand (.standbalk) en het blad (.onderblad) staan in w2game.css. */
+:root{--accent:#f2c230;--accent-ink:#2a2000;--good:#6fd16a;--bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif;--f-body:"Figtree",system-ui,sans-serif;color-scheme:dark}
+body{background:radial-gradient(circle at 50% 20%,var(--laken),var(--laken-2) 70%,var(--laken-3));color:var(--text);font:16px/1.5 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100%}
+.wrap{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:10px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(8px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.kaart{background:#0008;border:1px solid var(--line);border-radius:16px;padding:14px}
+.niv{display:flex;flex-direction:column;gap:8px}
+.niv button{display:flex;justify-content:space-between;align-items:center;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:58px}
+.niv b{font-size:17px}.niv span{color:var(--muted);font-size:14px}
+.uitleg{font-size:15px;color:var(--muted)}
+.uitleg li{margin:4px 0}
+/* het spel vult het hele scherm: staand met de knoppen onderaan bij je duim, liggend aan de zijkant */
+body.speelt{overflow:hidden;touch-action:none}
+.spel{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:6px;
+  padding:calc(env(safe-area-inset-top,0px) + 6px) max(4px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 4px) max(4px,env(safe-area-inset-left,0px))}
+.standbalk{margin:0 -4px}
+.veld{position:relative;min-height:0}
+.bord{position:absolute;inset:0;touch-action:none}
+/* elke kaart is en blijft hetzelfde blokje: verandert zijn plek, dan schuift hij er vanzelf heen */
+.plek,.k{position:absolute;left:0;top:0;width:var(--kw);height:var(--kh);border-radius:calc(var(--kw)*.13);transform-origin:0 0;touch-action:none}
+.plek{border:2px dashed #ffffff40;display:grid;place-items:center;font-size:calc(var(--kw)*.6);color:#ffffff59}
+.k{background:#fffdf7;color:#15171c;box-shadow:0 -1px 0 #0003,0 1px 3px #0008;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.3,1);will-change:transform}
+.stil .k{transition:none}
+.k.r{color:#d01f1a}
+.k .h{position:absolute;left:7%;right:7%;top:calc(var(--fs)*.06);display:flex;align-items:center;justify-content:space-between;font:800 var(--fs)/1 var(--f-body);white-space:nowrap}
+.k .h i{font-style:normal;font-size:1.05em}
+.k .h.tien b{letter-spacing:-.09em}
+.k .m{position:absolute;left:0;right:0;bottom:calc(var(--kw)*.06);text-align:center;font-size:calc(var(--kw)*.8);line-height:1}
+.k.vast{background:#a3a9b8}.k.vast.r{color:#8c100c}
+.k.dicht{background:repeating-linear-gradient(45deg,#7a1f2b 0 5px,#8e2a36 5px 10px);box-shadow:inset 0 0 0 2px #f4e6c8,0 1px 3px #0008}
+.k.dicht>*{visibility:hidden}
+.k.sel{background:#ffe9a6}
+.k.hint,.k.doel{box-shadow:inset 0 0 0 3px #1fae78,0 0 12px #7ff0c2}
+.plek.hint,.plek.doel{border-color:#7ff0c2;background:#7ff0c226}
+.k.los{transition:none;box-shadow:0 8px 18px #0009}
+.k.weg{visibility:hidden}
+#zeg{position:absolute;left:50%;bottom:10px;transform:translate(-50%,8px);width:max-content;max-width:92%;background:#0b1118f0;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:3000}
+#zeg.aan{opacity:1;transform:translate(-50%,0)}
+/* de melding over je reeks bovenin, niet over de knoppen */
+.w2p-toast{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 64px)}
+.onderblad h2{font-size:26px}.onderblad p{margin:0}
+@media (prefers-reduced-motion:reduce){.k{transition:none}}
+@media (orientation:landscape) and (max-height:640px){
+  .spel{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 96px;gap:4px 8px}
+  .veld{grid-row:1/3;grid-column:1}
+  .standbalk{grid-column:2;grid-row:1;margin:0;padding:3px 0;flex-direction:column;gap:0;font-size:13px;border-radius:10px;text-align:center}
+  .duim{grid-column:2;grid-row:2;width:100%;margin:0;padding:2px;grid-auto-flow:row;grid-auto-rows:minmax(0,1fr);border-radius:14px}
+  .duim button{min-height:0;flex-direction:row;gap:6px;justify-content:flex-start;padding:0 6px}.duim button svg{width:22px;height:22px}
+  .duim .st{height:22px}.duim .st i{width:14px;height:20px;margin-left:-11px}
+}

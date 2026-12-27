@@ -8,7 +8,7 @@ const NET = window.W2 && W2.net;
 const SKEY = 'bg-settings';
 const defaults = { variant: 'cube', matchLen: 5, gammons: true, crawford: true, level: 'normal', sound: true, vibrate: true, hints: true, name: '' };
 let S = Object.assign({}, defaults);
-try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }
 const saveS = () => window.W2Spel.bewaar(SKEY, S);
 function rulesNow() {
   return { cube: S.variant !== 'simple', gammons: !!S.gammons, match: S.variant === 'match' ? S.matchLen : 0, crawford: !!S.crawford };
@@ -698,10 +698,18 @@ function meldPotje() {
   if (!window.W2Potje || !G || G.mode !== 'cpu' || !G.result) return;
   window.W2Potje.klaar('backgammon', G.result.winner === 0 ? 'w' : 'v', { moeilijk: S.level !== 'easy', id: G.gid + '-' + G.gameNo });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.phase === 'gameover' || G.phase === 'matchover' || (G.mode === 'net' && net.status !== 'connected')) return null;
+  const p = actor(), bod = G.phase === 'double';
+  return { p, ik: G.mode === 'local' ? null : me(), naam: G.names[p], cpu: isCpu(p), mensen: G.mode !== 'cpu', spel: G.gid + '-' + G.gameNo,
+    doe: bod ? 'neem je de verdubbeling aan?' : '', wacht: bod ? 'denkt na over de verdubbeling' : '' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   // focus en waarde van het naamveld bewaren tijdens hertekenen
   window.W2Spel.metIdFocus(app, scherm() + blad(), 'nm');
+  window.W2Beurt.toon(beurtNu());
 }
 const scherm = () => (view === 'home' ? vHome() : view === 'lobby' ? vLobby() : (G ? vGame() : vHome()));
 function blad() {
@@ -818,5 +826,11 @@ window.__w2back = function () {
 };
 
 if (NET && NET.available()) { netListen(); if (NET.isConnected()) { net.status = 'connected'; setTimeout(() => NET.send({ t: 'here', game: 'backgammon', name: myName() }), 50); } }
+// Uit de Arcadehal van het kasteel: meteen verbinden (wie als eerste aan tafel zat maakt het spel, de ander doet mee).
+const kaartje = NET && NET.lobbyTicket && NET.lobbyTicket();
+if (kaartje && net.status !== 'connected') {
+  if (!localStorage.getItem('w2-name') && kaartje.naam) localStorage.setItem('w2-name', String(kaartje.naam).slice(0, 16));
+  view = 'lobby'; setTimeout(kaartje.rol === 'host' ? startHost : startJoin, kaartje.rol === 'host' ? 200 : 1500);
+}
 render();
 })();

@@ -184,10 +184,10 @@ async function formule1(){
     const l=(await jol('current/last/results')).RaceTable;const laatste=l.Races&&l.Races[0];
     const sz=laatste?+laatste.season:new Date().getFullYear()-1;
     const rs=(await jol(sz+'/races')).RaceTable.Races;let straks=rs.find(x=>Date.parse(x.date+'T'+(x.time||'23:59:59Z'))>Date.now());
-    if(!straks)try{straks=(await jol((sz+1)+'/races')).RaceTable.Races[0]}catch(e){}
+    if(!straks)try{straks=(await jol((sz+1)+'/races')).RaceTable.Races[0]}catch(e){globalThis.W2&&W2.stil&&W2.stil(e,'F1 volgend seizoen')}
     Object.assign(f1,{t:Date.now(),sz,rs,laatste:laatste?+laatste.round:rs.length,straks});kiesComp();
   }
-  let es=null;try{es=(await haal('https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard')).events?.[0]}catch(e){}
+  let es=null;try{es=(await haal('https://site.api.espn.com/apis/site/v2/sports/racing/f1/scoreboard')).events?.[0]}catch(e){globalThis.W2&&W2.stil&&W2.stil(e,'F1 live')}
   const bezig=es&&es.competitions.find(c=>c.status.type.state==='in'),wat=F1S[S.f1s]?S.f1s:'race',ronde=f1.rs.some(x=>x.round===S.f1r)?+S.f1r:f1.laatste;
   const ord=c=>c.competitors.slice().sort((a,b)=>a.order-b.order).map((x,i)=>({id:'e'+x.id,sig:'',html:f1rij(x.order||i+1,x.athlete?.displayName||'','','')}));
   const groepen=[];if(bezig)groepen.push({kop:'NU BEZIG: '+(SESSIE[bezig.type.abbreviation]||bezig.type.abbreviation)+(bezig.type.abbreviation==='Race'&&bezig.status.period?', ronde '+bezig.status.period:''),items:ord(bezig)});

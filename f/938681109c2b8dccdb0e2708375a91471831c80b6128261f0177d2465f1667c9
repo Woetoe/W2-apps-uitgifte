@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Arcadeduel</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Arcadeduel: de duelkasten in de Arcadehal. Donkere speelhal, twee kleuren neon: jij blauw, de ander koraal. */
+:root{
+  --room:#0d0820; --room-2:#160f30; --panel:#1f1742; --line:#34286a; --jij:#47c8ff; --zij:#ff7a6b;
+  --accent:#ffd23f; --accent-ink:#241a00; --text:#f4f0ff; --muted:#b3a9d6; --good:#5ee06a; --warn:#ff8a6b;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  --ng-panel:var(--panel); --ng-line:var(--line); --ng-accent:var(--accent); --ng-accent-ink:var(--accent-ink); --ng-warn:var(--warn);
+  color-scheme:dark;
+}
+body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 20px)}
+h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}h1{font-size:42px;line-height:1}h2{font-size:25px}
+.small{font-size:14px}
+.back{color:var(--text);padding:8px 8px 8px 0;min-height:44px}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.keuze{display:flex;flex-direction:column;gap:8px}
+.keuze button{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:2px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--text)}
+.keuze button.aan{border-color:var(--accent);background:var(--panel)}
+.keuze .em{font-size:30px;width:38px;text-align:center}.keuze b{display:block;font-size:18px}.keuze small{color:var(--muted);font-size:14px;display:block}
+.lab{font-weight:700;margin-bottom:6px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--room-2);color:var(--text);border-radius:12px;min-height:46px;font-weight:700;font-size:15px;padding:6px 4px}.seg .aan{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.spel{position:fixed;inset:0;display:flex;flex-direction:column;gap:6px;overflow:hidden;touch-action:none;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.boven{display:flex;gap:8px;align-items:stretch;flex:none}
+.sp{flex:1;min-width:0;background:var(--room-2);border:2px solid var(--k);border-radius:13px;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.sp b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.sp i{font:800 24px var(--f-display);color:var(--k)}
+.kn{width:46px;border:1px solid var(--line);border-radius:13px;background:var(--room-2);color:var(--text);font-size:19px;flex:none}
+.podium{flex:1;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;text-align:center;text-shadow:0 2px 14px #000,0 0 4px #000}
+.over b{font:800 54px/1.05 var(--f-display)}.over span{font-weight:700;font-size:18px}.over .btn{pointer-events:auto;text-shadow:none;margin-top:8px}
+.tast{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex:none}
+.tast button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:16px;min-height:66px;font-size:24px;font-weight:800;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.tast button small{font-size:12px;color:var(--muted);font-weight:700}.tast button.in{background:var(--accent);color:var(--accent-ink)}.tast button.in small{color:inherit}
+.scrim{position:fixed;inset:0;background:#05020fc0;display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.sheet{width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:13px}
+.sheet ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../netgame.js"></script>
+<script src="../w2duo.js"></script>
+<script src="../retro/kern.js"></script>
+<script src="../retro/spel-blokken.js"></script>
+<script src="hockey.js"></script>
+<script src="python.js"></script>
+<script src="blokken.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

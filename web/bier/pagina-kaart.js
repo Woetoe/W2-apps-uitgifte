@@ -1,6 +1,6 @@
 // bier: drinken, de bierkaart en de kast (uit pagina.js; wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global $, BD, bevestig, claudeAan, D, data, esc, icon, kaartFotoClaude, komma, liveRng, nu, pickFoto,
+/* global $, BD, VK, bevestig, claudeAan, D, data, esc, icon, kaartFotoClaude, komma, liveRng, nu, pickFoto,
    profielAnders, render, rng, S, save, saveNu, sheet, stelBierVoor, sub, toast, zetGerecht -- namen uit de andere scripts van deze pagina */
 /* exported drink, opLijst, renderKaart, renderKast */
 /** Thuis: één flesje uit de voorraad (na bevestigen). Geeft false als het niet doorgaat. */
@@ -11,7 +11,8 @@ async function uitDeKast(k, g) {
   if (!ok) return false;
   item.aantal = Math.max(0, (item.aantal || 1) - 1);
   if (!item.aantal) data.kast = data.kast.filter(x => x !== item);
-  toast(item.aantal ? `Proost! Nog ${item.aantal} over.` : `Proost! ${item.naam} is nu op.`);
+  const leeg = item.aantal ? '' : W2Stroom.isLeeg(window.Samen, { tekst: item.naam, reden: 'Laatste is op', van: 'bier' }, VK.inst.opLijst, D.date.today());
+  toast(item.aantal ? `Proost! Nog ${item.aantal} over.` : `Proost! ${item.naam} is nu op${leeg ? ' en staat als ' + (leeg === 'nodig' ? 'nodig' : 'voorstel') + ' op de boodschappenlijst' : ''}.`, leeg ? 4000 : undefined);
   return true;
 }
 async function drink(modus, k) {
@@ -89,6 +90,7 @@ async function kaartFoto() {
 /** Wat de telefoon op de foto van de kaart las → bieren op de kaart (niets herkend: zelf typen). */
 function kaartVanScan(scan) {
   toast('');
+  if (scan && scan.tekstWacht) { toast(W2.herken.WACHT, 6000); return kaartTypen(); }
   if (!scan || !scan.ok) return toast('De foto kon niet gelezen worden. Probeer het met meer licht of van dichterbij.', 4000);
   const lines = (scan.lines || []).slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
   const g = S.leesKaart(lines.map(l => l.t), BD.BIEREN, BD.STIJLEN);

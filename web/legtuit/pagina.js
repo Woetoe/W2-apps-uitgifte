@@ -31,7 +31,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function tc(c){return 'var('+TEAMS[c][1]+')';}
 
 function defaults(){return {screen:'setup',settings:{teams:[{name:'Team Rood',c:0},{name:'Team Blauw',c:1}],time:30,length:30,sound:true,dice:true,genres:['mensen','plekken','film','sport','alles']},custom:'',used:{},game:null};}
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const s=Object.assign(defaults(),d);s.settings=Object.assign(defaults().settings,d.settings||{});return s;}}catch(e){ /* kapotte of lege opslag: standaard houden */ }return null;}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const s=Object.assign(defaults(),d);s.settings=Object.assign(defaults().settings,d.settings||{});return s;}}catch(e){ globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }return null;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){ window.W2 && W2.stil && W2.stil(e, 'opslaan'); }}
 
 let S = load() || defaults();

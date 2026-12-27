@@ -53,6 +53,7 @@
     werelden: { g: 'kaart', s: [1, 5], m: 'pe' },
 
     dampoe: { g: 'actie', s: [1, 4], m: 'pen' },
+    duel: { g: 'actie', s: [1, 2], m: 'pen' },
     pressure: { g: 'actie', s: [1, 2], m: 'n' },
     molrat: { g: 'actie', s: [1, 2], m: 'pe' },
 
@@ -73,6 +74,9 @@
     mijnenveger: { g: 'puzzel', s: [1, 1], m: '' },
     patience: { g: 'puzzel', s: [1, 1], m: '' },
     spider: { g: 'puzzel', s: [1, 1], m: '' },
+    freecell: { g: 'puzzel', s: [1, 1], m: '' },
+    tripeaks: { g: 'puzzel', s: [1, 1], m: '' },
+    rovers: { g: 'puzzel', s: [1, 1], m: '' },
     raadhit: { g: 'solo', s: [1, 1], m: '' },
 
     dagwoord: { g: 'dag', s: [1, 1], m: '' },
@@ -163,7 +167,7 @@
   const doc = root.document;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const get = () => { try { return stand(root.W2D ? W2D.get(SLEUTEL, null) : JSON.parse(localStorage.getItem('w2d-' + SLEUTEL) || 'null')); } catch (e) { return stand(null); } };
-  const zet = v => { try { if (root.W2D) W2D.set(SLEUTEL, v); else localStorage.setItem('w2d-' + SLEUTEL, JSON.stringify(v)); } catch (e) { /* opslag vol of uit: niet erg */ } };
+  const zet = v => { try { if (root.W2D) W2D.set(SLEUTEL, v); else localStorage.setItem('w2d-' + SLEUTEL, JSON.stringify(v)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
 
   const css = doc.createElement('style');
   css.textContent = `

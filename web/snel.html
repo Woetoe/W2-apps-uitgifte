@@ -91,11 +91,11 @@ small{color:#a3a6b9}
         if (typeof mee[k] === 'string' && localStorage.getItem(k) == null) localStorage.setItem(k, mee[k]);
       });
       localStorage.setItem(merk, String(Date.now()));
-    } catch (e) {}
+    } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); }
   }
   if (S.go || standalone) { overnemen(); location.replace(d.p); return; }
   // eerste keer (in Safari): uitleg, en het adres dat de iPhone straks bewaart krijgt go=1
-  try { history.replaceState(null, '', location.pathname + location.search + '#s=' + S.s + '&go=1'); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search + '#s=' + S.s + '&go=1'); } catch (e) { /* oude browser: niet erg */ }
   var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   maak('img', { alt: '', src: S.icoon });
   maak('h1', null, S.naam);

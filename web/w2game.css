@@ -23,3 +23,19 @@ p{margin:0}
 .toggle[aria-pressed="true"]{background:var(--good)}
 .toggle[aria-pressed="true"]::after{transform:translateX(22px)}
 .note{font-size:14px;color:var(--muted)}
+
+/* Kaartspellen voor alleen (Spider, Patience): met één hand te spelen. De stand staat bovenin, de kaarten liggen lager op tafel
+   en alle knoppen staan in één balk onderin, waar je duim is. */
+.duim{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;width:min(100% - 12px,460px);margin:0 auto 6px;padding:5px 6px;border-radius:20px;background:#0007}
+.duim button{border:0;background:none;color:var(--text);border-radius:14px;min-height:62px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:13px;line-height:1.1}
+.duim button svg{width:28px;height:28px;color:var(--accent)}
+.duim button:disabled{opacity:.35}
+.duim button:active{background:#ffffff1f}
+.duim button.hint,.duim button.vol{background:#7ff0c22e;outline:2px solid #7ff0c2}
+.duim .st{display:flex;height:28px;align-items:center}
+.duim .st i,.stokje i{width:19px;height:27px;border-radius:4px;border:1.5px solid #f4e6c8;background:#8e2a36;margin-left:-13px}
+.duim .st i:first-child,.stokje i:first-child{margin-left:0}
+.standbalk{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0006;padding:9px 16px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.onderblad{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:#0009;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.onderblad>div{width:min(460px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.onderblad p{color:var(--muted)}

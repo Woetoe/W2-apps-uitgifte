@@ -19,7 +19,7 @@ function jaarbandSpel(host, env) {
   function kop(wie) {
     const p = st.spelers[wie == null ? st.beurt : wie];
     if (st.vorm === 'solo') return `<div class="kopje"><span>${n(J.aantal(p))} op je band</span><span role="img" aria-label="${st.buizen} van de ${J.BUIZEN} buizen">${[0, 1, 2].map(i => `<i class="buis${i < st.buizen ? ' aan' : ''}"></i>`).join('')}</span></div>`;
-    return `<div class="kopje"><span>${esc(p.naam)} · ${J.aantal(p)} van ${st.doel}</span><span>⚡ ${p.stoor} ${p.stoor === 1 ? 'stoorzender' : 'stoorzenders'}</span></div>`;
+    return `<div class="kopje"><span>${wie == null ? '👉 ' : ''}<b>${esc(p.naam)}${wie == null ? ' is aan de beurt' : ''}</b> · ${J.aantal(p)} van ${st.doel}</span><span>⚡ ${p.stoor} ${p.stoor === 1 ? 'stoorzender' : 'stoorzenders'}</span></div>`;
   }
   function glas(band, naalden, draai) {
     let s = '';

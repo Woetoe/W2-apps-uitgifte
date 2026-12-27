@@ -680,5 +680,8 @@ window.addEventListener('pagehide', () => { if (role) leaveNet(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && role === 'host' && G && G.phase !== 'over' && !G.paused) setPause(true); });
 if (document.fonts && document.fonts.load) document.fonts.load('800 24px "Bricolage Grotesque"').then(() => { if (view === 'home') render(); }).catch(() => {});
 render();
+// Uit de Arcadehal van het kasteel: meteen verbinden (wie als eerste aan tafel zat maakt het spel, de ander doet mee).
+const kaartje = window.W2 && W2.net && W2.net.lobbyTicket && W2.net.lobbyTicket();
+if (kaartje && kaartje.multi) setTimeout(() => { if (kaartje.rol === 'host') openHost(); else { openJoin(); search(); } render(); }, kaartje.rol === 'host' ? 200 : 1500);
 // voor de browsertest
 window.__dampoe = { get G() { return G; }, get sim() { return sim; }, get L() { return L; }, get view() { return view; } };

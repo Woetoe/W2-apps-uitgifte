@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Aetherium</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+/* Aetherium (voorheen Hofkaarten): diep aetherpaars, goud en sterrenlicht; jij blauw, de computer rood. */
+:root{
+  --room:#0d0a1c; --room-2:#171230; --panel:#211a40; --line:#3a2f66; --kleed:#1c1640;
+  --goud:#e8c25a; --perk:#f4ecd8; --inkt:#2a2012; --jij:#4f8cff; --ander:#ff5a4c;
+  --accent:#e8c25a; --accent-ink:#2a1f00; --text:#f1eeff; --muted:#b2a9d6; --good:#6fd16a; --bad:#e2553f;
+  --f-display:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Figtree",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{background:radial-gradient(circle at 50% -10%,#3a2470,var(--room) 62%);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none;min-height:100%}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(10px,env(safe-area-inset-left,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{border:0;border-radius:14px;padding:13px 16px;min-height:50px;font-weight:800;font-size:16px;background:linear-gradient(#f6d77a,#d9a93a);color:var(--accent-ink);box-shadow:0 3px 0 #8a6416}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:8px}.btnrow .btn{flex:1}
+.blok{background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.choice{border:1px solid var(--line);background:linear-gradient(90deg,#251d4a,#1b1538);border-radius:14px;padding:8px 12px 8px 8px;text-align:left;min-height:62px;width:100%;display:flex;gap:12px;align-items:center;color:var(--text)}
+.choice:disabled{opacity:.55}
+.choice div{flex:1;min-width:0;display:flex;flex-direction:column}
+.choice small{color:var(--goud);font-weight:800;white-space:nowrap}
+.choice .nr{font-family:var(--f-display);font-weight:800;color:var(--goud);font-size:13px}
+.uitleg{font-size:14px;color:var(--muted)}.uitleg li{margin:3px 0}
+.logo{display:flex;align-items:center;gap:12px}
+.logo h1{font-size:36px;letter-spacing:.5px;background:linear-gradient(90deg,#fff2b8,#ff9fd6 45%,#8fdcff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.portret{width:50px;height:50px;border-radius:50%;overflow:hidden;flex:none;position:relative;box-shadow:0 0 0 2px var(--goud),0 2px 8px #000a;background:#000}
+.portret img{position:absolute;width:78px;height:97.5px;left:-14px;top:-27px;max-width:none}
+.portret.dicht img{filter:brightness(0) saturate(0);opacity:.6}
+.portret.dicht::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
+.portret.groot{width:72px;height:72px}.portret.groot img{width:112px;height:140px;left:-20px;top:-39px}
+/* een kaart: plaatje (kunst.js) met de vier getallen erop */
+.k{--s:64px;width:var(--s);height:calc(var(--s) * 1.25);border-radius:calc(var(--s) * .085);position:relative;flex:none;border:0;padding:0;display:block;background:#120c24;box-shadow:0 3px 8px #000a;transition:transform .15s,box-shadow .15s;color:#fff}
+.k img{width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none}
+.k .g{position:absolute;z-index:1;min-width:calc(var(--s) * .25);height:calc(var(--s) * .25);padding:0 calc(var(--s) * .02);box-sizing:border-box;border-radius:999px;display:grid;place-items:center;font:800 calc(var(--s) * .19)/1 var(--f-display);color:#fff;background:#1b1209;box-shadow:0 0 0 calc(var(--s) * .022) var(--goud),0 1px 3px #000;text-shadow:0 1px 1px #000}
+.k .g0{left:50%;top:8.5%;transform:translate(-50%,-50%)}.k .g2{left:50%;top:91.5%;transform:translate(-50%,-50%)}
+.k .g1{left:89.5%;top:50%;transform:translate(-50%,-50%)}.k .g3{left:10.5%;top:50%;transform:translate(-50%,-50%)}
+.k.jij{box-shadow:0 0 0 calc(var(--s) * .04) var(--jij),0 3px 10px #000a}.k.jij .g{background:#1d4fc4;box-shadow:0 0 0 calc(var(--s) * .022) #a9c6ff,0 1px 3px #000}
+.k.ander{box-shadow:0 0 0 calc(var(--s) * .04) var(--ander),0 3px 10px #000a}.k.ander .g{background:#b8302a;box-shadow:0 0 0 calc(var(--s) * .022) #ffb4ac,0 1px 3px #000}
+.k.jij::after,.k.ander::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:soft-light;opacity:.55}
+.k.jij::after{background:linear-gradient(transparent 55%,#4f8cff)}.k.ander::after{background:linear-gradient(transparent 55%,#ff5a4c)}
+.k.gekozen{transform:translateY(-10px);box-shadow:0 0 0 3px var(--goud),0 8px 16px #000a}
+.k.om{animation:om .5s}
+@keyframes om{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(1.06)}100%{transform:rotateY(0)}}
+.k.nieuw{animation:neer .25s}
+@keyframes neer{from{transform:scale(1.25);opacity:.4}}
+.k.uit img{opacity:.8}
+/* spel */
+.score{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.score .p{display:flex;align-items:center;gap:6px}
+.score .n{font-family:var(--f-display);font-size:28px}
+.score .jij .n{color:#9cc0ff}.score .ander .n{color:#ffa49b}
+.score .portret{width:34px;height:34px}.score .portret img{width:52px;height:65px;left:-9px;top:-18px}
+.hand{display:flex;gap:6px;justify-content:center;min-height:calc(var(--hs) * 1.25 + 14px);padding-top:10px}
+.hand .k{--s:var(--hs)}
+.hand.dicht .k{opacity:.95}
+.bord{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;background:radial-gradient(circle,#2c2160,var(--kleed));border-radius:18px;padding:9px;box-shadow:inset 0 0 30px #0008,0 0 0 1px #4a3c80;width:min(100%,calc(var(--bs) * 3 + 46px));margin:0 auto}
+.vak{aspect-ratio:4/5;border-radius:10px;background:#0003;border:2px dashed #ffffff1f;display:grid;place-items:center;padding:0}
+.vak.kan{border-color:var(--goud);background:#e8c25a18}
+.vak.pakt{border-style:solid;background:#6fd16a2e;border-color:var(--good)}
+.vak.boven{background:#e8c25a55;border-style:solid}
+.vak .pak{font:800 calc(var(--bs) * .26)/1 var(--f-display);color:#c9ffc4;text-shadow:0 1px 4px #000}
+.vak .pak small{display:block;font-size:calc(var(--bs) * .115);font-weight:700;margin-top:3px}
+.hand .k[data-a=kaart]{touch-action:none}
+.k.weg{opacity:.25}
+.sleep{position:fixed;left:0;top:0;z-index:35;pointer-events:none;--s:var(--bs)}
+.sleep .k{--s:var(--bs);opacity:.93;box-shadow:0 0 0 3px var(--goud),0 14px 28px #000c}
+.k .g.wint{animation:wint .9s ease-out;z-index:2}
+@keyframes wint{25%{scale:1.75;background:#6fd16a}70%{scale:1.5;background:#6fd16a}}
+.k .g.zwak{animation:zwak .9s ease-out}
+@keyframes zwak{30%{scale:.7;background:#000}}
+.ic{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;min-width:44px;min-height:40px;font-size:18px}
+.ic[aria-pressed=false]{opacity:.45;filter:grayscale(1)}
+.vak .k{--s:var(--bs)}
+.beurt::first-letter{text-transform:uppercase}
+.beurt{flex:1;padding:0 6px;text-align:center;font-weight:800;min-height:24px;font-size:15px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);background:var(--perk);color:var(--inkt);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #000a;text-align:center;max-width:90vw}
+.raster{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.raster .k{--s:var(--rs)}
+.raster .k.gekozen{transform:none;box-shadow:0 0 0 3px var(--goud),0 0 14px #e8c25a88}
+.raster .k.gekozen::before{content:"✓";position:absolute;right:-5px;top:-5px;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--goud);color:var(--inkt);font-weight:900;font-size:13px;display:grid;place-items:center}
+.raster .tel{position:absolute;left:-4px;top:-4px;z-index:2;font-size:11px;font-weight:800;background:var(--goud);color:var(--inkt);border-radius:7px;padding:0 5px}
+.niv{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.niv h3{font-size:16px}.niv span{font-size:13px;color:var(--muted)}
+.uitslag{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.uitslag .groot{font-size:56px;line-height:1}
+/* kaarten kiezen vóór een potje */
+.vijf{display:flex;gap:6px;justify-content:center;padding:4px 0}
+.vijf .k{--s:var(--vs)}
+.vijf .leeg{width:var(--vs);height:calc(var(--vs) * 1.25);border-radius:8px;border:2px dashed #ffffff33;flex:none}
+.kracht{display:flex;justify-content:space-around;font-size:14px;color:var(--muted)}
+.kracht b{font-family:var(--f-display);font-size:20px;color:var(--text)}
+.kracht b.ok{color:var(--good)}.kracht b.laag{color:#ffb35a}
+.tegenkop{display:flex;align-items:center;gap:12px}
+/* kaart bekijken */
+.blad{position:fixed;inset:0;z-index:30;background:#05031099;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.blad .in{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:340px}
+.blad .k{--s:min(62vw,250px);box-shadow:0 0 0 2px #ffffff22,0 12px 40px #000}
+.blad h2{font-size:24px}
+:root{--bs:min(108px,calc((100vw - 68px) / 3),calc((100vh - 278px) / 5.3));--hs:min(66px,calc((100vw - 60px) / 5),calc(var(--bs) * .64));--rs:min(70px,calc((100vw - 56px) / 6));--vs:min(64px,calc((100vw - 54px) / 5))}
+.raster.zes{display:grid;grid-template-columns:repeat(6,var(--rs));justify-content:center;gap:7px}
+.blad .k .g{min-width:calc(var(--s) * .17);height:calc(var(--s) * .17);font-size:calc(var(--s) * .13)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../w2beurt.js"></script>
+<script src="../w2patch.js"></script>
+<script src="engine.js"></script>
+<script src="kunst.js"></script>
+<script>
+'use strict';
+const H = window.Hofkaarten, K = window.AetherKunst, app = document.getElementById('app');
+const KEY = 'w2-hofkaarten';                       // interne naam blijft 'hofkaarten': zo blijft ieders voortgang staan
+const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
+if (H.zetOm(opslag)) bewaar();                     // eenmalig: oude Hofkaarten-verzameling → Aetherium
+if (!opslag.coll || !Object.keys(opslag.coll).length) { opslag.coll = H.startVerzameling((Math.random() * 2 ** 32) >>> 0); opslag.versl = 0; bewaar(); }
+opslag.versl = Math.min(H.TEGEN.length, opslag.versl | 0);
+const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nogKiezen = () => !!(opslag.uitslag && opslag.uitslag.buit);      // gewonnen, maar de kaart nog niet gekozen
+let denkT = 0, view = nogKiezen() ? 'einde' : opslag.spel ? 'spel' : 'menu', gekozen = -1, toastT = null, laatst = leegLaatst(), hunKeuze = -1, keuze = null, kiesT = 0, bekijk = null;
+function leegLaatst() { return { om: [], nieuw: -1, wint: [], zwak: {} }; }
+/** Hoe we een tegenstander kort noemen: 'Mosjongen Pip' → 'Pip', 'De Hoeder van het Aetherium' → 'De Hoeder'. */
+const kort = t => (t.naam.startsWith('De ') ? t.naam.split(' ').slice(0, 2).join(' ') : t.naam.split(' ').pop());
+function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2200); }
+
+// ------------------------------------------------------------------ plaatjes: elke kaart één keer tekenen
+const PLAAT = new Map(), HOUD = [];
+function plaatVan(sleutel, maak) {
+  if (!PLAAT.has(sleutel)) {
+    const svg = maak();
+    let url;
+    try { url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); } catch (e) { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+    PLAAT.set(sleutel, url);
+    const im = new Image(); im.src = url; HOUD.push(im);   // vast laten decoderen, dan staat hij er meteen bij het tekenen
+  }
+  return PLAAT.get(sleutel);
+}
+const plaat = id => plaatVan(id, () => K.svg(H.KAART[id]));
+const rug = () => plaatVan('#rug', () => K.achterkant());
+
+const heb = id => (opslag.coll[id] || 0) > 0;
+const mijnIds = () => Object.keys(opslag.coll).filter(id => heb(id) && H.KAART[id]);
+const stapel = () => { const s = (opslag.stapel || []).filter(heb); return s.length === 5 ? s : H.beste5(opslag.coll); };
+const som = ids => ids.reduce((a, id) => a + H.kracht(id), 0);
+/** Gemiddelde kracht van een hand van tegenstander t (zelfde verdeling als handVan). */
+const tegenKracht = t => { const gem = n => { const l = H.KAARTEN.filter(k => k.n === Math.max(1, n)); return l.reduce((a, k) => a + H.kracht(k.id), 0) / l.length; }; return Math.round(5 * (0.5 * gem(t.n) + 0.35 * gem(t.n - 1) + 0.15 * gem(t.n - 2))); };
+function kaartHtml(id, cls, attrs, kant) {
+  const k = H.KAART[id]; if (!k) return '';
+  return `<button type="button" class="k ${cls || ''}" ${attrs || ''} aria-label="${esc(k.naam)}: ${k.w.map(H.tekst).join(', ')}"><img src="${plaat(id)}" alt="" draggable="false">${k.w.map((v, i) => `<span class="g g${i}${kant && kant[i] ? ' ' + kant[i] : ''}">${H.tekst(v)}</span>`).join('')}</button>`;
+}
+const bereik = t => (t.n <= 1 ? 'Niveau 1' : `Niveau ${Math.max(1, t.n - 2)}–${t.n}`);
+const portret = (t, cls) => `<span class="portret ${cls || ''}"><img src="${plaat(t.k)}" alt="" draggable="false"></span>`;
+
+// ------------------------------------------------------------------ menu
+function vMenu() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="exit">${IC.back} Spellen</button></div>
+    <div class="logo">${portret(H.TEGEN[H.TEGEN.length - 1], 'groot')}<div><h1>Aetherium</h1><span class="muted">Kaartspel met 220 wezens</span></div></div>
+    <p class="muted">Leg je wezens slim op een bord van 3 bij 3 en neem de kaarten van de ander over. Versla de twintig hoeders van het Aetherium en verzamel alle 220 kaarten.</p>
+    ${window.W2Potje ? W2Potje.regel('hofkaarten') : ''}
+    ${nogKiezen() ? `<button class="choice" data-a="prijs"><div><b>🎁 Kies nog je gewonnen kaart</b><span class="muted">van ${esc(H.TEGEN[opslag.uitslag.t].naam)}</span></div><small>▶</small></button>` : ''}
+    ${opslag.spel ? `<button class="choice" data-a="verder">${portret(H.TEGEN[opslag.spel.t])}<div><b>Verder met je potje</b><span class="muted">tegen ${esc(H.TEGEN[opslag.spel.t].naam)}</span></div><small>▶</small></button>` : ''}
+    <div class="btnrow"><button class="btn quiet" data-a="coll">📚 Verzameling (${mijnIds().length}/220)</button></div>
+    <h3>Tegenstanders</h3>
+    ${H.TEGEN.map((t, i) => {
+      const open = i <= opslag.versl, gewonnen = i < opslag.versl;
+      return `<button class="choice" data-a="kies" data-i="${i}" ${open ? '' : 'disabled'}>${portret(t, open ? '' : 'dicht')}<div><span class="nr">Level ${i + 1}</span><b>${open ? esc(t.naam) : 'Nog op slot'}</b><span class="muted">${open ? `${bereik(t)} · ${esc(t.stijl)}` : 'Versla eerst ' + esc(H.TEGEN[i - 1].naam)}</span></div>${gewonnen ? '<small>✓ verslagen</small>' : ''}</button>`;
+    }).join('')}
+    <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
+      <li>Elke kaart heeft vier getallen: boven, rechts, onder en links (A = 10).</li>
+      <li>Vóór elk potje kies je met welke 5 kaarten je speelt.</li>
+      <li>Om de beurt leg je een kaart op een leeg vak. Ligt hij naast een kaart van de ander en is jouw getal aan die kant hoger, dan wordt die kaart van jou.</li>
+      <li>Als het bord vol is, telt het: jouw kaarten op het bord plus wat je nog in je hand hebt. Wie de meeste heeft, wint.</li>
+      <li>Tik een kaart aan en dan een vak, of sleep hem erheen. Met 💡 aan zie je per vak hoeveel kaarten je daar pakt.</li>
+      <li>Je mag altijd even weg: je potje blijft staan. Alleen als je een nieuw potje begint, telt het oude als opgegeven.</li>
+      <li>Win je, dan kies je één kaart van de ander voor je verzameling. Verliezen kost niets.</li>
+      <li>Versla een tegenstander om de volgende vrij te spelen. Lukt het niet? Speel de vorige nog eens en win betere kaarten.</li></ul></div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ verzameling
+function vColl() {
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Terug</button></div>
+    <h2>📚 Verzameling</h2>
+    <p class="muted">${mijnIds().length} van de 220 kaarten. Tik op een kaart om hem groot te zien. Een dichte kaart heb je nog niet: win hem van een tegenstander.</p>
+    ${H.NIVEAUS.map((_, n) => {
+      const ks = H.KAARTEN.filter(k => k.n === n + 1);
+      return `<div class="niv"><h3>Niveau ${n + 1}</h3><span>${K.TIER[K.tierVan(n + 1)].naam} · ${ks.filter(k => heb(k.id)).length}/11</span></div><div class="raster zes">${ks.map(k => {
+        const x = opslag.coll[k.id] || 0;
+        return x ? kaartHtml(k.id, '', `data-a="info" data-id="${k.id}"`).replace('</button>', x > 1 ? `<span class="tel">×${x}</span></button>` : '</button>') : `<button type="button" class="k uit" aria-label="Nog niet gevonden"><img src="${rug()}" alt="" draggable="false"></button>`;
+      }).join('')}</div>`;
+    }).join('')}
+  </div>`;
+}
+function vBlad() {
+  const k = H.KAART[bekijk]; if (!k) return '';
+  const R = H.RIJKEN[k.rijk];
+  return `<div class="blad" data-a="dicht"><div class="in">${kaartHtml(k.id, '', 'tabindex="-1"')}<h2>${esc(k.naam)}</h2>
+    <span class="muted">Niveau ${k.n} · ${R.e} ${esc(R.naam)} · ${esc(H.VORMEN[k.vorm])}</span>
+    <span class="muted">Boven ${H.tekst(k.w[0])} · rechts ${H.tekst(k.w[1])} · onder ${H.tekst(k.w[2])} · links ${H.tekst(k.w[3])} · kracht ${H.kracht(k.id)}</span>
+    <button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
+}
+
+// ------------------------------------------------------------------ kaarten kiezen vóór een potje
+function vKies() {
+  const t = H.TEGEN[kiesT], ik = som(keuze), zij = tegenKracht(t);
+  const ids = mijnIds().sort((a, b) => H.kracht(b) - H.kracht(a) || H.KAART[b].n - H.KAART[a].n || (a < b ? -1 : 1));
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="menu">${IC.back} Terug</button><span class="muted">Level ${kiesT + 1}</span></div>
+    <div class="tegenkop">${portret(t, 'groot')}<div><h2>${esc(t.naam)}</h2><span class="muted">${bereik(t)} · ${esc(t.stijl)}</span></div></div>
+    <div class="blok" style="display:flex;flex-direction:column;gap:10px">
+      <b>Met deze 5 kaarten speel je</b>
+      <div class="vijf">${keuze.map(id => kaartHtml(id, 'jij', `data-a="uitkeuze" data-id="${id}"`)).join('')}${'<span class="leeg"></span>'.repeat(5 - keuze.length)}</div>
+      <div class="kracht"><span>Jouw kracht <b class="${ik >= zij ? 'ok' : 'laag'}">${ik}</b></span><span>Tegenstander ± <b>${zij}</b></span></div>
+      <div class="btnrow"><button class="btn quiet" data-a="beste">⭐ Beste 5</button><button class="btn" data-a="speel" ${keuze.length === 5 ? '' : 'disabled'}>Speel ▶</button></div>
+    </div>
+    ${opslag.spel && opslag.spel.st.zetten > 0 ? `<p class="small" style="margin:0;color:#ffb35a">Let op: je potje tegen ${esc(H.TEGEN[opslag.spel.t].naam)} loopt nog. Begin je nu, dan telt dat als opgegeven.</p>` : ''}
+    <p class="muted small" style="margin:0">Tik op een kaart om hem erbij te zetten of weg te halen. Kracht = de vier getallen bij elkaar.</p>
+    <div class="raster">${ids.map(id => kaartHtml(id, keuze.includes(id) ? 'gekozen' : '', `data-a="inkeuze" data-id="${id}"`)).join('')}</div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ het spel
+function start(i, hand) {
+  const t = H.TEGEN[i];
+  if (opslag.spel && opslag.spel.st.zetten > 0 && window.W2Potje) W2Potje.klaar('hofkaarten', 'o', { id: opslag.spel.id });
+  const st = H.nieuw([hand, H.handVan(t, (Math.random() * 2 ** 32) >>> 0)], Math.random() < 0.5 ? 1 : 0);
+  opslag.spel = { t: i, st, id: 'h' + Date.now().toString(36), hunHand: st.hand[1].slice() };
+  opslag.stapel = hand.slice();
+  bewaar(); view = 'spel'; gekozen = -1; laatst = leegLaatst(); gepakt = ''; render(); window.scrollTo(0, 0);
+  straksComputer(700);
+}
+/** Per leeg vak: hoeveel kaarten je pakt als je je gekozen kaart daar legt. */
+function watPakIk(st, h) {
+  return st.bord.map((c, v) => (c ? 0 : H.leg(H.kopie(st), h, v).om.length));
+}
+/** Een leeg vak; met de hulp aan staat erin hoeveel kaarten je er pakt. */
+function vakHtml(v, kan, pakt) {
+  return `<button type="button" class="vak${kan ? ' kan' : ''}${pakt ? ' pakt' : ''}" data-a="vak" data-v="${v}" aria-label="Leeg vak ${v + 1}${pakt ? ', pakt ' + pakt : ''}">${pakt ? `<span class="pak">+${pakt}<small>${pakt === 1 ? 'kaart' : 'kaarten'}</small></span>` : ''}</button>`;
+}
+function vakKaart(c, v) {
+  const kant = {};
+  if (laatst.nieuw === v) laatst.wint.forEach(k => { kant[k] = 'wint'; });
+  if (laatst.zwak[v] !== undefined) kant[laatst.zwak[v]] = 'zwak';
+  return `<div class="vak">${kaartHtml(c.id, (c.van ? 'ander' : 'jij') + (laatst.om.includes(v) ? ' om' : '') + (laatst.nieuw === v ? ' nieuw' : ''), 'tabindex="-1"', kant)}</div>`;
+}
+let gepakt = '';                                                     // wat de laatste zet opleverde, in de regel boven het bord
+const SLOT = { w: '🏆 Gewonnen!', v: '😓 Verloren', g: '🤝 Gelijkspel' };
+function vSpel() {
+  const S = opslag.spel, st = S.st, t = H.TEGEN[S.t], [a, b] = H.stand(st), mijnBeurt = st.beurt === 0 && !H.klaar(st), kies = mijnBeurt && gekozen >= 0;
+  const pakt = kies && opslag.hulp !== false ? watPakIk(st, gekozen) : [];
+  return `<div class="wrap">
+    <div class="top"><button class="back" data-a="pauze">${IC.back} Menu</button><b>Level ${S.t + 1} · ${esc(t.naam)}</b><button class="ic" data-a="hulp" aria-pressed="${opslag.hulp !== false}" aria-label="Laat zien wat je pakt">💡</button></div>
+    <div class="score"><span class="p ander">${portret(t)}<span class="n">${b}</span></span><span class="beurt">${H.klaar(st) ? SLOT[H.uitslag(st)] : mijnBeurt ? (kies ? 'Tik op een vak, of sleep de kaart' : (gepakt ? esc(gepakt) + ' · ' : '') + 'kies een kaart') : gepakt && hunKeuze < 0 ? esc(gepakt) : esc(kort(t)) + ' denkt na…'}</span><span class="p jij"><span class="n">${a}</span> 🙂</span></div>
+    <div class="hand dicht">${st.hand[1].map((id, h) => kaartHtml(id, 'ander' + (h === hunKeuze ? ' gekozen' : ''), 'disabled')).join('')}</div>
+    <div class="bord">${st.bord.map((c, v) => (c ? vakKaart(c, v) : vakHtml(v, kies, pakt[v]))).join('')}</div>
+    <div class="hand">${st.hand[0].map((id, h) => kaartHtml(id, 'jij' + (h === gekozen ? ' gekozen' : ''), `data-a="kaart" data-h="${h}" ${mijnBeurt ? '' : 'disabled'}`)).join('')}</div>
+  </div>`;
+}
+/** Welke getallen de doorslag gaven: aan jouw kaart (wint) en aan de kaarten die omgingen (zwak). */
+function doorslag(v, om) {
+  const uit = { om, nieuw: v, wint: [], zwak: {} };
+  for (const [b, mk, hk] of H.BUREN[v]) if (om.includes(b)) { uit.wint.push(mk); uit.zwak[b] = hk; }
+  return uit;
+}
+function zet(h, v) {
+  const st = opslag.spel.st;
+  const r = H.leg(st, h, v);
+  if (!r.ok) return;
+  gekozen = -1; hunKeuze = -1; laatst = doorslag(v, r.om);
+  gepakt = !r.om.length ? '' : st.beurt === 1 ? `Je pakt ${r.om.length === 1 ? 'een kaart' : r.om.length + ' kaarten'}!` : `${kort(H.TEGEN[opslag.spel.t])} pakt er ${r.om.length}`;
+  bewaar(); render();
+  if (H.klaar(st)) { straksEinde(1700); return; }
+  straksComputer(r.om.length ? 1000 : 700);
+}
+/** De computer is zo aan de beurt (hooguit één keer tegelijk klaarzetten). */
+function straksComputer(ms) { clearTimeout(denkT); if (view === 'spel' && opslag.spel && opslag.spel.st.beurt === 1 && !H.klaar(opslag.spel.st)) denkT = setTimeout(computer, ms); }
+function straksEinde(ms) { clearTimeout(denkT); denkT = setTimeout(() => { if (view === 'spel') einde(); }, ms); }
+/** Eerst laten zien welke kaart hij pakt, dan pas neerleggen: zo kun je volgen wat er gebeurt. */
+function computer() {
+  const S = opslag.spel; if (!S || view !== 'spel' || S.st.beurt !== 1 || H.klaar(S.st)) return;
+  const z = H.computerZet(S.st, H.TEGEN[S.t].ai);
+  if (!z) return;
+  hunKeuze = z[0]; render();
+  denkT = setTimeout(() => { if (view === 'spel' && opslag.spel === S && S.st.beurt === 1) zet(z[0], z[1]); }, 480);
+}
+/** Terug in een lopend potje: verder waar het was, ook als het bord al vol lag. */
+function hervat() {
+  gepakt = '';
+  gekozen = -1; hunKeuze = -1; naar('spel');
+  if (H.klaar(opslag.spel.st)) straksEinde(900); else straksComputer(700);
+}
+function einde() {
+  const S = opslag.spel; if (!S) return;
+  const u = H.uitslag(S.st), t = H.TEGEN[S.t];
+  if (window.W2Potje) W2Potje.klaar('hofkaarten', u, { id: S.id, moeilijk: t.n >= 16 });
+  opslag.stats = opslag.stats || { w: 0, v: 0, g: 0 }; opslag.stats[u]++;
+  if (u === 'w' && S.t === opslag.versl && opslag.versl < H.TEGEN.length) opslag.versl++;
+  opslag.uitslag = { u, t: S.t, stand: H.stand(S.st), buit: u === 'w' ? S.hunHand.slice() : null };
+  opslag.spel = null; bewaar(); view = 'einde'; render();
+}
+function vEinde() {
+  const E = opslag.uitslag, t = H.TEGEN[E.t];
+  const volgende = E.t + 1 < H.TEGEN.length && E.t + 1 <= opslag.versl;
+  return `<div class="wrap">
+    <div class="uitslag blok"><span class="groot">${E.u === 'w' ? '🏆' : E.u === 'g' ? '🤝' : '😓'}</span>
+      <h2>${E.u === 'w' ? 'Gewonnen!' : E.u === 'g' ? 'Gelijkspel' : 'Verloren'}</h2>
+      <p class="muted">${E.stand[0]} tegen ${E.stand[1]} · ${esc(t.naam)}</p>
+      ${E.u === 'w' && E.t + 1 === opslag.versl && opslag.versl < H.TEGEN.length ? `<p>🔓 Nieuwe tegenstander: <b>${esc(H.TEGEN[opslag.versl].naam)}</b></p>` : ''}
+      ${E.u === 'w' && E.t === H.TEGEN.length - 1 ? '<p>👑 Je hebt de Hoeder van het Aetherium verslagen!</p>' : ''}
+      ${E.u !== 'w' ? '<p class="muted small">Tip: speel een eerdere tegenstander nog eens om sterkere kaarten te winnen.</p>' : ''}
+    </div>
+    ${E.buit ? `<h3>Kies een kaart van ${esc(kort(t))}</h3><div class="vijf">${E.buit.map(id => kaartHtml(id, heb(id) ? '' : 'jij', `data-a="buit" data-id="${id}"`)).join('')}</div>
+      <p class="muted small" style="text-align:center">${E.buit.every(heb) ? 'Deze heb je allemaal al: je krijgt er een dubbele bij.' : 'Blauw = die heb je nog niet.'}</p>`
+      : `<div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn ${volgende ? 'quiet' : ''}" data-a="kies" data-i="${E.t}">Nog een keer</button></div>
+         ${volgende ? `<button class="btn" data-a="kies" data-i="${E.t + 1}">Volgende: ${esc(H.TEGEN[E.t + 1].naam)} ▶</button>` : ''}`}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ tekenen en tikken
+function render() {
+  if (view === 'spel' && !opslag.spel) view = 'menu';
+  if (view === 'einde' && !opslag.uitslag) view = 'menu';
+  if (view === 'kies' && !keuze) view = 'menu';
+  window.W2Patch(app, (view === 'spel' ? vSpel() : view === 'coll' ? vColl() : view === 'kies' ? vKies() : view === 'einde' ? vEinde() : vMenu()) + (bekijk ? vBlad() : ''));
+  if (view === 'spel') laatst = leegLaatst();
+  const st = view === 'spel' && !H.klaar(opslag.spel.st) ? opslag.spel.st : null;
+  window.W2Beurt.toon(st && { p: st.beurt, ik: 0, naam: kort(H.TEGEN[opslag.spel.t]), cpu: st.beurt === 1, spel: opslag.spel.id });
+}
+function naar(v) { view = v; bekijk = null; window.scrollTo(0, 0); render(); }
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (Date.now() - netGesleept < 80) return;                           // de klik die nog bij het slepen hoort
+  if (a === 'exit') { W2.terug('../index.html#spellen'); return; }
+  if (a === 'menu' || a === 'pauze') { keuze = null; clearTimeout(denkT); naar('menu'); return; }
+  if (a === 'verder') { hervat(); return; }
+  if (a === 'prijs') { naar('einde'); return; }
+  if (a === 'hulp') { opslag.hulp = opslag.hulp === false; bewaar(); toast(opslag.hulp ? '💡 Je ziet per vak hoeveel kaarten je pakt' : 'Zonder hulp: zelf kijken'); render(); return; }
+  if (a === 'kies') { if (nogKiezen()) { toast('Kies eerst je gewonnen kaart'); naar('einde'); return; } kiesT = +b.dataset.i; keuze = stapel().slice(); naar('kies'); return; }
+  if (a === 'speel') { if (keuze && keuze.length === 5) start(kiesT, keuze); return; }
+  if (a === 'coll') { naar('coll'); return; }
+  if (a === 'info') { bekijk = b.dataset.id; render(); return; }
+  if (a === 'dicht') { bekijk = null; render(); return; }
+  if (a === 'inkeuze') { const id = b.dataset.id; if (keuze.includes(id)) keuze = keuze.filter(x => x !== id); else if (keuze.length < 5) keuze.push(id); else toast('Je hebt er al 5: tik eerst een kaart bovenin weg'); render(); return; }
+  if (a === 'uitkeuze') { keuze = keuze.filter(x => x !== b.dataset.id); render(); return; }
+  if (a === 'beste') { keuze = H.beste5(opslag.coll); render(); return; }
+  if (a === 'kaart') { const h = +b.dataset.h; gekozen = gekozen === h ? -1 : h; render(); return; }
+  if (a === 'vak') { if (gekozen < 0 || opslag.spel.st.beurt !== 0) { toast('Kies eerst een kaart onderin'); return; } zet(gekozen, +b.dataset.v); return; }
+  if (a === 'buit') {
+    const id = b.dataset.id, k = H.KAART[id];
+    opslag.coll[id] = (opslag.coll[id] || 0) + 1; opslag.uitslag.buit = null; bewaar();
+    toast(`${k.naam} zit nu in je verzameling`); render(); return;
+  }
+});
+
+// ------------------------------------------------------------------ slepen: een kaart uit je hand op een vak leggen
+let sleep = null, netGesleept = 0;
+const vakOnder = e => { const el = document.elementFromPoint(e.clientX, e.clientY), v = el && el.closest('.vak[data-v]'); return v && app.contains(v) ? v : null; };
+function sleepWeg() {
+  if (sleep && sleep.el) sleep.el.remove();
+  document.querySelectorAll('.vak.boven').forEach(x => x.classList.remove('boven')); sleep = null;
+}
+app.addEventListener('pointerdown', e => {
+  const k = e.target.closest('[data-a=kaart]');
+  if (!k || k.disabled || sleep) return;
+  sleep = { h: +k.dataset.h, x: e.clientX, y: e.clientY, id: e.pointerId, el: null };
+});
+window.addEventListener('pointermove', e => {
+  if (!sleep || sleep.id !== e.pointerId) return;
+  if (!sleep.el) {
+    if (Math.hypot(e.clientX - sleep.x, e.clientY - sleep.y) < 9) return;
+    gekozen = sleep.h; render();                                       // meteen zien wat je waar pakt
+    const k = app.querySelector(`[data-a=kaart][data-h="${sleep.h}"]`);
+    sleep.el = document.createElement('div'); sleep.el.className = 'sleep'; sleep.el.innerHTML = kaartHtml(opslag.spel.st.hand[0][sleep.h], 'jij', 'tabindex="-1"');
+    document.body.appendChild(sleep.el); if (k) k.classList.add('weg');
+  }
+  const r = sleep.el.getBoundingClientRect();
+  sleep.el.style.transform = `translate(${e.clientX - r.width / 2}px,${e.clientY - r.height / 2 - 30}px)`;
+  const v = vakOnder(e);
+  document.querySelectorAll('.vak.boven').forEach(x => { if (x !== v) x.classList.remove('boven'); });
+  if (v) v.classList.add('boven');
+});
+function sleepLos(e, weg) {
+  if (!sleep || sleep.id !== e.pointerId) return;
+  const s = sleep, v = s.el && !weg ? vakOnder(e) : null;
+  sleepWeg();
+  if (!s.el) return;                                                   // gewoon getikt: dat doet de klik
+  netGesleept = Date.now();
+  if (v && opslag.spel && opslag.spel.st.beurt === 0) zet(s.h, +v.dataset.v); else render();
+}
+window.addEventListener('pointerup', e => sleepLos(e, false));
+window.addEventListener('pointercancel', e => sleepLos(e, true));
+
+/** Terugknop van de telefoon: eerst het blad dicht, dan naar het menu (een potje blijft staan), dan pas eruit. */
+window.__w2back = () => {
+  const rang = document.querySelector('.w2p-blad'); if (rang) { rang.remove(); return true; }
+  if (bekijk) { bekijk = null; render(); return true; }
+  if (view === 'menu') return false;
+  clearTimeout(denkT); keuze = null; naar('menu');
+  return true;
+};
+if (view === 'spel') hervat(); else render();
+</script>
+</body>
+</html>

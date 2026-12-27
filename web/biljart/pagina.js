@@ -47,12 +47,13 @@
   function open() {
     view = 'spel'; anim = null; trek = 0; eff = [0, 0]; blad = O.gezien ? '' : 'uitleg'; clearTimeout(denk);
     app.innerHTML = `<div class="spel"><canvas id="cv"></canvas><div class="boven"><div class="sp" id="sp0"></div><div class="sp" id="sp1"></div><button class="kn" data-a="menu" aria-label="Menu">☰</button></div><div class="zin" id="zin" style="opacity:0"></div><div class="netst" id="netst" hidden></div></div><div id="blad"></div>`;
-    T = window.BILTeken($('cv')); T.maat(P.S.soort); vingers(); richtGoed(); hud(); toonBlad(); if (window.W2) W2.awake(true); cancelAnimationFrame(raf); laatst = performance.now(); raf = requestAnimationFrame(lus); netStatus(); straksCpu(); if (P.S.uit) toonEinde();
+    hud(); T = window.BILTeken($('cv')); T.maat(P.S.soort); vingers(); richtGoed(); toonBlad(); if (window.W2) W2.awake(true); cancelAnimationFrame(raf); laatst = performance.now(); raf = requestAnimationFrame(lus); netStatus(); straksCpu(); if (P.S.uit) toonEinde();
   }
-  function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(denk); anim = null; if (window.W2) W2.awake(false); }
+  function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(denk); anim = null; if (window.W2Beurt) W2Beurt.toon(null); if (window.W2) W2.awake(false); }
   const naam = p => (P.stand === 'net' && p === ik() ? 'Jij' : P.namen[p]);
   function hud() {
     if (view !== 'spel') return; const S = anim ? anim.oud : P.S;
+    if (window.W2Beurt) W2Beurt.toon(S.uit || (P.stand === 'net' && !D.verbonden()) ? null : { p: S.beurt, ik: P.stand === 'samen' ? null : ik(), naam: P.namen[S.beurt], cpu: P.stand === 'cpu' && S.beurt === 1, mensen: P.stand !== 'cpu', spel: P.id });
     [0, 1].forEach(p => { const g = B.mijnGroep(S, p), el = $('sp' + p); if (!el) return; el.className = 'sp' + (S.beurt === p && !S.uit ? ' aan' : ''); const rest = g ? S.ballen.filter(b => !b.uit && B.groepVan(b.n) === g).map(b => b.n) : []; el.innerHTML = `<b>${esc(naam(p))}</b><small>${S.soort === 'pool' ? (g ? (rest.length ? rest.map(n => `<i class="bl" style="background:${n > 8 ? `linear-gradient(#f7f1e2 24%,${window.BILTeken.kleur('pool', n)} 24% 76%,#f7f1e2 76%)` : window.BILTeken.kleur('pool', n)}"></i>`).join('') : 'nu de 8 🎱') : 'nog geen soort') : `<i class="bl" style="background:${window.BILTeken.kleur(S.soort, p)}"></i> <span class="pt">${S.punten[p]}</span> van ${S.doel}`}</small>`; });
   }
   function zin(t, lang) { const z = $('zin'); if (!z) return; z.textContent = t; z.style.top = (T.boven() + 14) + 'px'; z.style.opacity = 1; zinT = lang || 2.4; }
@@ -126,5 +127,6 @@
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (view === 'spel' && T) T.maat(P.S.soort); }, 90); });
   window.__w2back = () => { if (blad === 'einde') { KNOP[P.stand === 'net' ? 'netweg' : 'thuis'](); return true; } if (blad) { KNOP.dicht(); return true; } if (view === 'spel') { KNOP.menu(); return true; } if (view === 'lobby') { KNOP.thuis(); return true; } return false; };
   window.__biljart = { P: () => P, T: () => T, bezig: () => !!anim, stoot };
-  thuis();
+  // uit de Arcadehal van het kasteel: meteen de lobby, die verbindt vanzelf (netgame.js)
+  if (window.W2 && W2.net && W2.net.lobbyTicket && W2.net.lobbyTicket()) KNOP.lobby(); else thuis();
 })();

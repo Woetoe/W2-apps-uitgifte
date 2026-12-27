@@ -88,9 +88,31 @@ const metStatus = l => l.map(p => [p, status(p)]).sort((a, b) => a[1].datum.loca
 function waterHtml() {
   const alle = metStatus(data.planten), nu = alle.filter(x => x[1].over <= 0), straks = alle.filter(x => x[1].over > 0);
   const mest = data.planten.filter(p => { const m = P.mestStatus(data, p, vandaag()); return m && m.over <= 0; });
-  return `${nu.length ? `<h2>Nu water <small>${nu.length}</small></h2><div class="list">${nu.map(x => rij(...x)).join('')}</div>${nu.length > 1 ? `<button class="btn q wide" type="button" data-a="alles">💧 Alles heeft water gehad</button>` : ''}` : '<div class="card acc"><b>Alles heeft genoeg water</b></div>'}
-    ${mest.length ? `<div class="card"><b>🧪 Voeding</b><div class="muted">Doe bij de volgende keer plantenvoeding in het water voor ${esc(mest.map(p => p.naam).join(', '))}.</div></div>` : ''}
+  return `${reisKaart()}${nu.length ? `<h2>Nu water <small>${nu.length}</small></h2><div class="list">${nu.map(x => rij(...x)).join('')}</div>${nu.length > 1 ? `<button class="btn q wide" type="button" data-a="alles">💧 Alles heeft water gehad</button>` : ''}` : '<div class="card acc"><b>Alles heeft genoeg water</b></div>'}
+    ${voedingTip(mest)}
     ${straks.length ? `<h2>Straks</h2><div class="list">${straks.map(x => rij(...x)).join('')}</div>` : ''}${herinnerKaart()}${agendaKaart()}`;
+}
+/** Ga je op reis (Reizen)? Wie water nodig heeft voor vertrek, en wie het niet redt zonder oppas. */
+const reisDag = d => D.date.nice(d, { weekday: 'short', day: 'numeric', month: 'short' });
+function reisKaart() {
+  const r = P.reisNu(D.get('dash-reizen', []), vandaag()); if (!r || !data.planten.length) return '';
+  const v = P.vakantie(data, r, vandaag(), weer()), weg = r.van < vandaag(), n = l => esc(l.map(x => x.p.naam).join(', '));
+  if (!v.vooraf.length && !v.oppas.length) return `<div class="card"><b>${esc(r.emoji || '✈️')} ${esc(r.naam)}</b><div class="muted">Al je planten redden het tot je terug bent.</div></div>`;
+  return `<div class="card acc"><b>${esc(r.emoji || '✈️')} ${weg ? 'Terwijl jullie weg zijn' : 'Voor je weggaat'}: ${esc(r.naam)}</b>
+    ${weg ? '' : `<div style="margin-top:6px">💧 Geef ${v.vooraf.length + v.oppas.length === data.planten.length ? 'al je planten' : n(v.vooraf.concat(v.oppas))} water op ${esc(reisDag(r.van))}, vlak voor je gaat.</div>`}
+    ${v.oppas.length ? `<div style="margin-top:6px">🧑‍🌾 ${v.oppas.length === 1 ? 'Deze redt' : 'Deze redden'} het niet tot ${esc(reisDag(r.tot))}: ${n(v.oppas)}.</div><div class="btns" style="margin-top:10px"><button class="btn q" type="button" data-a="oppas">Briefje voor de oppas</button></div>` : v.vooraf.length ? '<div class="muted small" style="margin-top:6px">Daarna redden ze het tot je terug bent.</div>' : ''}</div>`;
+}
+/** Voeding: wie nu of binnen drie dagen, en of er nog plantenvoeding in huis is (doorstroom naar Boodschappen). */
+function voedingTip(mest) {
+  const straks = P.mestBinnen(data, vandaag(), 3).filter(x => x.over > 0);
+  if (!mest.length && !straks.length) return '';
+  const st = S() && window.W2Stroom ? W2Stroom.stand(Samen, P.VOEDING.key) : { s: '' };
+  return `<div class="card"><b>🧪 Voeding</b>${mest.length ? `<div class="muted">Doe bij de volgende keer plantenvoeding in het water voor ${esc(mest.map(p => p.naam).join(', '))}.</div>` : ''}
+    ${straks.length ? `<div class="muted">${esc(cap(D.date.rel(straks[0].over)))}: ${esc(straks.map(x => x.p.naam).join(', '))}.</div>` : ''}${voedingStand(st)}</div>`;
+}
+function voedingStand(st) {
+  if (st.s === 'lijst') return `<a class="regel" style="padding-bottom:0;text-decoration:none;color:inherit" href="../samen/index.html#l=${encodeURIComponent(st.id)}"><div class="grow">🛒 Plantenvoeding staat op ${esc(st.lijst)}</div><span class="muted">›</span></a>`;
+  return st.lijst ? '<div class="regel" style="padding-bottom:0"><div class="grow muted small">Fles leeg?</div><button class="btn q" type="button" data-a="voedingop">Op de lijst</button></div>' : '';
 }
 function herinnerKaart() {
   const h = D.get(HER, null), t = P.instelling(h);
@@ -388,6 +410,14 @@ const DOE = {
   advies(p) { p.corr = Math.round(Math.max(0.5, Math.min(2, (p.corr || 1) * (p.diag.water === 'minder' ? 1.25 : 0.8))) * 100) / 100; p.diag.toegepast = true; raak(p); bewaar(); toast(`Nu om de ${dagen(status(p).dagen)} water.`); },
   mest(p) { P.gedaan(data, p.id, 'mest', vandaag(), mij()); bewaar(); },
   verpot(p) { P.gedaan(data, p.id, 'verpot', vandaag(), mij()); bewaar(); toast('Verpot. De eerste zes weken heeft hij geen voeding nodig.', 4000); },
+  async oppas() {
+    const r = P.reisNu(D.get('dash-reizen', []), vandaag()); if (!r) return;
+    if (await W2.sendText(P.oppasBrief(data, r, P.vakantie(data, r, vandaag(), weer()), reisDag)) === 'klembord') toast('Gekopieerd. Plak het in een bericht aan je oppas.', 3500);
+  },
+  voedingop() {
+    const ok = window.W2Stroom && W2Stroom.isOp(Samen, P.voedingWens(P.mestBinnen(data, vandaag(), 3)), vandaag());
+    render(); toast(ok ? 'Plantenvoeding staat op de boodschappenlijst.' : 'Even geen verbinding met Samen. Probeer het zo nog eens.', 3500);
+  },
   mis: misFoto, plek: plekBlad, nieuwefoto: nieuweFoto, weg: wegDoen
 };
 app.addEventListener('click', e => {
@@ -429,6 +459,14 @@ window.addEventListener('hashchange', vanWidget);
 render();
 P.bijwerken();
 koppelDeel();
+// Doorstroom: zodra de stand van de ander binnen is (en bij elke wijziging) kijken of er iets op de boodschappenlijst moet
+let stroomT = null, stroomWas = '';
+function stroom() {
+  const l = W2Stroom.nodig(Samen, P.boodschappen(data, vandaag()), vandaag()), nu = W2Stroom.stand(Samen, P.VOEDING.key).s;
+  if (nu !== stroomWas) { stroomWas = nu; render(); }   // alleen als er iets veranderde: niet midden in het slepen op de plattegrond
+  if (l.length) toast(`🛒 ${l.join(' en ')} op de boodschappenlijst gezet`, 3500);
+}
+if (S() && window.W2Stroom) Samen.on(w => { if (w === 'data' || w === 'sync') { clearTimeout(stroomT); stroomT = setTimeout(stroom, 600); } });
 vanWidget();
 vraagHerinnering();
 // Vers weer meerekenen als er een plaats gekozen is

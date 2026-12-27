@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>FreeCell</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<link rel="stylesheet" href="../kaarttafel.css">
+<style>
+:root{--room:#0c2a2c;--room-2:#113638;--panel:#17474a;--line:#2f6b6e;--laken:#1d7276;--laken-2:#12494d;--laken-3:#0a2f32;--text:#ebfbfa;--muted:#a9d3d2}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../kaartregels.js"></script>
+<script src="../kaarttafel.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

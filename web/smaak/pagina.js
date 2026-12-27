@@ -59,6 +59,17 @@ function vKiezen() {
     <div class="raster">${lijst.map(i => `<button class="ing ${heb.includes(i.id) ? 'heb' : ''}" data-i="${esc(i.id)}">${nu.has(i.id) ? '<i class="sz" title="Nu in seizoen">🌱</i>' : ''}<span>${esc(i.e)}</span><b>${esc(i.naam)}</b></button>`).join('') || '<p class="muted">Niets gevonden.</p>'}</div>
     <p class="uitleg">De percentages komen uit twee dingen: welke geuren ingrediënten delen (citrus, geroosterd, aards…) en of de smaken elkaar in balans brengen (vet met zuur, zoet met zout). Bekende combinaties uit de keuken tellen extra. Groen omlijnd = heb je in huis, 🌱 = nu in seizoen.</p>`;
 }
+/** Door naar Bierkeuze, en wat je nog niet in huis hebt op de boodschappenlijst. */
+function doorKnoppen(ids, heb) {
+  const mist = ids.filter(id => !heb.includes(id));
+  return `<div class="btns"><button class="btn q" type="button" data-a="bier">🍺 Bier hierbij</button>${mist.length && S() ? '<button class="btn q" type="button" data-a="lijst">🛒 Op de lijst</button>' : ''}</div>`;
+}
+function opLijst() {
+  const B = window.Boodschappen, l = B ? B.lists()[0] : null, heb = inHuis();
+  if (!l) return UI.toast('Er is nog geen boodschappenlijst in Samen.');
+  const r = B.addLines(l.id, gekozen.filter(id => !heb.includes(id)).map(id => SM.BY[id].naam), 'Smaakmatrix');
+  UI.toast(r.added ? (r.added === 1 ? '1 ding' : r.added + ' dingen') + ' op ' + l.naam + ' gezet' : 'Staat al op ' + l.naam);
+}
 function vGekozen() {
   const ids = gekozen, hoofd = SM.BY[ids[0]], heb = inHuis();
   const lijst = filt(SM.bijAlle(ids, { groep: echteGroep() }).map(x => Object.assign({}, x, ids.length === 1 ? {} : { waarom: [] })), 'b');
@@ -68,6 +79,7 @@ function vGekozen() {
   const score = SM.groepScore(ids);
   return `<div class="kop"><span class="e">${ids.map(id => esc(SM.BY[id].e)).join('')}</span><div style="flex:1;min-width:0"><h2>${ids.map(id => esc(SM.BY[id].naam)).join(' + ')}</h2>${score != null ? `<span class="uitleg">Samen: <b style="color:${kleur(score)}">${score}%</b> ${score >= 75 ? 'een topcombinatie' : score >= 55 ? 'past goed' : score >= 35 ? 'kan, met een goede balans' : 'lastig'}</span>` : `<span class="uitleg">${SM.GROEPEN[hoofd.groep]}</span>`}</div></div>
     <div class="chips">${ids.map(id => `<button class="chip on" data-weg="${id}">${esc(SM.BY[id].e)} ${esc(SM.BY[id].naam)}<span class="x">✕</span></button>`).join('')}<button class="chip" data-a="kies">＋ ingrediënt</button>${ids.length === 1 ? '<button class="chip" data-a="nieuw">📒 Eigen combinatie</button>' : ''}</div>
+    ${doorKnoppen(ids, heb)}
     ${ids.length === 1 ? infoKaart(ids[0]) : ''}
     <div class="seg"><button class="${weergave === 'lijst' ? 'on' : ''}" data-w="lijst">Lijst</button><button class="${weergave === 'mind' ? 'on' : ''}" data-w="mind">Mindmap</button><button class="${weergave === 'koken' ? 'on' : ''}" data-w="koken">Koken</button></div>
     ${groepChips()}
@@ -215,8 +227,9 @@ function vHuis() {
     <button class="btn q" data-a="kies">← Alle ingrediënten</button>
     <div class="list">${paren.filter(x => !x.botst).slice(0, 25).map(x => `<button class="paar" data-duo="${x.a},${x.b}"><span class="e">${esc(SM.BY[x.a].e)}${esc(SM.BY[x.b].e)}</span><span class="grow"><b>${esc(SM.BY[x.a].naam)} + ${esc(SM.BY[x.b].naam)} ${tags(x)}</b><span class="w">${esc(x.waarom.join(' '))}</span><span class="balk"><i style="width:${x.p}%;background:${kleur(x.p)}"></i></span></span><span class="pct" style="color:${kleur(x.p)}">${x.p}%</span></button>`).join('') || '<p class="muted">Nog te weinig in je voorraad om te combineren.</p>'}</div>`;
 }
-let scherm = gekozen.length ? 'gekozen' : 'kiezen';
+let scherm = gekozen.length ? 'gekozen' : 'kiezen', vanGerecht = '', vanIds = '';
 function render() {
+  if (vanGerecht && gekozen.join() !== vanIds) vanGerecht = '';   // andere ingrediënten: niet meer dat gerecht
   $('#titel').textContent = 'Smaakmatrix';
   $('#page').innerHTML = scherm === 'huis' ? vHuis() : scherm === 'eigen' ? vEigen() : scherm === 'gekozen' && gekozen.length ? vGekozen() : vKiezen();
   if (scherm === 'gekozen' && weergave === 'koken') vulKoken();
@@ -236,6 +249,8 @@ document.addEventListener('click', e => {
   if (a.dataset.a === 'kies') { scherm = gekozen.length && a.closest('.chips') ? 'erbij' : 'kiezen'; if (scherm === 'kiezen') gekozen = []; groep = ''; render(); window.scrollTo(0, 0); }
   if (a.dataset.a === 'huis') { scherm = 'huis'; render(); window.scrollTo(0, 0); }
   if (a.dataset.a === 'eigen') { scherm = 'eigen'; render(); window.scrollTo(0, 0); }
+  if (a.dataset.a === 'bier') location.href = W2Brug.naarBier(vanGerecht || gekozen.map(id => SM.BY[id].naam).join(' met '), gekozen.map(id => SM.BY[id].naam));
+  if (a.dataset.a === 'lijst') opLijst();
   if (a.dataset.a === 'nieuw' && gekozen.length === 1) eigenBlad(gekozen[0]);
 });
 document.addEventListener('click', async e => {
@@ -250,6 +265,13 @@ document.addEventListener('click', async e => {
   }
 });
 window.__w2back = function () { if (scherm !== 'kiezen') { scherm = 'kiezen'; gekozen = []; render(); return true; } return false; };
+// Doorgegeven door Bierkeuze of Recepten: #i=<ingrediënten>&gerecht=<naam>
+(function () {
+  const h = W2Brug.lees(location.hash), l = String(h.i || '').split(',').filter(id => SM.BY[id]).slice(0, 4);
+  if (!l.length) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  gekozen = l; scherm = 'gekozen'; vanGerecht = h.gerecht || ''; vanIds = l.join();
+})();
 koppelDeel();
 if (window.Voorraad && Voorraad.koppel) { try { Voorraad.koppel(() => render()); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'voorraad koppelen'); } }
 render();

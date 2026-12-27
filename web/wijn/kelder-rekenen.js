@@ -54,7 +54,7 @@
   async function post(body) {
     if (!W()) throw new Error('Claude is op deze pagina niet beschikbaar.');
     const r = await W().post(body, 150000);
-    let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+    let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* antwoord is geen JSON: foutmelding zonder details */ }
     if (r.status === 400 && /web.?search/i.test(r.txt)) throw new Error('Zoeken op internet staat uit voor deze Claude-sleutel. Zet Web search aan op console.anthropic.com (Settings › Privacy).');
     if (r.status !== 200 || !j || j.type === 'error') throw new Error(W().foutTekst(r.status, j, r.viaCode));
     return j;

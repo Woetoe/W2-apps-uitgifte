@@ -6,7 +6,7 @@
   const SLEUTEL = 'w2-radio-tijd';
   const boven = () => { try { return window.parent !== window ? window.parent.__w2radio : window.__w2radio; } catch (e) { return null; } };
   const dag = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const tijd = () => { try { const t = JSON.parse(localStorage.getItem(SLEUTEL)); if (t && t.dag === dag()) return t; } catch (e) { /* nog niets bewaard */ } return { dag: dag(), sec: 0 }; };
+  const tijd = () => { try { const t = JSON.parse(localStorage.getItem(SLEUTEL)); if (t && t.dag === dag()) return t; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } return { dag: dag(), sec: 0 }; };
   const mobiel = () => { const c = navigator.connection; return !!(c && c.type === 'cellular'); };
 
   /** Een pagina in dezelfde map, eventueel met een ander #-deel. */
@@ -30,7 +30,7 @@
       try {
         const r = await fetch(b, { cache: 'no-store' }), t = Z.nuSpeelt(await r.text(), Date.now());
         if (z() === nu && t !== titel) { titel = t; meld(); }
-      } catch (e) { /* lijst even niet bereikbaar: volgende keer weer */ }
+      } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'wat speelt er'); }   // lijst even niet bereikbaar: volgende keer weer
     }
     setInterval(kijk, 5000);
     function speel() { titel = ''; zet('laadt'); geluid.src = z().url; const p = geluid.play(); if (p) p.catch(e => { if (e && e.name !== 'AbortError') zet('fout', 'zender'); }); }
@@ -41,7 +41,7 @@
     setInterval(() => {
       if (s !== 'speelt') return;
       const nu = Date.now(), t = tijd(); t.sec += Math.min(30, (nu - laatst) / 1000); laatst = nu;
-      try { localStorage.setItem(SLEUTEL, JSON.stringify(t)); } catch (e) { /* opslag vol: dan tellen we even niet */ }
+      try { localStorage.setItem(SLEUTEL, JSON.stringify(t)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }   // opslag vol: dan tellen we even niet
       if (mobiel()) api.doe('stop', 'wifi');
     }, 15000);
     const api = {

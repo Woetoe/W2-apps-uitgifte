@@ -39,7 +39,29 @@
   /** Kop een vakje verder; de staart blijft staan zolang de slang nog groeit. */
   function kruip(s, nx, ny) {
     s.slang.unshift([nx, ny]);
-    if (s.groei > 0) s.groei--; else s.slang.pop();
+    if (s.groei > 0) { s.groei--; s.los = null; } else s.los = s.slang.pop();      // los: het vakje dat de staart net verlaat
+  }
+  /** Eén stukje slang als vlakje; (x, y) mag tussen twee vakjes in liggen. */
+  const stukje = (c, x, y, kl) => { c.fillStyle = kl; c.fillRect(x * C + 1, y * C + 1, C - 2, C - 2); };
+  /** Verbinding tussen twee stukjes die (bijna) naast elkaar liggen. */
+  function brug(c, p, q, kl) {
+    c.fillStyle = kl;
+    const x = Math.min(p[0], q[0]) * C + 1, y = Math.min(p[1], q[1]) * C + 1;
+    c.fillRect(x, y, Math.abs(p[0] - q[0]) * C + C - 2, Math.abs(p[1] - q[1]) * C + C - 2);
+  }
+  const tussen = (van, naar, f) => [van[0] + (naar[0] - van[0]) * f, van[1] + (naar[1] - van[1]) * f];
+  /** De slang glijdt van vakje naar vakje: de kop komt aan op het moment dat de volgende stap (of bocht) begint. */
+  function tekenSlang(c, s) {
+    const f = s.over ? 1 : Math.min(1, s.wacht / tempo(s)), lijf = s.slang, n = lijf.length;
+    const kop = n > 1 ? tussen(lijf[1], lijf[0], f) : lijf[0], groen = i => (i % 2 ? '#3fd16a' : '#35b85c');
+    if (s.los && n > 1) { const st = tussen(s.los, lijf[n - 1], f); brug(c, st, lijf[n - 1], groen(n - 1)); }
+    for (let i = n - 1; i >= 1; i--) { stukje(c, lijf[i][0], lijf[i][1], groen(i)); if (i > 1) brug(c, lijf[i], lijf[i - 1], groen(i)); }
+    if (n > 1) brug(c, lijf[1], kop, groen(1));
+    stukje(c, kop[0], kop[1], '#9dff6a');
+    const [dx, dy] = n > 1 ? [lijf[0][0] - lijf[1][0], lijf[0][1] - lijf[1][1]] : RICHT[s.richting];
+    c.fillStyle = '#0b1a10';
+    const ox = kop[0] * C + 4 + dx, oy = kop[1] * C + 4 + dy;
+    if (dx) { c.fillRect(ox, oy - 2, 1, 1); c.fillRect(ox, oy + 1, 1, 1); } else { c.fillRect(ox - 2, oy, 1, 1); c.fillRect(ox + 1, oy, 1, 1); }
   }
   const spel = {
     id: 'python', naam: 'Python', e: '🐍', k: '#3fd16a', b: N * C, h: N * C,
@@ -48,7 +70,7 @@
     knop: { stick: '4', veeg: true, hint: 'JOYSTICK OF VEGEN' }, houd: false,
     maak(zaad) {
       const s = { score: 0, levens: 1, level: 1, over: false, ev: [], rnd: K.rng(zaad), tik: 0, wacht: 0,
-        slang: [[9, 10], [8, 10], [7, 10]], richting: 'r', rij: [], groei: 0, gegeten: 0, appel: null, goud: null, flits: 0 };
+        slang: [[9, 10], [8, 10], [7, 10]], richting: 'r', rij: [], groei: 0, gegeten: 0, appel: null, goud: null, flits: 0, los: null };
       s.appel = vrijeplek(s);
       return s;
     },
@@ -80,19 +102,7 @@
         K.sprite(c, ['..g.', '.rr.', 'rrwr', 'rrrr', '.rr.'], ax * C + 2, ay * C + 1, { r: '#ff3b3b', g: '#4cd964', w: '#ffd0d0' });
       }
       if (s.goud && (s.goud.t > 90 || s.tik % 10 < 6)) K.sprite(c, ['..g.', '.yy.', 'yywy', 'yyyy', '.yy.'], s.goud.x * C + 2, s.goud.y * C + 1, { y: '#ffd23f', g: '#4cd964', w: '#fff6c8' });
-      s.slang.forEach((p, i) => {
-        const kop = i === 0;
-        c.fillStyle = kop ? '#9dff6a' : (i % 2 ? '#3fd16a' : '#35b85c');
-        c.fillRect(p[0] * C + 1, p[1] * C + 1, C - 2, C - 2);
-        if (!kop) { // verbinding met het vorige stukje
-          const q = s.slang[i - 1];
-          c.fillRect(Math.min(p[0], q[0]) * C + 1 + (p[0] !== q[0] ? C - 2 : 0), Math.min(p[1], q[1]) * C + 1 + (p[1] !== q[1] ? C - 2 : 0), p[0] !== q[0] ? 2 : C - 2, p[1] !== q[1] ? 2 : C - 2);
-        }
-      });
-      const k = s.slang[0], [dx, dy] = RICHT[s.richting];
-      c.fillStyle = '#0b1a10';
-      const ox = k[0] * C + 4 + dx * 1, oy = k[1] * C + 4 + dy * 1;
-      if (dx) { c.fillRect(ox, oy - 2, 1, 1); c.fillRect(ox, oy + 1, 1, 1); } else { c.fillRect(ox - 2, oy, 1, 1); c.fillRect(ox + 1, oy, 1, 1); }
+      tekenSlang(c, s);
       if (s.flits) K.tekst(c, '+' + 50 * s.level, N * C / 2, 6, '#ffd23f', 2, true);
     }
   };

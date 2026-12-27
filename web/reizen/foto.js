@@ -273,7 +273,7 @@
       if (!root.W2AI || !W2AI.klaar()) throw new Error('Claude staat nog niet aan. Zet hem aan bij Instellingen › Claude (met de code van Wouter of een eigen sleutel).');
       const b64 = String(dataUrl).replace(/^data:[^,]*,/, '');
       const r = await W2AI.post(verzoek(b64, { reis, vandaag: D.date.today(), model: W2AI.get().model }));
-      if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* kapotte of lege opslag: standaard houden */ } throw new Error(W2AI.foutTekst(r.status, j, r.viaCode)); }
+      if (r.status !== 200) { let j = null; try { j = JSON.parse(r.txt); } catch (e) { /* antwoord is geen JSON: foutmelding zonder details */ } throw new Error(W2AI.foutTekst(r.status, j, r.viaCode)); }
       return antwoord(r.status, r.txt);
     }
   });

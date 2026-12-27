@@ -97,6 +97,7 @@ async function renderRecipe(r) {
     ${r.ingr.length ? `<h2>Ingrediënten</h2>
       ${base ? `<div class="serv"><b>Voor ${n} ${n === 1 ? 'persoon' : 'personen'}</b><button data-act="min" type="button" aria-label="Minder">${icon('minus')}</button><span class="n">${n}</span><button data-act="plus" type="button" aria-label="Meer">${icon('plus')}</button></div>` : ''}
       <button class="btn q wide" data-act="shop" type="button" style="margin-bottom:10px">${icon('plus')}Op de boodschappenlijst</button>
+      <div class="btns" style="margin-bottom:10px"><button class="btn q" data-act="bier" type="button">🍺 Bier hierbij</button><button class="btn q" data-act="smaak" type="button">🧂 Smaakmatrix</button></div>
       <div class="card ing">${r.ingr.map((x, i) => `<div class="check${strike.has(i) ? ' on' : ''}" data-ing="${i}"><span class="box">${strike.has(i) ? icon('check', 'width="16" height="16" stroke-width="3"') : ''}</span><span class="t">${scale(x, f)}</span></div>`).join('')}</div>` : ''}
     ${r.stappen.length ? `<h2>Bereiding</h2><ol class="steps sel">${r.stappen.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` : ''}
     ${r.tips && r.tips.length ? `<h2>Tips</h2><div class="tips sel">${esc(r.tips.join('\n'))}</div>` : ''}
@@ -128,6 +129,12 @@ const KNOP = {
   plus({ r }) { servings = Math.min(60, (servings || r.personen) + 1); return [renderRecipe(r)]; },
   async fav({ r }) { r.fav = !r.fav; await db.put(r.id, r); return [renderRecipe(r)]; },
   edit({ r }) { return [edit(r)]; },
+  bier({ r }) { location.href = W2Brug.naarBier(r.titel, r.ingr); return []; },
+  smaak({ r }) {
+    const ids = W2Brug.ids(Smaak, r.titel, r.ingr);
+    if (ids.length) location.href = W2Brug.naarSmaak(ids, r.titel); else toast('De Smaakmatrix herkent geen ingrediënten in dit recept.', 3500);
+    return [];
+  },
   async notitie({ r }) {
     const tekst = ($('#nt').value || '').trim();
     if (!tekst) { toast('Schrijf eerst je notitie.'); $('#nt').focus(); return []; }

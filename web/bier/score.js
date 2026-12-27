@@ -390,20 +390,68 @@
     return uit;
   }
 
-  /** De beste 1–3 supermarktbieren die je nog niet hebt, met dezelfde scoring als het thuisadvies.
-      bieren = [{id, naam, alias, stijl, profiel, super}], opts = { kast: [namen in je voorraad], aanb, ervaring, gerecht, iedereen }.
-      Een bier in de aanbieding krijgt bij het sorteren 5 punten voorrang (de score zelf blijft gelijk). */
-  function superKoop(bieren, gerecht, c, opts) {
-    opts = opts || {};
-    const heb = (opts.kast || []).map(norm).filter(Boolean);
-    const hebIk = b => bierNamen(b).some(w => heb.some(h => h === w || h.includes(w)));
-    const aanb = aanbiedingenVoorBieren(bieren, opts.aanb);
-    const kand = (bieren || []).filter(b => b.super && b.profiel && !hebIk(b))
-      .map(b => ({ id: b.id, naam: b.naam, stijl: b.stijl, profiel: b.profiel, aanb: aanb.get(b.id) || null }));
-    return kies(kand, gerecht, c, 'thuis', null, opts).aangeboden
-      .sort((a, b) => (b.s.totaal + (b.aanb ? 5 : 0)) - (a.s.totaal + (a.aanb ? 5 : 0)))
-      .slice(0, 3);
+  /** Welke bekende bieren je al in huis hebt. kast = namen of {naam, bierId}. Per bier in de kast telt alleen het bier
+      met de langste naam die past (een "Hertog Jan Tripel" in huis is dus niet ook de Hertog Jan Pilsener). Geeft een Set met ids. */
+  function bierenInHuis(bieren, kast) {
+    const uit = new Set();
+    (kast || []).forEach(k => {
+      const id = k && typeof k === 'object' ? k.bierId : '';
+      if (id && (bieren || []).some(b => b.id === id)) { uit.add(id); return; }
+      const h = norm(k && typeof k === 'object' ? k.naam : k);
+      if (!h) return;
+      let best = null, len = 0;
+      (bieren || []).forEach(b => bierNamen(b).forEach(w => {
+        if (w.length > len && (h === w || h.startsWith(w + ' '))) { best = b; len = w.length; }
+      }));
+      if (best) uit.add(best.id);
+    });
+    return uit;
   }
+
+  /** Waar je een bier meestal vindt: 'super' (supermarkt) of 'speciaal' (speciaalbierwinkel). Een ruwe schatting:
+      staat het in de supermarktlijst (superIds), of is het van hetzelfde merk als een bier daarin (Chimay Rood naast
+      Chimay Blauw), dan de supermarkt; anders de speciaalbierwinkel. bieren = alle bekende bieren (om het merk te vinden). */
+  const LIDWOORD = new Set(['la', 'de', 'het', 'le', 't', 'st', 'st.', 'sint', 'oude', 'brouwerij', 'tripel']);
+  const merkVan = naam => { const w = norm(naam).split(' '); return LIDWOORD.has(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };
+  function waarTeKoop(bier, superIds, bieren) {
+    if (!bier) return 'speciaal';
+    if (superIds && superIds.has(bier.id)) return 'super';
+    const merk = merkVan(bier.naam);
+    if (merk.length < 3) return 'speciaal';
+    return (bieren || []).some(b => superIds && superIds.has(b.id) && merkVan(b.naam) === merk) ? 'super' : 'speciaal';
+  }
+
+  /** Beter bier om te kopen: de beste 1–3 bekende bieren die je nog niet hebt, met dezelfde scoring als het thuisadvies.
+      bieren = [{id, naam, alias, stijl, profiel, waar ('super'|'speciaal')}],
+      opts = { kast: [namen of {naam, bierId} in je voorraad], aanb, ervaring, gerecht, iedereen, alleenSuper }.
+      Gesorteerd op de match; een bier in de aanbieding krijgt bij het sorteren 5 punten voorrang (de score zelf blijft gelijk).
+      Liefst drie verschillende stijlen. Zit er bij de beste drie geen supermarktbier terwijl er wel een past, dan neemt
+      de beste uit de supermarkt de derde plek. */
+  function beterKopen(bieren, gerecht, c, opts) {
+    opts = opts || {};
+    const heb = bierenInHuis(bieren, opts.kast);
+    const aanb = aanbiedingenVoorBieren(bieren, opts.aanb);
+    const isSuper = b => b.waar === 'super' || !!b.super;
+    const kand = (bieren || []).filter(b => b.profiel && !heb.has(b.id) && (!opts.alleenSuper || isSuper(b)))
+      .map(b => ({ id: b.id, naam: b.naam, stijl: b.stijl, profiel: b.profiel, waar: isSuper(b) ? 'super' : 'speciaal', aanb: aanb.get(b.id) || null }));
+    const rij = kies(kand, gerecht, c, 'thuis', null, opts).aangeboden
+      .sort((a, b) => (b.s.totaal + (b.aanb ? 5 : 0)) - (a.s.totaal + (a.aanb ? 5 : 0)));
+    if (opts.alleenSuper) return rij.slice(0, 3);
+    const top = drieStijlen(rij);
+    const sup = rij.find(k => k.waar === 'super');
+    if (top.length === 3 && sup && !top.includes(sup)) top[2] = sup;
+    return top;
+  }
+  /** De beste drie uit een gesorteerde rij, liefst drie verschillende stijlen (drie witbieren met dezelfde score zeggen
+      weinig); zijn er te weinig stijlen, dan aangevuld. De volgorde van de rij blijft. */
+  function drieStijlen(rij) {
+    const top = [];
+    rij.forEach(k => { if (top.length < 3 && !top.some(x => x.stijl === k.stijl)) top.push(k); });
+    rij.forEach(k => { if (top.length < 3 && !top.includes(k)) top.push(k); });
+    return top.sort((a, b) => rij.indexOf(a) - rij.indexOf(b));
+  }
+  /** Alleen supermarktbier (zoals "Beter bier om te kopen" tot december 2026 werkte). */
+  const superKoop = (bieren, gerecht, c, opts) => beterKopen(bieren, gerecht, c, Object.assign({}, opts, { alleenSuper: true }));
 
   // ---------------------------------------------------------------- tekst lezen (gerecht, bierkaart)
 
@@ -471,11 +519,45 @@
   }
 
   // ---------------------------------------------------------------- aroma uit de Smaakmatrix
-  // De geurfamilies van de Smaakmatrix (smaak/data.js) vertaald naar de bier-aroma's hierboven. Families zonder
-  // goede tegenhanger in het biersmaakwiel (romig, look, hartig, zilt) doen niet mee. De scoring zelf verandert niet:
-  // de gevonden aroma's komen als gewone kenmerken bij het gerecht (net als 'citrus' of 'rook' uit de tekst).
-  const GEUR_AROMA = { ci: 'citrus', gr: 'gras', fr: 'roodfruit', bl: 'bloemig', aa: 'funky', no: 'noot', ge: 'koffie', wa: 'kruidig',
-    sc: 'kruidig', an: 'kruidig', mu: 'gras', rk: 'rook', ka: 'karamel', hz: 'hop' };
+  // De vaste vertaaltabel: elke geurfamilie van de Smaakmatrix (smaak/data.js, namen als in smaak/matrix.js) met een
+  // bewuste keuze voor een bestaand aroma of kenmerk van Bierkeuze, of null als er geen goede vertaling is.
+  // De scoring zelf verandert niet: de gevonden aroma's komen als gewone kenmerken bij het gerecht (net als 'citrus' of
+  // 'rook' uit de tekst), dus de bestaande regels voor "past bij" en "botst met" nemen ze mee. Bewaakt door tests/bier.test.js.
+  const GEUR = {
+    ci: { naam: 'citrus', bier: 'citrus' },
+    gr: { naam: 'fris-groen', bier: 'gras' },
+    fr: { naam: 'fruitig', bier: 'roodfruit' },
+    bl: { naam: 'bloemig', bier: 'bloemig' },
+    aa: { naam: 'aards', bier: 'funky' },
+    no: { naam: 'nootachtig', bier: 'noot' },
+    ge: { naam: 'geroosterd', bier: 'koffie' },
+    ro: { naam: 'romig', bier: null, waarom: 'romig is mondgevoel, geen geur; vet en de woorden room/boter in de tekst doen het al' },
+    wa: { naam: 'warme specerij', bier: 'kruidig' },
+    sc: { naam: 'scherp', bier: 'kruidig' },
+    an: { naam: 'anijs', bier: 'kruidig' },
+    mu: { naam: 'munt', bier: 'gras' },
+    zw: { naam: 'look', bier: null, waarom: 'ui, knoflook en kool hebben geen tegenhanger in het biersmaakwiel' },
+    um: { naam: 'hartig', bier: null, waarom: 'umami is een smaak, geen geur; het vlees zelf komt al uit de naam van het gerecht' },
+    rk: { naam: 'rokerig', bier: 'rook' },
+    ka: { naam: 'karamel', bier: 'karamel' },
+    ze: { naam: 'zilt', bier: null, waarom: 'vis en zeevruchten komen al uit de naam van het gerecht; zilt is geen bier-aroma' },
+    hz: { naam: 'kruidig-hars', bier: 'hop' }
+  };
+  const GEUR_AROMA = Object.fromEntries(Object.entries(GEUR).map(([k, v]) => [k, v.bier]));
+  // Granen met een nootachtige of geroosterde geur (brood, pasta, rijst) worden 'graan' (Graan, brood).
+  const GRAAN_GEUR = ['no', 'ge'];
+
+  /** De geurfamilies van de Smaakmatrix die bij een bier passen (omgekeerde vertaaltabel), sterkste aroma eerst.
+      aroma = { id: 1–3 } van het bier. Geeft [{ fam, naam, aroma }], hooguit max (standaard 3). */
+  function smaakVoorBier(aroma, max) {
+    const ids = Object.entries(aroma || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+    const uit = [];
+    ids.forEach(id => {
+      const fams = Object.keys(GEUR).filter(f => GEUR[f].bier === id).concat(id === 'graan' ? GRAAN_GEUR : []);
+      fams.forEach(f => { if (!uit.some(x => x.fam === f)) uit.push({ fam: f, naam: GEUR[f].naam, aroma: id }); });
+    });
+    return uit.slice(0, max || 3);
+  }
 
   /** Aroma's van een gerecht uit zijn ingrediënten. ing = SmaakData.ING ([id, naam, emoji, groep, smaak, geur, ook]).
       Per gevonden ingrediënt telt de eerste (sterkste) geurfamilie (granen met een nootachtige of geroosterde geur: graan); ingrediënten in de tekst zoeken zoals de Smaakmatrix.
@@ -488,7 +570,7 @@
       if (!Array.isArray(r) || !r[5]) continue;
       const woorden = [r[1], r[0]].concat(String(r[6] || '').split(',')).map(norm).filter(w => w.length >= 3);
       if (!woorden.some(w => new RegExp('(^|[^a-z])' + reEsc(w) + '(en|s|jes|tjes)?($|[^a-z])').test(t))) continue;
-      const fam = String(r[5]).trim().split(/\s+/)[0], a = r[3] === 'graan' && /^(no|ge)$/.test(fam) ? 'graan' : GEUR_AROMA[fam];
+      const fam = String(r[5]).trim().split(/\s+/)[0], a = r[3] === 'graan' && GRAAN_GEUR.includes(fam) ? 'graan' : GEUR_AROMA[fam];
       if (!a) continue;
       const x = tel.get(a) || { id: a, door: [] };
       if (!x.door.includes(r[1])) x.door.push(r[1]);
@@ -511,6 +593,26 @@
     SMAKEN.forEach(x => { if (mods[x] > basis[x]) r.p[x] = clamp(Math.max(r.p[x], Math.min(mods[x], r.p[x] + 1)), 0, 5); });
     r.p.ken = [...new Set(r.p.ken.concat(mods.ken))];
     return r;
+  }
+
+  /** Antwoord van W2.page.get (res = {status, body, url, fout}) → { ok, titel, ing: [regels] } of { ok: false, fout }.
+      WR = WebRecept (recepten/web.js), dezelfde lezer als Recepten › Van een website. */
+  const ophaalFout = res => !res.status ? res.fout || 'geen verbinding' : res.status === 403 || res.status === 429 ? 'de website laat de app niet binnen'
+    : res.status === 404 ? 'de pagina bestaat niet' : 'fout ' + res.status;
+  function receptUitPagina(res, url, WR) {
+    res = res || {};
+    if (!res.status || res.status >= 400 || res.body == null) return { ok: false, fout: ((WR && WR.host(url)) || 'de website') + ': ' + ophaalFout(res) + '.' };
+    let rec;
+    try { rec = WR.parse(res.body, res.url || url); } catch (e) { return { ok: false, fout: e.message }; }
+    if (!rec.ingr.length) return { ok: false, fout: 'Bij dit recept staan geen ingrediënten die de app kan lezen.' };
+    return { ok: true, titel: String(rec.titel || 'Recept').slice(0, 80), ing: rec.ingr.slice(0, 60) };
+  }
+  /** Geplakte tekst van een recept → { titel, ing: [regels] }: de eerste regel is de naam, de rest de ingrediënten
+      (kopjes als "Ingrediënten" en "Bereiding" vallen weg). */
+  function receptUitTekst(tekst) {
+    const kop = /^(ingredi[eë]nten|benodigdheden|bereiding|bereidingswijze|werkwijze|zo maak je het|instructies)\s*:?\s*$/i;
+    const regels = String(tekst || '').slice(0, 6000).split(/\r?\n/).map(x => x.replace(/^[\s•·*\-–]+/, '').replace(/\s+/g, ' ').trim()).filter(x => x && !kop.test(x));
+    return { titel: (regels[0] || '').slice(0, 80), ing: regels.slice(1, 80) };
   }
 
   // ---------------------------------------------------------------- leren van jouw aanpassingen
@@ -690,7 +792,8 @@
   }
 
   const api = { SMAKEN, SMAAK, AROMAS, AROMA, KENMERKEN, KENMERK, kenNaam, BRUGGEN, BOTSINGEN, STANDAARD, DELEN, paar, config, bierP, gerechtP, nodig,
-    score, kies, knockouts, gerechtUitTekst, GEUR_AROMA, aromaUitSmaak, bierUitRegel, leesKaart, abvUit, norm, gerechtSleutel, leer, metGeleerd, ervaringPunten, metErvaring, iedereenUit, naarIedereenG, naarIedereenE, aanbiedingenVoorBieren, superKoop, gerechtMetIngredienten };
+    score, kies, knockouts, gerechtUitTekst, GEUR, GEUR_AROMA, aromaUitSmaak, smaakVoorBier, bierUitRegel, leesKaart, abvUit, norm, gerechtSleutel, leer, metGeleerd, ervaringPunten, metErvaring, iedereenUit, naarIedereenG, naarIedereenE,
+    aanbiedingenVoorBieren, bierenInHuis, waarTeKoop, beterKopen, superKoop, gerechtMetIngredienten, receptUitPagina, receptUitTekst };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BierScore = api;
 })(typeof window !== 'undefined' ? window : this);

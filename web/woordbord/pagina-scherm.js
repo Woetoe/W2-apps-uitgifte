@@ -100,7 +100,8 @@ for (let i = 0; i < WB.SIZE; i++) {
   const cls = PREMIE[p] || '';
   const tp = placed.get(i);
   const inner = b !== '.' || tp ? tegelHTML(i, b, tp, { bad, last, v }) : leegVak(i, p, cls, th);
-  h += `<div class="cell ${cls}" data-i="${i}">${inner}</div>`;
+  const cur = ui.cur && ui.cur.i === i && b === '.' && !tp;
+  h += `<div class="cell ${cls}${cur ? ' cur' : ''}" data-i="${i}">${cur ? `<span class="pijl">${ui.cur.d === 1 ? '→' : '↓'}</span>` : inner}</div>`;
 }
 return h;
 }
@@ -153,6 +154,7 @@ if (!dicts[G.dict]) return dictErr ? `<div class="status err">${esc(dictErr)}</d
 if (G.over) return `<div class="status">Spel afgelopen · <button class="btn quiet" style="min-height:34px;padding:4px 12px" data-a="showresult">Uitslag</button></div>`;
 const tp = G.turn, nm = esc(G.players[tp].name);
 if (ui.place.length) return voorproef(ui.preview);
+if (ui.cur && canArrange()) return `<div class="status">Tik nu je letters aan, ze komen ${ui.cur.d === 1 ? 'naar rechts' : 'naar beneden'}<div class="note" style="font-weight:500">Nog een tik op het vakje draait de richting</div></div>`;
 if (ui.msg) return `<div class="status ${ui.msgBad ? 'err' : ''}">${ui.msg}</div>`;
 if (ui.thinking || G.players[tp].type === 'cpu') return `<div class="status wait">${nm} denkt na…${laatsteZet()}</div>`;
 if (isMine(tp)) return jijAanZet(nm);
@@ -173,7 +175,8 @@ function laatsteZet() {
 }
 function jijAanZet(nm) {
   const zet = laatsteZet() || '<div class="note" style="font-weight:500">Eerste woord over het middelste vakje.</div>';
-  return `<div class="status">${G.mode === 'local' && humansHere() > 1 ? nm + ' is aan zet' : 'Jij bent aan zet'}${zet}</div>`;
+  const tip = G.log.length < 4 ? '<div class="note" style="font-weight:500">Tip: tik op een vakje en dan je letters achter elkaar, of sleep ze.</div>' : '';
+  return `<div class="status">${G.mode === 'local' && humansHere() > 1 ? nm + ' is aan zet' : 'Jij bent aan zet'}${zet}${tip}</div>`;
 }
 /** Een ander is aan zet: schuiven en uitproberen mag, leggen nog niet. */
 function uitprobeerHTML() {

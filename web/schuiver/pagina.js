@@ -10,7 +10,7 @@
   window.__schuiver = { klaar: false };
 
   let instel = {};
-  try { instel = JSON.parse(localStorage.getItem(KEY + '-instel') || '{}') || {}; } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+  try { instel = JSON.parse(localStorage.getItem(KEY + '-instel') || '{}') || {}; } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }
   const bewaarInstel = () => { try { localStorage.setItem(KEY + '-instel', JSON.stringify(instel)); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
   function bewaar() { if (!s) return; try { localStorage.setItem(KEY, JSON.stringify(S.bewaar(s))); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
   const heeftSpeler = () => { try { const p = JSON.parse(localStorage.getItem('w2-speler') || 'null'); return !!(p && String(p.naam || '').trim().length >= 2); } catch (e) { return false; } };

@@ -92,6 +92,11 @@
       ['o', 0.50, 0.50, 1.51, 0.17, '#f2c9a0'], ['o', 0.44, 0.66, 1.54, 0.03, K.zwart], ['o', 0.57, 0.66, 1.54, 0.03, K.zwart], ['b', 0.47, 0.67, 1.40, 0.07, 0.01, 0.03, '#c0504a'], ['b', 0.26, 0.30, 1.62, 0.48, 0.44, 0.06, K.geel], ['b', 0.38, 0.42, 1.67, 0.24, 0.20, 0.14, K.geel], ['b', 0.96, 0.46, 1.12, 0.20, 0.03, 0.04, K.wit],
       ['b', 1.3, .4, 0, .06, .06, 1.25, K.hout2], ['b', 1.7, .4, 0, .06, .06, 1.25, K.hout2], ['b', 1.06, .36, 1.0, .9, .1, .8, '#2a6fb0'], ['b', 1.28, .47, 1.1, .38, .01, .44, '#4f9a3c'], ['b', 1.42, .47, 1.42, .12, .01, .1, '#4f9a3c'],
       ['o', 1.74, .48, 1.62, .09, K.geel], ['o', 1.3, .48, 1.64, .08, K.wit], ['o', 1.42, .48, 1.66, .07, K.wit], ['b', 1.55, .48, 1.2, .02, .01, .14, K.water], ['b', 1.63, .48, 1.18, .02, .01, .14, K.water]] },
+    // paard en wagen (dorp en kasteeltuin) en de spullen van de straat
+    koets: { naam: 'Paard en wagen', vast: 1, f: [1, 3], v: [['o', .08, .25, .2, .2, K.hout2], ['o', .08, .25, .2, .07, K.goud], ['o', .08, 1.2, .2, .2, K.hout2], ['o', .08, 1.2, .2, .07, K.goud], ['b', .1, .05, .25, .8, 1.35, .14, K.hout2], ['b', .1, .05, .39, .8, .55, .75, K.rood], ['b', .05, 0, 1.14, .9, .68, .1, K.goud], ['b', .12, .6, .5, .02, .01, .01, K.goud], ['b', .15, .75, .39, .7, .3, .22, K.paars], ['b', .1, 1.25, .39, .8, .1, .2, K.rood], ['o', .94, .25, .2, .2, K.hout2], ['o', .94, .25, .2, .07, K.goud], ['o', .94, 1.2, .2, .2, K.hout2], ['o', .94, 1.2, .2, .07, K.goud],
+      ['b', .3, 1.4, .42, .05, .5, .05, K.hout], ['b', .66, 1.4, .42, .05, .5, .05, K.hout], ['b', .34, 1.8, 0, .1, .1, .42, '#7a4a28'], ['b', .58, 1.8, 0, .1, .1, .42, '#7a4a28'], ['b', .47, 1.68, .35, .1, .08, .4, '#2b1a10'], ['b', .32, 1.75, .42, .38, .8, .36, '#8f5a32'], ['b', .34, 2.42, 0, .1, .1, .42, '#7a4a28'], ['b', .58, 2.42, 0, .1, .1, .42, '#7a4a28'], ['b', .32, 2.0, .78, .38, .22, .04, K.rood], ['b', .4, 2.4, .66, .22, .2, .5, '#8f5a32'], ['b', .46, 2.36, .74, .1, .08, .5, '#2b1a10'], ['b', .39, 2.5, 1.04, .24, .42, .22, '#8f5a32'], ['b', .41, 2.84, 1.04, .2, .09, .14, '#e8d3bd'], ['b', .41, 2.5, 1.26, .06, .06, .12, '#7a4a28'], ['b', .55, 2.5, 1.26, .06, .06, .12, '#7a4a28']] },
+    dorpsbord: { naam: 'Dorpsbord', vast: 1, v: [['b', .2, .4, 0, .08, .08, 1.2, K.hout2], ['b', .72, .4, 0, .08, .08, 1.2, K.hout2], ['b', .05, .38, .6, .9, .12, .75, '#1f4fa3'], ['b', .1, .5, .66, .8, .01, .63, K.wit], ['b', .16, .51, 1.1, .5, .01, .08, K.zwart], ['b', .16, .51, .94, .62, .01, .06, K.steen2], ['b', .16, .51, .8, .56, .01, .06, K.steen2], ['b', 0, .32, 1.35, 1, .24, .08, K.hout2]] },
+    lantaarn: { naam: 'Straatlantaarn', vast: 1, v: [['b', .42, .42, 0, .16, .16, .1, K.zwart], ['b', .46, .46, .1, .08, .08, 1.5, K.zwart], ['o', .5, .5, 1.72, .15, '#ffe9a8'], ['g', .5, .5, 1.7, .9, 'rgba(255,230,150,.2)']] },
     kamerbord: { naam: 'Bord met alle kamers', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .1, .38, .85, .8, .12, .75, K.hout], ['b', .16, .5, .92, .68, .01, .6, '#f1ede4'], ['b', .22, .51, 1.35, .3, .01, .06, K.rood], ['b', .22, .51, 1.2, .5, .01, .05, K.zwart], ['b', .22, .51, 1.08, .42, .01, .05, K.zwart], ['b', .22, .51, .98, .46, .01, .05, K.zwart]] },
     badgekast: { naam: 'Prijzenkast', vast: 1, v: [['b', .1, .2, 0, .8, .5, 1.5, K.hout2], ['b', .14, .66, .1, .72, .02, 1.3, 'rgba(170,225,245,.35)'], ['o', .3, .45, .35, .08, K.goud], ['o', .55, .45, .37, .09, K.zilver], ['o', .72, .45, .85, .08, '#c8803c'], ['o', .4, .45, .9, .1, K.goud], ['o', .62, .45, 1.32, .08, '#7de0ff']] },
     // spullen voor het thema van de week (zelfde thema als Wist je dat?)
@@ -167,6 +172,7 @@
     spinnenweb: { naam: 'Kaarttafel met spin', p: 150, app: 'spider', zin: 'De spin doet niets. De kaarten wel: tik erop voor Spider.', v: [...poten(.15, .15, .78, .78, .55, K.hout2), ['b', .08, .08, .55, .84, .84, .06, K.hout], ['b', .12, .12, .61, .76, .76, .01, '#1f4a86'], ...[0, 1, 2, 3, 4].map(i => ['b', .17 + i * .135, .2 + i % 2 * .05, .62, .12, .2, .012, i % 2 ? '#fdfbf5' : '#8e2a36']), ['o', .5, .7, .68, .07, '#1a1a22'], ['o', .5, .6, .68, .04, '#1a1a22'], ...[-1, 1].flatMap(z => [.64, .7, .76].map(y => ['b', z < 0 ? .32 : .55, y, .66, .13, .015, .02, '#1a1a22']))] },
     radiokast: { naam: 'Buizenradio', p: 160, app: 'radio', zin: 'Even opwarmen, en daar is de zender. Tik erop voor Radio.', v: [...poten(.18, .3, .72, .62, .4, K.hout2), ['b', .1, .24, .4, .8, .46, .5, K.hout], ['b', .15, .7, .47, .42, .012, .36, '#e8d3a0'], ...[0, 1, 2, 3, 4].map(n => ['b', .18 + n * .075, .712, .5, .02, .008, .3, K.hout2]), ['b', .62, .7, .66, .22, .012, .16, '#ffe9a8'], ['g', .73, .72, .74, .45, 'rgba(255,220,130,.22)'], ['b', .72, .713, .67, .012, .006, .14, '#c0392b'], ['o', .67, .74, .56, .045, K.goud], ['o', .8, .74, .56, .045, K.goud], ['b', .1, .24, .9, .8, .46, .03, K.goud]] },
     kogelrek: { naam: 'Rek met kroonkogels', p: 170, app: 'kogels', zin: 'Parels zo groot als kanonskogels. Tik erop voor Kroonkogels.', v: [['b', .12, .12, 0, .76, .76, .12, K.hout2], ['b', .16, .16, .12, .68, .68, .04, K.goud], ...[[.3, .3], [.5, .3], [.7, .3], [.3, .5], [.5, .5], [.7, .5], [.3, .7], [.5, .7], [.7, .7]].map(([x, y]) => ['o', x, y, .26, .1, '#fbeecb']), ...[[.4, .4], [.6, .4], [.4, .6], [.6, .6]].map(([x, y]) => ['o', x, y, .42, .1, '#f4dfae']), ['o', .5, .5, .58, .1, '#fff6dd'], ['b', .42, .42, .67, .16, .16, .05, K.goud]] },
+    hockeytafel: { naam: 'IJshockeytafel', p: 260, f: [2, 1], app: 'duel', zin: 'IJshockey, Blokkenduel en Python-duel: wie durft?', v: [...poten(.12, .14, 1.76, .72, .55, '#2b2346'), ['b', .04, .06, .55, 1.92, .88, .12, '#8fa6ff'], ['b', .1, .12, .67, 1.8, .76, .02, '#101a3a'], ['b', .99, .12, .69, .02, .76, .005, '#ffffff'], ['b', .1, .32, .69, .05, .36, .01, '#ff7a6b'], ['b', 1.85, .32, .69, .05, .36, .01, '#47c8ff'], ['o', .5, .45, .72, .09, '#ff7a6b'], ['o', 1.5, .55, .72, .09, '#47c8ff'], ['o', 1.15, .4, .71, .05, '#ffd23f']] },
     voetbaldoel: { naam: 'Voetbaldoeltje met bal', p: 170, app: 'vrijetrap', zin: 'Krul hem over de muur. Tik erop voor Vrije Trap.', v: [['b', .04, .1, 0, .92, .8, .01, '#2f8a3a'], ['b', .1, .3, 0, .05, .05, .62, K.wit], ['b', .85, .3, 0, .05, .05, .62, K.wit], ['b', .1, .3, .62, .8, .05, .05, K.wit], ['b', .14, .14, .02, .72, .02, .56, '#d9dde6'], ['b', .14, .14, .02, .02, .18, .56, '#d9dde6'], ['b', .84, .14, .02, .02, .18, .56, '#d9dde6'], ['b', .2, .62, .01, .6, .02, .01, K.wit], ['o', .55, .72, .1, .09, K.wit], ['o', .55, .72, .19, .03, K.zwart]] },
     sudokuboek: { naam: 'Puzzelboek met potlood', p: 80, app: 'sudoku', zin: 'Nog één vakje en hij is af.', v: [['b', .45, .45, 0, .1, .1, .8, K.hout2], ['b', .2, .3, .8, .6, .4, .06, K.hout], ['b', .24, .34, .86, .52, .32, .02, '#fbf7ee'], ...[1, 2].map(i => ['b', .24 + i * .173, .34, .88, .01, .32, .005, '#22324f']), ...[1, 2].map(i => ['b', .24, .34 + i * .107, .88, .52, .01, .005, '#22324f']), ['b', .7, .3, .88, .05, .35, .03, '#f2c230']] },
     moordbord: { naam: 'Rechercheursbord', p: 180, app: 'moordoku', zin: 'Wie was er alleen met het slachtoffer?', v: [['b', .2, .45, 0, .08, .08, 1.0, K.hout2], ['b', .72, .45, 0, .08, .08, 1.0, K.hout2], ['b', .1, .43, .8, .8, .1, .75, '#c9a26b'], ['b', .18, .54, 1.2, .22, .01, .26, '#f4ead2'], ['b', .5, .54, 1.25, .2, .01, .22, '#f4ead2'], ['b', .3, .54, .9, .24, .01, .22, '#f4ead2'], ['b', .2, .55, 1.1, .5, .005, .02, K.rood], ['b', .35, .55, 1.05, .02, .005, .3, K.rood]] },
@@ -203,6 +209,10 @@
     ['kaas', 'Kaasdoolhof', '#ffd23f'], ['muur', 'Muurbreker', '#ff9b3d'], ['eend', 'Eendensprong', '#5ee06a'], ['rotsen', 'Ruimterotsen', '#c9d1dc']];
   const rgba = (h, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
   for (const [id, naam, k] of ARCADE) M['ak' + id] = { naam: 'Kast: ' + naam, vast: 1, spel: id, v: [['b', .15, .2, 0, .7, .55, 1.4, '#1b1430'], ['b', .2, .76, .7, .6, .01, .42, k], ['b', .26, .77, .78, .2, .005, .06, '#0d0820'], ['b', .2, .7, .5, .6, .1, .12, '#2b2346'], ['o', .35, .78, .6, .04, K.rood], ['o', .6, .78, .6, .04, K.geel], ['b', .15, .2, 1.4, .7, .55, .14, k], ['b', .15, .74, 1.42, .7, .01, .1, '#ffffff'], ['g', .5, .85, .9, .9, rgba(k, .22)]] };
+  // Duelkasten in de Arcadehal: je speelt er tegen elkaar (LOBBY in wereld-samen.js, zaal 'arcade'); een kast met twee schermen
+  const DUEL = [['ijshockey', 'IJshockey', '#47c8ff'], ['blokkenduel', 'Blokkenduel', '#c06bff'], ['pythonduel', 'Python-duel', '#3fd16a'], ['kronkel', 'Kronkel', '#ff6bd6'],
+    ['dampoe', 'Dampoe Wars', '#ffb03d'], ['biljart', 'Biljart', '#1fa06a'], ['backgammon', 'Backgammon', '#e0a05a'], ['kroonrijk', 'Kroonrijk', '#ffd23f']];
+  for (const [id, naam, k] of DUEL) M['duel' + id] = { naam: 'Duelkast: ' + naam, vast: 1, duel: id, v: [['b', .1, .1, 0, .8, .8, .62, '#1b1430'], ['b', .06, .06, .62, .88, .88, .08, k], ['b', .14, .14, .7, .72, .72, .02, '#0d0820'], ['b', .2, .2, .72, .6, .24, .01, rgba(k, .75)], ['b', .2, .56, .72, .6, .24, .01, rgba(k, .75)], ['b', .2, .485, .72, .6, .03, .02, '#ffffff'], ['o', .5, .9, .74, .04, '#47c8ff'], ['o', .5, .1, .74, .04, '#ff7a6b']] };
   // bestaande meubels die ook bij een onderdeel horen (die doen al iets eigens als je erop tikt)
   // (ook: blijven ook onder 🪑 Meubels staan)
   Object.assign(M.boekenkast, { app: 'boek', ook: 1 }); Object.assign(M.tv, { app: 'film', ook: 1 }); Object.assign(M.judomat, { app: 'judo', ook: 1 });
@@ -219,7 +229,7 @@
     vandaag: ['De Dagelijkse Dosis', '📰'], samen: ['Samen', '💞'], reizen: ['Reizen', '🧳'], kluis: ['Kluis', '🔐'], aftellen: ['Aftellen', '⏰'], recepten: ['Recepten', '🍳'],
     weekmenu: ['Weekmenu', '🍽️'], kosten: ['Kosten delen', '🐷'], bier: ['Bierkeuze', '🍺'], wijn: ['Wijnkelder', '🍷'], drank: ['Drankkast', '🥃'], voorraad: ['Voorraadkast', '🥫'], smaak: ['Smaakmatrix', '🧪'],
     verzameling: ['Verzameling', '💿'], huis: ['Huis', '🔨'], judo: ['Judo', '🥋'], rai: ['RAI Quest', '🎓'], taken: ['Taken', '✅'], projecten: ['Projecten', '📌'],
-    gereedschap: ['Gereedschap', '🧰'], artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], bolwerk: ['Bolwerk', '🏯'], kroonrijk: ['Kroonrijk', '👑'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣'], retro: ['Retrokelder', '🕹️'], explosie: ['Explosie', '🧨'], infiltrant: ['Infiltrant', '🕵️'], hofkaarten: ['Aetherium', '🐉'], radio: ['Radio', '📻'], spider: ['Spider', '🕷️'], kogels: ['Kroonkogels', '👑'], vrijetrap: ['Vrije Trap', '⚽']
+    gereedschap: ['Gereedschap', '🧰'], artis: ['ARTIS-speurtocht', '🦒'], boek: ['Boekenscore', '📚'], schaken: ['Schaken', '♟️'], tekenen: ['Teken & Raad', '🎨'], legioen: ['Legioen', '🦅'], bolwerk: ['Bolwerk', '🏯'], duel: ['Arcadeduel', '🏒'], kroonrijk: ['Kroonrijk', '👑'], molrat: ['Mollenoorlog', '🐀'], moordoku: ['Moordoku', '🔪'], sudoku: ['Sudoku', '🔢'], patience: ['Patience', '🂡'], mijnenveger: ['Mijnenveger', '💣'], retro: ['Retrokelder', '🕹️'], explosie: ['Explosie', '🧨'], infiltrant: ['Infiltrant', '🕵️'], hofkaarten: ['Aetherium', '🐉'], radio: ['Radio', '📻'], spider: ['Spider', '🕷️'], kogels: ['Kroonkogels', '👑'], vrijetrap: ['Vrije Trap', '⚽']
   };
 
   const A = {
@@ -277,10 +287,10 @@
 
   // ------------------------------------------------------------------ zalen
   // Plattegrond: '.' vloer, ' ' niets; hoofdletters zijn deuren (H = terug naar de Grote Hal).
-  // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift. R = deur naar iemands kamer (Gastenvleugel).
-  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', A: 'arcade', G: 'vleugel', H: 'hal', L: 'lift', R: 'kamer' };
+  // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift. R = voordeur van iemands huis (dorp.js).
+  const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', A: 'arcade', G: 'dorp', H: 'hal', L: 'lift', R: 'kamer' };
   /** Bordje boven een deur: icoon + waar hij heen gaat. */
-  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', A: '🕹️ Arcadehal', G: '🚪 Gastenvleugel', H: '🏰 Grote Hal', L: '🛗 Lift' };
+  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', A: '🕹️ Arcadehal', G: '🏘️ Dorp', H: '🏰 Grote Hal', L: '🛗 Lift' };
   const ZALEN = {
     hal: {
       naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L...V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
@@ -294,7 +304,7 @@
     },
     tuin: {
       naam: 'Kasteeltuin', vloer: 'gras', muur: '#4b6b3a', kaart: ['............', '............', '............', '............', '............', 'H...........', '............', '............', '............', '............'],
-      vast: [['fontein', 5, 4], ['boom', 0, 0], ['boom', 11, 0], ['boom', 11, 9], ['boom', 0, 9], ['bloembak', 4, 0], ['bloembak', 7, 0], ['plant', 3, 3], ['plant', 8, 7], ['schaaktafel', 9, 4, { spel: 'bke', tafel: 'tuin-bke' }], ['kruk', 9, 3], ['kruk', 9, 5], ['rad', 2, 0, { actie: 'rad' }]],
+      vast: [['fontein', 5, 4], ['boom', 0, 0], ['boom', 11, 0], ['boom', 11, 9], ['boom', 0, 9], ['bloembak', 4, 0], ['bloembak', 7, 0], ['plant', 3, 3], ['plant', 8, 7], ['schaaktafel', 9, 4, { spel: 'bke', tafel: 'tuin-bke' }], ['kruk', 9, 3], ['kruk', 9, 5], ['rad', 2, 0, { actie: 'rad' }], ['koets', 2, 6, { actie: 'koets' }]],
       start: [1, 5]
     },
     taverne: {
@@ -307,10 +317,13 @@
       vast: [['kist', 8, 7, { actie: 'schat' }], ['vat', 0, 7], ['vat', 1, 7], ['kandelaar', 4, 0], ['kandelaar', 8, 2], ['harnas', 8, 0], ['tafel', 4, 4, { spel: 'vier', tafel: 'kerker-vier' }], ['kruk', 3, 4], ['kruk', 5, 4]],
       start: [1, 2]
     },
-    // kelder, achter de Kerker: een kast per spel uit de Retrokelder en het bord met de Kelderrecords (deur K = terug naar de Kerker)
+    // kelder, achter de Kerker: tegen de achterwand een kast per spel uit de Retrokelder en het bord met de Kelderrecords;
+    // daarvoor de duelkasten met twee krukken, waar je tegen elkaar speelt (deur K = terug naar de Kerker)
     arcade: {
-      naam: 'Arcadehal', vloer: 'tegel', muur: '#241a44', kaart: ['..........', '..........', '..........', '..........', 'K.........', '..........', '..........', '..........'],
-      vast: [...ARCADE.map(([id], n) => ['ak' + id, n + 1, 0, { actie: 'arcade', spel: id }]), ['rangbord', 9, 3, { actie: 'arcrang' }], ['lamp', 0, 0], ['lamp', 9, 0], ['zitzak', 3, 6], ['zitzak', 6, 6], ['plant', 9, 7], ['plant', 0, 7]],
+      naam: 'Arcadehal', vloer: 'tegel', muur: '#241a44', kaart: ['..............', '..............', '..............', '..............', 'K.............', '..............', '..............', '..............', '..............', '..............', '..............', '..............'],
+      vast: [...ARCADE.map(([id], n) => ['ak' + id, n + 1, 0, { actie: 'arcade', spel: id }]), ['rangbord', 10, 0, { actie: 'arcrang' }], ['lamp', 0, 0], ['lamp', 13, 0],
+        ...DUEL.flatMap(([id], n) => { const x = 3 + n % 3 * 4, y = 3 + Math.floor(n / 3) * 3; return [['duel' + id, x, y, { lobby: id }], ['kruk', x - 1, y], ['kruk', x + 1, y]]; }),
+        ['zitzak', 11, 9], ['zitzak', 12, 10], ['plant', 13, 11], ['plant', 0, 11]],
       start: [1, 4]
     },
     // 1e verdieping: aan elke tafel wacht je op een tegenstander; is de tafel vol, dan begint het spel via internet
@@ -320,12 +333,6 @@
         ['tafel', 7, 6, { lobby: 'zeeslag' }], ['kruk', 6, 6], ['kruk', 8, 6], ['tafel', 10, 4, { lobby: 'halma' }], ['kruk', 10, 3], ['kruk', 10, 5], ['tafel', 5, 9, { lobby: 'slagveld' }], ['kruk', 4, 9], ['kruk', 6, 9],
         ['arcade', 11, 0], ['arcade', 10, 0], ['lamp', 0, 0], ['lamp', 0, 9], ['banier', 5, 0], ['plant', 11, 9], ['zitzak', 9, 9], ['zitzak', 1, 8]],
       start: [1, 4]
-    },
-    // 2e verdieping: een vierkante gang met een deur naar ieders kamer (de deuren R vult zaal() met opts.kamers)
-    vleugel: {
-      naam: 'Gastenvleugel', vloer: 'hout', muur: '#5a3a4a', kaart: ['............', '............', '............', '............', '............', '............', '............', '............', '............', 'L...........', '............', 'H...........'],
-      vast: [['tapijt', 4, 4], ['tapijt', 6, 4], ['tapijt', 4, 6], ['tapijt', 6, 6], ['standbeeld', 8, 8], ['plant', 11, 6], ['kandelaar', 11, 10], ['bank', 4, 11], ['kamerbord', 11, 3, { actie: 'kamers' }], ['zitzak', 9, 2], ['plant', 2, 2]],
-      start: [2, 11], deuren: [[1, 0], [3, 0], [5, 0], [7, 0], [9, 0], [11, 0], [0, 1], [0, 3], [0, 5], [0, 7]]
     },
     // bovenin: uitzicht, het erebord met de ranglijsten en de prijzenkast met je badges
     toren: {

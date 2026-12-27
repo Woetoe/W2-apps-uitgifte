@@ -2,7 +2,7 @@
 'use strict';
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
 /* global dagKaart, dagScherm, feest, instellingen, inzichten, lichaam, medailleCheck, medailleKaart,
-   medailleScherm, oefScherm, progressie, schemaScherm, tipsKaart, tipsScherm, trainingen, vergelijkScherm -- namen uit de andere scripts van deze pagina */
+   medailleScherm, oefScherm, progressie, schemaScherm, tipsKaart, tipsScherm, trainingen, vergelijkScherm, weegUitAdres -- namen uit de andere scripts van deze pagina */
 /* exported ACHTER, dagModus, FG, lijn, medBewaard, medLijst, periodeChips, progModus, staaf, tipsOpties, vanaf,
    VOOR, zetInstel */
 const { esc, $, $$, icon, sheet, confirm: bevestig, toast } = UI;
@@ -49,7 +49,7 @@ let progModus = 'oef';
 const naarTab = t => { tab = t; scherm = null; history.replaceState(null, '', '#' + t); scrollTo(0, 0); render(); };
 const openScherm = (soort, id) => { scherm = { soort, id, van: tab }; history.pushState(null, '', '#' + soort + '=' + encodeURIComponent(id)); scrollTo(0, 0); render(); };
 window.UIback = () => { if (scherm) { history.back(); return true; } if (tab !== 'overzicht') { naarTab('overzicht'); return true; } return false; };
-addEventListener('popstate', () => { leesHash(); render(); });
+addEventListener('popstate', () => { weegUitAdres(); leesHash(); render(); });   // ook als de Opdracht een al geopende pagina een nieuw #gewicht= geeft
 function leesHash() {
   const h = location.hash.slice(1), m = /^(training|detail|oef|schema|dag|medailles|vergelijk|tips)=(.+)$/.exec(h);
   if (m) scherm = { soort: m[1], id: decodeURIComponent(m[2]), van: scherm ? scherm.van : tab };
@@ -809,6 +809,7 @@ const medailleLater = () => { clearTimeout(medT); medT = setTimeout(medailleChec
 
 
 // ---------------------------------------------------------------- start
+weegUitAdres();   // #gewicht=… van een Opdracht op de iPhone (weegschaal)
 render();
 DB.start().then(() => { syncDot(); render(); medailleLater(); }).catch(e => { console.error(e); toast('Opslag starten lukte niet: ' + e.message, 4000); });
 addEventListener('pageshow', e => { if (e.persisted) render(); });

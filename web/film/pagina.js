@@ -88,10 +88,31 @@ function filmHTML(d) {
 function filmScores(d, c) {
   const sc = (cls, naam, waarde, klein) => `<div class="sc ${cls}${waarde == null ? ' leeg' : ''}"><span>${naam}</span><b>${waarde == null ? '–' : waarde}</b><small>${klein || ''}</small></div>`;
   const rtW = c.rt == null ? null : (c.rt >= 60 ? '🍅' : '🟢') + c.rt + '%';
-  return `<div class="scores">${sc('imdb', 'IMDb', c.imdb == null ? null : c.imdb.toFixed(1).replace('.', ','), c.stemmen ? F.kort(c.stemmen) + ' stemmen' : 'publiek')}${c.rt != null ? sc('rt', 'Rotten T.', rtW, c.rt >= 60 ? 'vers · critici' : 'rot · critici')
-      // OMDb heeft bij series en nieuwere films vaak geen Rotten Tomatoes: dan meteen de knop om het daar te bekijken
-      : `<button type="button" class="sc rt zoek" data-a="rt" data-t="${esc(d.titel)}"><span>Rotten T.</span><b>Bekijk op Rotten Tomatoes ↗</b><small>niet bij OMDb</small></button>`}</div>
-    ${c.mc != null ? `<div class="mc-klein">Metacritic <b>${c.mc}</b> · critici</div>` : ''}`;
+  const via = c.via || {}, wdKlein = k => (via[k] === 'wikidata' ? ' · <i class="via">via Wikidata</i>' : '');
+  // OMDb heeft bij series en nieuwere films vaak geen Rotten Tomatoes: dan zoeken we het bij Wikidata, en anders de knop om het daar te bekijken
+  const zoekt = wdBezig.has(d.id);
+  return `<div class="scores">${sc('imdb', 'IMDb', c.imdb == null ? null : c.imdb.toFixed(1).replace('.', ','), c.stemmen ? F.kort(c.stemmen) + ' stemmen' : 'publiek')}${c.rt != null ? sc('rt', 'Rotten T.', rtW, (c.rt >= 60 ? 'vers' : 'rot') + (via.rt ? '' : ' · critici') + wdKlein('rt'))
+      : `<button type="button" class="sc rt zoek" data-a="rt" data-t="${esc(d.titel)}"><span>Rotten T.</span><b>Bekijk op Rotten Tomatoes ↗</b><small>${zoekt ? 'even zoeken bij Wikidata…' : 'niet bij OMDb'}</small></button>`}</div>
+    ${c.mc != null ? `<div class="mc-klein">Metacritic <b>${c.mc}</b> · critici${wdKlein('mc')}</div>` : ''}`;
+}
+
+// ------------------------------------------------------------------ Rotten Tomatoes en Metacritic uit Wikidata
+// Ontbreekt een van beide bij OMDb, dan kijken we (één keer per titel, daarna in de cache) bij Wikidata.
+const wdBezig = new Set(), wdMislukt = new Set();
+async function vulAan(d) {
+  if (!F.wikidataNodig(d) || wdBezig.has(d.id) || wdMislukt.has(d.id)) return;
+  wdBezig.add(d.id);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+  let nieuw = null;
+  try { nieuw = F.aanvullen(d, await F.haalWikidata(d.id, (u, o) => fetch(u, o), ctl.signal)); }
+  catch (e) { wdMislukt.add(d.id); }      // geen internet of Wikidata even weg: deze keer de knop, de volgende keer opnieuw
+  finally { clearTimeout(timer); wdBezig.delete(d.id); }
+  if (nieuw) {
+    if (data.cache[d.id]) data.cache[d.id].d = nieuw;
+    bijwerkenInLijst(nieuw);
+    save();
+  }
+  if (view.k === 'film' && view.d && view.d.id === d.id) { view.d = nieuw || view.d; render(); }
 }
 
 /** Kijklijst-, gezien- en favorietknoppen, en je eigen cijfer als je hem gezien hebt. */
@@ -146,6 +167,7 @@ function render() {
   if (view.k === 'laden') { app.innerHTML = laden(view.tekst); return; }
   if (view.k === 'fout') { app.innerHTML = `<div class="empty"><b>Dat lukte niet</b>${esc(view.tekst)}<br><button class="btn q" data-a="thuis" type="button">Terug</button></div>`; return; }
   if (view.k === 'film') {
+    vulAan(view.d);   // loopt op de achtergrond; tot dan staat er 'even zoeken bij Wikidata…'
     const rest = (view.lijst || []).filter(x => x.id !== view.d.id);
     app.innerHTML = filmHTML(view.d) + (rest.length ? `<div class="kopje"><h3>Of bedoel je…</h3><span class="muted small">tik voor de cijfers</span></div><div class="list">${rest.map(d => rijHTML(d)).join('')}</div>` : '')
       + '<button class="btn q wide" data-a="thuis" type="button">Naar je lijsten</button>';
@@ -250,7 +272,7 @@ function instelKnoppen(s) {
 async function instellen() {
   const code = window.W2AI && W2AI.leesCode((W2AI.get() || {}).code);
   const s = sheet('Filmscore instellen', `
-    <div class="uitleg">De cijfers komen van <b>OMDb</b>, een gratis filmdatabase met IMDb, Rotten Tomatoes en Metacritic erin.</div>
+    <div class="uitleg">De cijfers komen van <b>OMDb</b>, een gratis filmdatabase met IMDb, Rotten Tomatoes en Metacritic erin. Mist daar Rotten Tomatoes of Metacritic (vaak bij series en nieuwe films), dan kijkt Filmscore bij <b>Wikidata</b> (open gegevens, zonder sleutel).</div>
     <div class="card"><b>1. Code van Wouter</b><div class="uitleg">${code ? '✅ Staat op deze telefoon. Je zoekt via het tussenstation van Wouter (200 keer per dag).' : 'Nog niet ingesteld. Heb je er een gekregen? Zet hem bij Instellingen › Claude (of bij het tandwiel van Voorraadkast/Bierkeuze).'}</div>${code ? '' : '<button class="btn q wide" type="button" id="claude" style="margin-top:8px">Code invullen</button>'}</div>
     <div class="card"><b>2. Of een eigen gratis sleutel</b><div class="uitleg">Vraag er een aan op <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener" id="omdblink">omdbapi.com/apikey.aspx</a> (kies FREE, 1000 per dag), klik op de link in de mail en plak de sleutel hier.${code ? ' Wordt alleen gebruikt als er geen code van Wouter is.' : ''}</div>
       <input class="in" name="sleutel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="bv. 1a2b3c4d" value="${esc(data.sleutel)}" style="margin-top:8px"></div>

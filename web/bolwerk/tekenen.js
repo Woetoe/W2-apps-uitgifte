@@ -2,7 +2,7 @@
 'use strict';
 /* global B, bereikOp, bereikRing, blad, bouwStand, effecten, gekozen, kies, pauze, plek, richtToren, S, schaal: writable, sleepBeeld, snel, tekenToren, verplaatsToren,
    tekenVijand -- namen uit pagina.js en figuren.js */
-/* exported deeltje, golfBanner, keuze, koppelCanvas, maatVeld, ox, oy, PADKL, SLIJM, staand, sw, teken, tekenSprite, tint, veldLeeg,
+/* exported camZet, camZoom, deeltje, inzoom, scherpStraks, golfBanner, keuze, koppelCanvas, maatVeld, ox, oy, PADKL, SLIJM, staand, sw, teken, tekenSprite, tint, veldLeeg,
    vonken, wolk */
 // ------------------------------------------------------------------ tekenen
 // Het canvas vult het hele scherm. Het speelveld (960 × 540) staat er zo groot mogelijk in (liggend in het midden,
@@ -11,10 +11,47 @@
 let sw = 0, sh = 0, ox = 0, oy = 0, staand = false, keuze = null, deeltjes = [], vorige = new Map(), banner = null;
 let magCv = null, magSleutel = '', molens = [], vlagPlek = null;
 let cv = null, cx = null, bg = null, dpr = 1;
+// Inzoomen (26 dec): basis = zoals het veld in zijn geheel op het scherm staat; cam = hoe ver je ingezoomd bent en welk punt van
+// het veld in het midden staat. schaal/ox/oy hierboven volgen daaruit, dus al het tekenen en aanraken klopt vanzelf mee.
+let basis = { schaal: 1, ox: 0, oy: 0 }, bgScherp = null, scherpT = 0;
+const cam = { z: 1, x: 480, y: 270 }, ZOOMMAX = 3.2;
+const inzoom = () => cam.z > 1.01;
+/** De camera op (x, y) van het veld met zoom z, zo dat het veld in beeld blijft. */
+function camZet(z, x, y) {
+  cam.z = Math.max(1, Math.min(ZOOMMAX, z));
+  if (!inzoom()) { cam.z = 1; cam.x = B.W / 2; cam.y = B.H / 2; ({ schaal, ox, oy } = basis); return; }
+  schaal = basis.schaal * cam.z;
+  const b = B.W * schaal, h = B.H * schaal, midden = basis.oy + B.H * basis.schaal / 2;
+  const klem = (v, p, q) => Math.max(Math.min(p, q), Math.min(Math.max(p, q), v));
+  // liggend mag de rand van het veld tot de rand van het scherm, staand tot onder de knoppen
+  const boven = staand ? Math.min(basis.oy, 70) : basis.oy, onder = staand ? Math.max(basis.oy + B.H * basis.schaal, sh - 150) : sh - basis.oy;
+  ox = klem(sw / 2 - x * schaal, sw - basis.ox - b, basis.ox);
+  oy = h <= onder - boven ? midden - h / 2 : klem(midden - y * schaal, onder - h, boven);
+  oy = klem(oy, sh - (sh - basis.oy) * cam.z, basis.oy * cam.z);        // nooit voorbij het getekende landschap
+  cam.x = (sw / 2 - ox) / schaal; cam.y = (midden - oy) / schaal;
+}
+/** Zoomen terwijl het punt onder (sx, sy) op het scherm op zijn plek blijft. */
+function camZoom(z, sx, sy) {
+  const wx = (sx - ox) / schaal, wy = (sy - oy) / schaal, midden = basis.oy + B.H * basis.schaal / 2;
+  z = Math.max(1, Math.min(ZOOMMAX, z));
+  const s2 = basis.schaal * z;
+  camZet(z, wx + (sw / 2 - sx) / s2, wy + (midden - sy) / s2);
+}
+/** Het landschap wordt bij zoomen eerst gewoon vergroot, en zodra je stilstaat scherp opnieuw getekend. */
+function scherpStraks() {
+  clearTimeout(scherpT);
+  if (!inzoom()) { bgScherp = null; return; }
+  scherpT = setTimeout(() => {
+    if (!cv || !bg || !S || !inzoom()) return;
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+    landschap(c.getContext('2d'));
+    bgScherp = { c, schaal, ox, oy };
+  }, 180);
+}
 /** Nieuw of hervat spel: geen deeltjes, banner of oude posities van de vorige keer. */
-function veldLeeg() { deeltjes = []; vorige = new Map(); banner = null; }
+function veldLeeg() { camZet(1); bgScherp = null; deeltjes = []; vorige = new Map(); banner = null; }
 /** Het canvas van het spelscherm (of null in het menu; dan moet ook het landschap opnieuw). */
-function koppelCanvas(el) { cv = el; if (!el) bg = null; }
+function koppelCanvas(el) { cv = el; if (!el) { bg = null; bgScherp = null; } }
 /** Groot bordje bij het begin van een golf; een baasgolf krijgt een waarschuwing erbij. */
 function golfBanner() {
   const baas = B.BAASGOLF(S.golf);
@@ -32,7 +69,8 @@ function sprite(e, px) {
   return c;
 }
 function tekenSprite(e, x, y, grootte, spiegel) {
-  const px = Math.round(grootte * schaal * dpr), s = sprite(e, px), w = s.width / (schaal * dpr);
+  // ingezoomd in stappen van 6 beeldpunten: anders maakt elke tussenstand tijdens het knijpen nieuwe plaatjes
+  const echt = grootte * schaal * dpr, px = inzoom() ? Math.ceil(echt / 6) * 6 : Math.round(echt), s = sprite(e, px), w = s.width / (schaal * dpr) * (inzoom() ? echt / px : 1);
   if (spiegel) { cx.save(); cx.translate(x, y); cx.scale(-1, 1); cx.drawImage(s, -w / 2, -w / 2, w, w); cx.restore(); }
   else cx.drawImage(s, x - w / 2, y - w / 2, w, w);
 }
@@ -190,18 +228,24 @@ function landAfwerking(a) {
   // je kasteel
   const P0 = B.paden(S.kaart)[0], e = P0.pt[P0.pt.length - 1];
   tekenKasteel(g, Math.min(e[0], B.W - 46), e[1]);
-  // zachte schaduw langs de schermranden
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  // zachte schaduw langs de schermranden (ingezoomd: van het hele landschap)
+  const z = cam.z; g.setTransform(z, 0, 0, z, z === 1 ? 0 : (ox - basis.ox * z) * dpr, z === 1 ? 0 : (oy - basis.oy * z) * dpr);
   const vg = g.createRadialGradient(bg.width / 2, bg.height / 2, Math.min(bg.width, bg.height) * 0.45, bg.width / 2, bg.height / 2, Math.max(bg.width, bg.height) * 0.75);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)');
   g.fillStyle = vg; g.fillRect(0, 0, bg.width, bg.height);
 }
 function maakAchtergrond() {
-  const K = B.KAARTEN[S.kaart], T = B.THEMA[K.thema];
+  const was = Object.assign({}, cam); camZet(1);
   bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
-  const g = bg.getContext('2d'), f = schaal * dpr;
+  landschap(bg.getContext('2d'));
+  bgScherp = null; magSleutel = '';
+  if (was.z > 1.01) { camZet(was.z, was.x, was.y); scherpStraks(); }
+}
+/** Het hele landschap op g tekenen, zoals de camera nu staat. Ingezoomd komt alles op precies dezelfde plek. */
+function landschap(g) {
+  const K = B.KAARTEN[S.kaart], T = B.THEMA[K.thema], f = schaal * dpr;
   g.setTransform(f, 0, 0, f, ox * dpr, oy * dpr);
-  const x0 = -ox / schaal, y0 = -oy / schaal, x1 = (sw - ox) / schaal, y1 = (sh - oy) / schaal;
+  const x0 = -basis.ox / basis.schaal, y0 = -basis.oy / basis.schaal, x1 = (sw - basis.ox) / basis.schaal, y1 = (sh - basis.oy) / basis.schaal;
   const R = rnd(12345 + S.kaart * 99), opp = (x1 - x0) * (y1 - y0) / (B.W * B.H);
   const a = { g, K, T, R, x0, y0, x1, y1, opp, veeg: () => [x0 + R() * (x1 - x0), y0 + R() * (y1 - y0)] };
   landGrond(a);
@@ -209,7 +253,6 @@ function maakAchtergrond() {
   for (const d of B.deco(S.kaart)) if (d.s === 'vijver' || d.s === 'lava') landWater(a, d);
   landDeco(a, landWeg(a));
   landAfwerking(a);
-  magSleutel = '';
 }
 function segAfst(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
@@ -336,16 +379,20 @@ function tekenVlag(c, tt) {
   c.fill();
   c.fillStyle = '#ffd866'; c.beginPath(); c.arc(x + 9, y - 13.5 + Math.sin(tt * 6 - 2.4) * 0.8, 2, 0, 7); c.fill();
 }
+/** Welke toren je nu neerzet, sleept of verplaatst ('' als je alleen een plek kiest). */
+function plaatsSoort() {
+  return (sleepBeeld && sleepBeeld.soort) || (verplaatsToren && verplaatsToren.soort) || kies || (plek && keuze) || '';
+}
 /** Groen waar je kunt bouwen, rood waar niet (alleen tijdens het kiezen). Bewaard tot er iets verandert. */
 function magLaag() {
-  const soort = (sleepBeeld && sleepBeeld.soort) || (verplaatsToren && verplaatsToren.soort) || kies || (plek && keuze) || '';
+  const soort = plaatsSoort();
   const sl = S.torens.map(t => t.x + ',' + t.y).join(';') + '|' + cv.width + 'x' + cv.height + '|' + soort;
   if (magCv && magSleutel === sl) return magCv;
   magSleutel = sl;
   magCv = magCv || document.createElement('canvas'); magCv.width = cv.width; magCv.height = cv.height;
-  const g = magCv.getContext('2d'), f = schaal * dpr, Z = 15;
+  const g = magCv.getContext('2d'), f = basis.schaal * dpr, Z = 15;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, magCv.width, magCv.height);
-  g.setTransform(f, 0, 0, f, ox * dpr, oy * dpr);
+  g.setTransform(f, 0, 0, f, basis.ox * dpr, basis.oy * dpr);
   vulMagLaag(g, soort, Z);
   return magCv;
 }
@@ -355,6 +402,10 @@ function vulMagLaag(g, soort, Z) {
     g.fillStyle = ok ? 'rgba(110,235,110,.30)' : 'rgba(235,70,60,.26)';
     g.fillRect(x + 1, y + 1, Z - 2, Z - 2);
   }
+}
+/** Golfknop, golfinfo en vergrootglas: staand boven de torenbalk (hoogte onder), liggend onderin. */
+function onderKnoppen(onder) {
+  for (const [id, h] of [['golfknop', 12], ['golfinfo', 80], ['loep', 14]]) { const el = document.getElementById(id); if (el) el.style.bottom = onder ? onder + h + 'px' : ''; }
 }
 function maatVeld() {
   if (!cv) return;
@@ -367,12 +418,13 @@ function maatVeld() {
     const boven = hud ? hud.getBoundingClientRect().bottom + 8 : 56, onder = la ? la.getBoundingClientRect().height : 160;
     const ruimte = sh - boven - onder - 70;
     oy = boven + Math.max(0, (ruimte - B.H * schaal) / 2); ox = 0;
-    const gk = document.getElementById('golfknop'); if (gk) gk.style.bottom = (onder + 12) + 'px';
+    onderKnoppen(onder);
   } else {
     schaal = Math.min(sw / B.W, sh / B.H);
     ox = (sw - B.W * schaal) / 2; oy = (sh - B.H * schaal) / 2;
-    const gk = document.getElementById('golfknop'); if (gk) gk.style.bottom = '';
+    onderKnoppen(0);
   }
+  basis = { schaal, ox, oy };
   cv.width = Math.round(sw * dpr); cv.height = Math.round(sh * dpr);
   cx = cv.getContext('2d');
   maakAchtergrond();
@@ -741,7 +793,10 @@ function selRing(z) {
 /** Het landschap, en het groen/rode raster als je aan het kiezen bent. */
 function tekenOndergrond(c, tt) {
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.drawImage(bg, 0, 0);
+  const scherp = inzoom() && bgScherp && bgScherp.schaal === schaal && bgScherp.ox === ox && bgScherp.oy === oy, z = cam.z;
+  if (scherp) c.drawImage(bgScherp.c, 0, 0);
+  if (inzoom()) c.setTransform(z, 0, 0, z, (ox - basis.ox * z) * dpr, (oy - basis.oy * z) * dpr);
+  if (!scherp) c.drawImage(bg, 0, 0);
   const kiezen = !!(plek || kies || bouwStand || sleepBeeld || verplaatsToren);
   if (kiezen) { c.globalAlpha = 0.75 + Math.sin(tt * 4) * 0.2; c.drawImage(magLaag(), 0, 0); c.globalAlpha = 1; }
 }

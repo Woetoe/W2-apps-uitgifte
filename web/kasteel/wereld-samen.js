@@ -183,17 +183,32 @@
   const bandVan = b => (Number.isInteger(+b) && BANDEN[+b]) ? BANDEN[+b] : null;
 
   // ------------------------------------------------------------------ speelzaal: wachten aan een tafel (lobby)
-  // Spellen voor twee telefoons via internet; de map is die van het spel in www/.
+  // Spellen voor twee telefoons via internet. Sleutel = de tafel in de database (/kas/lob/<sleutel>). Standaard is dat ook de map van het spel
+  // in www/ en staat de tafel in de Speelzaal; anders: map, kies (welk spel in die map), zaal, en groep voor een groepsspel (hostMulti/joinMulti).
   const LOBBY = {
     schaken: { naam: 'Schaken', e: '♟️' }, dammen: { naam: 'Dammen', e: '⚫' }, halma: { naam: 'Chinees dammen', e: '⭐' },
-    woordbord: { naam: 'Woordbord', e: '🔤' }, zeeslag: { naam: 'Zeeslag', e: '🚢' }, slagveld: { naam: 'Slagveld', e: '⚔️' }
+    woordbord: { naam: 'Woordbord', e: '🔤' }, zeeslag: { naam: 'Zeeslag', e: '🚢' }, slagveld: { naam: 'Slagveld', e: '⚔️' },
+    // de duelkasten in de Arcadehal
+    ijshockey: { naam: 'IJshockey', e: '🏒', zaal: 'arcade', map: 'duel', kies: 'hockey' }, blokkenduel: { naam: 'Blokkenduel', e: '🧱', zaal: 'arcade', map: 'duel', kies: 'blokken' },
+    pythonduel: { naam: 'Python-duel', e: '🐍', zaal: 'arcade', map: 'duel', kies: 'python' }, kronkel: { naam: 'Kronkel', e: '🌀', zaal: 'arcade', groep: 1 },
+    dampoe: { naam: 'Dampoe Wars', e: '💨', zaal: 'arcade', groep: 1 }, biljart: { naam: 'Biljart', e: '🎱', zaal: 'arcade' },
+    backgammon: { naam: 'Backgammon', e: '🎲', zaal: 'arcade' }, kroonrijk: { naam: 'Kroonrijk', e: '👑', zaal: 'arcade' }
   };
+  /** In welke zaal staat deze tafel? */
+  const lobbyZaal = spel => (LOBBY[spel] && LOBBY[spel].zaal) || 'speelzaal';
+  /** Het kaartje dat het spel oppikt (localStorage 'w2-lobby'; zie lobbyTicket in w2.js). */
+  function lobbyKaartje(spel, l, ik, nu) {
+    const G = LOBBY[spel], k = { spel: G.map || spel, rol: l.a === ik.id ? 'host' : 'join', code: l.c, at: nu, naam: ik.naam };
+    if (G.kies) k.kies = G.kies;
+    if (G.groep) { k.multi = true; k.n = 2; }
+    return k;
+  }
   const LOBBY_OUD = 10 * 60000, LOBBY_START = 3000;
   /** Spellen die je in een kamer samen aan een meubel kunt spelen (meubel met app: …). max = zoveel stoelen;
       groep = groepsspel (w2groep.js, wie als eerste zat begint zodra er minstens twee zijn), anders twee telefoons (netgame.js, begint vanzelf). */
   const KAMERSPEL = {
     vijfworp: { max: 6, groep: 1 },
-    schaken: { max: 2 }, dammen: { max: 2 }, halma: { max: 2 }, woordbord: { max: 2 }, zeeslag: { max: 2 }, slagveld: { max: 2 }
+    schaken: { max: 2 }, dammen: { max: 2 }, halma: { max: 2 }, woordbord: { max: 2 }, zeeslag: { max: 2 }, slagveld: { max: 2 }, duel: { max: 2 }
   };
   /** Wie zit er aan een kamertafel { s, a, an, m, c, n, g, t }: [{ p, n }], de eerste maakt het spel. */
   const kamerZitters = l => (l && l.a ? [{ p: l.a, n: l.an || '' }].concat(Object.entries(l.m || {}).filter(([p]) => p !== l.a).map(([p, n]) => ({ p, n }))) : []);
@@ -213,7 +228,7 @@
 
   const api = {
     schoon, chatSchoon, mediaTekst, mediaLees, bankTekst, bankLees, APPMEDIA, tapTekst, reisTekst, klokTekst, wijnTekst, dartTekst, wijnScore, appLees, ccNaam, ccLinks, ccRatings, FEEST, feestNu, volgendFeest, EMOTE, emoteId, BANDEN, bandVan,
-    LOBBY, LOBBY_OUD, LOBBY_START, KAMERSPEL, kamerZitters, kamerStand, lobbyStand, lobbyCode
+    LOBBY, lobbyZaal, lobbyKaartje, LOBBY_OUD, LOBBY_START, KAMERSPEL, kamerZitters, kamerStand, lobbyStand, lobbyCode
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.W2KasteelSamen = api;

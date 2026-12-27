@@ -387,6 +387,13 @@ function meldPotje() {
   const R = G.result, w = R.winner;
   window.W2Potje.klaar('schaken', w == null ? 'g' : w === 0 ? 'w' : R.type === 'opgegeven' ? 'o' : 'v', { moeilijk: (G.level || S.level) === 'strong', id: G.gid + '-' + G.gameNo });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.result || (G.mode === 'net' && net.status !== 'connected')) return null;
+  const bod = G.drawOffer, p = bod == null ? turnPlayer() : 1 - bod;
+  return { p, ik: G.mode === 'local' ? null : me(), naam: G.names[p], cpu: isCpu(p), mensen: G.mode !== 'cpu', spel: G.gid + '-' + G.gameNo,
+    doe: bod == null ? '' : 'neem je de remise aan?', wacht: bod == null ? '' : 'denkt na over remise' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
@@ -396,6 +403,7 @@ function render() {
   }
   window.W2Spel.metIdFocus(app, html, 'ng-name');
   const mv = document.getElementById('moves'); if (mv) mv.scrollLeft = mv.scrollWidth;
+  window.W2Beurt.toon(beurtNu());
 }
 
 /* ---------------- invoer ---------------- */

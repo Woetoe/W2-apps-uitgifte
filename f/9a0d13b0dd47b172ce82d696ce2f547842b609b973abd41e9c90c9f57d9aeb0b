@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>TriPeaks</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<link rel="stylesheet" href="../kaarttafel.css">
+<style>
+:root{--room:#2b1a3a;--room-2:#37224a;--panel:#4a2f63;--line:#6d4b8c;--laken:#7a4a9c;--laken-2:#4b2c6b;--laken-3:#2a1740;--text:#f8effe;--muted:#d3bce4}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../kaartregels.js"></script>
+<script src="../kaarttafel.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

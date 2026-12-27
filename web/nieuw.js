@@ -5,6 +5,38 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-27', titel: 'Een dorp bij het kasteel, duelkasten en drie nieuwe kaartspellen',
+      punten: [
+        ['📱', 'Eerst even bijwerken', 'Installeer de nieuwe app-versie voor de verjaardagen in de widget. De app is ook een stuk kleiner: ongeveer 46 in plaats van 63 MB.'],
+        ['🏘️', 'Kasteel: het dorp', 'Iedereen heeft nu een eigen huis met een vast huisnummer en zijn hele naam erop. In elke straat staan zes huizen, en voor nieuwe mensen is er altijd plek. Binnen is je kamer gewoon zoals je hem had.'],
+        ['🎨', 'Kasteel: jouw huis', 'Bepaal zelf hoe je huis eruitziet: vorm, hoogte, gevel, kleur, ramen, voordeur, voortuin en iets extra\'s zoals een balkon of kunst op de gevel.'],
+        ['🐴', 'Kasteel: paard en wagen', 'In elke straat staat een paard en wagen klaar. Eén tik en je bent in het kasteel.'],
+        ['🔨', 'Bolwerk: bouwen', 'Door de torens scrollen gaat nu gewoon goed en er blijft niets meer hangen. De torens staan in groepen, met bovenaan wat je het laatst bouwde. Houd een toren even vast om hem naar het veld te slepen.'],
+        ['⚖️', 'Bolwerk: torens', 'Eén soort toren wint niet meer alles. De Ballista is nu echt voor bazen, en elke volgende kost meer. De Kraken grijpt meer vijanden en maakt ze nat, zodat je andere torens harder raken.'],
+        ['👻', 'Bolwerk: verborgen vijanden', 'Een Boogschutter met Valkenoog ziet ze nu ook, en een Vaandeldrager met Uitkijkpost laat alle torens om zich heen ze zien.'],
+        ['🌍', 'Wereldprik', 'Een nieuwe kaart: echte satellietfoto’s, zonder getekende boompjes en bergen, met een strakke kust. De bol draait en zoomt vloeiend, ook als je dichtbij bent. Staat je speld net verkeerd? Sleep hem naar de goede plek. Twee keer snel tikken zoomt in.'],
+        ['🏰', 'Bolwerk', 'Zoom in met twee vingers of het vergrootglas, handig als je je telefoon rechtop houdt. Bij de golfknop zie je wat eraan komt, met een waarschuwing als je er nog geen toren tegen hebt. Verkopen gaat niet meer per ongeluk.'],
+        ['🔤', 'Woordbord', 'Tik op een vakje en dan je letters achter elkaar: ze komen vanzelf op hun plek. Je kunt de letters in je rek nu ook verschuiven.'],
+        ['🐉', 'Aetherium', 'Sleep je kaart naar het bord en zie per vak hoeveel kaarten je pakt (uit te zetten met 💡). Je kunt halverwege weg zonder op te geven, en een gewonnen kaart raak je niet meer kwijt.'],
+        ['🕹️', 'Retrokelder', 'Na een pauze telt het spel eerst af. Bij Blokkenval zie je de volgende drie blokken en kun je met je vinger op het veld spelen. Python glijdt nu soepel over het scherm.'],
+        ['👉', 'Wie is er aan de beurt?', 'Elk spel waarin je om de beurt speelt heeft nu bovenaan een balk. Groen is jij, grijs is wachten op de ander. Speel je tegen andere mensen, dan zie je het ook groot in beeld zodra je aan de beurt bent.'],
+        ['🕹️', 'Arcadehal in het kasteel', 'De Arcadehal in de kelder is groter en heeft acht duelkasten. Ga zitten, en zodra er iemand aanschuift begint het spel vanzelf: IJshockey, Blokkenduel, Python-duel, Kronkel, Dampoe Wars, Biljart, Backgammon en Kroonrijk.'],
+        ['🏒', 'Arcadeduel', 'Drie nieuwe snelle spellen tegen elkaar: IJshockey, Blokkenduel (volle rijen sturen rijen naar de ander) en Python-duel (twee slangen in één veld). Met twee telefoons of tegen de computer. IJshockey en Python-duel kunnen ook samen op één telefoon.'],
+        ['🎨', 'Teken & Raad', 'Vlakken opvullen, zelf de dikte kiezen, een stift, een spuitbus, vormen, 45 kleuren en zelf kleuren mengen. Per ongeluk gewist? Met Terug haal je je tekening terug.'],
+        ['🖼️', 'Vrij tekenen', 'Nieuw in Teken & Raad: teken zonder klok en zonder woord. Je tekening blijft staan en je bewaart hem als foto.'],
+        ['⌨️', 'Raden op één scherm', 'Typ je een antwoord in Teken & Raad, dan blijven het woord, de tekening en het invulvak samen in beeld.'],
+        ['🃏', 'Drie nieuwe kaartspellen', 'FreeCell (alles ligt open, elk potje is te winnen), TriPeaks (lekker snel) en Veertig Rovers (voor doorzetters).'],
+        ['👍', 'Kaartspellen met één hand', 'Bij Spider en Patience staan de knoppen nu onderin en liggen de kaarten lager. Ook bij Klaverjassen en Eenhoornkudde heb je je kaarten bij je duim.'],
+        ['🔗', 'Onderdelen werken samen', 'Hebben je planten over 3 dagen voeding nodig, dan staat het op de boodschappenlijst. Bij Taken staan je to-do\'s uit Samen, bonnetjes, abonnementen en judo-examen er vanzelf bij.'],
+        ['🧳', 'Op reis', 'Planten zegt wie er water nodig heeft voor je gaat en maakt een briefje voor de oppas. Het Weekmenu slaat die dagen over.'],
+        ['🎂', 'Verjaardagen', 'Verjaardagen tellen niet meer af. Op de dag zelf zie je het groot op het Overzicht en in de widget.'],
+        ['🍺', 'Bierkeuze', 'Kies een recept uit Recepten of plak de tekst, en zie welk bier erbij past, wat er nog lekker bij is en welk bier je kunt kopen, ook bij je eigen speciaalbierwinkel.'],
+        ['🧂', 'Smaakmatrix', 'Je eigen combinaties worden nu echt gedeeld in Samen.'],
+        ['🎬', 'Filmscore', 'Ontbreekt Rotten Tomatoes of Metacritic, dan zoekt de app ze nu ook op.'],
+        ['🏋️', 'Fitness', 'Zet je gewicht van de weegschaal er met één tik in, via een Opdracht op je iPhone (uitleg onder het tandwiel).'],
+      ],
+    },
+    {
       datum: '2026-12-25', titel: 'Zeilen in Sport live',
       punten: [
         ['⛵', 'Sport live', 'Nieuw tabblad Zeilen: de uitslagen van Thies Bosch in de O-jol, de Sneekweek, de jaarranglijst en alle O-jolwedstrijden van 2027.'],

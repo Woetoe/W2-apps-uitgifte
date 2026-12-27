@@ -423,11 +423,18 @@ function tel(w, d) {
   // fles op (−1): de volgende is nog dicht; erbij (+1) verandert de open fles niet
   if (d < 0 && voor > 0) w.kast.vulling = 100;
   w.t = Date.now(); bewaar();
+  if (voor > 0 && !w.kast.aantal) opVoorstel(w, 'Laatste fles is op');
+  else if (!voor && w.kast.aantal) W2Stroom.tochNietLeeg(window.Samen, { tekst: lijstNaam(w) }, D.date.today());
 }
 function vulling(w, v) {
   w.kast = Object.assign({ aantal: 1 }, w.kast, { vulling: v });
   w.t = Date.now(); bewaar();
-  if (v <= 10 && w.kast.aantal <= 1) toast('Bijna op. Tik op 🛒 Op de lijst om hem op de boodschappenlijst te zetten.', 3500);
+  if (v <= 10 && w.kast.aantal <= 1) opVoorstel(w, 'Bijna op');
+}
+/** (Bijna) op: vanzelf als voorstel naar de boodschappenlijst (Nodig of Niet nodig kies je daar). */
+function opVoorstel(w, reden) {
+  const stand = ((D.get('voorraad', null) || {}).inst || {}).opLijst;
+  if (W2Stroom.isLeeg(window.Samen, { tekst: lijstNaam(w), reden, van: 'drank' }, stand, D.date.today())) toast(`🛒 ${reden}: staat als voorstel op de boodschappenlijst`, 3500);
 }
 /** Naam voor op de boodschappenlijst: merk erbij als het niet in de naam staat, en de leeftijd. */
 function lijstNaam(w) {

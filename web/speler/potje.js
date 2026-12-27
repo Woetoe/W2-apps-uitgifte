@@ -28,17 +28,17 @@
   // Zelfde lijst als W2Kasteel.ZONDER_REEKS (een test bewaakt dat).
   // Ook de partyspellen: daar speel je niet tegen de computer en is een reeks onzin.
   const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
-    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz'];
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz', 'duel'];
   // Hier speel je alleen, zonder tegenstander: dan heet de reeks "Op rij gewonnen".
-  const ALLEEN = ['sudoku', 'mijnenveger', 'patience', 'spider', 'moordoku'];
+  const ALLEEN = ['sudoku', 'mijnenveger', 'patience', 'spider', 'freecell', 'tripeaks', 'rovers', 'moordoku'];
   const reeksNaam = spel => (ALLEEN.includes(spel) ? 'Op rij gewonnen' : 'Winstreeks tegen de computer');
   const UIT = { w: 'gewonnen', v: 'verloren', g: 'gelijk', o: 'opgegeven' };
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
     tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', biljart: 'Biljart', mijnenveger: 'Mijnenveger',
-    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Aetherium', kroonrijk: 'Kroonrijk', spider: 'Spider', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels',
+    patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Aetherium', kroonrijk: 'Kroonrijk', spider: 'Spider', freecell: 'FreeCell', tripeaks: 'TriPeaks', rovers: 'Veertig Rovers', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels',
     slangen: 'Snakemunch', pressure: 'High Pressure', explosie: 'Explosie', infiltrant: 'Infiltrant', legtuit: "Leg 't Uit", tekenen: 'Teken & Raad',
-    weerwolven: 'Weerwolven der Royalen', vingerspel: 'Vingerspel', vrijetrap: 'Vrije Trap', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz' };
+    weerwolven: 'Weerwolven der Royalen', vingerspel: 'Vingerspel', vrijetrap: 'Vrije Trap', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz', duel: 'Arcadeduel' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
@@ -152,32 +152,51 @@
       toast(tekst);
     }
 
-    /** Wat nog niet in de database staat alsnog versturen. */
-    /** Eén uitslag versturen: 'ok', 'offline', of 'anders' (dan kijken of hij er toch al stond). */
+    /** Staat deze uitslag al in de database? (null = niet te zeggen, geen verbinding) */
+    async function staatEr(p) {
+      try { const g = await F(p, { cache: 'no-store' }); return g.ok ? !!(await g.json()) : false; } catch (e) { return null; }
+    }
+    /** Een uitslag bijwerken in de nieuwste stand op de telefoon: er kan intussen een potje bij gekomen zijn. */
+    function noteer(id, wat) {
+      const q = staat(), x = q.lijst.find(y => y.id === id);
+      if (x) { Object.assign(x, wat); O.set(QKEY, q); }
+    }
+    /** Eén uitslag versturen: 'ok', 'offline', of 'anders' (dan stond hij er al, of de database wil hem niet). */
     async function stuurUitslag(ik, x) {
       const p = url() + '/kas/pc/' + ik.id + '/' + x.id + '.json';
+      // Eerder geprobeerd zonder antwoord (pagina dicht, verbinding weg)? Dan kan hij er al staan: eerst kijken.
+      if (x.poging) {
+        const er = await staatEr(p);
+        if (er === null) return 'offline';
+        if (er) { noteer(x.id, { gemeld: true }); return 'anders'; }
+      } else noteer(x.id, { poging: 1 });
       const body = { s: x.s, d: x.d, u: x.u, n: ik.naam, t: { '.sv': 'timestamp' } };
       if (x.m) body.m = 1;
       let r;
       try { r = await F((root.W2Eigen && !env.url ? await root.W2Eigen.url(p) : p), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
       catch (e) { return 'offline'; }
-      if (r.ok) { x.gemeld = true; return 'ok'; }
-      try { const g = await F(p); if (g.ok && await g.json()) x.gemeld = true; } catch (e) { stil(e, 'gegevens'); }
+      if (r.ok) { noteer(x.id, { gemeld: true }); return 'ok'; }
+      if (await staatEr(p)) noteer(x.id, { gemeld: true });
       return 'anders';
     }
-    async function inhalen() {
-      const ik = speler();
-      if (!ik) return { verstuurd: 0, speler: false };
-      const q = staat();
+    async function verstuur() {
+      const ik = speler(), gehad = new Set();
       let verstuurd = 0;
-      for (const x of q.lijst) {
-        if (x.gemeld) continue;
+      for (;;) {   // steeds de nieuwste stand: een potje dat er onderweg bij komt gaat meteen mee
+        const x = staat().lijst.find(y => !y.gemeld && !gehad.has(y.id));
+        if (!x) return { verstuurd, speler: true };
+        gehad.add(x.id);
         const uit = await stuurUitslag(ik, x);
-        if (uit === 'offline') { O.set(QKEY, q); return { verstuurd, offline: true, speler: true }; }
+        if (uit === 'offline') return { verstuurd, offline: true, speler: true };
         if (uit === 'ok') verstuurd++;
       }
-      O.set(QKEY, q);
-      return { verstuurd, speler: true };
+    }
+    /** Wat nog niet in de database staat alsnog versturen (nooit twee keer tegelijk). */
+    let bezig = null;
+    function inhalen() {
+      if (!speler()) return Promise.resolve({ verstuurd: 0, speler: false });
+      if (!bezig) bezig = verstuur().finally(() => { bezig = null; });
+      return bezig;
     }
     const aantalWacht = () => staat().lijst.filter(x => !x.gemeld).length;
 
@@ -251,6 +270,7 @@
     /** Regel voor het startscherm van een spel: je reeks tegen de computer en een knop naar de ranglijst. */
     m.regel = function (spel) {
       if (ZONDER_REEKS.includes(spel)) return '';
+      css();                                  // anders is de knop kaal tot de eerste melding
       const r = m.reeks(spel);
       return `<div class="w2p-regel"><span>🔥 ${reeksNaam(spel)}: <b>${r.nu}</b>${r.best ? ' · record ' + r.best : ''}</span><button type="button" onclick="W2Potje.toon('${esc(spel)}')">Ranglijst</button></div>`;
     };

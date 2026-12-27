@@ -570,9 +570,21 @@ function bladHTML() {
   const body = ui.sheet && Object.prototype.hasOwnProperty.call(BLADEN, ui.sheet) ? BLADEN[ui.sheet]() : '';
   return body ? `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${body}</div></div>` : '';
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !M || !M.R || M.over || G.lostHost) return null;
+  const R = M.R, samen = meerMensen(), kijk = R.fase === 'kijk';
+  if (!kijk && R.fase !== 'spel') return null;
+  // eerst mag iedereen twee kaarten bekijken; ben jij klaar, dan is het wachten op de rest
+  const p = kijk ? (actor() >= 0 ? actor() : R.klaar.findIndex(k => !k)) : R.beurt;
+  if (p < 0 || !M.spelers[p]) return null;
+  return { p, ik: samen ? null : M.mode === 'net' ? G.myIndex() : humans()[0], naam: M.spelers[p].name, cpu: isCpu(p), mensen: M.mode === 'net' || samen,
+    stil: moetDoorgeven(), spel: M.gid + R.fase, doe: kijk ? 'bekijk je twee kaarten' : '', wacht: kijk ? 'bekijkt de kaarten nog' : '' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   window.W2Spel.metFocus(app, scherm() + bladHTML());
+  window.W2Beurt.toon(beurtNu());
 }
 function begin(mode, sp) { M = newMatch(mode, sp); view = 'game'; ui.sheet = null; ui.mode = null; ui.staf = null; ui.passOk = -1; commit(); }
 function startCpu() {

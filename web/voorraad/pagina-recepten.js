@@ -118,7 +118,7 @@ async function gerechtVanClaude(invoer) {
   const cachek = 'g:' + V.N(invoer), kc = D.get('voorraad-gerechten', {}) || {};
   if (kc[cachek]) return kc[cachek];
   const a = await W2AI.post(G.verzoekGerecht(invoer, { model: V.ai.get().model, personen: (D.get('weekmenu', null) || {}).porties || 2 }));
-  if (a.status !== 200) { let j = null; try { j = JSON.parse(a.txt); } catch (e) { /* kapotte of lege opslag: standaard houden */ } throw new Error(W2AI.foutTekst(a.status, j, a.viaCode)); }
+  if (a.status !== 200) { let j = null; try { j = JSON.parse(a.txt); } catch (e) { /* antwoord is geen JSON: foutmelding zonder details */ } throw new Error(W2AI.foutTekst(a.status, j, a.viaCode)); }
   const r = G.antwoordGerecht(a.status, a.txt);
   kc[cachek] = r; const ks = Object.keys(kc); if (ks.length > 40) delete kc[ks[0]];
   D.set('voorraad-gerechten', kc);

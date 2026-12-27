@@ -39,7 +39,7 @@ function netProfile() { let p = prof(S.netPid); if (!p) { p = profiles[0]; S.net
 
 /* ---------------- toestand ---------------- */
 let G = null, view = 'home';
-const ui = { sheet: null, place: [], sel: null, rv: [], rvKey: '', thinking: false, token: 0, cover: false, zoom: false, msg: '', msgBad: false,
+const ui = { sheet: null, place: [], sel: null, cur: null, richting: 1, rv: [], rvKey: '', thinking: false, token: 0, cover: false, zoom: false, msg: '', msgBad: false,
 setup: null, kind: 'cpu', who: null, edit: null, themeFor: null, blank: null, swapSel: new Set(), confirm: null, ts: null, lastSeen: {} };
 const GKEY = m => 'wb-game-' + m;
 const loadGame = m => { const g = store.get(GKEY(m), null); return g && g.gid ? g : null; };
@@ -193,8 +193,9 @@ return ro >= 0 && (G.mode === 'net' || G.players[ro].type === 'human');
 function keepTestTiles() {
 ui.place = ui.place.filter(x => G.board[x.i] === '.' && x.r < ui.rv.length);
 if (!ui.place.length) ui.sel = null;
+if (ui.cur && G.board[ui.cur.i] !== '.') ui.cur = null;
 }
-function resetTurnUi() { ui.place = []; ui.sel = null; ui.msg = ''; ui.thinking = false; ui.token++; ui.cover = needsCover(); ui.zoom = false; ui.ts = null; }
+function resetTurnUi() { ui.place = []; ui.sel = null; ui.cur = null; ui.msg = ''; ui.thinking = false; ui.token++; ui.cover = needsCover(); ui.zoom = false; ui.ts = null; }
 
 /* ---------------- rek ---------------- */
 function syncRack(p) {
@@ -413,13 +414,21 @@ const avatar = (av, s) => AV.svg(av, s);
 /* ---------------- vellen ---------------- */
 const head = (title, btn) => `<div class="sheet-head"><h2>${title}</h2><button class="btn quiet" data-a="close">${btn || 'Sluiten'}</button></div>`;
 
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.over) return null;
+  const p = G.turn, s = G.players[p], samen = G.mode !== 'net' && humansHere() > 1;
+  return { p, ik: G.mode === 'net' ? me() : samen ? null : G.players.findIndex(q => q.type === 'human'), naam: s.name, cpu: s.type === 'cpu',
+    mensen: G.mode === 'net' || samen, stil: ui.cover, spel: G.gid };
+}
 function render() {
 window.W2Spel.veilig(meldPotje, 'scores bijwerken');
 T.apply(themeForView());
 const html = paginaHTML();
 const stand = bewaarStand();
-app.innerHTML = html;
+window.W2Patch(app, html);
 herstelStand(stand);
+window.W2Beurt.toon(beurtNu());
 }
 // het scherm dat nu hoort, met de dekking en het blad erover
 const scherm = () => (view === 'setup' && ui.setup ? vSetup() : view === 'net' ? vNet() : view === 'stats' ? vStats() : view === 'game' && G ? vGame() : vHome());
@@ -445,7 +454,7 @@ return { sx, sy, shy, sheetWas, focusId, caret };
 // en na het tekenen terugzetten, met de avatarmaker en de cursor in het invulveld
 function herstelStand({ sx, sy, shy, sheetWas, focusId, caret }) {
 bordTerug(sx, sy);
-const sh2 = document.querySelector('.sheet'); if (sh2 && sheetWas === ui.sheet) sh2.scrollTop = shy;
+const sh2 = document.querySelector('.sheet'); if (sh2) sh2.scrollTop = sheetWas === ui.sheet ? shy : 0;
 ui.lastSheet = ui.sheet;
 const mk = document.getElementById('avmaker');
 if (mk && ui.edit) AV.editor(mk, ui.edit.av, { groot: 88, onChange: v => { if (ui.edit) ui.edit.av = v; } });
@@ -471,6 +480,7 @@ if (r === null || r === undefined || r >= ui.rv.length || ui.place.some(x => x.r
 ch = ch || ui.rv[r];
 if (ch === '?') { ui.blank = { r, i }; ui.sheet = 'blank'; render(); return; }
 ui.place.push({ i, r, ch }); ui.sel = null; ui.msg = '';
+if (ui.cur && ui.cur.i === i) { ui.richting = ui.cur.d; ui.cur = volgendVak(i, ui.cur.d); } else ui.cur = null;
 sTick(); buzz(8); render();
 }
 function moveTile(from, to) {
@@ -478,7 +488,38 @@ const t = ui.place.find(x => x.i === from); if (!t) return;
 if (G.board[to] !== '.' || ui.place.some(x => x.i === to)) { render(); return; }
 t.i = to; sTick(); render();
 }
-function returnTile(i) { ui.place = ui.place.filter(x => x.i !== i); render(); }
+function returnTile(i) { ui.place = ui.place.filter(x => x.i !== i); if (ui.cur) ui.cur = { i, d: ui.cur.d }; render(); }
+
+/* ---------------- letters achter elkaar leggen vanaf een vakje ---------------- */
+const vrij = i => G.board[i] === '.' && !ui.place.some(x => x.i === i);
+/** Het volgende lege vakje in richting d (1 = naar rechts, WB.N = naar beneden), of null aan de rand van het bord. */
+function volgendVak(i, d) {
+  for (;;) {
+    if (d === 1 ? i % WB.N === WB.N - 1 : i + WB.N >= WB.SIZE) return null;
+    i += d;
+    if (vrij(i)) return { i, d };
+  }
+}
+/** Welke kant op ligt voor de hand? Langs een letter die er al ligt, anders zoals de vorige keer. */
+function richtingBij(i) {
+  const ligt = (j, zelfdeRij) => j >= 0 && j < WB.SIZE && (!zelfdeRij || Math.floor(j / WB.N) === Math.floor(i / WB.N)) && !vrij(j);
+  const naast = ligt(i - 1, true) || ligt(i + 1, true), boven = ligt(i - WB.N) || ligt(i + WB.N);
+  return naast === boven ? ui.richting : naast ? 1 : WB.N;
+}
+/** Tik op een leeg vakje: daar begint je woord. Nog een tik draait de richting, de derde tik zet het uit. */
+function zetPijl(i) {
+  if (!ui.cur || ui.cur.i !== i) ui.cur = { i, d: richtingBij(i), eerst: richtingBij(i) };
+  else if (ui.cur.eerst === undefined || ui.cur.d === ui.cur.eerst) ui.cur = { i, d: ui.cur.d === 1 ? WB.N : 1, eerst: ui.cur.d };
+  else ui.cur = null;
+  ui.msg = ''; buzz(8); render();
+}
+/** Een letter in je rek op een andere plek zetten (de gelegde letters onthouden hun plek in het rek). */
+function schuifRek(van, naar) {
+  const volg = ui.rv.map((_, r) => r); volg.splice(naar, 0, volg.splice(van, 1)[0]);
+  ui.rv = volg.map(r => ui.rv[r]);
+  ui.place.forEach(x => { x.r = volg.indexOf(x.r); });
+  ui.sel = null; sTick(); render();
+}
 function doPlay() {
 if (!canAct() || !ui.place.length) return;
 const tiles = ui.place.map(x => [x.i, x.ch]);
@@ -487,15 +528,40 @@ if (!ev.ok) { ui.msg = esc(ev.err); ui.msgBad = true; sErr(); buzz([30, 40, 30])
 // de letters uit de rekweergave halen, zodat de volgorde van de rest blijft
 const usedR = new Set(ui.place.map(x => x.r));
 ui.rv = ui.rv.filter((_, r) => !usedR.has(r));
-ui.place = []; ui.sel = null; ui.msg = '';
+ui.place = []; ui.sel = null; ui.cur = null; ui.msg = '';
 applyPlay(G.turn, tiles);
 }
 
 /* ---------------- slepen ---------------- */
-let drag = null;
+let drag = null, klikOver = false;      // klikOver: deze vinger deed al iets met een letter, de klik erna telt niet nog eens
 function dropTarget(x, y) { const el = document.elementFromPoint(x, y); return el ? (el.closest('.cell') || el.closest('.rack')) : null; }
-function clearHover() { document.querySelectorAll('.cell.hover').forEach(c => c.classList.remove('hover')); }
+function clearHover() {
+document.querySelectorAll('.cell.hover').forEach(c => c.classList.remove('hover'));
+document.querySelectorAll('.rtile.tussen').forEach(c => c.classList.remove('tussen', 'na'));
+}
+/** Vinger boven het rek? Dan de plek waar een letter tussen komt (en de tegel die daar ligt), anders null. */
+function rekPlek(x, y) {
+  const rek = document.querySelector('.rack'); if (!rek) return null;
+  const k = rek.getBoundingClientRect();
+  if (y < k.top - 6 || y > k.bottom + 24 || x < k.left || x > k.right) return null;
+  const n = Math.max(0, Math.min(ui.rv.length - 1, Math.floor((x - k.left) / (k.width / WB.RACK))));
+  return { n, el: rek.querySelector(`[data-r="${n}"]`) };
+}
+/** Losgelaten op een bezet vakje: het dichtstbijzijnde vrije vakje ernaast, als dat bijna onder de vinger ligt. */
+function vrijBij(cel, x, y) {
+  const i = +cel.dataset.i;
+  if (vrij(i)) return i;
+  const b = cel.getBoundingClientRect(); let best = null, bd = b.width * 1.05;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const kol = i % WB.N + dx, rij = Math.floor(i / WB.N) + dy, j = rij * WB.N + kol;
+    if (kol < 0 || rij < 0 || kol >= WB.N || rij >= WB.N || !vrij(j)) continue;
+    const d = Math.hypot(b.left + b.width * (dx + 0.5) - x, b.top + b.height * (dy + 0.5) - y);
+    if (d < bd) { bd = d; best = j; }
+  }
+  return best;
+}
 app.addEventListener('pointerdown', e => {
+klikOver = false;
 const rt = e.target.closest('.rtile'), pt = e.target.closest('.tile.new');
 if ((!rt && !pt) || !canArrange()) return;
 const r = rt ? +rt.dataset.r : null, pi = pt ? +pt.dataset.pi : null;
@@ -512,24 +578,32 @@ if (!drag.moved) {
 }
 ghost.style.transform = `translate(${e.clientX - 28}px,${e.clientY - 70}px)`;
 clearHover();
+const rp = drag.r !== null ? rekPlek(e.clientX, e.clientY) : null;
+if (rp) { if (rp.el && rp.n !== drag.r) { rp.el.classList.add('tussen'); if (rp.n > drag.r) rp.el.classList.add('na'); } return; }
 const t = dropTarget(e.clientX, e.clientY - 42);
-if (t && t.classList.contains('cell')) t.classList.add('hover');
+if (t && t.classList.contains('cell')) {
+  const i = vrijBij(t, e.clientX, e.clientY - 42), c = i === null ? null : document.querySelector(`.cell[data-i="${i}"]`);
+  if (c) c.classList.add('hover');
+}
 });
 function endDrag(e, cancel) {
 if (!drag || e.pointerId !== drag.id) return;
-const d = drag; drag = null; ghost.hidden = true; clearHover();
+const d = drag; drag = null; ghost.hidden = true; clearHover(); klikOver = true;
 if (cancel) { render(); return; }
 if (!d.moved) { tegelTik(d); return; }
-laatVallen(d, dropTarget(e.clientX, e.clientY - 42));
+const rp = d.r !== null ? rekPlek(e.clientX, e.clientY) : null;
+if (rp) { if (rp.n !== d.r && d.r < ui.rv.length) schuifRek(d.r, rp.n); else render(); return; }
+laatVallen(d, dropTarget(e.clientX, e.clientY - 42), e.clientX, e.clientY - 42);
 }
 /** Niet gesleept maar getikt: een tegel uit je rek kiezen, of een gelegde tegel terugnemen. */
 function tegelTik(d) {
-  if (d.r !== null) { ui.sel = ui.sel === d.r ? null : d.r; render(); }
+  if (d.r !== null && ui.cur && vrij(ui.cur.i)) placeTile(d.r, ui.cur.i);
+  else if (d.r !== null) { ui.sel = ui.sel === d.r ? null : d.r; render(); }
   else if (d.pi !== null) returnTile(d.pi);
 }
 /** Losgelaten boven het bord (leggen of verplaatsen), boven het rek (terug) of ergens anders. */
-function laatVallen(d, t) {
-  if (t && t.dataset.i !== undefined) { const i = +t.dataset.i; if (d.r !== null) placeTile(d.r, i); else moveTile(d.pi, i); }
+function laatVallen(d, t, x, y) {
+  if (t && t.dataset.i !== undefined) { const i = +t.dataset.i === d.pi ? d.pi : vrijBij(t, x, y); if (i === null || i === d.pi) render(); else if (d.r !== null) placeTile(d.r, i); else moveTile(d.pi, i); }
   else if (t && t.classList.contains('rack') && d.pi !== null) returnTile(d.pi);
   else render();
 }
@@ -654,10 +728,10 @@ const KNOP = {
   zoom() { ui.zoom = !ui.zoom; },
   shuffle() { ui.place = []; ui.sel = null; WB.shuffle(ui.rv); sTick(); },
   sort() { ui.place = []; ui.sel = null; ui.rv.sort((x, y) => (x === '?') - (y === '?') || x.localeCompare(y)); sTick(); },
-  recall() { ui.place = []; ui.sel = null; },
+  recall() { ui.place = []; ui.sel = null; ui.cur = null; },
   play() { doPlay(); return []; },
   blank({ v }) { const b = ui.blank; ui.sheet = null; ui.blank = null; if (b) { placeTile(b.r, b.i, v.toUpperCase()); return []; } },
-  swap() { if (!canAct()) return; ui.place = []; ui.swapSel = new Set(); ui.sheet = 'swap'; },
+  swap() { if (!canAct()) return; ui.place = []; ui.cur = null; ui.swapSel = new Set(); ui.sheet = 'swap'; },
   swapsel({ v }) { const r = +v; ui.swapSel.has(r) ? ui.swapSel.delete(r) : ui.swapSel.add(r); },
   swapall() { ui.swapSel = new Set(ui.rv.map((_, r) => r)); },
   doswap() {
@@ -699,7 +773,9 @@ function nieuwProfielKiezen(p) {
 /** Tik op een vakje van het bord: de gekozen tegel daar leggen. */
 function vakTik(e, el) {
   if (e.target.closest('.tile.new')) return;
-  if (ui.sel !== null && canArrange()) placeTile(ui.sel, +el.dataset.i);
+  if (!canArrange()) return;
+  if (ui.sel !== null) placeTile(ui.sel, +el.dataset.i);
+  else if (vrij(+el.dataset.i)) zetPijl(+el.dataset.i);
 }
 /** Tik naast het blad: dicht (behalve bij de avatarmaker en de blanco tegel). */
 function scrimTik(e) {
@@ -707,6 +783,7 @@ function scrimTik(e) {
   ui.sheet = null; render();
 }
 app.addEventListener('click', e => {
+if (klikOver) { klikOver = false; return; }      // anders tik je met dezelfde vinger meteen op het blad dat net openging
 const el = e.target.closest('[data-a],[data-i]');
 if (!el) return;
 if (el.dataset.i !== undefined && !el.dataset.a) { vakTik(e, el); return; }

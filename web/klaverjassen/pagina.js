@@ -464,6 +464,13 @@ function cursorTerug(f) {
   if (!el) return;
   el.focus(); try { el.setSelectionRange(f, f); } catch (e) { /* oude WebView: niet erg */ }
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !M || M.R.phase === 'done' || ui.lostHost) return null;
+  const R = M.R, s = M.players[R.turn];
+  return { p: R.turn, ik: mySeat(), naam: s.name, cpu: s.type === 'cpu', mensen: M.mode !== 'cpu', spel: M.gid,
+    stil: !!(ui.hold && Date.now() < ui.hold.until), doe: R.phase === 'bid' ? 'kies troef of pas' : '', wacht: R.phase === 'bid' ? 'denkt na over troef' : '' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   const html = scherm() + blad();
@@ -471,6 +478,7 @@ function render() {
   app.innerHTML = html;
   if (f !== null) cursorTerug(f);
   if (ui.hold && Date.now() < ui.hold.until) { clearTimeout(render.t); render.t = setTimeout(() => { render(); schedule(); }, ui.hold.until - Date.now() + 20); }
+  window.W2Beurt.toon(beurtNu());
 }
 
 function startCpu() {

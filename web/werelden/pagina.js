@@ -487,12 +487,20 @@ function meldPotje() {
   const u = M.mode === 'avontuur' ? (E.sterren(M, ik) ? 'w' : 'v') : !gelijk.includes(ik) ? 'v' : gelijk.length > 1 ? 'g' : 'w';
   window.W2Potje.klaar('werelden', u, { moeilijk: sp.every(p => p.type !== 'cpu' || (p.level || 'normal') === 'strong'), id: M.gid });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !M) return null;
+  const p = E.aanZet(M); if (p < 0) return null;
+  const wij = mensen();
+  return { p, ik: wij.length > 1 ? null : wij[0], naam: M.spelers[p].name, cpu: !isMens(p), mensen: wij.length > 1, spel: M.gid || M.wereld };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   const html = scherm() + bladHTML();
   const fi = invoerFocus();
   app.innerHTML = html;
   if (fi) focusTerug(fi);
+  window.W2Beurt.toon(beurtNu());
 }
 function scherm() {
   if (view === 'game' && M) return vGame();

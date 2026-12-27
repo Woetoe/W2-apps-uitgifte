@@ -176,6 +176,11 @@ body{overflow-x:clip}
 @keyframes fwiebel{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.15)}75%{transform:rotate(14deg) scale(1.15)}}
 @keyframes fin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.conf{display:none}.fkaart,.fkaart .fe,.feest{animation:none}}
+/* weegschaal koppelen (iPhone) */
+.weeg .adres{font:700 13.5px/1.4 ui-monospace,Menlo,monospace;background:var(--panel2);border-radius:12px;padding:10px 12px;margin:8px 0;word-break:break-all;user-select:all;-webkit-user-select:all}
+.adres-klein{font:600 12px ui-monospace,Menlo,monospace;word-break:break-all}
+ol.stappen{margin:0;padding-left:22px;line-height:1.5;font-size:14.5px}
+ol.stappen li{margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -202,6 +207,7 @@ body{overflow-x:clip}
 <script src="../samen/sync-net.js"></script>
 <script src="../samen/sync.js"></script>
 <script src="logica.js"></script>
+<script src="weegschaal.js"></script>
 <script src="import.js"></script>
 <script src="meer.js"></script>
 <script src="opslag.js"></script>

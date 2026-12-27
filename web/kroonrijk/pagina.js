@@ -343,4 +343,6 @@
   window.__w2back = function () { if (!S) { if (samen.inLobby) { samen.dicht(); menu(); return true; } return false; } if (blad === 'einde') { menu(); return true; } if (blad) { sluitBlad(); return true; } if (tunnel) { KNOP.tunnelweg(); return true; } if (bouw) { KNOP.bouwweg(); return true; } if (bouwMenu) { KNOP.bouwdicht(); return true; } if (kies.size) { kiesDit([]); return true; } KNOP.spelmenu(); return true; };
   window.__kroonrijk = () => S; window.__kroonrijkScherm = (x, y) => T.scherm(x, y);
   menu();
+  // uit de Arcadehal van het kasteel: meteen de lobby, die verbindt vanzelf (netgame.js)
+  if (window.W2 && W2.net && W2.net.lobbyTicket && W2.net.lobbyTicket()) samen.open();
 })();

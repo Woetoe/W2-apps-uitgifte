@@ -33,7 +33,7 @@ async function bekijk(z) {
     <div class="btns"><button class="btn q" type="button" data-x="kaart">📍 Kaart</button>${z.link ? '<button class="btn q" type="button" data-x="link">🌐 Website</button>' : ''}<button class="btn q" type="button" data-x="bier">🍺 Bierkeuze</button></div>`, [{ label: 'Aanpassen', value: 'pas', kind: 'q' }, { label: 'Sluiten', value: null }]);
   s.el.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) s.close(b.dataset.x); });
   const v = (await s.done).value;
-  if (v === 'pas') form(z); else if (v === 'cijfer') geefCijfer(z); else if (v === 'kaart') W2.openLink(U.kaart(z)); else if (v === 'link') W2.openLink(z.link); else if (v === 'bier') location.href = '../bier/index.html';
+  if (v === 'pas') form(z); else if (v === 'cijfer') geefCijfer(z); else if (v === 'kaart') W2.openLink(U.kaart(z)); else if (v === 'link') W2.openLink(z.link); else if (v === 'bier') location.href = W2Brug.naarRestaurant(z.naam);
 }
 async function geefCijfer(z) {
   const ik = L.ik(), oud = cijfers(z.id).find(c => c.wie === ik.id) || { cijfer: 7.5, zin: '' };

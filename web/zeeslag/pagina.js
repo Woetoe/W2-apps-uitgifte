@@ -377,6 +377,15 @@ function meldPotje() {
   if (!window.W2Potje || !G || G.mode !== 'cpu' || !G.result) return;
   window.W2Potje.klaar('zeeslag', G.result.winner === 0 ? 'w' : 'v', { moeilijk: G.level === 'strong', id: G.gid + '-' + G.gameNo });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.result || (G.mode === 'net' && net.status !== 'connected')) return null;
+  const neer = G.phase === 'setup', ik = G.mode === 'local' ? null : me();
+  // de vloot neerleggen doen jullie op twee telefoons tegelijk: klaar is wachten op de ander
+  const p = neer && ik !== null ? (G.fleets[ik] ? opp(ik) : ik) : G.turn;
+  return { p, ik, naam: G.names[p], cpu: isCpu(p), mensen: G.mode !== 'cpu', stil: ui.pass, spel: G.gid + '-' + G.gameNo + G.phase,
+    doe: neer ? 'leg je vloot neer' : '', wacht: neer ? 'legt de vloot nog neer' : '' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
@@ -385,6 +394,7 @@ function render() {
     if (inner && (ui.sheet === 'settings' || G)) html += `<div class="scrim" data-a="scrim"><div class="sheet" data-stop>${inner()}</div></div>`;
   }
   window.W2Spel.metIdFocus(app, html, 'ng-name');
+  window.W2Beurt.toon(beurtNu());
 }
 function startMode(mode) {
   const nm = localStorage.getItem('w2-name') || '';

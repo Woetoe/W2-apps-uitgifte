@@ -293,6 +293,13 @@ function meldPotje() {
   const w = G.s.winnaar;
   window.W2Potje.klaar('slagveld', w === -1 ? 'g' : w === 0 ? 'w' : G.s.reden === 'opgegeven' ? 'o' : 'v', { moeilijk: G.level === 'strong', id: G.gid + '-' + (G.score[0] + G.score[1]) + '-' + G.s.zetten });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.s.fase === 'einde' || (G.mode === 'net' && net.status !== 'connected')) return null;
+  const neer = G.s.fase === 'opstellen', ik = me(), p = neer ? (G.op[ik] ? 1 - ik : ik) : G.s.beurt;
+  return { p, ik, naam: G.names[p], cpu: isCpu(p), mensen: G.mode === 'net', stil: !!ui.fight, spel: G.gid + '-' + G.score.join('.') + (neer ? 'o' : ''),
+    doe: neer ? 'zet je leger klaar' : '', wacht: neer ? 'zet het leger nog klaar' : '' };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
@@ -302,6 +309,7 @@ function render() {
   }
   if (view === 'game' && G) html += fightHTML();
   window.W2Spel.metFocus(app, html);
+  window.W2Beurt.toon(beurtNu());
 }
 function startMode(mode) {
   const nm = localStorage.getItem('w2-name') || '';

@@ -17,6 +17,7 @@
   // chat, wat bezoekers in je kamer zien, feestavond, emotes, judobanden en de tafels in de speelzaal: zie wereld-samen.js
   const SAMEN = laad('./wereld-samen.js', 'W2KasteelSamen');
   const { schoon, feestNu } = SAMEN;
+  const DORP = laad('./dorp.js', 'W2KasteelDorp');   // straten, huisnummers en hoe je huis eruitziet
   const CAT = {};
   for (const [id, x] of Object.entries(M)) CAT[id] = Object.assign({ id, soort: 'm', f: [1, 1] }, x);
   for (const [id, x] of Object.entries(A)) CAT[id] = Object.assign({ id, soort: 'a' }, x);
@@ -36,12 +37,14 @@
   /** Verdiepingen voor de lift (hoog eerst). */
   const VERDIEPING = [
     { n: 3, naam: 'Toren', zalen: ['toren'] },
-    { n: 2, naam: '2e verdieping', zalen: ['troon', 'vleugel'] },
+    { n: 2, naam: '2e verdieping', zalen: ['troon'] },
     { n: 1, naam: '1e verdieping', zalen: ['speelzaal'] },
     { n: 0, naam: 'Begane grond', zalen: ['hal', 'taverne', 'tuin'] },
-    { n: -1, naam: 'Kelder', zalen: ['kerker', 'arcade'] }
+    { n: -1, naam: 'Kelder', zalen: ['kerker', 'arcade'] },
+    { n: -2, naam: 'Buiten het kasteel', zalen: ['dorp'] }
   ];
-  const verdiepingVan = id => { id = String(id || ''); if (id.startsWith('k-')) return 2; const v = VERDIEPING.find(v => v.zalen.includes(id)); return v ? v.n : 0; };
+  const buiten = id => id.startsWith('k-') || id.startsWith('d-') || id === 'dorp';
+  const verdiepingVan = id => { id = String(id || ''); if (buiten(id)) return -2; const v = VERDIEPING.find(v => v.zalen.includes(id)); return v ? v.n : 0; };
 
   // ------------------------------------------------------------------ thema van de week (zelfde als Wist je dat?)
   // Week 1 begint op maandag 30 november 2026; elke week het volgende thema (de volgorde staat in wistjedat/weetjes.js,
@@ -66,18 +69,19 @@
   // Waar de themaspullen staan (per gedeelde zaal): [x, y] voor spul 1, spul 2 en de vaan.
   const THEMA_PLEK = {
     hal: [[9, 2], [2, 7], [7, 0]], troon: [[1, 6], [8, 2], [5, 0]], tuin: [[2, 2], [9, 8], [6, 0]], taverne: [[1, 6], [7, 3], [9, 0]],
-    kerker: [[6, 1], [2, 5], [6, 0]], arcade: [[1, 5], [7, 5], [5, 2]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]], vleugel: [[2, 9], [9, 10], [11, 8]]
+    kerker: [[6, 1], [2, 5], [6, 0]], arcade: [[1, 5], [7, 5], [5, 2]], speelzaal: [[1, 1], [10, 7], [8, 0]], toren: [[6, 2], [2, 4], [4, 0]]
   };
-  // de deur van een kamer (G) gaat terug naar de Gastenvleugel
+  // de deur van een kamer (G) gaat naar buiten: jouw straat in het dorp
   const KAMER_KAART = ['.........', '.........', '.........', '.........', 'G........', '.........', '.........', '.........', '.........'];
   const KAMER_KAART_GROOT = Array.from({ length: 11 }, (_, y) => (y === 5 ? 'G' : '.') + '.'.repeat(10));
   const KAMER_VLOER = ['hout', 'steen', 'marmer', 'gras', 'tegel', 'tapijt', 'kerker', 'ijs'];
   const KAMER_MUUR = ['#6b4a2e', '#5a4a6a', '#6a2430', '#2f5a6a', '#4b6b3a', '#3a3a48', '#b0708a', '#d0b070'];
-  const zaalId = s => /^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(String(s || '')) ? String(s) : null;
+  /** Geldige plek, of null. 'vleugel' (de Gastenvleugel van vroeger, ook nog in oude versies) is nu het dorp. */
+  const zaalId = s => { s = String(s || ''); if (s === 'vleugel') return 'dorp'; return /^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|dorp|d-[1-9][0-9]{0,2}|k-[a-z0-9]{16})$/.test(s) ? s : null; };
 
   /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }.
       opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal),
-              kamers (Gastenvleugel: [{ p: speler, t: tekst op het bordje }], in volgorde van de deuren),
+              huizen (dorp: wie er op de zes plekken van deze straat wonen, zie W2KasteelDorp.straatDef),
               groot (kamer met de kameruitbreiding: 11×11 in plaats van 9×9) }.
       Extra: deurNaar(x, y) → speler van die kamerdeur; bord(x, y) → tekst op het bordje boven een deur. */
   /** Eigen kamer: vloer en muur naar keuze, meubels uit de database; groot = met de kameruitbreiding (11×11). */
@@ -95,30 +99,18 @@
     if (opts.feest && id === 'troon') meubels.push({ i: 'discobal', x: 4, y: 4, r: 0, slot: 'f0', extra: { feest: 1 } });
     return { def, meubels };
   }
-  /** Gastenvleugel: kamerdeuren (R) op de deurplekken, met wie erachter woont en de tekst op het bordje. */
-  function kamerDeuren(def, kamers) {
-    let kaart = def.kaart;
-    const kamerDeur = {}, kamerBord = {};
-    if (def.deuren) {
-      kaart = kaart.map(r => r.split(''));
-      (kamers || []).filter(k => k && /^[a-z0-9]{16}$/.test(k.p)).slice(0, def.deuren.length).forEach((k, n) => {
-        const [x, y] = def.deuren[n]; kaart[y][x] = 'R'; kamerDeur[x + ',' + y] = k.p; kamerBord[x + ',' + y] = schoon(k.t, 16) || '🚪 Kamer';
-      });
-      kaart = kaart.map(r => r.join(''));
-    }
-    return { kaart, kamerDeur, kamerBord };
-  }
   function zaal(id, kamer, opts) {
     opts = opts || {};
     id = zaalId(id) || 'hal';
-    const { def, meubels } = id.startsWith('k-') ? kamerZaal(kamer, opts.groot) : vasteZaal(id, opts);
-    const { kaart, kamerDeur, kamerBord } = kamerDeuren(def, opts.kamers);
+    const straat = id === 'dorp' ? 1 : DORP.straatId(id);
+    const { def, meubels, huizen } = straat ? DORP.straatDef(straat, opts.huizen) : id.startsWith('k-') ? kamerZaal(kamer, opts.groot) : vasteZaal(id, opts);
+    const kaart = def.kaart, huisOp = (x, y) => (huizen || []).find(b => b.p && b.x === x && b.y === y);
     const h = kaart.length, w = kaart[0].length;
     const cel = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? kaart[y][x] : ' ');
-    const terug = id.startsWith('k-') ? '🚪 Gastenvleugel' : null;
-    const bord = (x, y) => { const c = cel(x, y); if (c === 'R') return kamerBord[x + ',' + y] || ''; if (c === 'G' && terug) return terug; return BORD[c] || ''; };
-    const deurNaar = (x, y) => kamerDeur[x + ',' + y] || null;
-    return { id, naam: def.naam, vloer: def.vloer, muur: def.muur, w, h, cel, meubels, start: def.start.slice(), eigen: id.startsWith('k-') ? id.slice(2) : null, bord, deurNaar, deurVan: p => { const k = Object.keys(kamerDeur).find(k => kamerDeur[k] === p); return k ? k.split(',').map(Number) : null; } };
+    const terug = id.startsWith('k-') ? '🏘️ Naar buiten' : null;
+    const bord = (x, y) => { const c = cel(x, y); if (c === 'R') return (huisOp(x, y) || {}).naam || ''; if (c === 'G' && terug) return terug; return BORD[c] || ''; };
+    const deurNaar = (x, y) => (huisOp(x, y) || {}).p || null;
+    return { id, naam: def.naam, vloer: def.vloer, muur: def.muur, w, h, cel, meubels, start: def.start.slice(), eigen: id.startsWith('k-') ? id.slice(2) : null, huizen: huizen || null, bord, deurNaar, deurVan: p => { const b = p && (huizen || []).find(b => b.p === p); return b ? [b.x, b.y] : null; } };
   }
   const kamerNaam = k => (k && typeof k.n === 'string' && k.n.trim() ? schoon(k.n, 30) : 'Kamer');
 
@@ -277,7 +269,7 @@
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
   /** Spellen waarin het om ver komen gaat, en de partyspellen: geen winstreeks (zelfde lijst als in speler/potje.js, een test bewaakt dat). */
   const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
-    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz'];
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz', 'duel'];
   /** Potjes tegen de computer van een speler (zoals ze in de database staan). */
   const pcLijst = (pid, alles) => Object.values(((alles && alles.pc) || {})[pid] || {});
   const opTijd = (a, b) => (+a.t || 0) - (+b.t || 0);
@@ -819,6 +811,7 @@
   const titelOk = t => /^[A-Za-zÀ-ÿ' -]{2,24}$/.test(String(t || '')) && BADGES.some(b => b.titel === t);
 
   const api = Object.assign({}, SAMEN, {
+    DORP,
     K, CAT, SOORT, TE_KOOP, KAMER, kamerGroot, BORD, APPS, VERDIEPING, verdiepingVan, THEMA, THEMA_PLEK, themaVanDatum, speelTekst,
     ZONDER_REEKS, ARCADE, judoTekst, EVOLUTIE, GROEI, evolutie, BADGES, badges, titelOk, ZELD, ZELD_VOORRAAD, ZALEN, DEUR, KAMER_VLOER, KAMER_MUUR, TW, TH, HZ, WELKOM, POTJE, POTJES_PER_DAG, PC, pcPunten, pcReeks, SPEL,
     zaal, zaalId, leesMeubels, meubelCode, maat, tegelsVan, raster, pastHier, vrijePlek, pad, naarScherm, vanScherm,

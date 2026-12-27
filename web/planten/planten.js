@@ -165,6 +165,30 @@
     return { datum: d, over: verschil(vandaag, d), laatst: l, jaren };
   }
 
+  // ---------------------------------------------------------------- op reis (dash-reizen van Reizen)
+  /** De reis waar je nu op moet letten: hij is bezig of begint binnen een week, en duurt minstens twee nachten. */
+  const reisNu = (reizen, vandaag) => (reizen || []).filter(r => r && isDatum(r.van) && isDatum(r.tot) && r.tot >= vandaag && verschil(vandaag, r.van) <= 7 && verschil(r.van, r.tot) >= 2).sort((a, b) => a.van.localeCompare(b.van))[0] || null;
+  /** Wat elke plant nodig heeft als je weg bent. vooraf = water op de dag dat je gaat is genoeg; oppas = ook dan droog voor je terug bent
+      (met de dagen waarop iemand water moet geven); rest = redt het vanzelf. */
+  function vakantie(data, reis, vandaag, weer) {
+    const uit = { vooraf: [], oppas: [], rest: [] }, start = reis.van < vandaag ? vandaag : reis.van;
+    data.planten.forEach(p => {
+      const s = waterStatus(data, p, vandaag, weer), kamer = data.kamers.find(k => k.id === p.kamer) || null;
+      if (s.datum > reis.tot) { uit.rest.push({ p }); return; }
+      // onderweg al: tel vanaf de volgende beurt; anders geef je water vlak voor vertrek
+      const dagen = []; let d = reis.van < vandaag ? (s.datum < vandaag ? vandaag : s.datum) : plus(start, interval(p, kamer, start, null).dagen);
+      while (d < reis.tot && dagen.length < 60) { dagen.push(d); d = plus(d, interval(p, kamer, d, null).dagen); }
+      (dagen.length ? uit.oppas : uit.vooraf).push({ p, dagen });
+    });
+    uit.oppas.sort((a, b) => a.dagen[0].localeCompare(b.dagen[0]));
+    return uit;
+  }
+  /** Briefje voor de oppas, om te versturen. dag = datum → tekst. */
+  function oppasBrief(data, reis, v, dag) {
+    return [`Planten water geven, ${dag(reis.van)} tot ${dag(reis.tot)}`, ''].concat(v.oppas.map(({ p, dagen }) => `• ${p.naam}${waar(data, p) ? ' (' + waar(data, p) + ')' : ''}: ${dagen.map(dag).join(', ')}${hoeveel(p) ? ', ongeveer ' + hoeveel(p) : ''}. ${DROOG[(p.zorg || ONBEKEND).droog]}.`),
+      ['', 'Voel eerst even aan de aarde. Nog nat? Dan een paar dagen later.']).join('\n');
+  }
+
   // ---------------------------------------------------------------- iets gedaan
   /** Het stukje van deze persoon voor deze plant (maakt het zo nodig). */
   function mijnBeurt(data, plant, ik) {
@@ -420,6 +444,22 @@
     return Object.assign({}, data, { beurten: [...beurten.values()] });
   }
 
+  // ---------------------------------------------------------------- doorstroom naar de boodschappenlijst (samen/stroom.js)
+  const VOORAF = { voeding: 3, potgrond: 7 };   // zoveel dagen van tevoren op de lijst
+  const VOEDING = { key: 'planten:voeding', tekst: 'Plantenvoeding', van: 'planten', cat: 'overig', lijkt: /planten ?(voeding|mest)|pokon/ };
+  /** Welke planten hebben binnen zoveel dagen voeding nodig: [{p, over}], eerste eerst. */
+  const mestBinnen = (data, vandaag, dagen) => data.planten.map(p => ({ p, m: mestStatus(data, p, vandaag) })).filter(x => x.m && x.m.over <= dagen).map(x => ({ p: x.p, over: x.m.over })).sort((a, b) => a.over - b.over);
+  const voorWie = l => namenKort(l.map(x => x.p.naam));
+  const voedingWens = l => Object.assign({ reden: l.length ? 'Voeding voor ' + voorWie(l) : 'Is op' }, VOEDING);
+  /** Wat Planten binnenkort nodig heeft uit de winkel. Verpotten is eens per jaar, dus potgrond heeft een eigen stand per jaar. */
+  function boodschappen(data, vandaag) {
+    const uit = [], mest = mestBinnen(data, vandaag, VOORAF.voeding);
+    if (mest.length) uit.push(voedingWens(mest));
+    const pot = data.planten.map(p => ({ p, v: verpotStatus(data, p, vandaag) })).filter(x => x.v && x.v.over <= VOORAF.potgrond);
+    if (pot.length) uit.push({ key: 'planten:potgrond:' + vandaag.slice(0, 4), tekst: 'Potgrond', reden: voorWie(pot) + ' verpotten', van: 'planten', cat: 'overig', lijkt: /potgrond|potaarde/ });
+    return uit;
+  }
+
   /** Kaart op het overzicht en meldingen bijwerken (planten-pagina en startscherm). */
   function bijwerken(uitSamen) {
     const D = root.W2D;
@@ -427,6 +467,7 @@
     const vandaag = D.date.today(), weer = root.W2Weer ? weerVan(root.W2Weer.laatste(D), vandaag) : null;
     const data = metAnderen(leegData(D.get('planten', null)), uitSamen);
     D.set('dash-planten', samenvatting(data, vandaag, weer));
+    if (root.W2Stroom && root.Samen) root.W2Stroom.nodig(root.Samen, boodschappen(data, vandaag), vandaag);
     if (!(root.W2 && root.W2.publish)) return;
     const nu = new Date(), klok = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
     const eerder = new Set(D.get('planten-gemeld', []) || []);
@@ -440,9 +481,9 @@
   }
 
   const api = { SOORTEN, LICHT, DROOG, RAMEN, AFSTAND, GIF, KANT, COLS, RIJEN, ONBEKEND, HERINNER, N, plus, verschil, soortBij, zoekSoort, zorgVan, lichtBij, lichtVan, lichtOordeel, lichtFactor, beterePlek,
-    weerVan, interval, laatste, waterStatus, mestStatus, verpotStatus, mijnBeurt, gedaan, ongedaan, nogNat, wasDroog, verhuisIk, kantVan, vrijePlek, raamBij, plekBij, instelling, waterdag, weekdag, herinneringen, samenvatting,
+    weerVan, interval, laatste, waterStatus, reisNu, vakantie, oppasBrief, mestStatus, verpotStatus, mijnBeurt, gedaan, ongedaan, nogNat, wasDroog, verhuisIk, kantVan, vrijePlek, raamBij, plekBij, instelling, waterdag, weekdag, herinneringen, samenvatting,
     potFactor, hoeveel, POT_TOOL, potVraag, potUit, agendaPlan, widgetRijen,
-    PLANT_TOOL, plantVraag, naamVraag, plantUit, MIS_TOOL, misVraag, misUit, leegData, naarStukjes, uitStukjes, metAnderen, bijwerken };
+    PLANT_TOOL, plantVraag, naamVraag, plantUit, MIS_TOOL, misVraag, misUit, leegData, naarStukjes, uitStukjes, metAnderen, bijwerken, boodschappen, mestBinnen, voedingWens, VOEDING };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   const W = () => root.W2AI;

@@ -43,10 +43,27 @@ function stem(p, o, n) {
   const ik = L.ik(), k = 's:' + p.id + ':' + ik.id, v = Object.assign({}, (L.data[k] || {}).v); if (v[o] === n) delete v[o]; else v[o] = n;
   L.zet(k, { p: p.id, wie: ik.id, naam: ik.naam, v, t: Date.now() });
 }
+const aftel = () => Object.assign({ events: [], jarigen: [] }, D.get('aftellen', null) || {});
+/** Doorstroom: in je eerste Samen gaat een gekozen datum vanzelf naar Aftellen, ook bij de ander (zelfde vorm als samen/deel.js). */
+const gedeeld = () => (!L.GROEP && window.Samen && Samen.cfg ? Samen : null);
+function uitAftellen(p) {
+  const a = aftel(), id = 'prik' + p.id, S = gedeeld();
+  if (a.events.some(e => e.id === id)) { a.events = a.events.filter(e => e.id !== id); D.set('aftellen', a); }
+  if (S) S.del('aftellen', 'e:' + id);
+}
+function kies(p, keuze) {
+  const nieuw = Object.assign({}, p, { keuze });
+  L.zet('p:' + p.id, nieuw);
+  if (L.GROEP || p.soort !== 'datum') return;
+  if (keuze) inAftellen(nieuw); else uitAftellen(p);
+}
 function inAftellen(p) {
-  const o = p.opties.find(x => x.id === p.keuze), a = Object.assign({ events: [], jarigen: [] }, D.get('aftellen', null) || {}), id = 'prik' + p.id;
+  const o = p.opties.find(x => x.id === p.keuze), a = aftel(), id = 'prik' + p.id;
   if (a.events.some(e => e.id === id)) { toast('Staat al in Aftellen.'); return; }
-  a.events.push({ id, naam: p.titel, emoji: '📅', kleur: '#2ec4b6', datum: o.d, tijd: /^\d\d:\d\d$/.test(o.tijd || '') ? o.tijd : '', waar: '', notitie: p.uitleg || '', lijst: [] }); D.set('aftellen', a); toast('Staat in Aftellen');
+  const ev = { id, naam: p.titel, emoji: '📅', kleur: '#2ec4b6', datum: o.d, tijd: /^\d\d:\d\d$/.test(o.tijd || '') ? o.tijd : '', waar: '', notitie: p.uitleg || '', lijst: [] };
+  a.events.push(ev); D.set('aftellen', a);
+  const S = gedeeld(); if (S) S.put('aftellen', 'e:' + id, { o: JSON.parse(JSON.stringify(ev)), door: S.cfg.me.id });
+  toast('Staat in Aftellen');
 }
 function tekstVoor(p) { const o = p.opties.find(x => x.id === p.keuze); return o ? `${p.titel}: het wordt ${lang(p, o)}!` : `${p.titel}: wanneer kun jij? Vul het in bij W2 Apps, Samen, Prikker.\n${p.opties.map(x => '• ' + naamVan(p, x)).join('\n')}`; }
 
@@ -56,7 +73,7 @@ window.UIback = () => { if (!open) return false; open = ''; render(); return tru
 app.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = open && prik(open);
   if ('nieuw' in d) nieuw(); else if (d.open) { open = d.open; render(); scrollTo(0, 0); } else if (!p) return;
-  else if (d.stem) stem(p, d.o, +d.stem); else if (d.kies) L.zet('p:' + p.id, Object.assign({}, p, { keuze: d.kies })); else if ('heropen' in d) L.zet('p:' + p.id, Object.assign({}, p, { keuze: '' }));
+  else if (d.stem) stem(p, d.o, +d.stem); else if (d.kies) kies(p, d.kies); else if ('heropen' in d) kies(p, '');
   else if ('aftel' in d) inAftellen(p); else if ('deel' in d) { if (await W2.sendText(tekstVoor(p)) === 'klembord') toast('Gekopieerd'); }
   else if ('weg' in d && await bevestig(`<b>${esc(p.titel)}</b> weghalen, met alle stemmen?`, 'Weghalen', true)) { open = ''; L.weg('p:' + p.id, ...Object.keys(L.data).filter(k => k.startsWith('s:' + p.id + ':'))); }
 });

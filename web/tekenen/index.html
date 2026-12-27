@@ -28,7 +28,13 @@
 body{background:var(--room);color:var(--text);font:16px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 .wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
   padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
-.wrap.game{gap:8px}
+.wrap.game{gap:8px;position:fixed;left:0;right:0;top:0;height:100%;min-height:0;overflow-x:hidden;overflow-y:auto}
+.wrap.game>*{flex:none}
+/* toetsenbord open: alleen het woord, de tekening en het invulvak */
+.wrap.krap{gap:6px;padding-bottom:6px}
+.wrap.krap>.bar,.wrap.krap>.chips{display:none}
+.wrap.krap .chat{min-height:22px;flex-basis:22px}
+.wrap.krap .guess input{padding:8px 14px}.wrap.krap .guess .btn{min-height:42px;padding:8px 16px}
 h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01em}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
@@ -60,21 +66,35 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 .timer{height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
 .timer i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .25s linear}
 .timer.laag i{background:var(--warn)}
-#cvh{position:relative;width:100%;aspect-ratio:1;max-height:min(58vh,560px);margin:0 auto;max-width:min(100%,58vh)}
-#cvh canvas{width:100%;height:100%;display:block;background:var(--paper);border-radius:14px;box-shadow:0 10px 30px #000a;touch-action:none}
-.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#101626e8;border-radius:14px;text-align:center;padding:16px}
+#cvh{position:relative;width:100%;margin:0 auto}
+.wrap.game>#cvh{flex:0 1 340px;min-height:110px;display:grid;place-items:center}
+#cvh canvas{width:var(--vel,100%);height:var(--vel,auto);display:block;background:var(--paper);border-radius:14px;box-shadow:0 10px 30px #000a;touch-action:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;background:#101626e8;border-radius:14px;text-align:center;padding:16px;overflow:auto}
 .over h2{font-size:28px}
-.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
-.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0;flex:none}
-.sw[aria-pressed="true"]{border-color:var(--text);transform:scale(1.08)}
-.sz{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;padding:0}
+.tools{display:flex;flex-direction:column;gap:7px}
+.trij{display:flex;gap:5px;align-items:center;justify-content:space-between}
+.sw{width:34px;height:auto;aspect-ratio:1;border-radius:50%;border:2px solid var(--line);padding:0;flex:0 1 34px;min-width:0}
+.sw[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 2px var(--accent)}
+.sw.meer{font-weight:800;font-size:20px;line-height:1;background:var(--panel)}
+.palet{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;justify-items:center}
+.palet .sw{width:100%;max-width:38px;height:auto;aspect-ratio:1}
+.onder .sz{flex:none}
+.uitleg{flex:1;font-size:14px;color:var(--muted)}
+.dvb{width:42px;height:42px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#c9ccd4}
+.dvb i{display:block;border-radius:50%}
+.dik{flex:1;min-width:0;width:100%;height:38px;margin:0;touch-action:none;accent-color:var(--accent)}
+.tint{appearance:none;-webkit-appearance:none;height:26px;border-radius:13px;background:linear-gradient(90deg,#e33,#ee3,#3e3,#3ee,#33e,#e3e,#e33)}
+.tint::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #111}
+.sz.dicht{width:auto;padding:0 9px;font-size:13px;font-weight:700}
+.sz{width:38px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;padding:0}
 .sz[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 .sz i{display:block;border-radius:50%;background:var(--text)}
 .sz[aria-pressed="true"] i{background:var(--accent-ink)}
 .guess{display:flex;gap:8px}
 .guess input{flex:1;min-width:0;background:var(--room-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:17px;-webkit-user-select:text;user-select:text}
 .guess input:focus{outline:none;border-color:var(--accent)}
-.chat{display:flex;flex-direction:column;gap:3px;font-size:14px;max-height:150px;overflow:auto}
+.chat{display:flex;flex-direction:column;gap:3px;font-size:14px;overflow:auto}
+.wrap.game>.chat{flex:1 1 44px;min-height:44px}
 .chat div b{margin-right:4px}
 .chat .goed{color:var(--good);font-weight:700}
 .chat .bijna{color:var(--near);font-weight:700}
@@ -102,13 +122,15 @@ textarea{width:100%;min-height:160px;background:var(--room);border:1px solid var
 .rank div.w{background:var(--accent);color:var(--accent-ink)}
 .rank small{font-weight:600;opacity:.8}
 .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.who .btn{min-height:44px;padding:8px 14px}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px}
+.who .btn{min-height:42px;padding:6px 4px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .peek{font-size:14px;color:var(--muted);text-align:center}
 .peek b{color:var(--accent);font-family:var(--f-display);font-size:22px;letter-spacing:.03em}
 .pass{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
 .pass h2{font-size:32px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);background:var(--paper);color:#111;font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;text-align:center;max-width:90vw}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.w2b-aan>#app{margin-top:0}body.w2b-aan .wrap.game{padding-top:8px}
 </style>
 </head>
 <body>
@@ -121,8 +143,11 @@ textarea{width:100%;min-height:160px;background:var(--room);border:1px solid var
 <script src="../spelhulp.js"></script>
 <script src="../w2groep.js"></script>
 <script src="../speler/potje.js"></script>
+<script src="../w2beurt.js"></script>
 <script src="woorden.js"></script>
 <script src="engine.js"></script>
+<script src="../w2data.js"></script>
+<script src="verf.js"></script>
 <script src="pagina.js"></script>
 </body>
 </html>

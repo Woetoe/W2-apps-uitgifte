@@ -433,24 +433,28 @@
     const cad = (D.get('cadeaus', null) || {}).ideeen || [];
     (af.jarigen || []).forEach(j => jarige(D, items, j, cad));
   }
-  /** Iemand die binnen 30 dagen jarig is, met of er al een cadeau(-idee) is. */
+  /** Wie vandaag jarig is, met of er al een cadeau(-idee) is. Verjaardagen tellen niet af: alleen op de dag zelf. */
   function jarige(D, items, j, cad) {
     const nb = D.date.nextBirthday(j.datum);
     if (!nb) return;
     const d = D.date.days(nb.date);
-    if (d > 30) return;
+    if (d !== 0) return;
     const ideeen = cad.filter(i => String(i.voor || '').trim().toLowerCase() === String(j.naam).trim().toLowerCase() && i.status !== 'gegeven');
     items.push({
-      days: d, href: 'aftellen/index.html#jarigen', c: '#ffb3c7', ci: '#3d0f1c',
-      big: grootOfVandaag(d, '<b>🎉</b><small>vandaag</small>'),
-      title: `🎂 ${j.naam}${nb.age ? ' wordt ' + nb.age : ' is jarig'}`,
-      sub: d === 0 ? 'Vandaag jarig!' : D.date.nice(nb.date, { weekday: 'long', day: 'numeric', month: 'long' }),
-      chips: cadeauChips(ideeen, d)
+      days: 0, href: 'aftellen/index.html#jarigen', c: '#ffb3c7', ci: '#3d0f1c',
+      big: '<b>🎉</b><small>vandaag</small>',
+      title: jarigTitel(j, nb), sub: 'Vandaag jarig!', chips: cadeauChips(ideeen), jarig: { naam: j.naam, wordt: nb.age }
     });
   }
-  function cadeauChips(ideeen, d) {
+  const jarigTitel = (j, nb) => `🎂 ${j.naam}${nb.age ? ' wordt ' + nb.age : ' is jarig'}`;
+  /** Verjaardagen van vandaag tot en met zoveel dagen verder, eerste eerst: [{naam, datum, titel}]. */
+  function jarigen(n) {
+    return ((get('aftellen', null) || {}).jarigen || []).map(j => ({ j, nb: date.nextBirthday(j.datum) })).filter(x => x.nb && date.days(x.nb.date) <= n)
+      .map(({ j, nb }) => ({ naam: j.naam, datum: nb.date, titel: jarigTitel(j, nb) })).sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
+  }
+  function cadeauChips(ideeen) {
     if (ideeen.length) return [ideeen.some(i => i.status === 'gekocht') ? '🛍️ cadeau gekocht' : `💡 ${ideeen.length} cadeau-idee${ideeen.length === 1 ? '' : 'ën'}`];
-    return d <= 14 ? ['nog geen cadeau-idee'] : [];
+    return [];
   }
   /** Overzicht: Kluis: documenten die bijna verlopen */
   function dashKluis(D, items) {
@@ -532,7 +536,15 @@
     const wm = wmd ? { titel: wmd.recept || wmd.opt ? wmd.titel : String(wmd.tekst || '').replace(/^\S{1,2}\s/, ''), id: wmd.recept } : null;
     if (wm && wm.titel) items.push({ days: 0.5, href: wm.id ? 'recepten/index.html#' + wm.id : 'weekmenu/index.html#dag=' + t, c: '#ffb347', ci: '#2b1500', big: '<b>🍲</b><small>vanavond</small>', title: wm.titel, sub: 'Op het weekmenu', chips: [] });
   }
+  /** Verjaardagen voor de widget apart doorgeven: de widget (native 32) laat ze alleen op de dag zelf zien, ook als de app dicht blijft.
+      Een oudere app-versie kent deze sleutel niet en doet er niets mee. */
+  function publishJarig() {
+    const l = jarigen(60).slice(0, 20).map(x => ({ titel: x.titel, datum: x.datum })), sig = JSON.stringify(l);
+    if (sig === dash.lastJarig || (!l.length && !get('widget-jarig', false))) return;
+    dash.lastJarig = sig; set('widget-jarig', l.length > 0); W2.publish('overzicht-jarig', l);
+  }
   const dash = {
+    jarigen,
     items() {
       const D = window.W2D;
       const t = D.date.today();
@@ -552,9 +564,10 @@
         const sig = JSON.stringify(w);
         if (sig !== dash.last) { dash.last = sig; W2.publish('overzicht', w); }
         else if (W2.vers) W2.vers('overzicht');
+        publishJarig();
       } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'widget bijwerken'); }
     },
-    last: null
+    last: null, lastJarig: null
   };
   let dashT = 0;
   const dashSoon = () => { clearTimeout(dashT); dashT = setTimeout(() => { dashT = 0; dash.publish(); }, 250); };

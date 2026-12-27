@@ -42,7 +42,7 @@
     }
     /** Af en toe bewaren: valt je telefoon uit, dan gaat het potje gewoon verder. */
     z.bewaar = () => { const N = z.N; if (!N || !N.S || !z.G) return; const d = { gid: z.G.gid, gez: N.S.gez.join('') }; if (N.ik === 0) { d.b = N.beurt; d.stap = N.stap; d.s = K.bewaar(N.S); } try { localStorage.setItem(POTJE, JSON.stringify(d)); } catch (e) { if (window.W2 && W2.stil) W2.stil(e, 'opslaan'); } };
-    z.klaar = () => { if (z.G && z.G.fase !== 'uit') { z.G.fase = 'uit'; if (net.me() === 0) deel(); } try { localStorage.removeItem(POTJE); } catch (e) { /* lukt dat niet: het oude potje wordt vanzelf overschreven */ } };
+    z.klaar = () => { if (z.G && z.G.fase !== 'uit') { z.G.fase = 'uit'; if (net.me() === 0) deel(); } try { localStorage.removeItem(POTJE); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); /* lukt dat niet: het oude potje wordt vanzelf overschreven */ } };
     z.ander = () => (z.G ? z.G.names[1 - net.me()] : '') || 'de ander';
     z.tempo = () => (z.G && z.G.cfg.tempo) || 1;
     z.status = () => (net.status !== 'connected' ? 'Verbinding met ' + z.ander() + ' kwijt' : z.N && z.N.pauze ? 'Pauze van ' + z.N.pauze : 'Wachten op ' + z.ander());

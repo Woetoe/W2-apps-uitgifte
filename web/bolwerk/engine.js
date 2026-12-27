@@ -21,7 +21,7 @@
   // De torens zelf (naam, prijs, upgradepaden) staan in torens.js.
   const { TORENS } = typeof module === 'object' && module.exports ? require('./torens.js') : root.BolwerkTorens;
   const VOLGORDE = ['boog', 'kanon', 'ijs', 'vuur', 'ballista', 'griffioen', 'woud', 'wacht', 'kraken', 'vulkaan', 'raket', 'repeteer', 'valstrik', 'magier', 'schip', 'goudmijn', 'vaandel', 'tovenaar', 'bliksem'];
-  const ZET = new Set(['multi', 'cluster', 'verdoof', 'baasx', 'korting', 'buffTempo', 'buffBereik', 'terug', 'luchtx', 'zegen']);
+  const ZET = new Set(['multi', 'cluster', 'verdoof', 'baasx', 'korting', 'buffTempo', 'buffBereik', 'terug', 'luchtx', 'zegen', 'nat']);
   const MIN = new Set(['traagF', 'auraTraag', 'plasTraag']);
 
   // ------------------------------------------------------------------ staat
@@ -48,7 +48,11 @@
     const k = (S.smidse.korting ? 0.94 : 1) * (1 - (extraKorting || 0));
     return Math.max(5, Math.round(basis * M_(S).prijs * k / 5) * 5);
   }
-  const torenPrijs = (S, soort) => prijs(S, TORENS[soort].prijs);
+  /** Wat een nieuwe toren kost. Bij torens met `duurder` (de Ballista) kost elke volgende meer: een veld vol sluipschutters loont niet. */
+  const torenPrijs = (S, soort) => {
+    const T = TORENS[soort], n = T.duurder ? S.torens.filter(t => t.soort === soort).length : 0;
+    return prijs(S, T.prijs * Math.pow(T.duurder || 1, n));
+  };
 
   /** Wat voor grond er op (x, y) ligt: 'water', 'lava' (helemaal erin, er past een toren), 'land' (vrij), 'deco' (boom, rots, muur, of de rand van een plas) of null (weg, kasteel, buiten het veld). */
   const BOS = new Set(['boom', 'den', 'palm', 'riet']), HOOG = new Set(['rots', 'muur', 'huis', 'molen']);
@@ -288,7 +292,7 @@
   }
   function maakVijand(S, soort, pad, d) {
     const V = VIJANDEN[soort], hp = vijandHp(S, soort);
-    const e = { id: S.volgId++, v: soort, hp, max: hp, d: d || 0, pad, snel: vijandSnel(S, V), traag: 1, traagT: 0, verdoof: 0, brand: 0, brandT: 0, brandBron: 0, bros: 0, brosT: 0, heelT: 2, x: 0, y: 0 };
+    const e = { id: S.volgId++, v: soort, hp, max: hp, d: d || 0, pad, snel: vijandSnel(S, V), traag: 1, traagT: 0, verdoof: 0, brand: 0, brandT: 0, brandBron: 0, bros: 0, brosT: 0, nat: 0, natT: 0, heelT: 2, x: 0, y: 0 };
     const p = punt(paden(S.kaart)[pad], e.d); e.x = p[0]; e.y = p[1];
     S.vijanden.push(e);
     return e;
@@ -352,6 +356,7 @@
     const V = VIJANDEN[e.v];
     if (e.traagT > 0) { e.traagT -= dt; if (e.traagT <= 0) e.traag = 1; }
     if (e.brosT > 0) { e.brosT -= dt; if (e.brosT <= 0) e.bros = 0; }
+    if (e.natT > 0) { e.natT -= dt; if (e.natT <= 0) e.nat = 0; }
     if (e.brandT > 0) {
       e.brandT -= dt;
       raakDirect(S, e, e.brand * dt, e.brandBron, true);
@@ -647,6 +652,8 @@
       S.kogels.push({ k: 'pijl', x: t.sx, y: t.sy, vx: Math.cos(h) * st.kogelSnel, vy: Math.sin(h) * st.kogelSnel, door: st.door, geraakt: [], leef: (st.bereik * 1.8) / st.kogelSnel, st: pst, bron: t.id });
     }
   }
+  /** Ballista: raakt meteen, en kaatst eventueel door naar vijanden vlakbij. */
+  const KAATS = 0.5;
   function schicht(S, t, st, doel) {
     const geraakt = [doel];
     let laatst = doel;
@@ -656,11 +663,12 @@
       if (!nb) break; geraakt.push(nb); laatst = nb;
     }
     let van = [t.x, t.y];
-    for (const e of geraakt) {
+    geraakt.forEach((e, i) => {
       S.fx.push({ s: 'schicht', x1: van[0], y1: van[1], x2: e.x, y2: e.y });
       van = [e.x, e.y];
-      if (st.splash) ontplof(S, e.x, e.y, st, t, e); else treffer(S, e, st, t);
-    }
+      const s2 = i ? Object.assign({}, st, { schade: st.schade * Math.pow(KAATS, i) }) : st;   // elke kaats is half zo hard: tegen drommen heb je andere torens nodig
+      if (s2.splash) ontplof(S, e.x, e.y, s2, t, e); else treffer(S, e, s2, t);
+    });
   }
   function bliksem(S, t, st, doel) {
     const geraakt = [doel]; let laatst = doel;

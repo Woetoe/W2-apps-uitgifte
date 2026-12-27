@@ -6,10 +6,10 @@ const P = window.Spider, app = document.getElementById('app'), KEY = 'w2-spider'
 const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
 const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
 const ic = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const IC = { terug: ic('M15 5l-7 7 7 7'), undo: ic('M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3'), tip: ic('M9 18h6 M10 21.500h4 M9 15c-2-1.300-3.200-3.300-3.200-5.800a6.200 6.200 0 0 1 12.400 0c0 2.500-1.200 4.500-3.200 5.800z') };
+const IC = { menu: ic('M4 7h16 M4 12h16 M4 17h16'), nieuw: ic('M12 5v14 M5 12h14'), terug: ic('M15 5l-7 7 7 7'), undo: ic('M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3'), tip: ic('M9 18h6 M10 21.500h4 M9 15c-2-1.300-3.200-3.300-3.200-5.800a6.200 6.200 0 0 1 12.400 0c0 2.500-1.200 4.500-3.200 5.800z') };
 const SYM = ['♠', '♥', '♦', '♣'], W = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H'], NAAM = { 1: 'Eén kleur', 2: 'Twee kleuren', 4: 'Vier kleuren' };
 const RUSTIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S = opslag.spel || null, view = S ? 'spel' : 'menu', terug = [], sel = null, tip = null, t0 = Date.now() - ((S && S.duur) || 0), zeker = 0, M = null, els = [];
+let S = opslag.spel || null, view = S ? 'spel' : 'menu', terug = [], sel = null, tip = null, t0 = Date.now() - ((S && S.duur) || 0), M = null, els = [], vraag = false;
 const $ = s => app.querySelector(s);
 const klok = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const meld = uit => { if (window.W2Potje) window.W2Potje.klaar('spider', uit, { id: S.id, moeilijk: S.kleuren > 1 }); };
@@ -32,11 +32,21 @@ function klaar(op) {
 // ---------------------------------------------------------------- het bord: maten en plekken
 /** Hoe groot zijn de kaarten? Zo breed als er tien naast elkaar passen, maar nooit hoger dan een derde van het bord. */
 function maten() {
-  const b = $('.bord'), bw = b.clientWidth, bh = b.clientHeight, gap = bw < 460 ? 2 : 6, vorm = bh > bw ? 1.7 : 1.42;   // staand is er hoogte over: langere kaarten
+  const b = $('.veld'), bw = b.clientWidth, bh = b.clientHeight, gap = bw < 460 ? 2 : 6, vorm = bh > bw ? 1.7 : 1.42;   // staand is er hoogte over: langere kaarten
   const kw = Math.min((bw - 9 * gap) / 10, bh * .34 / vorm), kh = kw * vorm;
   const stap = Math.min((bw - kw) / 9, kw * 1.18), x0 = (bw - stap * 9 - kw) / 2;
-  return { bw, bh, kw, kh, stap, x0, fs: Math.min(40, kw * .53) };
+  return { bw, bh, kw, kh, stap, x0, top: 0, fs: Math.min(40, kw * .54) };
 }
+/** Staand liggen de kaarten lager op tafel, zodat je er met je duim bij kunt. Wordt een rij lang, dan schuift alles omhoog. */
+const BOVEN = 52;
+function zakken() {
+  if (!staand()) return;
+  const lang = Math.max(...S.tab.map(T => plekken(T).y[T.length - 1] || 0)) + M.kh + 4, ruim = M.bh;
+  M.top = Math.round(Math.max(BOVEN, Math.min(ruim * .3, ruim - lang))); M.bh = ruim - M.top;
+}
+const staand = () => !matchMedia('(orientation:landscape) and (max-height:640px)').matches;
+/** De stapel waar het delen vandaan komt: staand boven de kaarten, liggend de knop opzij. */
+const stokPlek = () => $(staand() ? '.stokje' : '.duim [data-a=deel]').getBoundingClientRect();
 /** Hoogte van elke kaart in een rij. Alleen een rij die te lang wordt schuift in elkaar; de andere blijven ruim. */
 function plekken(T) {
   const d = T.filter(c => !c.op).length, o = Math.max(0, T.length - d - 1), vrij = M.bh - M.kh - 2;
@@ -55,9 +65,10 @@ function kaartHtml(c, x, y, fs, extra, data) {
   return `<div class="k ${P.rood(c.k) ? 'r' : ''} ${extra || ''}" style="${st}" ${data || ''} role="button" aria-label="${W[w]} ${s}"><span class="h ${w === 10 ? 'tien' : ''}"><b>${W[w]}</b><i>${s}</i></span><span class="m">${s}</span></div>`;
 }
 function tekenBord() {
-  M = maten();
+  M = maten(); zakken();
   const b = $('.bord'), doel = sel ? P.zetten(S).filter(z => z.van === sel.van && z.n === sel.n).map(z => z.naar) : tip && tip !== 'deel' ? [tip.naar] : [];
-  b.style.cssText = `--kw:${M.kw}px;--kh:${M.kh}px;--fs:${M.fs}px`;
+  $('.boven').style.top = staand() ? $('.veld').offsetTop + M.top - BOVEN + 2 + 'px' : '';
+  b.style.cssText = `top:${M.top}px;--kw:${M.kw}px;--kh:${M.kh}px;--fs:${M.fs}px`;
   b.innerHTML = S.tab.map((T, t) => {
     const p = plekken(T), r = P.reeks(T), f = p.open < M.fs * 1.15 ? p.open / 1.08 : 0;
     return `<div class="plek ${doel.includes(t) && !T.length ? 'doel' : ''}" data-t="${t}" style="left:${kolX(t)}px"></div>` + T.map((c, i) => {
@@ -74,11 +85,11 @@ function tekenRand() {
   $('[data-a=terug]').disabled = !terug.length || !!S.klaarMee; $('[data-a=tip]').disabled = !!S.klaarMee;
   $('#klaar').innerHTML = Array.from({ length: 8 }, (_, i) => `<i class="${i in S.klaar ? 'ja' : ''} ${S.klaar[i] === 1 || S.klaar[i] === 2 ? 'r' : ''}">${i in S.klaar ? SYM[S.klaar[i]] : ''}</i>`).join('');
   $('#klaar').setAttribute('aria-label', S.klaar.length + ' van 8 rijen klaar');
-  const d = $('[data-a=deel]');
-  d.classList.toggle('hint', tip === 'deel'); d.disabled = !delen || !!S.klaarMee; d.setAttribute('aria-label', delen ? `Delen, nog ${delen} keer` : 'Stapel is op');
-  d.innerHTML = delen ? `<span class="st">${Array.from({ length: delen }, () => '<i></i>').join('')}</span><b>Delen</b>` : '<b>Stapel op</b>';
-  const o = $('[data-a=opgeven]'); if (o) o.textContent = zeker ? 'Zeker?' : 'Stoppen';
-  $('#uit').innerHTML = S.klaarMee ? `<div class="uitslag"><div class="kaart"><h2>${S.opgegeven ? 'Gestopt' : '🎉 Gewonnen!'}</h2><p>${S.opgegeven ? 'Deze ging niet meer. Nieuwe kansen!' : `In ${S.zetten} zetten en ${klok(S.duur)}${S.record ? '. Nieuw record!' : ''}`}</p><div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="nieuw" data-n="${S.kleuren}">Nieuw potje</button></div></div></div>` : '';
+  const kaartjes = Array.from({ length: delen }, () => '<i></i>').join('');
+  app.querySelectorAll('[data-a=deel]').forEach(d => { d.classList.toggle('hint', tip === 'deel'); d.disabled = !delen || !!S.klaarMee; d.setAttribute('aria-label', delen ? `Delen, nog ${delen} keer` : 'Stapel is op'); });
+  $('.stokje').innerHTML = kaartjes;
+  $('.duim [data-a=deel]').innerHTML = `<span class="st">${kaartjes}</span>${delen ? 'Delen' : 'Op'}`;
+  $('#uit').innerHTML = vraag ? vVraag() : S.klaarMee ? `<div class="uitslag"><div class="kaart"><h2>${S.opgegeven ? 'Gestopt' : '🎉 Gewonnen!'}</h2><p>${S.opgegeven ? 'Deze ging niet meer. Nieuwe kansen!' : `In ${S.zetten} zetten en ${klok(S.duur)}${S.record ? '. Nieuw record!' : ''}`}</p><div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button><button class="btn" data-a="nieuw" data-n="${S.kleuren}">Nieuw potje</button></div></div></div>` : '';
 }
 const teken = () => { tekenBord(); tekenRand(); };
 let zegT = 0;
@@ -102,11 +113,11 @@ function zet(z, van) {
   const voor = P.kloon(S), was = S.klaar.length, oud = z === 'deel' ? null : plekken(S.tab[z.van]).y.slice(-z.n);
   if (!(z === 'deel' ? P.deel(S) : P.doe(S, z))) return false;
   terug.push(voor); if (terug.length > 400) terug.shift();
-  sel = tip = null; zeker = 0;
+  sel = tip = null; zeg('');
   if (P.gewonnen(S)) klaar(false);
   slaOp(); teken();
   if (z === 'deel') {
-    const b = $('.bord').getBoundingClientRect(), s = $('[data-a=deel]').getBoundingClientRect();
+    const b = $('.bord').getBoundingClientRect(), s = stokPlek();
     S.tab.forEach((T, t) => { const e = els[t][T.length - 1]; if (e) vlieg(e, s.left - b.left - kolX(t), s.top - b.top - parseFloat(e.style.top), 300, t * 35); });
   } else {
     if (S.klaar.length > was) rijWeg(voor.tab[z.naar].concat(voor.tab[z.van].slice(-z.n)), z.naar);
@@ -178,10 +189,14 @@ function vMenu() {
       <li>Tik op een kaart en hij gaat vanzelf naar de beste plek. Of sleep hem zelf.</li><li>Een kaart past op een kaart die precies één hoger is. De kleur maakt daarbij niet uit.</li>
       <li>Kaarten van dezelfde kleur op volgorde gaan samen mee. Grijze kaarten liggen nog vast.</li><li>Een rij van heer tot aas in één kleur is klaar en gaat van tafel.</li><li>Kun je niet verder? Tik op Delen: elke rij krijgt een kaart erbij. Er mag dan geen rij leeg zijn.</li></ul></div></div>`;
 }
+/** Onderin beeld: wil je echt een ander potje? */
+function vVraag() {
+  return `<div class="onderblad" data-a="door"><div data-a="niets"><h2>Nieuw potje?</h2><p>Dit potje telt dan als gestopt.</p><button class="btn" data-a="nieuw" data-n="${S.kleuren}">Nieuw potje, ${NAAM[S.kleuren].toLowerCase()}</button><button class="btn quiet" data-a="opgeven">Stoppen</button><button class="btn quiet" data-a="door">Doorspelen</button></div></div>`;
+}
 function vSpel() {
-  return `<div class="spel"><div class="kop"><button class="rond" data-a="menu" aria-label="Menu">${IC.terug}</button><span id="zetten"></span><span id="tijd">${klok(S.klaarMee ? S.duur : Date.now() - t0)}</span><button class="stop" data-a="opgeven">Stoppen</button></div>
-    <div class="veld"><div class="bord"></div><div id="zeg" role="status"></div></div>
-    <div class="voet"><div id="klaar"></div><button class="kn" data-a="terug">${IC.undo}<b>Terug</b></button><button class="kn" data-a="tip">${IC.tip}<b>Tip</b></button><button class="kn stok" data-a="deel"></button></div><div id="uit"></div></div>`;
+  return `<div class="spel"><div class="standbalk"><span id="zetten"></span><span id="tijd">${klok(S.klaarMee ? S.duur : Date.now() - t0)}</span><span>${NAAM[S.kleuren]}</span></div>
+    <div class="veld"><div class="bord"></div><div id="zeg" role="status"></div></div><div class="boven"><div id="klaar"></div><button class="stokje" data-a="deel"></button></div>
+    <div class="duim"><button data-a="menu">${IC.menu}Menu</button><button data-a="vraag">${IC.nieuw}Nieuw</button><button data-a="tip">${IC.tip}Tip</button><button data-a="terug">${IC.undo}Terug</button><button data-a="deel"></button></div><div id="uit"></div></div>`;
 }
 function render() {
   const spel = view === 'spel' && S;
@@ -191,9 +206,12 @@ function render() {
 }
 const KNOP = {
   exit() { slaOp(); W2.terug('../index.html#spellen'); },
-  nieuw(a) { nieuw(+a.dataset.n); },
+  nieuw(a) { vraag = false; nieuw(+a.dataset.n); },
+  vraag() { if (!S.klaarMee) { vraag = true; tekenRand(); } },
+  door() { vraag = false; tekenRand(); },
+  niets() { /* tik op het blad zelf: niets doen */ },
   verder() { t0 = Date.now() - (S.duur || 0); view = 'spel'; render(); },
-  menu() { slaOp(); view = 'menu'; zeker = 0; render(); },
+  menu() { slaOp(); view = 'menu'; vraag = false; render(); },
   deel() {
     if (S.klaarMee || zet('deel') || !S.stapel.length) return;
     const leeg = S.tab.findIndex(T => !T.length); zeg('Leg eerst een kaart op de lege rij'); schud([app.querySelector(`.plek[data-t="${leeg}"]`)]);
@@ -205,13 +223,13 @@ const KNOP = {
     sel = null; tip = P.hint(S); teken();
     zeg(tip === 'deel' ? 'Deel nieuwe kaarten' : tip ? 'Nog een keer Tip doet deze zet' : P.zetten(S).length ? 'Niets nuttigs meer. Probeer Terug.' : 'Je zit vast. Probeer Terug.');
   },
-  opgeven() { if (S.klaarMee) return; if (!zeker) { zeker = 1; tekenRand(); setTimeout(() => { if (zeker && view === 'spel') { zeker = 0; tekenRand(); } }, 3000); return; } zeker = 0; klaar(true); slaOp(); teken(); }
+  opgeven() { vraag = false; if (!S.klaarMee) klaar(true); slaOp(); teken(); }
 };
 app.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (a && Object.prototype.hasOwnProperty.call(KNOP, a.dataset.a)) KNOP[a.dataset.a](a); });
 app.addEventListener('pointerdown', neer); app.addEventListener('pointermove', beweeg); app.addEventListener('pointerup', los); app.addEventListener('pointercancel', los);
 window.addEventListener('resize', () => { if (view === 'spel' && S) { v = null; teken(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) slaOp(); else if (S && !S.klaarMee) t0 = Date.now() - (S.duur || 0); });
 setInterval(() => { const el = document.getElementById('tijd'); if (el && S && !S.klaarMee && !document.hidden) el.textContent = klok(Date.now() - t0); }, 1000);
-window.__w2back = function () { if (view !== 'menu') { KNOP.menu(); return true; } return false; };
+window.__w2back = function () { if (vraag) { KNOP.door(); return true; } if (view !== 'menu') { KNOP.menu(); return true; } return false; };
 if (window.W2 && W2.draaien) W2.draaien(true);
 render();

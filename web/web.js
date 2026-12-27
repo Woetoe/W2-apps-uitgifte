@@ -12,7 +12,7 @@
       var hadVersie = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register(new URL('sw.js', here).href, { scope: new URL('./', here).href }).then(function (reg) {
         // Een webapp op het beginscherm van een iPhone blijft dagen open staan: kijk bij terugkomen en elk half uur of er een nieuwe versie is.
-        var kijk = function () { try { reg.update().catch(function () {}); } catch (e) {} };
+        var kijk = function () { try { reg.update().catch(function () {}); } catch (e) { /* oude browser: niet erg */ } };
         document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') kijk(); });
         setInterval(kijk, 30 * 60000);
       }).catch(function () {});
@@ -29,13 +29,13 @@
         b.onclick = function () { location.reload(); };
         (document.body || document.documentElement).appendChild(b);
       });
-    } catch (e) {}
+    } catch (e) { /* geen service worker: de webversie werkt dan alleen met internet */ }
   }
   try {
     var st = document.createElement('style');
     st.textContent = 'html{touch-action:manipulation;-webkit-touch-callout:none;overscroll-behavior:none}';
     document.head.appendChild(st);
-  } catch (e) {}
+  } catch (e) { /* oude browser: niet erg */ }
   try {
     var A = window.AudioContext || window.webkitAudioContext;
     if (A) {
@@ -43,8 +43,8 @@
       var W = function () { var c = new A(); all.push(c); return c; };
       W.prototype = A.prototype;
       window.AudioContext = W; window.webkitAudioContext = W;
-      var kick = function () { all.forEach(function (c) { try { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(function () {}); } catch (e) {} }); };
+      var kick = function () { all.forEach(function (c) { try { if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(function () {}); } catch (e) { /* geluid kan niet: niet erg */ } }); };
       ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (t) { document.addEventListener(t, kick, true); });
     }
-  } catch (e) {}
+  } catch (e) { /* geluid kan niet: niet erg */ }
 })();

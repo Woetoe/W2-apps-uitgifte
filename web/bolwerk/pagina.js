@@ -1,6 +1,6 @@
 // bolwerk: het script van de pagina (stond eerder in index.html).
 'use strict';
-/* global golfBanner, keuze: writable, koppelCanvas, maatVeld, ox, oy, PADKL, staand, sw, teken, veldLeeg, vonken, wolk -- namen uit tekenen.js */
+/* global cam, camZet, camZoom, golfBanner, inzoom, scherpStraks, keuze: writable, koppelCanvas, maatVeld, ox, oy, PADKL, staand, sw, teken, veldLeeg, vonken, wolk -- namen uit tekenen.js */
 /* exported bereikOp, bouwStand, blad, effecten, gekozen, kies, pauze, plek, richtToren, schaal, sleepBeeld, snel, verplaatsToren */
 const B = window.Bolwerk, app = document.getElementById('app');
 // oudere telefoons (iOS 15) kennen roundRect nog niet
@@ -8,7 +8,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prot
 const KEY = 'w2-bolwerk';
 const opslag = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } })();
 opslag.medailles = opslag.medailles || {}; opslag.smidse = opslag.smidse || {}; opslag.beste = opslag.beste || {}; opslag.kills = opslag.kills || {};
-const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { /* opslag vol of uit: niet erg */ } };
+const bewaar = () => { try { localStorage.setItem(KEY, JSON.stringify(opslag)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } };
 const IC = { back: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DOEL = { eerste: 'Eerste', laatste: 'Laatste', sterkste: 'Sterkste', dichtbij: 'Dichtstbij' };
@@ -19,6 +19,8 @@ let schaal = 1, raf = 0, laatst = 0, effecten = [], hudOud = '', paneelOud = '',
 let laOpen = null, geldOud = -1, drukStart = null;
 // Slepen (22 dec): een toren uit de balk op het veld slepen, het voorbeeld in de bouwpop-up verschuiven, of een toren verplaatsen.
 // sleep = { soort, toren?, uitBalk?, x0, y0, aan } terwijl je vasthoudt; sleepBeeld = wat tekenen.js als voorbeeld laat zien.
+// Knijpen en schuiven (26 dec): vingers op het veld, knijp = met twee vingers zoomen, schuif = ingezoomd met één vinger het veld verschuiven.
+const vingers = new Map(); let knijp = null, schuif = null, verkoopZeker = null;
 let sleep = null, sleepBeeld = null, verplaatsToren = null, klikNegeren = false;
 
 const vrijeSterren = () => B.sterren(opslag.medailles) - B.uitgegeven(opslag.smidse);
@@ -52,13 +54,15 @@ function vMenu() {
     }).join('')}</div>
     <div class="btnrow"><button class="btn quiet" data-a="gids-t">🏹 Torens</button><button class="btn quiet" data-a="gids-v">👺 Vijanden</button></div>
     <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
-      <li>Je begint elk spel met acht torens: Boogschutter, Kanon, IJskristal, Vuurpot, Ballista, het Griffioennest (vliegt, en mag ook op rotsen en tussen de bomen), de Woudloper en de Torenwacht. Op kaarten met water bouw je een Kraken óp het water, op kaarten met lava een Vulkaan óp de lava.</li>
+      <li>Je begint elk spel met acht torens: Boogschutter, Kanon, IJskristal, Vuurpot, Ballista, het Griffioennest (vliegt, en mag ook op rotsen en tussen de bomen), de Woudloper en de Torenwacht. Op kaarten met water bouw je een Kraken óp het water (hij maakt vijanden nat, en dan raken je andere torens harder), op kaarten met lava een Vulkaan óp de lava.</li>
       <li>Op hoogte en in het bos: de Woudloper verstopt zich in een bosje, de Torenwacht staat op een rots, muur of dak. In de smidse speel je nog meer torens vrij: Raketwerper (jij kiest waar de raketten neerkomen), Repeteerboog (jij kiest de richting), Valstrikbouwer (klemmen op de weg), Magiër, Luchtschip en Tovenaar.</li>
-      <li>👻 Verborgen vijanden (vanaf golf 21): daar mikken alleen torens op die ze zien (Woudloper, Torenwacht met Wachtvuur, Magiër met Derde oog …). Ontploffingen, klemmen, ijs en vuur raken ze wel.</li>
+      <li>👻 Verborgen vijanden (vanaf golf 21): daar mikken alleen torens op die ze zien (Woudloper, Boogschutter met Valkenoog, Torenwacht met Wachtvuur …). Een Vaandeldrager met Uitkijkpost laat alle torens om zich heen ze zien. Ontploffingen, klemmen, ijs en vuur raken ze wel.</li>
       <li>🔒 Op een paar latere kaarten mag je maar een deel van de torens gebruiken.</li>
       <li>Elke kaart heeft een eigen landschap, en de nieuwere kaarten hebben elk hun eigen draai: luchtaanvallen, mist, glad ijs, vijanden van drie kanten …</li>
       <li>Tik op <b>🔨 Bouwen</b> (rechts, of staand onderin): dan zie je waar je mag bouwen (groen) en waar niet (rood). Kies een toren en een groene plek, of tik meteen op een groene plek. In de pop-up zie je hem eerst als voorbeeld met zijn bereik, en met <b>Bouwen</b> zet je hem neer. Daarna zie je weer het hele veld.</li>
-      <li>✋ Slepen gaat ook: sleep een toren uit de torenbalk meteen naar een groene plek, schuif het voorbeeld in de pop-up naar een betere plek, of houd een toren op het veld vast en sleep hem ergens anders heen (verplaatsen is gratis). Bij de Repeteerboog en de Raketwerper kies je meteen na het bouwen waar ze heen schieten.</li>
+      <li>🔍 Zoom in met twee vingers of met het vergrootglas, en schuif daarna met één vinger over het veld.</li>
+      <li>🌊 Bij de golfknop zie je wat eraan komt. Heb je er nog geen toren tegen, dan waarschuwt hij je. Tik erop voor uitleg.</li>
+      <li>✋ Slepen gaat ook: houd een toren in de torenbalk even vast en sleep hem naar een groene plek, schuif het voorbeeld in de pop-up naar een betere plek, of houd een toren op het veld vast en sleep hem ergens anders heen (verplaatsen is gratis). Bij de Repeteerboog en de Raketwerper kies je meteen na het bouwen waar ze heen schieten.</li>
       <li>Tik op een toren om hem sterker te maken. Elke toren heeft 3 paden: één pad kan helemaal tot stap 5, een tweede tot stap 2.</li>
       <li>🎖️ Meesters: versla genoeg vijanden met een toren (over al je potjes samen) en je speelt zijn meester-upgrade vrij, een zesde en extra dure stap bovenop een pad dat af is.</li>
       <li>Goudmijnen: de beste mijn levert alles op, elke volgende mijn minder (80%, 60%, 45% …), ook de levens uit de Herberg. Meer levens dan je begon krijg je nooit.</li>
@@ -133,6 +137,7 @@ function verder() {
   naarSpel();
 }
 function naarSpel() {
+  vingers.clear(); knijp = schuif = verkoopZeker = null;
   view = 'spel'; blad = null; gekozen = null; plek = null; kies = null; keuze = null; bouwStand = false; laOpen = false; pauze = false; effecten = []; veldLeeg(); hudOud = ''; paneelOud = ''; geldOud = -1;
   render();
   cancelAnimationFrame(raf); laatst = performance.now(); raf = requestAnimationFrame(lus);
@@ -243,6 +248,9 @@ function vSpel() {
     <button class="la-tab la-open" data-a="la" id="la-open" ${laOpen ? 'hidden' : ''}>${bouwStand ? '🏹 Torens' : '🔨 Bouwen'}</button>
     <div class="la ${laOpen ? '' : 'dicht'}" id="la"></div>
     <div class="pop" id="pop" hidden></div>
+    <button class="loep" id="loep" data-a="loep" aria-label="In- of uitzoomen">🔍</button>
+    <button class="golfinfo" id="golfinfo" data-a="golfuitleg" hidden></button>
+    <div class="pauzebord" id="pauzebord" hidden><span>⏸ <b>Pauze</b> · bouwen mag gewoon</span><button data-a="pauze">▶ Verder</button></div>
     <div class="melding" id="melding" hidden></div>
   </div>${blad ? blad() : ''}`;
 }
@@ -255,6 +263,7 @@ function hud() {
   z('h-lev', '❤️ ' + S.levens); z('h-geld', '🪙 ' + B.geldTekst(S.geld));
   z('h-golf', '🌊 ' + Math.max(1, S.fase === 'golf' ? S.golf : S.golf + (S.fase === 'bouw' ? 1 : 0)) + '/' + (S.vrij ? '∞' : S.laatste));
   z('h-snel', snel + '×'); z('h-pauze', pauze ? '▶' : '⏸');
+  const pb = document.getElementById('pauzebord'); if (pb) pb.hidden = !pauze;
   geldTik();
   golfKnop();
   paneel();
@@ -269,6 +278,36 @@ function geldTik() {
 function golfKnop() {
   const gk = document.getElementById('golfknop');
   if (gk) { gk.hidden = S.fase !== 'bouw'; gk.textContent = '▶ Golf ' + (S.golf + 1) + (B.BAASGOLF(S.golf + 1) ? ' 👑' : ''); gk.classList.toggle('puls', S.fase === 'bouw' && !plek && !gekozen); }
+  golfInfo();
+}
+/** Wat er in golf n komt, per soort opgeteld (een baas voorop): [{ v, n }]. */
+function golfSoorten(n) {
+  const tel = new Map();
+  for (const g of B.golf(n, B.KAARTEN[S.kaart])) tel.set(g.v, (tel.get(g.v) || 0) + g.n);
+  return [...tel].map(([v, aantal]) => ({ v, n: aantal })).sort((a, b) => (B.VIJANDEN[b.v].baas ? 1 : 0) - (B.VIJANDEN[a.v].baas ? 1 : 0));
+}
+/** Komt er iets waar je nog geen enkele toren tegen hebt? */
+function golfWaarschuwing(soorten) {
+  const heeft = f => S.torens.some(t => !B.TORENS[t.soort].geenAanval && f(t.st)), is = k => soorten.some(x => B.VIJANDEN[x.v][k]);
+  if (is('vliegt') && !heeft(st => st.lucht)) return '🦇 Vliegers! Je hebt nog geen toren die de lucht raakt';
+  if (is('verborgen') && !heeft(st => st.ziet)) return '👻 Verborgen! Neem een Woudloper, of een Boogschutter met Valkenoog';
+  return '';
+}
+const vijandTeken = v => B.VIJANDEN[v].e || '🟢';
+/** Bij de golfknop: wat eraan komt. Tik erop voor uitleg. */
+function golfInfo() {
+  const el = document.getElementById('golfinfo'); if (!el) return;
+  el.hidden = S.fase !== 'bouw' || !!plek || !!gekozen || bouwStand;
+  if (el.hidden) return;
+  const l = golfSoorten(S.golf + 1), w = golfWaarschuwing(l);
+  el.classList.toggle('let-op', !!w);
+  el.innerHTML = `<span>${l.map(x => `${vijandTeken(x.v)} ${x.n}`).join('<i></i>')}</span>${w ? `<b>${w}</b>` : ''}`;
+}
+function bladGolf() {
+  const n = S.golf + 1, l = golfSoorten(n), w = golfWaarschuwing(l);
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>🌊 Golf ${n}</h2>${w ? `<div class="blok" style="padding:10px 12px"><b>${w}.</b></div>` : ''}
+    <div class="lijst">${l.map(x => { const V = B.VIJANDEN[x.v]; return `<div class="item"><span class="e">${vijandTeken(x.v)}</span><div><b>${x.n}× ${esc(V.naam)}</b>${esc(V.uitleg)}</div></div>`; }).join('')}</div>
+    <button class="btn quiet" data-a="dicht">Terug naar het veld</button></div></div>`;
 }
 /** Waarom torensoort k niet op deze plek kan ('' = kan wel). */
 function nietHier(k, ter) {
@@ -276,8 +315,19 @@ function nietHier(k, ter) {
   const w = B.TORENS[k].terrein;
   return w === 'water' ? 'op water' : w === 'lava' ? 'op lava' : w === 'bos' ? 'in een bosje' : w === 'hoog' ? 'op hoogte' : ter === 'water' || ter === 'lava' ? 'op land' : 'niet hier';
 }
+/** De winkel in groepen, zodat je niet door achttien torens hoeft te zoeken. */
+const GROEPEN = [['Schutters', ['boog', 'ballista', 'griffioen', 'woud', 'wacht', 'repeteer', 'schip']], ['Knallers', ['kanon', 'vulkaan', 'raket', 'valstrik']],
+  ['IJs, vuur en magie', ['ijs', 'vuur', 'kraken', 'magier', 'bliksem']], ['Hulp en goud', ['goudmijn', 'vaandel', 'tovenaar']]];
+/** De torens die je het laatst bouwde (en hier kunt bouwen), hooguit vier. */
+const laatsteTorens = kan => { const l = (Array.isArray(opslag.recent) ? opslag.recent : []).filter(k => kan.includes(k)).slice(0, 4); return l.length > 1 ? l : []; };
 function winkelKnoppen(data, gekozenSoort, ter) {
-  return B.kaartTorens(S.kaart).map(k => {
+  const alle = B.kaartTorens(S.kaart), open = alle.filter(k => B.torenOpen(k, S.smidse)), kan = open.filter(k => !nietHier(k, ter)), nee = open.filter(k => nietHier(k, ter));
+  const blok = (kop, l) => (l.length ? `<div class="groep">${kop}</div>` + winkelRij(l, data, gekozenSoort, ter) : '');
+  return blok('Laatst gebouwd', laatsteTorens(kan)) + GROEPEN.map(([kop, l]) => blok(kop, l.filter(k => kan.includes(k)))).join('')
+    + blok('Niet op deze plek', nee) + blok('Vrijspelen in de smidse', alle.filter(k => !open.includes(k)));
+}
+function winkelRij(l, data, gekozenSoort, ter) {
+  return l.map(k => {
     const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), nee = nietHier(k, ter);
     return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${nee ? 'nee' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${!open ? 'smidse' : nee || '🪙 ' + p}</em></button>`;
   }).join('');
@@ -331,7 +381,7 @@ function torenPop(t) {
       ${T.meester ? meesterBlok(t) : ''}
       ${richtKnop(st)}
       <div class="rij">${heeftDoel(t) ? `<button class="kn2" data-a="doel">🎯 ${DOEL[t.doel]}</button>` : ''}<button class="kn2" data-a="verplaats">✋ Verplaatsen</button></div>
-      <div class="rij"><button class="kn2 rood" data-a="verkoop">Verkoop 🪙 ${B.verkoopWaarde(S, t)}</button></div>
+      <div class="rij"><button class="kn2 rood" data-a="verkoop">${verkoopZeker === t ? 'Zeker weten? Tik nog eens' : 'Verkoop'} 🪙 ${B.verkoopWaarde(S, t)}</button></div>
       <div class="klein" style="text-align:center">Tip: houd de toren op het veld vast en sleep hem naar een andere plek.</div>`;
 }
 /** Eén upgradepad in de pop-up: naam, stapjes en de knop voor de volgende stap. */
@@ -384,6 +434,8 @@ function bouwKnop(k, open, nee, p) {
   if (nee) return `<button class="bouwknop" disabled>${nee === 'niet hier' ? 'Kan hier niet staan' : esc(T.naam) + ' hoort ' + nee}</button>`;
   return S.geld < p ? `<button class="bouwknop" disabled>Nog 🪙 ${Math.ceil(p - S.geld)} nodig</button>` : `<button class="bouwknop" data-a="bouw">Bouwen · 🪙 ${p}</button>`;
 }
+/** Alleen bijwerken wat veranderd is: zo blijft de lijst staan waar je hem scrolde en valt er geen tik weg als er goud bijkomt. */
+function zetHtml(el, html) { if (window.W2Patch) window.W2Patch(el, html); else el.innerHTML = html; }
 function paneel(forceer) {
   if (!S) return;
   const la = document.getElementById('la'), pop = document.getElementById('pop');
@@ -393,12 +445,14 @@ function paneel(forceer) {
   const sleutel = laHtml + '#' + popHtml + kant + laOpen + bouwStand;
   if (sleutel === paneelOud && !forceer) return;
   paneelOud = sleutel;
-  la.innerHTML = laHtml; la.classList.toggle('dicht', !laOpen);
+  zetHtml(la, laHtml); la.classList.toggle('dicht', !laOpen);
   laOpenKnop(popHtml);
-  const scroll = pop.scrollTop;
-  pop.hidden = !popHtml; pop.className = 'pop ' + kant; pop.innerHTML = popHtml; pop.scrollTop = scroll;
+  const nieuw = !!pop.hidden, kl = 'pop ' + kant;
+  pop.hidden = !popHtml; if (pop.className !== kl) pop.className = kl;
+  zetHtml(pop, popHtml); if (nieuw) pop.scrollTop = 0;
   // liggend: als de pop-up open is, de torenbalk wegschuiven
   if (!staand && popHtml) la.classList.add('dicht');
+  golfInfo();
 }
 /** Wat er in de pop-up komt (gekozen toren of lege bouwplek) en aan welke kant van het scherm. */
 function popInhoud() {
@@ -430,13 +484,24 @@ app.addEventListener('pointerdown', e => {
   const lb = e.target.closest('[data-la],[data-kies]');
   if (lb && (lb.dataset.la || lb.dataset.kies)) { sleepStart(e, { soort: lb.dataset.la || lb.dataset.kies, uitBalk: true }); return; }
   if (e.target.id !== 'cv') return;
+  vingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (vingers.size === 2) { knijpBegin(); return; }
+  if (vingers.size > 2) return;
   drukStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   const p = naarWereld(e), bij = (q, r) => q && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < r * r;
+  schuif = null;
   if (verplaatsToren) sleepStart(e, { soort: verplaatsToren.soort, toren: verplaatsToren, aan: true });
   else if (richtToren) sleepStart(e, { richt: richtToren, aan: true });
   else if (plek && bij(plek, 34)) sleepStart(e, { soort: keuze, plek: true });
-  else { const t = S.torens.find(q => bij(q, 22)); if (t && !B.TORENS[t.soort].st.schip) sleepStart(e, { soort: t.soort, toren: t }); }
+  else {
+    const t = S.torens.find(q => bij(q, 22));
+    if (t && !B.TORENS[t.soort].st.schip) sleepStart(e, { soort: t.soort, toren: t });
+    else if (inzoom()) schuif = { id: e.pointerId, x: e.clientX, y: e.clientY, aan: false };
+  }
 });
+document.addEventListener('pointermove', veldBeweeg);
+document.addEventListener('pointerup', veldLos);
+document.addEventListener('pointercancel', veldLos);
 document.addEventListener('pointermove', e => { if (sleep && sleep.id === e.pointerId) sleepBeweeg(e); });
 document.addEventListener('pointerup', e => { if (sleep && sleep.id === e.pointerId) sleepLos(e); });
 app.addEventListener('pointerup', e => {
@@ -445,15 +510,76 @@ app.addEventListener('pointerup', e => {
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || performance.now() - d.t > 900) return;
   tikVeld(naarWereld(e));
 });
-app.addEventListener('pointercancel', () => { drukStart = null; sleep = null; sleepBeeld = null; });
+// pointercancel = de telefoon neemt het over (bv. om te scrollen): alles loslaten, ook 'negeer de volgende tik'
+document.addEventListener('pointercancel', e => { if (drukStart && drukStart.id === e.pointerId) drukStart = null; if (sleep && sleep.id === e.pointerId) sleepStop(); });
+// na even vasthouden is het slepen: dan mag de lijst niet meer meescrollen
+document.addEventListener('touchmove', e => { if (sleep && sleep.uitBalk && (sleep.klaar || sleep.aan) && e.cancelable) e.preventDefault(); }, { passive: false });
+
+// ------------------------------------------------------------------ in- en uitzoomen
+/** Twee vingers op het veld: stoppen met slepen of tikken, en gaan zoomen. */
+function knijpBegin() {
+  const [a, b] = [...vingers.values()];
+  sleepStop(); drukStart = null; schuif = null; camLoop = 0;
+  knijp = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: cam.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+}
+const camSchuif = (dx, dy) => camZet(cam.z, cam.x - dx / schaal, cam.y - dy / schaal);
+function veldBeweeg(e) {
+  const v = vingers.get(e.pointerId); if (!v || !S || view !== 'spel') return;
+  v.x = e.clientX; v.y = e.clientY;
+  if (knijp && vingers.size === 2) {
+    const [a, b] = [...vingers.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (inzoom()) camSchuif(mx - knijp.mx, my - knijp.my);
+    knijp.mx = mx; knijp.my = my;
+    camZoom(knijp.z * Math.hypot(a.x - b.x, a.y - b.y) / knijp.d, mx, my); scherpStraks();
+  } else if (schuif && schuif.id === e.pointerId) {
+    if (!schuif.aan && Math.hypot(e.clientX - schuif.x, e.clientY - schuif.y) < 10) return;
+    schuif.aan = true; drukStart = null;
+    camSchuif(e.clientX - schuif.x, e.clientY - schuif.y); schuif.x = e.clientX; schuif.y = e.clientY; scherpStraks();
+  }
+}
+function veldLos(e) {
+  if (!vingers.delete(e.pointerId)) return;
+  if (vingers.size < 2) knijp = null;
+  if (schuif && schuif.id === e.pointerId) schuif = null;
+}
+/** Vloeiend naar een andere zoom (de loepknop). */
+let camLoop = 0;
+function camNaar(z, x, y) {
+  const van = Object.assign({}, cam), t0 = performance.now(), mijn = camLoop = t0 || 1;
+  const stap = () => {
+    if (camLoop !== mijn || view !== 'spel') return;
+    const t = Math.min(1, (performance.now() - t0) / 260), f = 1 - (1 - t) ** 3;
+    camZet(z === 1 && t === 1 ? 1 : van.z * (z / van.z) ** f, van.x + (x - van.x) * f, van.y + (y - van.y) * f);
+    if (t < 1) requestAnimationFrame(stap); else scherpStraks();
+  };
+  stap();
+}
+app.addEventListener('wheel', e => { if (!S || e.target.id !== 'cv') return; e.preventDefault(); camZoom(cam.z * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); scherpStraks(); }, { passive: false });
 
 // ------------------------------------------------------------------ slepen
-function sleepStart(e, o) { sleep = Object.assign({ id: e.pointerId, x0: e.clientX, y0: e.clientY }, o); if (o.aan) sleepBeweeg(e); }
+const VASTHOUDEN = 260;   // zo lang (ms) houd je een toren in de balk vast voordat slepen slepen is, en geen scrollen
+function sleepStart(e, o) {
+  if (sleep) clearTimeout(sleep.wacht);
+  const mij = sleep = Object.assign({ id: e.pointerId, x0: e.clientX, y0: e.clientY }, o);
+  klikNegeren = false;
+  if (o.uitBalk) { if (e.pointerType === 'mouse') mij.klaar = true; else mij.wacht = setTimeout(() => { mij.klaar = true; }, VASTHOUDEN); }
+  if (o.aan) sleepBeweeg(e);
+}
+/** Slepen afbreken: niets blijft hangen. */
+function sleepStop() { if (sleep) clearTimeout(sleep.wacht); sleep = null; sleepBeeld = null; klikNegeren = false; }
+/** Vinger op een toren in de balk schuift: slepen (vastgehouden, muis, of liggend duidelijk opzij) of scrollen? */
+function balkSleept(e) {
+  if (sleep.klaar) return true;
+  const dx = Math.abs(e.clientX - sleep.x0), dy = Math.abs(e.clientY - sleep.y0);
+  if (!staand && dx > dy * 1.5) return true;
+  sleepStop(); return false;
+}
 /** Mag toren t op (x, y) staan (zijn eigen plek telt niet mee)? */
 function magVerplaatsen(t, x, y) { const i = S.torens.indexOf(t); if (i < 0) return false; S.torens.splice(i, 1); const ok = B.magHier(S, x, y, t.soort); S.torens.splice(i, 0, t); return ok; }
 function opVeld(e) { const cv = document.getElementById('cv'), r = cv && cv.getBoundingClientRect(), p = naarWereld(e); return r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && p.x >= 0 && p.x <= B.W && p.y >= 0 && p.y <= B.H ? p : null; }
 function sleepBeweeg(e) {
   if (!sleep.aan && Math.hypot(e.clientX - sleep.x0, e.clientY - sleep.y0) < 12) return;
+  if (!sleep.aan && sleep.uitBalk && !balkSleept(e)) return;
   if (!sleep.aan) { sleep.aan = true; drukStart = null; if (sleep.uitBalk) { klikNegeren = true; if (!staand) { laOpen = false; paneel(true); } } }
   const p = opVeld(e);
   if (sleep.richt) { if (p) B.richt(S, sleep.richt, p.x, p.y); return; }
@@ -464,7 +590,7 @@ function sleepBeweeg(e) {
   sleepBeeld = { soort: sleep.soort, x, y, ok, toren: sleep.toren || null };
 }
 function sleepLos(e) {
-  const o = sleep; sleep = null; const beeld = sleepBeeld; sleepBeeld = null;
+  const o = sleep; clearTimeout(o.wacht); sleep = null; const beeld = sleepBeeld; sleepBeeld = null;
   if (!o.aan) return;
   setTimeout(() => { klikNegeren = false; }, 50);
   if (o.richt) { const p = opVeld(e); if (p) tikVeld(p); return; }
@@ -493,7 +619,8 @@ function tikVeld(p) {
     gekozen = richtToren; richtToren = null; paneelOud = ''; paneel(true); bewaarSpel(); return;
   }
   richtToren = null;
-  let raak = null, rd = 22 * 22;
+  // van ver is een toren maar een paar beeldpunten groot: dan mag je er ook vlak naast tikken (niet tijdens het bouwen)
+  let raak = null, rd = Math.max(22, bouwStand ? 0 : Math.min(46, 24 / schaal)) ** 2;
   for (const t of S.torens) { const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2; if (d < rd) { rd = d; raak = t; } }
   if (raak) { gekozen = raak; plek = null; kies = null; keuze = null; paneel(); return; }
   if (S.fase === 'gewonnen' || S.fase === 'verloren') return;
@@ -518,7 +645,7 @@ function bouw() {
   const t = B.plaats(S, s, plek.x, plek.y);
   if (!t) { melding('Daar kan hij niet staan'); return; }
   wolk(t.x, t.y + 6, 8, 'rgba(210,200,180,1)', 40); vonken(t.x, t.y, 6, '#ffd866', 80);
-  opslag.laatsteToren = s;
+  opslag.recent = [s].concat((Array.isArray(opslag.recent) ? opslag.recent : []).filter(k => k !== s)).slice(0, 6);
   plek = null; kies = null; keuze = null; gekozen = null; stopBouw(); hudOud = ''; paneel(); bewaarSpel();
   if (t.st.richting || (t.st.mik && !t.st.volgt)) { richtToren = t; paneel(true); melding(t.st.mik ? '🎯 Tik of sleep: waar moeten de raketten neerkomen?' : '🧭 Tik of sleep: welke kant moet hij op schieten?', 4000); }
 }
@@ -539,6 +666,8 @@ const KNOP = {
   menu() { naarMenu(); },
   opnieuw() { const k2 = S.kaart, m2 = S.moeilijk; blad = null; start(k2, m2); },
   vrijspel() { S.vrij = true; S.fase = 'bouw'; gemeld = true; blad = null; bewaarSpel(); render(); laatst = performance.now(); raf = requestAnimationFrame(lus); },
+  golfuitleg() { if (S && S.fase === 'bouw') { blad = bladGolf; render(); } },
+  loep() { const o = gekozen || plek || S.torens[S.torens.length - 1] || { x: B.W / 2, y: B.H / 2 }; camNaar(inzoom() ? 1 : staand ? 2.1 : 1.7, o.x, o.y); },
   golf() { if (S && S.fase === 'bouw') { B.startGolf(S); plek = null; kies = null; keuze = null; stopBouw(); hudOud = ''; paneel(); golfBanner(); } },
   snel() { snel = snel >= 3 ? 1 : snel + 1; opslag.snel = snel; bewaar(); hudOud = ''; },
   pauze() { pauze = !pauze; hudOud = ''; },
@@ -550,7 +679,10 @@ const KNOP = {
   verplaats() { if (gekozen) { verplaatsToren = gekozen; gekozen = null; plek = null; paneel(true); melding('✋ Tik of sleep naar de nieuwe plek (gratis)', 3000); } },
   los() { sluitPop(); },
   doel() { if (gekozen) { const l = Object.keys(DOEL); gekozen.doel = l[(l.indexOf(gekozen.doel) + 1) % l.length]; paneel(); bewaarSpel(); } },
-  verkoop() { if (gekozen) { const w = B.verkoop(S, gekozen); wolk(gekozen.x, gekozen.y, 8, 'rgba(200,190,170,1)', 40); melding('Verkocht voor ' + w + ' goud'); gekozen = null; hudOud = ''; paneel(); bewaarSpel(); } }
+  verkoop() {
+    if (gekozen && verkoopZeker !== gekozen) { const t = verkoopZeker = gekozen; paneel(); setTimeout(() => { if (verkoopZeker === t) { verkoopZeker = null; paneel(); } }, 3000); return; }
+    verkoopZeker = null;
+    if (gekozen) { const w = B.verkoop(S, gekozen); wolk(gekozen.x, gekozen.y, 8, 'rgba(200,190,170,1)', 40); melding('Verkocht voor ' + w + ' goud'); gekozen = null; hudOud = ''; paneel(); bewaarSpel(); } }
 };
 /** Een verbetering in de smidse kopen (als je genoeg sterren hebt en de vorige al hebt). */
 function koopSmidse(k) { const x = B.SMIDSE.find(y => y.id === k.dataset.koop); if (x && !opslag.smidse[x.id] && vrijeSterren() >= x.p && (!x.na || opslag.smidse[x.na])) { opslag.smidse[x.id] = 1; bewaar(); render(); } }

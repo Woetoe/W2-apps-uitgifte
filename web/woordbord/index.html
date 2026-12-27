@@ -94,6 +94,11 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 .cell .lb{font:800 calc(var(--cs)*.34)/1 var(--f-body);color:var(--prInk);opacity:.85;letter-spacing:-.02em}
 .cell .em{font-size:calc(var(--cs)*.62);line-height:1}
 .cell .deco{font-size:calc(var(--cs)*.5);line-height:1;opacity:.28;filter:saturate(.6)}
+.cell.cur{outline:3px solid var(--accent);outline-offset:-2px;z-index:2}
+.cell.cur .pijl{position:absolute;inset:0;display:grid;place-items:center;font:900 calc(var(--cs)*.74)/1 var(--f-body);color:var(--accentInk);background:var(--accent);border-radius:3px;animation:cur 1s ease-in-out infinite}
+@keyframes cur{50%{opacity:.65}}
+.rtile.tussen::after{content:"";position:absolute;left:-5px;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--accent)}
+.rtile.tussen.na::after{left:auto;right:-5px}
 .cell.hover{outline:2px solid var(--accent);outline-offset:-1px;z-index:2}
 .tile{position:absolute;inset:0;border-radius:3px;background:var(--tile);color:var(--tileInk);box-shadow:inset 0 calc(var(--cs)*-.08) 0 var(--tileEdge);
   display:grid;place-items:center;font:800 calc(var(--cs)*.6)/1 var(--f-tile);z-index:1}
@@ -199,6 +204,8 @@ h1,h2{font-family:var(--f-display);font-weight:800;margin:0;letter-spacing:-.01e
 <script src="../spelhulp.js"></script>
 <script src="../speler/potje.js"></script>
 <script src="../netgame.js"></script>
+<script src="../w2patch.js"></script>
+<script src="../w2beurt.js"></script>
 <script src="engine.js"></script>
 <script src="themes.js"></script>
 <script src="../speler/avatar.js"></script>

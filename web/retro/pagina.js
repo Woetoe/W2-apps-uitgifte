@@ -55,7 +55,7 @@ const Kasteel = (() => {
   const niks = { bij() {}, weg() {} };
   if (!vanKasteel) return niks;
   let plek = null;
-  try { plek = JSON.parse(localStorage.getItem('w2-kas-speelplek') || 'null'); } catch (e) { /* kapotte of lege opslag: standaard houden */ }
+  try { plek = JSON.parse(localStorage.getItem('w2-kas-speelplek') || 'null'); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); }
   if (!plek || Date.now() - (+plek.t || 0) > 12 * 3600e3 || !/^(hal|troon|tuin|taverne|kerker|arcade|speelzaal|toren|vleugel|k-[a-z0-9]{16})$/.test(plek.r || '')) return niks;
   let laatst = 0, wacht = null;
   const stuur = () => { laatst = Date.now(); A.aanwezig(plek, view === 'spel' && huidig ? huidig.id : '', S ? S.score : 0); };
@@ -69,7 +69,7 @@ const Kasteel = (() => {
 // ================================================================== opstartscherm
 function opstarten(klaar) {
   if (instel('snel', false) && sessionStorage.getItem('w2-retro-boot')) { klaar(); return; }
-  try { sessionStorage.setItem('w2-retro-boot', '1'); } catch (e) { /* opslag vol of uit: niet erg */ }
+  try { sessionStorage.setItem('w2-retro-boot', '1'); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }
   const boot = document.getElementById('boot'), pre = document.getElementById('bootTekst');
   const regels = ['**** W2 KELDERCOMPUTER 64 ****', 'ROM 1.0 · 64K GEHEUGEN · OK', '', 'KLAAR.', 'LADEN "RETROKELDER"', '', 'CASSETTE ZOEKEN...', 'GEVONDEN: RETROKELDER (8 SPELLEN)', 'LADEN '];
   boot.hidden = false;
@@ -137,7 +137,7 @@ function voorbeelden() {
 // ================================================================== spel
 let cv = null, ctx = null, schaal = 1, raf = 0, loopt = false, acc = 0, vorige = 0, gepauzeerd = false;
 const vast = { l: false, r: false, u: false, d: false, a: false, b: false };
-let drukRij = {}, sleepX = null;
+let drukRij = {}, sleepX = null, schuifNog = 0;      // schuifNog: vakjes die je vinger al opzij is en het blok nog niet
 function vSpel() {
   const sp = huidig, kn = sp.knop;
   const pijl = { l: '◀', r: '▶', u: '▲', d: '▼' };
@@ -179,7 +179,7 @@ function openSpel(id) {
   try { history.replaceState(null, '', location.pathname + location.search + '#' + id); } catch (e) { /* oude WebView: niet erg */ }
   Kasteel.bij();
 }
-function laag(html) { const l = document.getElementById('laag'); if (!l) return; l.hidden = !html; l.innerHTML = html ? `<div class="doos">${html}</div>` : ''; }
+function laag(html) { const l = document.getElementById('laag'); if (!l) return; l.classList.remove('tel'); l.hidden = !html; l.innerHTML = html ? `<div class="doos">${html}</div>` : ''; }
 function startLaag() {
   const sp = huidig, kr = A.kelderrecord(sp.id);
   laag(`<h2>${sp.e} ${esc(sp.naam)}</h2><ul>${sp.uitleg.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -190,7 +190,7 @@ function start() {
   Geluid.wek();
   S = huidig.maak((Math.random() * 2 ** 32) >>> 0);
   for (const k in vast) vast[k] = false; drukRij = {}; stickAan = new Set();
-  laag(''); gepauzeerd = false; hud(); startLus(); Kasteel.bij();
+  schuifNog = 0; gepauzeerd = false; hud(); huidig.teken(ctx, S); aftellen(['Klaar?', 'Start!']); Kasteel.bij();
 }
 function hud() {
   if (!S) return;
@@ -202,13 +202,17 @@ function hud() {
 }
 function tik() {
   const inv = KN.leeg();
+  if (schuifNog) { drukRij[schuifNog > 0 ? 'r' : 'l'] = true; schuifNog -= Math.sign(schuifNog); }
   Object.assign(inv, vast); inv.druk = drukRij; inv.x = sleepX; drukRij = {};
   huidig.stap(S, inv);
   if (S.ev.length) { Geluid.speel(S.ev); if (S.ev.includes('boem') || S.ev.includes('plons')) tril(120); }
 }
 function lus(t) {
   if (!loopt) return;
-  const dt = Math.min(100, t - (vorige || t)); vorige = t; acc += dt;
+  // schermen geven geen precieze tijden (16,6 of 16,9 ms): afronden op het ritme van het scherm, anders hapert het beeld af en toe
+  let dt = Math.min(100, t - (vorige || t)); vorige = t;
+  for (const ritme of [1000 / 60, 1000 / 120, 1000 / 90]) if (Math.abs(dt - ritme) < 1.2) { dt = ritme; break; }
+  acc += dt + 1e-6;
   let n = 0;
   while (acc >= 1000 / 60 && n < 5) { tik(); acc -= 1000 / 60; n++; if (S.over) break; }
   if (n >= 5) acc = 0;
@@ -217,13 +221,23 @@ function lus(t) {
   raf = requestAnimationFrame(lus);
 }
 function startLus() { if (loopt) return; loopt = true; vorige = 0; acc = 0; raf = requestAnimationFrame(lus); }
-function stopLus() { loopt = false; cancelAnimationFrame(raf); }
+function stopLus() { loopt = false; cancelAnimationFrame(raf); clearTimeout(telT); telt = false; }
+/** Even aftellen voordat het spel (weer) loopt, zodat je duim op tijd op de knoppen ligt. Richtingen die je al geeft tellen mee. */
+let telT = 0, telt = false;
+function aftellen(woorden) {
+  stopLus(); telt = true;
+  const l = document.getElementById('laag'); if (!l) return;
+  const [nu, ...rest] = woorden;
+  if (nu === undefined) { delete drukRij.a; delete drukRij.b; schuifNog = 0; l.classList.remove('tel'); laag(''); startLus(); return; }
+  l.hidden = false; l.classList.add('tel'); l.innerHTML = `<b>${nu}</b>`;
+  telT = setTimeout(() => aftellen(rest), 480);
+}
 function pauze(aan) {
   if (!S || S.over || view !== 'spel') return;
   if (aan === gepauzeerd) return;
   gepauzeerd = aan;
   if (aan) { stopLus(); laag(`<h2>⏸ Pauze</h2><p class="muted">Score ${getal(S.score)}</p><div class="btnrow"><button class="btn quiet" data-a="stoppen">Stoppen</button><button class="btn" data-a="verder">Verder</button></div>`); }
-  else { laag(''); for (const k in vast) vast[k] = false; startLus(); }
+  else { for (const k in vast) vast[k] = false; schuifNog = 0; aftellen(['3', '2', '1']); }
 }
 async function einde() {
   stopLus();
@@ -268,11 +282,18 @@ function koppelStick() {
     for (const k of new Set([...stickAan, ...aan])) vast[k] = aan.has(k);
     stickAan = aan;
   };
-  const midden = e => { const r = el.getBoundingClientRect(); return [e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)]; };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Geluid.wek(); id = e.pointerId; el.classList.remove('vast'); try { el.setPointerCapture(id); } catch (x) { /* oude WebView: niet erg */ } zet(...midden(e)); });
-  el.addEventListener('pointermove', e => { if (e.pointerId === id) zet(...midden(e)); });
+  // je duim mag ook naast de joystick neerkomen: dan is dat punt het midden
+  let punt = null;
+  const midden = e => [e.clientX - punt[0], e.clientY - punt[1]];
+  const vak = document.getElementById('pad'), knoppen = vak.querySelector('.knoppen');
+  vak.addEventListener('pointerdown', e => {
+    if (id !== null || (knoppen && e.clientX > knoppen.getBoundingClientRect().left - 8)) return;
+    Geluid.wek(); id = e.pointerId; el.classList.remove('vast');
+    const r = el.getBoundingClientRect(), m = [r.left + r.width / 2, r.top + r.height / 2]; punt = Math.hypot(e.clientX - m[0], e.clientY - m[1]) < r.width / 2 ? m : [e.clientX, e.clientY];
+    try { vak.setPointerCapture(id); } catch (x) { /* oude WebView: niet erg */ } zet(...midden(e)); });
+  vak.addEventListener('pointermove', e => { if (e.pointerId === id) zet(...midden(e)); });
   const los = e => { if (e.pointerId !== id) return; id = null; el.classList.add('vast'); zet(0, 0); };
-  el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los);
+  vak.addEventListener('pointerup', los); vak.addEventListener('pointercancel', los);
   zet(0, 0);
 }
 // ---------------- draaiknop: rondjes draaien schuift het batje (zoals de paddle van vroeger)
@@ -311,7 +332,7 @@ function koppelBediening() {
   const kn = huidig.knop; let veeg = null;
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Geluid.wek();
-    veeg = { x: e.clientX, y: e.clientY, bewogen: false, id: e.pointerId };
+    veeg = { x: e.clientX, y: e.clientY, y0: e.clientY, t: performance.now(), bewogen: false, id: e.pointerId };
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* oude WebView: niet erg */ }
     if (kn.sleep) { const r = cv.getBoundingClientRect(); sleepX = (e.clientX - r.left) / r.width; }
   });
@@ -319,12 +340,30 @@ function koppelBediening() {
     if (!veeg || e.pointerId !== veeg.id) return;
     if (kn.sleep) { const r = cv.getBoundingClientRect(); sleepX = (e.clientX - r.left) / r.width; }
     const dx = e.clientX - veeg.x, dy = e.clientY - veeg.y;
+    if (kn.blok) { blokSleep(e, dx); return; }
     if (kn.veeg && Math.hypot(dx, dy) > 22) {
       drukRij[Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')] = true;
       veeg.x = e.clientX; veeg.y = e.clientY; veeg.bewogen = true;
     } else if (Math.hypot(dx, dy) > 8) veeg.bewogen = true;
   });
-  const cvLos = e => { if (veeg && !veeg.bewogen && kn.tik && e.type === 'pointerup') drukRij[kn.tik] = true; veeg = null; if (!draaiAan) sleepX = null; };
+  /** Blokkenval: opzij slepen schuift het blok vakje voor vakje mee, langzaam omlaag slepen laat het sneller zakken. */
+  function blokSleep(e, dx) {
+    const vakje = kn.blok * schaal, n = Math.trunc(dx / vakje);
+    if (n) { schuifNog += n; veeg.x += n * vakje; veeg.bewogen = true; }
+    const omlaag = e.clientY - veeg.y0;
+    if (Math.abs(omlaag) > 12) veeg.bewogen = true;
+    if (omlaag > 34 && performance.now() - veeg.t > 260) { veeg.zak = true; vast.d = true; }
+  }
+  /** Losgelaten: een snelle veeg omlaag laat het blok in één keer vallen. */
+  function blokLos(e) {
+    if (veeg.zak) vast.d = false;
+    else if (e.type === 'pointerup' && e.clientY - veeg.y0 > 34 && performance.now() - veeg.t <= 260) { schuifNog = 0; drukRij.b = true; }
+  }
+  const cvLos = e => {
+    if (veeg && kn.blok) blokLos(e);
+    if (veeg && !veeg.bewogen && kn.tik && e.type === 'pointerup') drukRij[kn.tik] = true;
+    veeg = null; if (!draaiAan) sleepX = null;
+  };
   cv.addEventListener('pointerup', cvLos); cv.addEventListener('pointercancel', cvLos);
 }
 const TOETS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', ' ': 'a', z: 'a', Z: 'a', x: 'b', X: 'b', Enter: 'a' };

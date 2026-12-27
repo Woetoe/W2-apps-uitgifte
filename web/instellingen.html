@@ -38,7 +38,7 @@
 <script>
 document.getElementById('back').innerHTML = UI.icon('back');
 W2Nieuw.toon(document.getElementById('nieuwkaart'));
-try { if (W2Nieuw.NIEUW.length) localStorage.setItem('w2-nieuw-gezien', W2Nieuw.NIEUW[0].datum); } catch (e) {}
+try { if (W2Nieuw.NIEUW.length) localStorage.setItem('w2-nieuw-gezien', W2Nieuw.NIEUW[0].datum); } catch (e) { window.W2 && W2.stil && W2.stil(e, 'opslaan'); }
 </script>
 </body>
 </html>

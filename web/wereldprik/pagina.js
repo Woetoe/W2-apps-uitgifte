@@ -1,6 +1,6 @@
 // wereldprik: het script van de pagina (stond eerder in index.html).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global Bol, daagUit, laadStand, meldHs, nieuweUitdaging, openUitdaging, plaatsOpen, plakSheet, sluitSpel,
+/* global AardeGL, Bol, daagUit, laadStand, meldHs, nieuweUitdaging, openUitdaging, plaatsOpen, plakSheet, sluitSpel,
    tekenHs, tekenStand, titelVan, uitdagingLijst -- namen uit de andere scripts van deze pagina */
 /* exported LINK, ST, standBezig, standData, standTab -- gebruikt door de andere scripts van deze pagina */
 'use strict';
@@ -46,25 +46,29 @@ const randVan = LW.randVan;
 // ------------------------------------------------------------------ de aarde als kaart (gemaakt uit NASA Blue Marble en Natural Earth, publiek domein; tools/wereldprik/maak-kaart.py)
 // Eén keer inladen als pixels; daarna tekent de bol elke pixel zelf (orthografische projectie terugrekenen).
 let AARDE = null, aardeLaden = null;
+/** Alleen als de grafische chip het niet kan (pagina-gl.js): de kaart als pixels, dan tekent de bol elke pixel zelf. */
+function aardePixels(im) {
+  try {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), hw = c.width >> 1, hh = c.height >> 1;
+    const uit = { w: c.width, h: c.height, px: new Uint32Array(d.data.buffer), half: null };
+    // de halve kaart voor als de hele bol in beeld is (anders gaat het fijne reliëf flikkeren)
+    x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'copy'; x.drawImage(im, 0, 0, hw, hh);
+    uit.half = { w: hw, h: hh, px: new Uint32Array(x.getImageData(0, 0, hw, hh).data.buffer) };
+    c.width = c.height = 0;                    // geheugen meteen teruggeven
+    return uit;
+  } catch (e) { return null; /* plaatje lezen kan niet: dan de eenvoudige kaart */ }
+}
 function laadAarde() {
-  if (AARDE || aardeLaden) return aardeLaden || Promise.resolve();
-  // rivieren, begroeiing en scherpe kust: lukt dat niet, dan blijft de kaart gewoon zonder
-  for (const f of ['begroeiing.js', 'rivieren.js', 'oevers.js']) haal(f).then(() => bol && bol.teken(), () => {});
+  if (aardeLaden) return aardeLaden;
+  // rivieren en scherpe kust: lukt dat niet, dan blijft de kaart gewoon zonder
+  for (const f of ['rivieren.js', 'oevers.js']) haal(f).then(() => bol && bol.teken(), () => {});
   aardeLaden = new Promise(ok => {
     const im = new Image();
     im.onload = () => {
-      try {
-        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, c.width, c.height);
-        AARDE = { w: c.width, h: c.height, px: new Uint32Array(d.data.buffer), half: null };
-        // de halve kaart voor als de hele bol in beeld is (anders gaat het fijne reliëf flikkeren)
-        const hw = c.width >> 1, hh = c.height >> 1;
-        x.imageSmoothingQuality = 'high'; x.globalCompositeOperation = 'copy'; x.drawImage(im, 0, 0, hw, hh);
-        AARDE.half = { w: hw, h: hh, px: new Uint32Array(x.getImageData(0, 0, hw, hh).data.buffer) };
-        c.width = c.height = 0;                    // geheugen meteen teruggeven
-      } catch (e) { /* plaatje lezen kan niet: overslaan */ }
-      ok(); bol && bol.teken();
+      const zelf = () => { AARDE = aardePixels(im); bol && bol.teken(); };
+      AardeGL.kaart(im, zelf, () => bol && bol.teken()).then(goed => { if (!goed && !AARDE) zelf(); ok(); bol && bol.teken(); });
     };
     im.onerror = () => ok();
     im.src = 'aarde.jpg';
@@ -202,7 +206,7 @@ function sheet(html, bind) {
 }
 function uitleg() {
   sheet(`<div class="sheet-head"><h2>Zo speel je</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
-    <p>Je krijgt een plek en het land. De wereldbol is een echte satellietfoto, zonder grenzen. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Klopt je speld? Tik op <b>Prik hier</b>. Daarna zie je hoe ver je ernaast zat en of je in het goede land prikte.</p>
+    <p>Je krijgt een plek en het land. De wereldbol is een echte satellietfoto, zonder grenzen. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Twee keer snel tikken zoomt daar in. Staat de speld net verkeerd? <b>Sleep</b> hem naar de goede plek. Klopt je speld? Tik op <b>Prik hier</b>. Daarna zie je hoe ver je ernaast zat en of je in het goede land prikte.</p>
     <p>Hoe dichterbij, hoe meer punten: binnen 25 km krijg je 100, op 250 km nog ruim 80, op 1000 km zo'n 50.</p>
     <p><b>Puzzel van de dag:</b> elke dag om middernacht vijf nieuwe plekken, voor iedereen dezelfde. Ronde 3 telt dubbel, ronde 4 en 5 driedubbel: maximaal 1000 punten. Speel je hem op de dag zelf, dan groeit je reeks 🔥.</p>
     <p>Na elke ronde lees je het verhaal achter de plek. Je uitslag kun je delen, zonder te verklappen waar de plekken liggen.</p>
@@ -323,7 +327,13 @@ function start(puz) {
   </div>`;
   const $ = id => document.getElementById(id);
   bol = Bol($('bol'), Object.assign(bolStart(puz), {
-    tik: ll => { if (klaar) return; gok = ll; bol.lagen.gok = ll; bol.teken(); $('prik').disabled = false; $('hint').hidden = true; buzz(8); } }));
+    tik: (ll, sleept) => {
+      if (klaar) return;
+      gok = ll; bol.lagen.gok = ll; bol.teken(); $('prik').disabled = false;
+      $('hint').textContent = 'Niet goed? Sleep de speld of tik ergens anders';
+      if (!sleept) buzz(8);
+    },
+    speldLos: () => !klaar && !!gok }));
   laad50().catch(() => {});          // fijne kaart: ook nodig om te zien in welk land je klikte
   laadAarde();
 
@@ -340,12 +350,12 @@ function start(puz) {
       : puz.landen ? 'Tik in het land' : (isDag ? 'Ronde ' + (ronde + 1) + ' van 5 · waar ligt' : 'Waar ligt');
     $('prompt').innerHTML = `<div class="q"><div class="s">${kop}</div><h2>${esc(r.naam)}</h2>${puz.landen || !r.land ? '' : `<div class="l">${esc(r.land)}</div>`}</div>${r.maal > 1 ? `<span class="mul">×${r.maal}</span>` : ''}`;
     gok = null; klaar = false; bol.wis();
-    $('prik').disabled = true; $('prik').textContent = 'Prik hier'; $('hint').hidden = false;
+    $('prik').disabled = true; $('prik').textContent = 'Prik hier'; $('hint').hidden = false; $('hint').textContent = 'Draai de bol en tik waar je denkt dat het ligt';
     balk();
   }
   function prik() {
     if (!gok || klaar) return;
-    klaar = true;
+    klaar = true; $('hint').hidden = true;
     const r = puz.rondes[ronde];
     // In welk land klikte je, en in welk land ligt het?
     const nlModus = !!(puz.start && puz.start.zoom >= 20);   // alles ligt in Nederland: alleen melden als je erbuiten klikte

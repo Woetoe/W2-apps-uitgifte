@@ -54,11 +54,12 @@
       const { ctx, esc, ik, L, N, S, toast, U, W } = cs;
       const tel = {};
       for (const o of Object.values(S.online)) if (ctx.isOnline(o)) tel[o.r] = (tel[o.r] || 0) + 1;
-      const wachten = Object.values(L.boom || {}).filter(l => W.lobbyStand(l, N.nu()) === 'wacht').length;
-      const sub = { vleugel: 'een deur naar ieders kamer', tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', arcade: 'een kast per Retrokelder-spel en de Kelderrecords', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
+      const wachten = zaal => Object.entries(L.boom || {}).filter(([s, l]) => W.LOBBY[s] && W.lobbyZaal(s) === zaal && W.lobbyStand(l, N.nu()) === 'wacht').length;
+      const sub = { dorp: 'ieders eigen huis, met paard en wagen', tuin: 'boter-kaas-en-eieren', taverne: 'vier op een rij', kerker: 'schatkist + vier op een rij', arcade: 'duelkasten om tegen elkaar te spelen, en de Retrokelder', speelzaal: 'wachten op een tegenstander voor een spel', toren: 'uitzicht, erebord en prijzenkast', troon: W.feestNu() ? '🪩 nu feestavond!' : 'feestavond op vrijdag vanaf 20:00' };
+      for (const z of Object.keys(tel)) if (z === 'vleugel' || z.startsWith('d-') || z.startsWith('k-')) tel.dorp = (tel.dorp || 0) + tel[z];
       const rij = id => {
         const t = ctx.zaalTitel(id);
-        return `<div class="rij2 ${id === S.zaalId ? 'ik' : ''}"><div class="pk" style="font-size:24px;width:34px">${t.split(' ')[0]}</div><div class="t"><b>${esc(t.replace(/^\S+ /, ''))}</b><small>${tel[id] || 0} online${sub[id] ? ' · ' + sub[id] : ''}${id === 'speelzaal' && wachten ? ' · ' + wachten + ' wacht' : ''}</small></div>${id === S.zaalId ? '<small class="muted">hier</small>' : `<button class="btn q" data-z="${id}" type="button">Ga</button>`}</div>`;
+        return `<div class="rij2 ${id === S.zaalId ? 'ik' : ''}"><div class="pk" style="font-size:24px;width:34px">${t.split(' ')[0]}</div><div class="t"><b>${esc(t.replace(/^\S+ /, ''))}</b><small>${tel[id] || 0} online${sub[id] ? ' · ' + sub[id] : ''}${wachten(id) ? ' · ' + wachten(id) + ' wacht' : ''}</small></div>${id === S.zaalId ? '<small class="muted">hier</small>' : `<button class="btn q" data-z="${id}" type="button">Ga</button>`}</div>`;
       };
       const hier = W.verdiepingVan(S.zaalId);
       const html = W.VERDIEPING.map(v => `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:${v.n === hier ? 'var(--acc)' : 'var(--muted)'}">${v.n === hier ? '▶ ' : ''}${esc(v.naam)}</h4><div class="lijst">${v.zalen.map(rij).join('')}</div>`).join('')
@@ -66,14 +67,13 @@
       const b = U.sheet(viaLift ? '🛗 Lift · kies een verdieping' : '🏰 Royal Lounge Castle', html, viaLift ? [{ label: 'Sluiten', value: null, kind: 'q' }] : [{ label: '💬 Feedback', value: 'feedback', kind: 'q' }, { label: 'Sluiten', value: null, kind: 'q' }]);
       b.done.then(r => { if (r && r.value === 'feedback' && ctx.naarFeedback) ctx.naarFeedback(); });
       b.el.addEventListener('click', e => {
-        const k = e.target.closest('button[data-z]'); if (k) { b.close(); ctx.gaNaar(k.dataset.z, viaLift || W.verdiepingVan(k.dataset.z) !== hier ? 'lift' : S.zaalId); if (viaLift) toast('🛗 Ding!'); return; }
-        if (e.target.closest('button[data-vl]')) { b.close(); ctx.kamersBlad(); }
+        const k = e.target.closest('button[data-z]'); if (k) { b.close(); if (k.dataset.z === 'dorp') { ctx.naarDorp(); return; } ctx.gaNaar(k.dataset.z, viaLift || W.verdiepingVan(k.dataset.z) !== hier ? 'lift' : S.zaalId); if (viaLift) toast('🛗 Ding!'); return; }
       });
     },
     lobbyBijwerken(cs) {
       const { aftellen, ik, L, lob, N, S, T, W, zitAan } = cs;
       const nu = N.nu();
-      if (S.zaal && S.zaalId === 'speelzaal') for (const m of S.zaal.meubels) {
+      if (S.zaal && (S.zaalId === 'speelzaal' || S.zaalId === 'arcade')) for (const m of S.zaal.meubels) {
         const spel = m.extra && m.extra.lobby; if (!spel) continue;
         const l = lob(spel), st = W.lobbyStand(l, nu), G = W.LOBBY[spel];
         T.label(m.slot, G.e + ' ' + G.naam + (st === 'wacht' ? ' · 1 wacht' : st === 'vol' ? ' · start!' : st === 'gestart' ? ' · bezig' : ''));
@@ -101,12 +101,12 @@
         // wie als eerste zat maakt het spel; die zet de tafel op "gestart"
         if (l.a === ik.id) await N.lob(spel, Object.assign({}, l, { g: SV })).catch(() => {});
         try {
-          localStorage.setItem('w2-lobby', JSON.stringify({ spel, rol: l.a === ik.id ? 'host' : 'join', code: l.c, at: Date.now(), naam: ik.naam }));
+          localStorage.setItem('w2-lobby', JSON.stringify(W.lobbyKaartje(spel, l, ik, Date.now())));
           if (!localStorage.getItem('w2-name')) localStorage.setItem('w2-name', ik.naam);
         } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }
         L.mijn = null;
         ctx.verlaat();
-        location.href = '../' + spel + '/index.html';
+        location.href = '../' + (G.map || spel) + '/index.html';
       }, W.LOBBY_START);
     },
     /** Op de kruk naast de tafel gaan zitten (eerste of tweede kruk). */
@@ -134,7 +134,7 @@
         const el = b.el.querySelector('#lobby'); if (!el) return;
         const l = lob(spel), st = W.lobbyStand(l, N.nu()), mijn = zitAan(l, ik.id);
         const persoon = (pid, n) => `<div class="rij2 ${pid === ik.id ? 'ik' : ''}"><div class="pk" style="font-size:22px;width:30px">🪑</div><div class="t"><b>${esc(W.schoon(n, 20))}${pid === ik.id ? ' (jij)' : ''}</b><small>${pid === (l && l.a) ? 'maakt het spel' : 'doet mee'}</small></div></div>`;
-        el.innerHTML = `${st === 'leeg' ? `<p class="muted" style="margin:0">Er wacht nog niemand. Ga zitten: je kunt gewoon blijven rondlopen in de speelzaal. Komt er iemand bij, dan begint ${esc(G.naam)} vanzelf via internet.</p><button class="btn wide" type="button" data-l="zit">Ga zitten en wacht</button>`
+        el.innerHTML = `${st === 'leeg' ? `<p class="muted" style="margin:0">Er wacht nog niemand. Ga zitten: je kunt gewoon blijven rondlopen in deze zaal. Komt er iemand bij, dan begint ${esc(G.naam)} vanzelf via internet.</p><button class="btn wide" type="button" data-l="zit">Ga zitten en wacht</button>`
           : st === 'gestart' ? `<p class="muted" style="margin:0">Hier wordt net gespeeld door ${esc(W.schoon(l.an, 20))} en ${esc(W.schoon(l.bn, 20))}.</p>`
           : `<div class="lijst">${persoon(l.a, l.an)}${l.b ? persoon(l.b, l.bn) : `<div class="rij2"><div class="pk" style="font-size:22px;width:30px">🪑</div><div class="t"><b class="muted">Vrije plek</b><small>wacht op een tegenstander…</small></div></div>`}</div>
             ${!mijn && st === 'wacht' ? '<button class="btn wide" type="button" data-l="mee">Doe mee</button>' : ''}
@@ -410,7 +410,7 @@
     uitzichtBlad(cs) {
       const { ctx, esc, ik, ok, S, U, W } = cs;
       const per = {};
-      for (const [p, o] of Object.entries(S.online)) if (ok(p) && ctx.isOnline(o)) (per[o.r] = per[o.r] || []).push(p === ik.id ? 'jij' : W.schoon(o.n, 20));
+      for (const [p, o] of Object.entries(S.online)) if (ok(p) && ctx.isOnline(o)) (per[W.DORP.straatId(o.r) || o.r === 'vleugel' ? 'dorp' : o.r] = per[W.DORP.straatId(o.r) || o.r === 'vleugel' ? 'dorp' : o.r] || []).push(p === ik.id ? 'jij' : W.schoon(o.n, 20));
       const html = `<p class="muted" style="margin:0">Door de telescoop zie je het hele kasteel. ${W.feestNu() ? '🪩 In de Troonzaal is het feest!' : ''}</p>
         ${W.VERDIEPING.map(v => `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">${esc(v.naam)}</h4>${v.zalen.map(z => `<div class="rij2"><div class="t"><b>${esc(ctx.zaalTitel(z))}</b><small>${per[z] ? esc(per[z].join(', ')) : 'leeg'}</small></div></div>`).join('')}`).join('')}
         ${Object.keys(per).filter(z => z.startsWith('k-')).length ? `<h4 style="margin:4px 0 -2px;font:800 14px var(--f-display);color:var(--muted)">In de kamers</h4>${Object.keys(per).filter(z => z.startsWith('k-')).map(z => `<div class="rij2"><div class="t"><b>${esc(ctx.zaalTitel(z, S.alles && S.alles.kamers[z.slice(2)]))}</b><small>${esc(per[z].join(', '))}</small></div></div>`).join('')}` : ''}`;
@@ -418,12 +418,12 @@
     },
     /** Bordje boven Wim en het weer in de tuin. */
     weerInZaal(cs, id) {
-      const { S, T, W2D_, weerNu, WR } = cs;
+      const { S, T, W, W2D_, weerNu, WR } = cs;
       if (!WR()) return;
       const l = W2D_() && WR().laatste(W2D_());
       const zet = l => {
         if (S.zaalId !== id) return;
-        T.weer(id === 'tuin' && l && l.w ? WR().tuin(l.w) : '');
+        T.weer((id === 'tuin' || W.DORP.straatId(id)) && l && l.w ? WR().tuin(l.w) : '');
         const wim = S.zaal && S.zaal.meubels.find(m => m.i === 'weerman');
         if (wim) T.label(wim.slot, l && l.w ? 'Weerman Wim · ' + WR().bordje(l.w) : '🌦️ Weerman Wim');
       };
@@ -486,7 +486,7 @@
         const k = S.kamer || {}, jb = W.neergezet(k, 'jukebox') > 0;
         return jb ? (root.W2KasteelMuziek.NUMMERS[+k.j | 0] || 'kamer') : 'rustig';
       }
-      return id;
+      return W.DORP.straatId(id) ? 'tuin' : id;
     },
     kamerTafelVolg(cs, kamer) {
       const { kamerTafelLees, KL } = cs;

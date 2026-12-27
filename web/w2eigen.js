@@ -13,7 +13,7 @@
   // Mappen die een spel zijn (de rest telt als onderdeel). Een test houdt dit gelijk aan de Spellen-tegels.
   const SPELLEN = ['backgammon', 'schaken', 'halma', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'klaverjassen', 'dammen',
     'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
-    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'biljart', 'ontsnap', 'pubquiz', 'legioen', 'bolwerk', 'retro', 'explosie', 'infiltrant', 'hofkaarten', 'kroonrijk', 'spider', 'raadhit', 'jaarband', 'kogels', 'vrijetrap'];
+    'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'biljart', 'ontsnap', 'pubquiz', 'legioen', 'bolwerk', 'retro', 'explosie', 'infiltrant', 'hofkaarten', 'kroonrijk', 'spider', 'freecell', 'tripeaks', 'rovers', 'raadhit', 'jaarband', 'kogels', 'vrijetrap', 'duel'];
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { W2.stil(e, 'opslaan'); } } };
   const pad = n => String(n).padStart(2, '0');
@@ -61,7 +61,7 @@
       const r = await fetch(URL_STAT, { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id: s.id, naam: sp && sp.naam || '', c: code ? code[1].toLowerCase() : '', p, v, dagen }) });
       if (r.ok) { const t = staat(); for (const [d, x] of Object.entries(dagen)) t.gestuurd[d] = JSON.stringify(x); t.laatst = Date.now(); ls.set(KEY, t); }
-    } catch (e) { /* volgende keer */ }
+    } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'gebruik versturen'); }   // geen internet: de volgende keer opnieuw
   }
 
   try {
@@ -157,17 +157,44 @@
   }
   /** Plakt de inlog achter een adres dat al op .json eindigt. */
   async function url(u) { const a = await q(); return a ? u + (u.includes('?') ? '&' + a.slice(1) : a) : u; }
-  /** Beheer: de claim van een speler weghalen (alleen met een uid onder /beheer in de database). */
-  async function vrijgeven(pid) {
+  const basis = () => String(window.W2_SAMEN_URL || DB).replace(/\/+$/, '');
+  const PID = /^[a-z0-9]{16}$/;
+  // Spellen van de Retrokelder; gelijk aan /kas/arc in tools/firebase/regels.json (een test bewaakt dat).
+  const KELDER = /^(python|blokken|ruimtevloot|tonnen|kaas|muur|eend|rotsen)$/;
+  /** Beheer: iets weghalen dat alleen een beheerder mag weghalen (uid onder /beheer in de database). */
+  async function beheerWeg(pad, wat) {
     if (!aan()) throw new Error('De inlog staat nog uit: de Web API-sleutel is nog niet ingevuld.');
-    if (!/^[a-z0-9]{16}$/.test(String(pid || ''))) throw new Error('Een speler-id is 16 kleine letters en cijfers.');
     const e = await inlog();
-    const r = await fetch(String(window.W2_SAMEN_URL || DB).replace(/\/+$/, '') + '/eig/' + pid + '.json?auth=' + encodeURIComponent(e.tok), { method: 'DELETE' });
+    const r = await fetch(basis() + pad + '.json?auth=' + encodeURIComponent(e.tok), { method: 'DELETE' });
     if (r.status === 401 || r.status === 403) throw new Error('Dit toestel is geen beheerder. Zet je inlog-id onder /beheer in de database.');
-    if (!r.ok) throw new Error('Vrijgeven lukte niet (' + r.status + ').');
+    if (!r.ok) throw new Error(wat + ' lukte niet (' + r.status + ').');
     return true;
+  }
+  /** Beheer: de claim van een speler weghalen. */
+  async function vrijgeven(pid) {
+    if (!PID.test(String(pid || ''))) throw new Error('Een speler-id is 16 kleine letters en cijfers.');
+    return beheerWeg('/eig/' + pid, 'Vrijgeven');
+  }
+  /** Beheer: een Kelderrecord uit de Retrokelder weghalen (bv. een nep-record). */
+  async function recordWeg(spel, pid) {
+    if (!KELDER.test(String(spel || ''))) throw new Error('Onbekend spel van de Retrokelder.');
+    if (!PID.test(String(pid || ''))) throw new Error('Een speler-id is 16 kleine letters en cijfers.');
+    return beheerWeg('/kas/arc/' + spel + '/' + pid, 'Weghalen');
+  }
+  /** De records van één spel uit /kas/arc (wat anderen erin zetten: alleen wat klopt). */
+  function recordsVan(spel, rij) {
+    if (!KELDER.test(spel) || !rij || typeof rij !== 'object') return [];
+    return Object.entries(rij).filter(([pid, x]) => PID.test(pid) && x && typeof x.s === 'number')
+      .map(([pid, x]) => ({ spel, pid, n: String(x.n || '').slice(0, 20), s: x.s }));
+  }
+  /** Beheer: alle Kelderrecords, hoogste eerst: [{ spel, pid, n, s }]. Namen komen van anderen: esc() bij tonen. */
+  async function kelderrecords() {
+    const r = await fetch(basis() + '/kas/arc.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Kelderrecords ophalen lukte niet (' + r.status + ').');
+    const data = (await r.json()) || {};
+    return Object.entries(data).flatMap(([spel, rij]) => recordsVan(spel, rij)).sort((a, b) => a.spel.localeCompare(b.spel) || b.s - a.s);
   }
   /** Beheer: de inlog-id (uid) van dit toestel, om onder /beheer te zetten. */
   async function mijnUid() { if (!aan()) return ''; const e = await inlog(); return e.uid || ''; }
-  window.W2Eigen = { q, url, aan, sleutel, vrijgeven, mijnUid, API_KEY };
+  window.W2Eigen = { q, url, aan, sleutel, vrijgeven, recordWeg, kelderrecords, mijnUid, API_KEY, KELDER };
 })();

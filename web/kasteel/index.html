@@ -110,6 +110,8 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .bord .win{box-shadow:0 0 0 3px #fff inset}
 .spelers{display:flex;justify-content:space-between;gap:8px}
 .spelers div{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-weight:700;font-size:14px}
+.wiebeurt{margin:0;text-align:center;font-weight:800;border-radius:12px;padding:9px 12px;background:#0004;color:var(--muted)}
+.wiebeurt.jij{background:#2fd26b;color:#00210d;font-size:18px}
 .spelers div.beurt{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .ruilk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ruilk h4{margin:0 0 4px;font:800 15px var(--f-display)}
@@ -129,6 +131,29 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .welkom p{margin:0;color:var(--muted);max-width:420px;line-height:1.45}
 .welkom .art{font-size:76px;line-height:1}
 .laden{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;color:var(--muted);font-weight:700}
+.dorpbalk{position:fixed;z-index:4;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);display:flex;gap:6px;justify-content:center}
+.dorpbalk[hidden],.dorpknoppen[hidden],.rit[hidden]{display:none}
+.dorpbalk button,.dorpknoppen button{border:1px solid var(--line);background:rgba(29,32,44,.92);color:var(--text);border-radius:999px;min-height:44px;padding:0 14px;font:800 15px/1.1 var(--f-body,system-ui);cursor:pointer}
+.dorpbalk button:not(.nm){min-width:48px;font-size:24px;padding:0 0 3px}
+.dorpbalk button:disabled{opacity:.35}
+.dorpbalk .nm{flex:1;max-width:260px;white-space:nowrap}
+.dorpbalk .nm small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.dorpknoppen{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+@media (max-height:520px) and (orientation:landscape){.dorpbalk{right:auto;width:260px}.dorpknoppen{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);flex-direction:column}}
+.huisnr{flex:none;min-width:38px;height:34px;padding:0 6px;border-radius:8px;background:#1f4fa3;color:#fff;font:800 16px/34px var(--f-display);text-align:center}
+.huiskeus{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;min-height:150px;align-content:start}
+.huiskeus button{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:6px 10px;font:700 14px/1.15 var(--f-body,system-ui);text-align:left;cursor:pointer}
+.huiskeus button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.huiskeus i{flex:none;width:20px;height:20px;border-radius:6px;border:1px solid #0005}
+.rit{position:fixed;inset:0;z-index:7;overflow:hidden;background:linear-gradient(#7dbde8,#dff1fb 58%,#7db75c 58%,#5f9a45);cursor:pointer}
+.rit .heuvels{position:absolute;left:-10%;right:-10%;top:66%;height:14%;background:repeating-linear-gradient(90deg,#d8c9a8 0 60px,#cfbf9c 60px 120px);animation:rit-weg 1.5s linear}
+.rit span{position:absolute;top:44%;font-size:84px;line-height:1}
+.rit .van{right:4%}.rit .naar{left:4%}
+.rit img{position:absolute;top:50%;width:150px;height:150px;left:50%;animation:rit-rijdt 1.5s ease-in-out both}
+.rit b{position:absolute;left:0;right:0;top:22%;text-align:center;font:800 28px var(--f-display);color:#1b1c24}
+@keyframes rit-rijdt{0%{transform:translate(70px,0)}20%{transform:translate(30px,-6px)}40%{transform:translate(-30px,0)}60%{transform:translate(-90px,-6px)}80%{transform:translate(-140px,0)}100%{transform:translate(-190px,-4px)}}
+@keyframes rit-weg{to{transform:translateX(60px)}}
+@media (prefers-reduced-motion:reduce){.rit *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -141,7 +166,10 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
   <button class="chip" id="online" type="button" aria-label="Wie is er online"><i></i><span id="onlinetal">1</span></button>
   <button class="chip" id="geluid" type="button" aria-label="Geluid" style="padding:0 10px">🔊</button>
 </div>
+<div class="dorpbalk" id="dorpbalk" hidden></div>
+<div class="rit" id="rit" hidden></div>
 <div class="onder" id="onder">
+  <div class="dorpknoppen" id="dorpknoppen" hidden></div>
   <div class="dpad" id="dpad" hidden><button type="button" data-d="-1,0" aria-label="Naar linksboven">↖</button><button type="button" data-d="0,-1" aria-label="Naar rechtsboven">↗</button><button type="button" data-d="0,1" aria-label="Naar linksonder">↙</button><button type="button" data-d="1,0" aria-label="Naar rechtsonder">↘</button></div>
   <div class="log" id="log" hidden></div>
   <div class="inricht" id="inricht" hidden></div>
@@ -176,10 +204,12 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 <script src="catalogus.js"></script>
 <script src="../retro/score.js"></script>
 <script src="wereld-samen.js"></script>
+<script src="dorp.js"></script>
 <script src="wereld.js"></script>
 <script src="net.js"></script>
 <script src="teken-dieren.js"></script>
 <script src="teken-poppetje.js"></script>
+<script src="teken-dorp.js"></script>
 <script src="teken.js"></script>
 <script src="muziek.js"></script>
 <script src="../radio/zenders.js"></script>
@@ -195,6 +225,7 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 <script src="app-winkel.js"></script>
 <script src="app-schaak.js"></script>
 <script src="app-inrichten.js"></script>
+<script src="app-dorp.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

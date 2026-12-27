@@ -30,7 +30,7 @@
       try {
         const me = T.ik(), o = (S.online || {})[ik.id] || {};
         if (me && S.zaalId) localStorage.setItem('w2-kas-speelplek', JSON.stringify({ r: S.zaalId, x: Math.round(me.fx), y: Math.round(me.fy), a: String(o.a || ik.a || ''), z: String(o.z || ''), j: Number.isInteger(o.j) ? o.j : null, t: Date.now() }));
-      } catch (e) { /* zonder opslag zien anderen je niet spelen: niet erg */ }
+      } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); }   // zonder opslag zien anderen je niet spelen
       ctx.verlaat(); location.href = '../retro/index.html?van=kasteel' + (spel ? '#' + spel : '');
     },
     laden: '<p class="muted" style="margin:0">Laden…</p>',

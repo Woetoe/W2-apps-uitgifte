@@ -258,6 +258,7 @@ function zetGerecht(tekst, ing) {
   Object.assign(nu, { tekst, p: m.p, naam: r.naam, zeker: r.zeker || m.bron === 'zelf', gevonden: r.gevonden, eigen: false,
     basis: m.basis || r.gevonden[0] || '', bron: m.bron, bronN: m.n, bronWat: m.wat, bronMensen: m.mensen || 0, bronZelf: m.zelf || 0, bronTessa: !!m.tessa });
   smaakAroma(m.bron === 'zelf' ? '' : tekst, ing);
+  nu.ing = ing.slice(0, 1200); nu.ingVan = tekst;
   saveNu();
   render();
   if (!r.zeker) aanpassenGerecht();
@@ -267,6 +268,7 @@ function zetGerecht(tekst, ing) {
 /** Aroma's uit de Smaakmatrix (ingrediënten in de tekst): vanzelf aan als kenmerk, als chip uit te zetten. */
 function smaakAroma(tekst, ing) {
   const gevonden = window.SmaakData ? S.aromaUitSmaak(tekst + (ing ? ' ' + ing : ''), SmaakData.ING) : [];
+  nu.smaakAlle = gevonden.map(a => ({ id: a.id, door: a.door }));   // ook wat de tekst zelf al gaf (citroen → citrus), voor "Beter bier om te kopen"
   nu.smaakAroma = gevonden.filter(a => !nu.p.ken.includes(a.id)).map(a => ({ id: a.id, door: a.door, aan: true }));
   nu.p.ken = nu.p.ken.concat(nu.smaakAroma.map(a => a.id));
   nu.smaakTekst = nu.tekst;
@@ -285,6 +287,15 @@ function wisselSmaakAroma(id) {
   x.aan = !x.aan;
   nu.p.ken = x.aan ? [...new Set(nu.p.ken.concat(x.id))] : nu.p.ken.filter(k => k !== x.id);
   saveNu(); render();
+}
+
+/** Vanuit Uit eten: de bewaarde bierkaart van dit restaurant klaarzetten, anders een lege met de naam erop. */
+function kaartVan(naam) {
+  const gelijk = c => S.norm(c.naam || '') === S.norm(naam);
+  if (gelijk(nu.kaart)) return;
+  const c = data.kaarten.find(gelijk);
+  nu.kaart = c ? { naam: c.naam, bieren: JSON.parse(JSON.stringify(c.bieren || [])), rest: [] } : { naam, bieren: [], rest: [] };
+  saveNu();
 }
 
 function renderGerecht(host) {
@@ -316,7 +327,20 @@ function gerechtProfiel(host, p) {
       <div class="prof">${smaakChips(p)}</div>
       ${kenPillen(p)}
       ${smaakAromaChips()}
+      ${smaakErbij()}
       ${kortAdvies(host.id === 'g-thuis' ? 'thuis' : 'rest')}`;
+}
+
+/** De Smaakmatrix met jullie eigen combinaties; één keer opbouwen. */
+let smaakM = null;
+const matrix = () => smaakM || (smaakM = window.Smaak ? Smaak.maak(window.SmaakData, D.get('smaak-eigen', null) || {}) : null);
+/** Wat er volgens de Smaakmatrix nog bij het gerecht past (in huis eerst), met door naar de Smaakmatrix. */
+function smaakErbij() {
+  const SM = matrix(); if (!SM) return '';
+  const wat = nu.tekst || nu.naam, ids = W2Brug.ids(SM, wat, nu.ingVan === nu.tekst && nu.ing ? nu.ing.split('. ') : []);
+  if (!ids.length) return '';
+  const l = W2Brug.erbij(SM, ids, W2Brug.inHuis(SM, VK.items), 5);
+  return `<a class="advies" href="${esc(W2Brug.naarSmaak(ids, wat))}">🧂 <span>${l.length ? 'Lekker erbij: ' + l.map(x => `${esc(x.e)} ${esc(x.naam.toLowerCase())}${x.heb ? ' <b>(in huis)</b>' : ''}`).join(', ') : 'Wat past er nog bij?'}</span><em>Smaakmatrix ›</em></a>`;
 }
 
 /** Kenmerken van het gerecht als pillen (de aroma's uit de Smaakmatrix staan apart als chip). */
@@ -512,30 +536,57 @@ function koopAdvies() {
   return BD.STIJLEN.map(st => S.metErvaring({ naam: st.naam, stijl: st.id, profiel: st.p, s: S.score(st.p, nu.p, instNu()) }, data.ervaring, ctx(), instNu(), ied()))
     .filter(k => !k.s.ko.length).sort((a, b) => b.s.totaal - a.s.totaal).slice(0, 3);
 }
-/** Kaart "Beter bier om te kopen": de beste 1–3 supermarktbieren die je nog niet hebt, met de aanbiedingen uit Weekmenu. */
-let superBieren = null;
-function superKaart() {
-  if (!nu.p) return '';
-  superBieren = superBieren || BD.BIEREN.map(b => ({ id: b.id, naam: b.naam, alias: b.alias, stijl: b.stijl, super: BD.SUPER.has(b.id), profiel: BD.profielVan(b) }));
+/** Kaart "Beter bier om te kopen": de beste 1–3 bekende bieren die je nog niet hebt, met hun smaakprofiel, de smaken uit
+    de Smaakmatrix die erbij passen, waar je ze meestal vindt (een schatting) en de aanbiedingen uit Weekmenu. */
+function koopBieren() {
   const wm = D.get('weekmenu', null), a = wm && wm.aanb;
   const geldig = !!(a && Array.isArray(a.items) && a.items.length && (!a.tot || D.date.days(a.tot) >= 0));
-  const lijst = S.superKoop(superBieren, nu.p, instNu(), { kast: data.kast.filter(k => (k.aantal || 0) > 0).map(k => k.naam), aanb: geldig ? a.items : [],
-    ervaring: data.ervaring, gerecht: ctx(), iedereen: ied() });
+  const bieren = BD.BIEREN.map(b => ({ id: b.id, naam: b.naam, alias: b.alias, stijl: b.stijl, waar: S.waarTeKoop(b, BD.SUPER, BD.BIEREN), profiel: BD.profielVan(b) }));
+  const lijst = S.beterKopen(bieren, nu.p, instNu(), { kast: data.kast.filter(k => (k.aantal || 0) > 0).map(k => ({ naam: k.naam, bierId: k.bierId })),
+    aanb: geldig ? a.items : [], ervaring: data.ervaring, gerecht: ctx(), iedereen: ied() });
+  return { lijst, geldig };
+}
+const mijnWinkel = () => String(D.get('bier-winkel', '') || '').trim();
+function superKaart() {
+  if (!nu.p) return '';
+  const { lijst, geldig } = koopBieren();
   if (!lijst.length) return '';
   const open = D.get('bier-super-open', false) ? ' open' : '';
-  return `<details class="card koopsuper"${open}><summary><b>🛒 Beter bier om te kopen</b> <span class="muted small">in de supermarkt${lijst.some(k => k.aanb) ? ' · 🏷️ in de aanbieding' : ''}</span></summary>
-    ${lijst.map(k => {
-      const st = BD.STIJL[k.stijl], ar = Object.keys(k.profiel.aroma || {}).map(x => S.kenNaam(x).toLowerCase());
-      return `<div class="koopbier"><div class="gtitel"><b>${esc(k.naam)}</b><span class="pill">${k.s.totaal}</span></div>
-        <div class="muted small">${esc(st ? st.naam : '')}${st && st.kort ? ' · ' + esc(st.kort) : ''}${ar.length ? ' · ruikt naar ' + esc(ar.join(', ')) : ''}</div>
-        ${k.aanb ? `<div class="small" style="margin-top:4px">🏷️ In de aanbieding bij de Vomar${k.aanb.actie ? ': <b>' + esc(k.aanb.actie) + '</b>' : ''}${typeof k.aanb.p === 'number' ? ` (${esc(k.aanb.n)}, €${k.aanb.p.toFixed(2).replace('.', ',')})` : ''}</div>` : ''}
-        <div class="prof">${smaakChips(k.profiel)}</div>
-        <div class="acts"><button class="btn q" type="button" data-koop="${esc(k.naam)}">${icon('plus')}Op de boodschappenlijst</button></div></div>`;
-    }).join('')}
-    ${geldig ? '' : `<div class="muted small" style="margin-top:8px">Tip: haal in Weekmenu de aanbiedingen van deze week op, dan zie je hier welk bier in de aanbieding is.</div>`}
+  return `<details class="card koopsuper"${open}><summary><b>🛒 Beter bier om te kopen</b> <span class="muted small">${lijst.length === 1 ? 'een bier' : lijst.length + ' bieren'} die je nog niet hebt${lijst.some(k => k.aanb) ? ' · 🏷️ in de aanbieding' : ''}</span></summary>
+    ${lijst.map(koopBierHtml).join('')}
+    <div class="muted small" style="margin-top:10px">Waar je het vindt is een schatting. <button class="lnk" type="button" data-winkel="1" style="font-size:13px;padding:0">${mijnWinkel() ? 'Winkel wijzigen' : 'Je eigen speciaalbierwinkel invullen'}</button></div>
+    ${geldig || !lijst.some(k => k.waar === 'super') ? '' : '<div class="muted small" style="margin-top:6px">Tip: haal in Weekmenu de aanbiedingen van deze week op, dan zie je hier welk bier in de aanbieding is.</div>'}
   </details>`;
 }
-function superOnthouden(host) { const d = $('.koopsuper', host); if (d) d.addEventListener('toggle', () => D.set('bier-super-open', d.open)); }
+/** Eén bier in "Beter bier om te kopen". */
+function koopBierHtml(k) {
+  const st = BD.STIJL[k.stijl], fam = S.smaakVoorBier(k.profiel.aroma);
+  const inGerecht = smaakInGerecht().filter(x => (k.profiel.aroma || {})[x.id]).flatMap(x => x.door.map(d => d.toLowerCase()));
+  const winkel = mijnWinkel();
+  return `<div class="koopbier"><div class="gtitel"><b>${esc(k.naam)}</b><span class="pill">${k.s.totaal}</span></div>
+    <div class="muted small">${esc(st ? st.naam : '')}${st && st.kort ? ' · ' + esc(st.kort) : ''}</div>
+    ${fam.length ? `<div class="small" style="margin-top:4px">Smaakmatrix: ${esc(fam.map(f => f.naam).join(', '))}${inGerecht.length ? ` <span class="muted">· past bij de ${esc([...new Set(inGerecht)].slice(0, 3).join(' en '))} in je gerecht</span>` : ''}</div>` : ''}
+    <div class="small" style="margin-top:4px">${k.waar === 'super' ? '🛒 Meestal in de supermarkt' : `🏪 Meestal bij een speciaalbierwinkel${winkel ? ' (' + esc(winkel) + ')' : ''}`}</div>
+    ${k.aanb ? `<div class="small" style="margin-top:4px">🏷️ In de aanbieding bij de Vomar${k.aanb.actie ? ': <b>' + esc(k.aanb.actie) + '</b>' : ''}${typeof k.aanb.p === 'number' ? ` (${esc(k.aanb.n)}, €${k.aanb.p.toFixed(2).replace('.', ',')})` : ''}</div>` : ''}
+    <div class="prof">${S.SMAKEN.filter(s => k.profiel[s]).map(s => `<span class="sm"><i style="background:${esc(S.SMAAK[s].kleur)}"></i>${S.SMAAK[s].naam} ${k.profiel[s]}</span>`).join('')}</div>
+    <div class="acts"><button class="btn q" type="button" data-koop="${esc(k.naam)}">${icon('plus')}Op de boodschappenlijst</button></div></div>`;
+}
+/** Aroma's uit de Smaakmatrix die nu bij het gerecht aanstaan, met de ingrediënten waar ze vandaan komen. */
+const smaakInGerecht = () => (nu.p && nu.smaakTekst === nu.tekst && !nu.eigen && nu.smaakAlle || []).filter(a => nu.p.ken.includes(a.id));
+function superOnthouden(host) {
+  const d = $('.koopsuper', host); if (!d) return;
+  d.addEventListener('toggle', () => D.set('bier-super-open', d.open));
+  d.addEventListener('click', e => { if (e.target.closest('[data-winkel]')) winkelInstellen(); });
+}
+/** Eigen speciaalbierwinkel (alleen op deze telefoon, niet gedeeld): staat als naam bij "speciaalbierwinkel". */
+function zetWinkel(naam) { D.set('bier-winkel', String(naam || '').replace(/\s+/g, ' ').trim().slice(0, 40)); }
+async function winkelInstellen() {
+  const r = await sheet('Je speciaalbierwinkel', `<label class="f">Naam van de winkel<input class="in" name="winkel" maxlength="40" placeholder="Bijvoorbeeld Buurtbier" value="${esc(mijnWinkel())}"></label>
+    <div class="muted small">Staat bij "Beter bier om te kopen" achter speciaalbierwinkel. Alleen op deze telefoon; ook te vinden onder het tandwiel.</div>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Bewaren', value: 'ok' }]).done;
+  if (r.value !== 'ok') return;
+  zetWinkel(r.form.winkel); render();
+}
 const voorbeelden = stijl => BD.BIEREN.filter(b => b.stijl === stijl).slice(0, 3).map(b => b.naam);
 
 function renderUitslag(modus) {
@@ -749,6 +800,7 @@ async function scoringTerug() {
   data.inst = {}; scoringGewijzigd(); renderScoring(); toast('Standaard staat er weer.');
 }
 $('#t-score').addEventListener('change', e => {
+  if (e.target.id === 'winkel') { zetWinkel(e.target.value); toast(mijnWinkel() ? 'Bewaard: ' + mijnWinkel() + '.' : 'Winkelnaam weggehaald.'); return; }
   const ins = data.inst, v = parseInt(e.target.value, 10);
   if (!Number.isFinite(v)) return;
   if (e.target.dataset.max) ins.max = Object.assign({}, cfg().max, ins.max || {}, { [e.target.dataset.max]: Math.max(0, Math.min(100, v)) });
@@ -826,7 +878,9 @@ async function pasGerechtAan(it) {
 
 // ---------------------------------------------------------------- start
 koppelDeel();
-const start = (location.hash || '').slice(1);
-toon(['thuis', 'rest', 'kast', 'inzicht', 'score', 'beheer'].includes(start) ? start : (data.kast.length ? 'thuis' : 'kast'));
+const start = (location.hash || '').slice(1), binnen = W2Brug.lees(location.hash);
+if (binnen.restaurant) kaartVan(binnen.restaurant);
+toon(binnen.restaurant ? 'rest' : binnen.gerecht ? 'thuis' : ['thuis', 'rest', 'kast', 'inzicht', 'score', 'beheer'].includes(start) ? start : (data.kast.length ? 'thuis' : 'kast'));
+if (binnen.gerecht) zetGerecht(binnen.gerecht, binnen.ing);   // doorgegeven door Recepten, Weekmenu of de Smaakmatrix
 laadKennis((D.get('bier-iedereen', null) || {}).raw).then(render);
 setTimeout(() => { verstuurIedereen(); verstuurBesluiten(); haalIedereen(); }, 300);

@@ -238,11 +238,17 @@ function bladEinde() {
     <p class="muted">${S.samen ? '' : w ? (S.level + 1 < MR.LEVELS.length ? 'Level ' + (S.level + 2) + ' is open.' : 'Je hebt alle levels gehaald!') : 'Probeer het nog eens.'}</p>
     <div class="btnrow"><button class="btn quiet" data-a="menu">Menu</button>${!S.samen && w && S.level + 1 < MR.LEVELS.length ? `<button class="btn" data-a="level" data-l="${S.level + 1}">Volgend level</button>` : `<button class="btn" data-a="opnieuw">Nog een keer</button>`}</div></div></div>`;
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'spel' || !S || S.fase === 'klaar') return null;
+  return { p: S.team, ik: S.samen ? null : 0, naam: S.samen ? 'Speler ' + (S.team + 1) : 'Computer', cpu: !S.samen && S.team === 1, mensen: !!S.samen, spel: gid };
+}
 function render() {
-  if (view !== 'spel' || !S) { cancelAnimationFrame(raf); cv = null; app.innerHTML = vMenu(); return; }
+  if (view !== 'spel' || !S) { cancelAnimationFrame(raf); cv = null; app.innerHTML = vMenu(); window.W2Beurt.toon(null); return; }
   if (S.fase === 'klaar') blad = bladEinde;
   else if (blad === bladEinde) blad = null;
   app.innerHTML = vSpel();
+  window.W2Beurt.toon(beurtNu());
   cv = document.getElementById('cv'); ctx = cv.getContext('2d');
   const br = cv.getBoundingClientRect().width, hoog = Math.min(window.innerHeight * 0.58, 520), dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.height = hoog + 'px'; cv.width = Math.round(br * dpr); cv.height = Math.round(hoog * dpr);

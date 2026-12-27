@@ -329,6 +329,13 @@ function meldPotje() {
   if (mens.length !== 1 || G.players.length < 2) return;   // alleen jij tegen de computer(s)
   window.W2Potje.klaar('halma', G.winner === mens[0] ? 'w' : 'v', { moeilijk: (G.level || S.level) === 'normal', id: G.gid + '-' + G.wins.join('.') });
 }
+/** Wie er aan de beurt is, voor de balk bovenaan (w2beurt.js). */
+function beurtNu() {
+  if (view !== 'game' || !G || G.winner !== null || (G.mode === 'net' && net.status !== 'connected')) return null;
+  const p = G.turn, hier = G.players.map((s, i) => i).filter(i => !isCpu(i));
+  const ik = G.mode === 'net' ? me() : hier.length === 1 ? hier[0] : null;
+  return { p, ik, naam: G.players[p].name, cpu: isCpu(p), mensen: G.mode === 'net' || hier.length > 1, spel: G.gid + '-' + G.wins.join('.') };
+}
 function render() {
   window.W2Spel.veilig(meldPotje, 'scores bijwerken');
   let html = view === 'setup' ? vSetup() : view === 'lobby' ? vLobby() : view === 'game' && G ? vGame() : vHome();
@@ -343,6 +350,7 @@ function render() {
     const el = fid === 'ng' ? document.getElementById('ng-name') : [...document.querySelectorAll('[data-in]')].find(x => x.dataset.in + (x.dataset.i || '') === fid);
     if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { /* oude WebView: niet erg */ } }
   }
+  window.W2Beurt.toon(beurtNu());
 }
 
 /* ---------------- invoer ---------------- */

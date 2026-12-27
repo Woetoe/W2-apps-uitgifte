@@ -509,11 +509,12 @@ function vinkHerhaling(id, it) {
   undoT = setTimeout(() => { if (undoEl) { undoEl.remove(); undoEl = null; } }, 5000);
 }
 
+const VAN_EMOJI = { planten: '🪴', bier: '🍺', wijn: '🍷', drank: '🥃' };   // waar een regel vandaan komt (stroom.js)
 /** Regeltje onder een item: datum, herhaling, wie, notitie, waarom op de lijst, en wie afvinkte of toevoegde. */
 function itemMeta(i, l) {
   const meta = l.soort === 'todo' ? todoMeta(i) : [];
   if (i.notitie) meta.push(`<span>📝 ${esc(i.notitie.length > 40 ? i.notitie.slice(0, 40) + '…' : i.notitie)}</span>`);
-  if (l.soort === 'boodschappen' && i.reden && !i.ok) meta.push(`<span class="vk">🥫 ${esc(i.reden)}</span>`);
+  if (l.soort === 'boodschappen' && i.reden && !i.ok) meta.push(`<span class="vk">${VAN_EMOJI[i.van] || '🥫'} ${esc(i.reden)}</span>`);
   const wie = wieMeta(i, l);
   if (wie) meta.push(wie);
   return meta;

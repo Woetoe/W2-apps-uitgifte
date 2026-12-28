@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Huisscherm</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<style>
+html.tv .hulp:focus{outline-color:transparent!important}
+/* Huisscherm: rustig, donker en van een afstand te lezen. Met een foto staat alles op een donkere rand onderin. */
+:root{--panel:#262133;--line:#443c59;--accent:#ffc861;--muted:#c0b9d0;--warn:#ff9d8a;--f-display:"Bricolage Grotesque",system-ui,sans-serif;color-scheme:dark}
+body{background:#0d0b12;color:#f6f3ff;font:19px/1.35 "Figtree",system-ui,sans-serif;overflow:hidden auto}
+h1{font:800 32px/1.1 var(--f-display);margin:0}.huis{position:fixed;inset:0;background:radial-gradient(80% 90% at 100% 0,#243b5c,transparent 70%),radial-gradient(70% 80% at 0 100%,#43284f,transparent 70%),#0d0b12;overflow:clip}
+.beeld{position:absolute;inset:0;background:center/cover no-repeat #000;animation:komt 1.6s}.beeld.al{animation:none}.beeld.staand{background-size:contain;background-position:right center}.beeld::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000d 0,#0009 42%,transparent 72%)}@keyframes komt{from{opacity:0}}
+.vlak{position:absolute;inset:0;padding:40px 56px;display:flex;flex-direction:column;gap:22px;transform:translate(var(--dx),var(--dy))}
+.tijd{display:flex;align-items:baseline;gap:24px}.tijd time{font:800 112px/1 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.tijd span{font-size:26px;font-weight:600;color:#ddd6ee}
+.vakken{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 34px;align-content:start;flex:1;min-height:0}.vakken.n1,.vakken.n2{grid-template-columns:1fr 1fr}.vakken.n4{grid-template-columns:1fr 1fr}
+.vak{min-width:0;border-left:3px solid #ffffff3a;padding-left:18px}.vak>b{display:block;font-weight:700;color:var(--accent);margin-bottom:3px}.vak i{font-style:normal;opacity:.75}.vak p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vak .lijst{white-space:normal;columns:2}.vak .gr{font:800 26px/1.15 var(--f-display);white-space:normal}.vak small{color:var(--muted)}.leeg p{white-space:normal}
+.nu{display:flex;align-items:center;gap:12px;font:800 46px/1 var(--f-display)}.dagen{display:flex;gap:20px;margin-top:8px}.dagen div{display:flex;gap:5px;align-items:center}
+.rg{display:flex;gap:12px;align-items:center;padding:3px 0}.rg .n{min-width:58px;text-align:center;color:var(--c);line-height:1}.rg .n b{font:800 28px/1 var(--f-display);display:block}.rg .n small{font-size:14px;color:inherit}
+.hulp{border:0;background:none;position:absolute;right:56px;top:34px;margin:0;font-size:15px;color:#ffffff80}
+.foto .vlak{justify-content:flex-end;gap:12px}.foto{font-size:17px}.foto .tijd time{font-size:62px}.foto .vakken{flex:none;max-height:250px;overflow:hidden;row-gap:12px}.foto .rg{padding:0}.foto .rg .n b{font-size:22px}.foto .nu{font-size:36px}.foto .dagen{margin-top:3px}.foto .vak .gr{font-size:22px}.foto .vak,.foto .tijd{text-shadow:0 1px 6px #000}
+.nacht{background:#000}.nacht .vlak{align-items:center;justify-content:center;opacity:.28}.nacht .tijd{flex-direction:column;align-items:center}.nacht .hulp{display:none}
+.instel{display:grid;grid-template-columns:1fr 230px;gap:44px;padding:34px 56px;min-height:100vh;align-items:start}.instel section{display:flex;flex-direction:column;gap:15px}.instel aside{background:#fff;color:#1c1428;border-radius:22px;padding:18px;text-align:center;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:6px}#tvqr{width:180px;height:180px}#tvqr svg{width:100%;height:100%;display:block}.tvcode{font:800 28px var(--f-display);letter-spacing:.05em}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 16px;font-weight:600;font-size:17px}.seg .aan{background:#f6f3ff;color:#1c1428}.rij{display:flex;gap:10px}
+.btn{display:block;text-align:center;border:0;border-radius:14px;padding:14px 24px;min-height:50px;font-weight:700;background:var(--accent);color:#241800;cursor:pointer}.btn.quiet{background:var(--panel);color:inherit}.btn.uit{opacity:.45}.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.telf{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 28px) 18px 28px;display:flex;flex-direction:column;gap:16px;text-align:center;font-size:17px}.telf .gp{text-align:left}.reus{font-size:64px;line-height:1.1}.balk{height:10px;border-radius:5px;background:#ffffff22;overflow:hidden}.balk i{display:block;height:100%;background:var(--accent)}.err{color:var(--warn);font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../w2groep.js"></script>
+<script src="../samen/sync-net.js"></script>
+<script src="../samen/sync.js"></script>
+<script src="../weer/weer.js"></script>
+<script src="fotos.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

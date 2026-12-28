@@ -724,6 +724,7 @@
       weer(w) { T.weer = w || ''; },
       spook(m) { T.spook = m; },
       ik: () => [...T.spelers.values()].find(s => s.ik) || null,
+      anderen: () => [...T.spelers.values()].filter(s => !s.ik),
       spelers: () => T.spelers,
       bijAankomst(id, f) { const s = T.spelers.get(id); if (s) { if (!s.pad.length) f(); else s.aanKomst = f; } },
       stop() { gestopt = true; },

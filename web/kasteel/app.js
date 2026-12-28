@@ -518,6 +518,7 @@
   const plaatje = (i, px) => {
     const c = W.CAT[i];
     if (c.soort === 'm') { const u = window.W2KasteelTeken.voorbeeld(i, px || 76); return u ? `<img src="${u}" alt="">` : '🪑'; }
+    if (i === 'zweep') { const u = window.W2KasteelPoppetje.zweepPlaatje(px || 76); if (u) return `<img src="${u}" alt="">`; }   // er bestaat geen emoji van een zweep
     return c.e || '❔';
   };
   const waar = pid => {
@@ -798,6 +799,27 @@
     if (c !== '.' && c !== ' ' && W.DEUR[c]) { loopNaar(x, y, () => deur(c, x, y)); return; }
     if (g[y] && (g[y][x] === 0 || g[y][x] === 2)) loopNaar(x, y);
   }
+  /** Op de tv met een controller (tools/web/tv.js): stap = lopen in de richting van de stick, doe = iets met wat naast je staat. */
+  window.W2Loop = {
+    stap(lx, ly) {
+      const hoek = Math.round(Math.atan2(ly - lx, lx + ly) / (Math.PI / 4)) * Math.PI / 4, dx = Math.round(Math.cos(hoek)), dy = Math.round(Math.sin(hoek));
+      const me = T.ik(); if (!me || !S.zaal) return;
+      const g = W.raster(S.zaal), [x, y] = me.pad.length ? me.pad[me.pad.length - 1] : [Math.round(me.fx), Math.round(me.fy)];
+      const kan = (a, b) => { const c = S.zaal.cel(x + a, y + b), r = g[y + b]; return (c !== '.' && c !== ' ' && !!W.DEUR[c]) || (!!r && (r[x + a] === 0 || r[x + a] === 2)); };
+      // schuin om een hoek kan niet: dan langs de muur verder
+      const l = dx && dy ? [...(kan(dx, 0) || kan(0, dy) ? [[dx, dy]] : []), [dx, 0], [0, dy]] : [[dx, dy]], v = l.find(([a, b]) => kan(a, b));
+      if (v) stapPijl(v[0], v[1]);
+    },
+    doe() {
+      const me = T.ik(); if (!me || !S.zaal || S.inricht) return;
+      const ver = (x, y) => Math.max(Math.abs(x - me.fx), Math.abs(y - me.fy)), bij = [];
+      for (const s of T.anderen()) bij.push([ver(s.fx, s.fy), () => spelerBlad(s.id)]);
+      for (const m of S.zaal.meubels) bij.push([Math.min(...W.tegelsVan(m).map(([x, y]) => ver(x, y))) + (m.extra ? 0 : 0.3), () => tikMeubel(m)]);
+      for (const b of S.zaal.huizen || []) bij.push([ver(b.x, b.y), () => tikHuis(b)]);
+      const n = bij.filter(b => b[0] < 1.5).sort((a, b) => a[0] - b[0])[0];
+      if (n) n[1](); else toast('Ga naast iets of iemand staan en druk op ✕');
+    }
+  };
   (function pijltjes() {
     const pad = $('dpad'), knop = $('pijlknop'); if (!pad || !knop) return;
     const zet = aan => { pad.hidden = !aan; knop.setAttribute('aria-pressed', aan ? 'true' : 'false'); };

@@ -208,5 +208,6 @@ function renderKast() {
     : `<div class="empty"><b>Nog geen bier in de voorraadkast</b>Zet de bieren erin die je thuis hebt, hier of met een foto in de Voorraadkast. Bij Thuis kiest de app daaruit het beste bier bij je eten, en als je er een pakt gaat hij eraf.</div>`;
   $('#kastlijst').insertAdjacentHTML('beforeend', `<div class="muted small" style="text-align:center">De bieren staan in de gedeelde <a href="../voorraad/index.html" style="color:var(--acc)">Voorraadkast</a>, samen met de rest van wat er in huis is.</div>`);
   const log = data.log.slice(-10).reverse();
+  if (window.TVUitslag) $('#blind').innerHTML = TVUitslag.kaart(D, 'bier', esc);
   $('#hist').innerHTML = log.length ? `<h2>Laatst gedronken</h2><div class="card hist">${log.map(l => `<div><span><b>${esc(l.bier)}</b> bij ${esc(l.gerecht)}</span><span class="muted" style="flex:none">${l.score} · ${esc(l.waar)}</span></div>`).join('')}</div>` : '';
 }

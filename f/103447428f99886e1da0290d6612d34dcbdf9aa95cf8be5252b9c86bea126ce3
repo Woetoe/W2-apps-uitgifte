@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kijken</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+/* Alleen voor de tv (960 × 540). Rijen met tegels; alle zenders in twee kolommen. De video zelf komt van de tv-app (tv/…/Kijker.java). */
+:root{--acc:#ffc83d;--acc-ink:#241800}
+html,body{height:100%}
+body{overflow:hidden;background:radial-gradient(80% 80% at 90% 0,#1d3a5c,transparent 70%) fixed,#0f1118}
+h1{margin:0;font:800 28px/1.1 var(--f-display)}
+i{font-style:normal}
+header{display:flex;align-items:center;gap:14px}header .g{flex:1}
+.thuis,.kies{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:22px 0 60px}
+.thuis header,.kies header{padding:0 48px 8px}.kies header>div{flex:1}.kies header p{margin:4px 0 0;color:var(--muted);font-size:17px}
+section{margin:0 0 12px}h2{font:800 19px var(--f-display);margin:0 0 2px;padding:0 48px}
+.rij{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:8px 48px;scroll-padding:0 48px}
+.rij>*{flex:none;border:0;border-radius:16px;background:#ffffff14;color:var(--text);font:700 15px/1.2 var(--f-body);cursor:pointer;text-decoration:none;text-align:left}
+.zt{width:150px;padding:10px 12px 9px;display:flex;flex-direction:column;gap:5px}
+.zt i{height:52px;display:flex;align-items:center;justify-content:center;font:800 20px/1.1 var(--f-display);text-align:center;color:#fff}.zt img{max-width:100%;height:52px;object-fit:contain}
+.zt b,.zt small,.ft b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zt small{color:#b9c3d6;font-weight:600;font-size:13px;min-height:16px}
+.zt.meer,.ft.meer{background:#ffffff0a}.zt.meer i{font-size:28px}
+.wt{width:212px;padding:10px 14px;display:flex;flex-direction:column;gap:5px}.wt span,.wt small{font-size:13px;color:#b9c3d6;font-weight:700}.wt .live{color:#ff7d7d}
+.wt b{display:flex;align-items:center;gap:8px;font-size:16px}.wt b img{width:22px;height:22px;object-fit:contain}.wt em{flex:1;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wt u{text-decoration:none}
+.ft{width:112px;padding:0 0 7px;overflow:hidden;display:flex;flex-direction:column;gap:6px}.ft i{height:158px;background:#0006;display:grid;place-items:center;font-size:36px;position:relative}.ft i img{position:absolute;width:100%;height:100%;object-fit:cover}
+.ft u{position:absolute;right:6px;top:6px;background:#0f1118e6;color:var(--acc);border-radius:9px;padding:2px 7px;font:800 15px var(--f-display);text-decoration:none}.ft b{padding:0 8px;font-size:14px}
+.at{width:178px;height:100px;overflow:hidden;display:grid;place-items:center;font:800 20px var(--f-display)!important;text-align:center!important}.at img{width:100%;height:100%;object-fit:cover}
+.filmblad{position:absolute;inset:0;display:flex;align-items:center;gap:40px;padding:0 70px}.filmblad>i{flex:none;width:250px;height:370px;border-radius:18px;overflow:hidden;background:#0006;display:grid;place-items:center;font-size:60px}.filmblad>i img{width:100%;height:100%;object-fit:cover}
+.filmblad h1{font-size:38px}.filmblad p{margin:8px 0;font-size:17px;line-height:1.4}.sub{color:var(--muted)}.plot{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.cijfers{display:flex;align-items:center;gap:16px;font-weight:700}.cijfers b{background:var(--acc);color:var(--acc-ink);border-radius:12px;padding:4px 12px;font:800 24px var(--f-display)}
+.kn{display:flex;flex-wrap:wrap;gap:10px;padding:8px 48px}.filmblad .kn{padding:10px 0 0}
+.vak{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 48px}
+.kz{border:0;border-radius:14px;background:#ffffff0a;color:var(--muted);font:700 16px/1.2 var(--f-body);display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:58px;text-align:left;cursor:pointer}.kz i{flex:none;width:50px;height:36px;display:grid;place-items:center;font-weight:800;opacity:.45}.kz img{width:100%;height:100%;object-fit:contain}.kz b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kz[aria-pressed=true]{background:#ffffff1f;color:var(--text)}.kz[aria-pressed=true] i{opacity:1}.kz[aria-pressed=true] u::after{content:"✓";color:var(--acc);font-weight:800;text-decoration:none}.kz u{text-decoration:none}
+.kn1{border:0;border-radius:99px;min-height:48px;padding:0 18px;background:#ffffff12;color:var(--muted);font:700 16px var(--f-body);cursor:pointer}.kn1[aria-pressed=true]{background:#f6f3ff;color:#14161f}.instel h2{margin-top:12px}
+.ord{padding:6px 48px}.ord>div{display:flex;align-items:center;gap:12px;padding:4px 0;font-size:18px}.ord span{width:30px;color:var(--muted);text-align:right}.ord b{flex:1}
+.tvk{position:absolute;inset:0;display:grid;grid-template:auto minmax(0,1fr)/250px minmax(0,1fr);gap:12px 20px;padding:22px 40px 0}
+.tvk header{grid-column:1/-1}.tvk header input{width:260px;margin-left:auto}
+.kol{overflow-y:auto;scrollbar-width:none;padding:6px 6px 60px;display:flex;flex-direction:column;gap:6px}
+.kol button{border:0;color:var(--text);font:700 16px/1.2 var(--f-body);text-align:left;cursor:pointer;border-radius:12px}
+.gr{background:none;padding:10px 12px;display:flex;gap:8px;flex:none}
+.gr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr small{color:var(--muted)}
+.gr[aria-pressed=true]{background:#ffffff1f}
+.zr{display:flex;gap:6px;flex:none}
+.zr .z{flex:1;min-width:0;display:flex;align-items:center;gap:14px;background:#ffffff12;padding:7px 14px 7px 8px;min-height:54px}
+.zr i{flex:none;width:58px;height:40px;border-radius:8px;background:#0006;display:grid;place-items:center;overflow:hidden;font:800 15px var(--f-display);color:var(--muted)}
+.zr i img{width:100%;height:100%;object-fit:contain}
+.zr .z span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.zr .f{width:54px;text-align:center;font-size:22px;background:#ffffff12;color:var(--muted)}.zr .f[aria-pressed=true]{color:var(--acc)}
+.uitleg{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:0 90px;max-width:900px;font-size:19px}
+.uitleg h1{font-size:36px}.uitleg p,.uitleg ol{margin:0;line-height:1.45}.uitleg .in{width:620px;font-size:18px}
+.leegte{color:var(--muted);padding:20px 8px;font-size:18px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../account.js"></script>
+<script src="iptv.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

@@ -5,12 +5,21 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-28', titel: 'Al je spellen op tv, met controllers, en schaatsen, snooker en biljart',
+      datum: '2026-12-28', titel: 'Tv kijken, negen dingen speciaal voor de tv, en al je spellen op tv',
       punten: [
+        ['🎤', 'Voor de tv: met een groep', 'W2 Quizavond, De Veiling, Wie van ons? en Proeverij. De tv is het grote scherm, je telefoon je geheime scherm. Eén keer de code scannen en je blijft de hele avond meedoen.'],
+        ['🦹', 'Voor de tv: met z’n tweeën', 'Samen Kraken (jullie weten elk maar de helft), Kasteelkeuken (samen koken met controllers) en Wat kijken we? (vegen tot jullie het eens zijn).'],
+        ['🎪', 'Voor de tv: Hoffeest', 'Een bordspel vol minispellen voor één tot vier spelers met een controller. Dobbel over drie borden, verzamel kronen en versla elkaar in 18 korte spelletjes. Computers vullen lege plekken aan.'],
+        ['🏡', 'Voor de tv: Huisscherm', 'Klok, weer, weekmenu, boodschappen, aftellen en je eigen foto’s als de tv even niets doet. Foto’s stuur je vanaf je telefoon.'],
+        ['🍿', 'Ook zonder tv', 'Samen kiezen wat je kijkt vind je in Filmscore, blind proeven in Bierkeuze en de Wijnkelder.'],
         ['📺', 'Alles op je tv', 'Op W2 TV staan nu alle spellen, Samen en je persoonlijke onderdelen. Installeer W2 TV opnieuw voor de nieuwste versie.'],
         ['🔑', 'Inloggen op je tv', 'Ga op je telefoon naar Instellingen › W2 op tv en typ de code die op je tv staat. Je lijsten en je voortgang in spellen gaan mee, versleuteld. Je Kluis blijft op je telefoon.'],
-        ['🎮', 'Spelen met controllers', 'Koppel een PS5- of Xbox-controller aan je Chromecast. In Dampoe Wars en Kronkel speel je met twee controllers tegen elkaar. In andere spellen beweeg je er een aanwijzer mee.'],
+        ['🎮', 'Spelen met controllers', 'Koppel een PS5- of Xbox-controller aan je Chromecast. In Dampoe Wars en Kronkel speel je met twee controllers tegen elkaar. In het kasteel loop je met de stick. In andere spellen beweeg je er een aanwijzer mee.'],
+        ['📡', 'Kijken in W2 TV', 'Eén scherm met je zenders, het voetbal, je kijklijst uit Filmscore en je apps. Plak je IPTV-link op je telefoon bij Instellingen › W2 op tv; dubbele zenders worden samengevoegd. Netflix, Viaplay en andere diensten openen in hun eigen app. Installeer W2 TV hiervoor opnieuw.'],
+        ['💥', 'Kasteel: een zweep', 'Te koop in de winkel bij Avatar. Doe hem aan bij Spullen en tik op 😀 › Zweep knallen. Iedereen in de zaal ziet het, en hoort de knal als zijn geluid aan staat.'],
         ['📱', 'Samen voor de tv', 'Kronkel, Teken & Raad en Weerwolven: de tv is het grote scherm. Scan de code en je doet mee met je telefoon.'],
+        ['🚧', 'Nieuw spel: Barricade', 'Loop met je pion naar de kroon, stuur anderen naar huis en zet barricades op hun weg. Met 2 tot 4 spelers: tegen de computer, samen op één telefoon of ieder op zijn eigen telefoon.'],
+        ['🃏', 'Nieuw spel: Pesten', 'Het bekende kaartspel voor 2 tot 8 spelers. Zeven is kleven, acht is wacht, en vergeet niet "Laatste kaart!" te roepen. De huisregels pas je aan met het tandwiel.'],
         ['⛸️', 'Sport live: schaatsen', 'Je ziet nu per afstand wie er op het podium staat, met de tijden. Dat komt van Wikipedia, waar vrijwilligers het tijdens het toernooi bijhouden. In de Android-app staan ook de laatste schaatskoppen van de NOS erbij.'],
         ['🔔', 'Melding bij elke uitslag', 'Zet hem aan bij Sport live, tabblad Schaatsen. Je telefoon kijkt ongeveer elk kwartier of er een uitslag bij is. Alleen op Android, en installeer eerst de nieuwe app-versie.'],
         ['🎱', 'Sport live: snooker', 'De hele kalender van het seizoen, met wat nu bezig is, wat eraan komt en wie er won. Tik op een toernooi voor het schema.'],

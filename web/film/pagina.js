@@ -79,6 +79,7 @@ function filmHTML(d) {
     ${oneens ? `<div class="uitleg">⚖️ ${esc(oneens)}</div>` : ''}
     ${d.plot ? `<div class="plot">${esc(d.plot)} <small>(Engels, van OMDb)</small></div>` : ''}
     ${d.regie || d.spelers ? `<div class="meta">${d.regie ? `<b>Regie</b> ${esc(d.regie)}<br>` : ''}${d.spelers ? `<b>Met</b> ${esc(d.spelers)}` : ''}</div>` : ''}
+    ${window.W2TVApp && window.W2TVApp.zoekTitel ? `<a class="btn" data-tv-eerst href="../iptv/index.html#film=${esc(d.id)}">▶ Kijken</a>` : ''}
     ${filmLijst(d, l)}
     <div class="btns k"><button class="btn q" data-a="imdb" data-id="${esc(d.id)}">IMDb ↗</button><button class="btn q" data-a="rt" data-t="${esc(d.titel)}">Rotten Tomatoes ↗</button><button class="btn q ic" data-a="ververs" data-id="${esc(d.id)}" aria-label="Opnieuw ophalen">${icon('refresh')}</button></div>
   </div>`;
@@ -155,6 +156,7 @@ function thuis() {
   const lijst = { kijk, gezien, fav: favs }[tab] || recent;
   const leegTekst = LEEG_TEKST[tab];
   app.innerHTML = `${bron() ? '' : geenBronHTML()}
+    <a class="card" href="../tvavond/index.html#kijken" style="display:block;color:inherit;text-decoration:none"><b>🍿 Samen kiezen wat we kijken</b><div class="muted small">Veeg allebei op je eigen telefoon. Zeggen jullie allebei ja, dan is het een match.</div></a>
     ${tabsHTML(tab, kijk, favs)}
     ${lijst.length ? `<div class="list">${lijst.map(d => rijHTML(d)).join('')}</div>` : `<div class="empty"><b>${leegTekst[0]}</b>${leegTekst[1]}</div>`}`;
 }

@@ -1,0 +1,44 @@
+/* W2 Apps — opmaak bij w2tafel.js: startscherm, spelers kiezen, bladen en uitslag voor spellen aan één tafel (Barricade, Pesten).
+   Kleuren zet het spel zelf: --room --room-2 --panel --line --accent --accent-ink --text --muted --good --warn. */
+body{background:var(--room);color:var(--text);font:16px/1.45 "Figtree",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(12px,env(safe-area-inset-left,0px))}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;margin:0;letter-spacing:-.01em}
+.wrap>h1{font-size:34px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--room-2);display:grid;place-items:center;flex:none}
+.btn{border:0;border-radius:14px;padding:14px 16px;min-height:50px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink)}
+.btn.quiet{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:4px}
+.hero h1{font-size:46px;line-height:.95}.hero p{margin-top:8px}
+.hero svg{width:104px;height:104px;flex:none}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;background:var(--room-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:74px}
+.choice .ic{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--panel);color:var(--accent)}
+.choice .ic svg{width:26px;height:26px}
+.resume{display:flex;gap:8px}.resume .btn{flex:1;min-height:44px;padding:10px;font-size:15px}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .info{flex:1;min-width:0;text-align:center;font-size:14px;color:var(--muted);line-height:1.2}
+.bar .info b{display:block;color:var(--text);font-size:16px}
+.scrim{position:fixed;inset:0;background:#05030ac0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(12px,env(safe-area-inset-left,0px))}
+.sheet{width:100%;max-width:520px;max-height:100%;overflow:auto;background:var(--room-2);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.group{display:flex;flex-direction:column;gap:8px}.group>.t{font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:10px 4px;font-weight:600;color:var(--muted);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.toggle::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--text);transition:transform .15s}
+.list,.players{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.prow b{flex:1;min-width:0}
+.prow input{flex:1;min-width:0;background:var(--room);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;-webkit-user-select:text;user-select:text}
+.prow button{border:1px solid var(--line);background:none;border-radius:10px;padding:8px 10px;min-height:40px;font-weight:600;flex:none}
+.result{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.result h2{font-size:32px;line-height:1.05}
+.rank{width:100%;display:flex;flex-direction:column;gap:6px}
+.rank div{display:flex;justify-content:space-between;background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700}
+.rank div.w{background:var(--accent);color:var(--accent-ink)}
+.rules p{margin:0 0 10px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 108px);transform:translateX(-50%);background:var(--text);color:var(--room);font-weight:800;padding:10px 16px;border-radius:12px;z-index:40;box-shadow:0 8px 24px #0008;text-align:center;width:max-content;max-width:90vw;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

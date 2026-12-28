@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pesten</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<link rel="stylesheet" href="../w2tafel.css">
+<style>
+/* Pesten: een kroegtafel met donkerblauw laken en een oranje lamp. Grote kaarten; de pestkaarten zeggen onderin wat ze doen. */
+:root{
+  --room:#141a2b; --room-2:#1d2540; --panel:#283253; --line:#3b4872;
+  --laken:#24467c; --laken-2:#17305a; --rand:#8a5a30; --card:#fdfaf2; --card-line:#d6cbb4; --rood:#cf2f2a; --zwart:#1b1d26;
+  --accent:#ffab3d; --accent-ink:#2b1700; --text:#f4f1ea; --muted:#a5b0cf; --good:#6fd68c; --warn:#ff8a6b;
+  color-scheme:dark;
+}
+.table{background:radial-gradient(110% 90% at 50% 30%,var(--laken),var(--laken-2));border:4px solid var(--rand);border-radius:24px;padding:12px 10px;display:flex;flex-direction:column;gap:14px;box-shadow:inset 0 2px 20px #0008,0 10px 26px #0007}
+.stoelen{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+.stoel{background:#0b173666;border:2px solid transparent;border-radius:12px;padding:6px 8px;text-align:center;font-weight:700;font-size:14px;line-height:1.2;min-width:0}
+.stoel b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stoel span{color:#cdd8f3;font-weight:600;font-size:13px}
+.stoel.aan{border-color:var(--accent);background:#0b1736aa}
+.stoel.een{background:#b3261e}.stoel.een span{color:#fff}
+.midden{display:flex;justify-content:center;align-items:center;gap:22px;min-height:148px}
+.stok,.op{position:relative;width:96px;height:134px;flex:none;border:0;padding:0;background:none}
+.stok .rug{position:absolute;inset:0;border-radius:9px;border:4px solid #f4e6c8;background:repeating-linear-gradient(45deg,#8e2a36 0 6px,#a93d49 6px 12px);box-shadow:0 3px 8px #0007}
+.stok .rug+.rug{transform:translate(4px,-4px)}
+.stok em{position:absolute;left:50%;top:50%;transform:translate(-46%,-54%);background:#000b;color:#fff;border-radius:12px;padding:6px 10px;font:800 17px/1.1 "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap}
+.stok.moet em{background:#cf2f2a}
+.stok:not(:disabled){filter:drop-shadow(0 0 7px var(--accent))}
+.op .kaart{position:absolute;inset:0}
+.op .kaart:nth-child(1){transform:rotate(-9deg)}.op .kaart:nth-child(2){transform:rotate(6deg)}.op .kaart:last-child{transform:none}
+.op .nieuw{animation:val .28s ease-out}
+@keyframes val{0%{transform:translateY(60px) rotate(14deg) scale(1.15);opacity:.3}100%{transform:none;opacity:1}}
+.vraag{display:flex;flex-direction:column;align-items:center;gap:2px;width:64px;font-weight:700;font-size:13px;color:#cdd8f3;text-align:center;line-height:1.15}
+.vraag i{font:normal 34px/1.1 system-ui;width:50px;height:50px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.vraag .r{color:var(--rood)}.vraag .z{color:var(--zwart)}
+.kaart{display:block;width:96px;height:134px;filter:drop-shadow(0 2px 3px #0007)}
+.kaart svg{width:100%;height:100%;display:block}
+.zeg{text-align:center;font-weight:700;min-height:44px;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.zeg small{font-weight:500;color:var(--muted);font-size:14px}
+.hand{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}
+.rij{display:flex;justify-content:center;width:100%;padding:0 2px}
+.rij button{flex:0 1 82px;min-width:0;height:108px;border:0;background:none;padding:0;position:relative;transition:transform .12s}
+.rij button:last-child{flex:0 0 76px}
+.rij .kaart{width:76px;height:107px;position:absolute;left:0;top:0}
+.rij button.mag{transform:translateY(-8px)}
+.rij button.nee .kaart{filter:brightness(.6)}
+.dichtbij{background:var(--panel);border-radius:14px;padding:20px;text-align:center;color:var(--muted);font-weight:600}
+.dichtbij b{display:block;color:var(--text);font:800 26px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin-bottom:14px}
+.dichtbij .btn{width:100%}
+.roep{background:#cf2f2a;color:#fff}.roep.ja{background:var(--good);color:#00210d}
+.kleuren{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kleuren button{border:0;border-radius:16px;background:var(--card);min-height:92px;font:normal 46px/1 system-ui;color:var(--zwart)}
+.kleuren button.r{color:var(--rood)}
+.kleuren small{display:block;font:700 14px "Figtree",system-ui,sans-serif;color:#4a4333;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../w2groep.js"></script>
+<script src="../w2beurt.js"></script>
+<script src="../w2tafel.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

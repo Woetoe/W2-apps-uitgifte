@@ -235,7 +235,7 @@
   const A = {
     cape: { naam: 'Cape', p: 120, e: '🦸' }, vleugels: { naam: 'Engelenvleugels', p: 300, e: '👼' }, zwaard: { naam: 'Zwaard', p: 150, e: '⚔️' }, schild: { naam: 'Schild', p: 130, e: '🛡️' },
     toverstaf: { naam: 'Toverstaf', p: 160, e: '🪄' }, ballon: { naam: 'Ballon', p: 60, e: '🎈' }, gloed: { naam: 'Gouden gloed', p: 220, e: '✨' }, skateboard: { naam: 'Skateboard', p: 180, e: '🛹' },
-    jetpack: { naam: 'Jetpack', p: 350, e: '🚀' }, paraplu: { naam: 'Paraplu', p: 80, e: '☂️' },
+    jetpack: { naam: 'Jetpack', p: 350, e: '🚀' }, paraplu: { naam: 'Paraplu', p: 80, e: '☂️' }, zweep: { naam: 'Zweep', p: 140, e: '🤠' },
     kosmoscape: { naam: 'Kosmische cape', p: 1000, e: '🌌', zeld: 1 }, sterrenstof: { naam: 'Sterrenstof', p: 900, e: '💫', zeld: 1 },
     feesthoed: { naam: 'Feesthoedje', p: 150, e: '🥳', feest: 1 }
   };

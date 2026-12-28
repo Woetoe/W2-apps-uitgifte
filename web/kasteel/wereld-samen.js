@@ -168,6 +168,8 @@
     spring: { e: '🦘', naam: 'Springen', duur: 4 }, salto: { e: '🤸', naam: 'Salto', duur: 3 }, worm: { e: '🐛', naam: 'The worm', duur: 6 },
     boks: { e: '🥊', naam: 'Boksen', duur: 4 }, kus: { e: '😘', naam: 'Kusje', duur: 5 }, shot: { e: '🥃', naam: 'Shotje', duur: 5 },
     scheet: { e: '💨', naam: 'Scheetje', duur: 3, geluid: 'scheet' },
+    // spul = staat alleen in het menu als je dat spul bij je hebt (ook daarmee klinkt en beweegt de knal: zie zweepStand)
+    zweep: { e: '💥', naam: 'Zweep knallen', duur: 3, geluid: 'zweep', spul: 'zweep' },
     // niet in het menu: zo sta je bij de kast (of je oude computer) terwijl je in de Retrokelder speelt (sp = spel, sc = score)
     speel: { e: '🕹️', naam: 'Aan het spelen', duur: 0, menu: false }
   };

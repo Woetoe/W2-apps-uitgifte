@@ -13,7 +13,7 @@
 
   const GROEPEN = [
     { id: 'feest', em: '🎉', naam: 'Feest', uitleg: 'Met een groep, samen in de kamer' },
-    { id: 'bord', em: '🧠', naam: 'Bord', uitleg: 'Denkspellen, één tegen één' },
+    { id: 'bord', em: '🧠', naam: 'Bord', uitleg: 'Denken en schuiven op een bord' },
     { id: 'kaart', em: '🃏', naam: 'Kaart & dobbel', uitleg: 'Kaarten, stenen en dobbelstenen' },
     { id: 'actie', em: '🕹️', naam: 'Actie', uitleg: 'Snel, tegen elkaar of samen' },
     { id: 'solo', em: '👤', naam: 'Voor jezelf', uitleg: 'Alleen spelen, met levels en records' },
@@ -40,10 +40,12 @@
     dammen: { g: 'bord', s: [1, 2], m: 'pen' },
     halma: { g: 'bord', s: [1, 6], m: 'pen' },
     backgammon: { g: 'bord', s: [1, 2], m: 'pen' },
+    barricade: { g: 'bord', s: [1, 4], m: 'pen' },
     biljart: { g: 'bord', s: [1, 2], m: 'pen' },
     slagveld: { g: 'bord', s: [1, 2], m: 'pn' },
     zeeslag: { g: 'bord', s: [1, 2], m: 'pen' },
 
+    pesten: { g: 'kaart', s: [1, 8], m: 'pen' },
     klaverjassen: { g: 'kaart', s: [1, 4], m: 'pn' },
     tegelrummy: { g: 'kaart', s: [1, 4], m: 'pen' },
     woordbord: { g: 'kaart', s: [1, 4], m: 'pen' },

@@ -78,6 +78,15 @@
       if (p.ruis) ruis(t, p.d, .4, false);
       return p.naam;
     }
+    /** De zweep: twee keer een zoef en dan een droge knal, gelijk met de beweging (KNAL en SLAG in teken-poppetje.js). */
+    function zweep() {
+      for (const k of [.9, 2.4]) {
+        const t = ctx.currentTime + k;
+        toon(260, t - .22, .2, 'sine', .05);
+        ruis(t, .07, 1.1, true); ruis(t, .16, .7, false);
+      }
+      return 'zweep';
+    }
     // één halve tel inplannen
     function plan(t) {
       const S = STIJLEN[stijl]; if (!S) return;
@@ -127,10 +136,10 @@
       wek() { if (aan && stijl) { zorg(); if (!klok) klok = setInterval(tik, 120); } },
       volume(v) { vol = Math.max(0, Math.min(.5, +v || 0)); if (uit) uit.gain.value = aan ? vol : 0; },
       stijl: () => stijl,
-      /** Los geluidje (nu alleen 'scheet'; n = welke van de vijf, anders willekeurig). Geeft de naam terug, of '' als het stil blijft. */
+      /** Los geluidje ('zweep', of 'scheet' met n = welke van de vijf, anders willekeurig). Geeft de naam terug, of '' als het stil blijft. */
       geluid(soort, n) {
-        if (!aan || soort !== 'scheet' || !zorg()) return '';
-        try { return scheet(n == null ? Math.floor(Math.random() * SCHEET.length) : n); } catch (e) { return ''; }
+        if (!aan || (soort !== 'scheet' && soort !== 'zweep') || !zorg()) return '';
+        try { return soort === 'zweep' ? zweep() : scheet(n == null ? Math.floor(Math.random() * SCHEET.length) : n); } catch (e) { return ''; }
       },
       SCHEET: SCHEET.map(x => x.naam)
     };

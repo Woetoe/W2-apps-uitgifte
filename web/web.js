@@ -11,7 +11,7 @@
     var mee = /[?&]mee=([A-HJ-NP-Z2-9]{6})(&|$)/.exec(location.search), spel = (location.pathname.match(/\/([a-z0-9]+)\/(index\.html)?$/) || [])[1];
     if (mee && spel) { localStorage.setItem('w2-lobby', JSON.stringify({ spel: spel, rol: 'join', code: mee[1], multi: !/[?&]twee=1/.test(location.search), at: Date.now() })); localStorage.setItem('w2-inet-join', mee[1]);
       // Groepsspellen wachten op een tik: meteen naar Meedoen, en met een bekende naam ook zoeken.
-      if (spel !== 'pubquiz') addEventListener('load', function () { setTimeout(function () {
+      if (!/^(pubquiz|tvavond|huisscherm)$/.test(spel)) addEventListener('load', function () { setTimeout(function () {
         var knop = function (s) { var b = document.querySelector(s); if (b && b.getBoundingClientRect().width) b.click(); };
         if (!document.querySelector('[data-w2net="code"],.gp-pulse')) knop('[data-a="join"]');
         if ((localStorage.getItem('w2-name') || '').trim()) setTimeout(function () { knop('[data-gp="search"],[data-a="search"]'); }, 400);

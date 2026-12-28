@@ -34,7 +34,7 @@
   const reeksNaam = spel => (ALLEEN.includes(spel) ? 'Op rij gewonnen' : 'Winstreeks tegen de computer');
   const UIT = { w: 'gewonnen', v: 'verloren', g: 'gelijk', o: 'opgegeven' };
   const NAMEN = { backgammon: 'Backgammon', schaken: 'Schaken', halma: 'Chinees dammen', woordbord: 'Woordbord', kronkel: 'Kronkel',
-    tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp',
+    tegelrummy: 'Tegelrummy', klaverjassen: 'Klaverjassen', dammen: 'Dammen', zeeslag: 'Zeeslag', dampoe: 'Dampoe Wars', vijfworp: 'Vijfworp', barricade: 'Barricade', pesten: 'Pesten',
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', biljart: 'Biljart', mijnenveger: 'Mijnenveger',
     patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Aetherium', kroonrijk: 'Kroonrijk', spider: 'Spider', freecell: 'FreeCell', tripeaks: 'TriPeaks', rovers: 'Veertig Rovers', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels',
     slangen: 'Snakemunch', pressure: 'High Pressure', explosie: 'Explosie', infiltrant: 'Infiltrant', legtuit: "Leg 't Uit", tekenen: 'Teken & Raad',

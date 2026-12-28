@@ -70,6 +70,7 @@ function render() {
   app.innerHTML = `
     ${toevoegKaart(ok)}
     ${data.wijnen.length ? statHtml(st) : ''}
+    ${window.TVUitslag ? TVUitslag.kaart(D, 'wijn', esc) : ''}
     ${drinken.length ? `<div class="card acc"><h3>⏳ Op tijd opdrinken</h3><div class="list">${drinken.map(x => `<div class="row" data-w="${esc(x.w.id)}"><div class="ico glas">${glas(x.w.kleur)}</div><div class="grow"><b>${titel(x.w)}</b><span class="sub">${esc(x.tekst)} · ${x.w.kelder.aantal} in de kelder</span></div></div>`).join('')}</div></div>` : ''}
     <div class="seg" id="lijsten">${[['alle', 'Alle'], ['geproefd', 'Geproefd'], ['kelder', 'Kelder'], ['wil', 'Verlanglijst']].map(([id, t]) => lijstKnop(id, t, n)).join('')}</div>
     ${data.wijnen.length ? zoekBalk() : ''}

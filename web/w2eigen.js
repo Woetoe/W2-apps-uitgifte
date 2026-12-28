@@ -12,7 +12,7 @@
   const KEY = 'w2-stat', UIT = 'w2-stat-uit', SESSIE = 'w2-sessie', WEG = 'w2-weg';
   // Mappen die een spel zijn (de rest telt als onderdeel). Een test houdt dit gelijk aan de Spellen-tegels.
   const SPELLEN = ['backgammon', 'schaken', 'halma', 'woordbord', 'kronkel', 'tegelrummy', 'legtuit', 'vingerspel', 'klaverjassen', 'dammen',
-    'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
+    'zeeslag', 'dampoe', 'pressure', 'kunstkamer', 'wereldprik', 'dagwoord', 'vijfworp', 'barricade', 'pesten', 'kudde', 'werelden', 'slangen', 'tegeltje', 'tekenen',
     'weerwolven', 'slagveld', 'wistjedat', 'raadwoord', 'kasteel', 'artis', 'schuiver', 'mijnenveger', 'patience', 'sudoku', 'moordoku', 'molrat', 'biljart', 'ontsnap', 'pubquiz', 'legioen', 'bolwerk', 'retro', 'explosie', 'infiltrant', 'hofkaarten', 'kroonrijk', 'spider', 'freecell', 'tripeaks', 'rovers', 'raadhit', 'jaarband', 'kogels', 'vrijetrap', 'duel'];
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { W2.stil(e, 'opslaan'); } } };

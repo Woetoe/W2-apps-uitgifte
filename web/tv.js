@@ -4,7 +4,7 @@
    - controllers (PS5, Xbox …), twee tegelijk. In spellen met toetsen (TOETSEN) zijn stick en kruis de pijltjes en is ✕ de
      actieknop; controller 2 bestuurt speler 2 waar dat kan. Overal anders beweegt de linkerstick een aanwijzer en is ✕
      een vinger: tikken, vasthouden en slepen. Kruis = van knop naar knop, ○ en Options = Terug, L2/R2 en L1/R1 = scrollen,
-     rechterstick = altijd de aanwijzer;
+     rechterstick = altijd de aanwijzer. In het kasteel loop je met de linkerstick en doet ✕ iets met wat naast je staat;
    - zonder controller: houd OK even vast, dan bewegen de pijltjes de aanwijzer;
    - W2TV.terug() wordt door de tv-app (tv/) aangeroepen bij de knop Terug. false = de app mag dicht. */
 (function () {
@@ -13,7 +13,10 @@
   const WEB = 'https://woetoe.github.io/W2-apps-uitgifte/web/';
   const KIES = 'button,a[href],input,select,textarea,[role=button],[tabindex="0"]';
   // Van boven naar beneden: ligt er een blad open, dan kies je alleen daarin.
-  const LAGEN = ['.w2n-back', '.scrim', '.blad', '#laag'];
+  const LAGEN = ['.w2n-back', '.scrim', '.scrim~.sheet', '.blad', '#laag'];
+  // Deze namen dienen soms ook voor iets gewoons op de pagina: ze tellen alleen als ze het hele scherm bedekken.
+  const VOL = '.overlay,.onderblad,.uitslag,.cover,.full,.feest,.fs,.vol,.welkom,.rit';
+  const bedekt = el => { const r = el.getBoundingClientRect(); return getComputedStyle(el).position === 'fixed' && r.width > innerWidth * 0.9 && r.height > innerHeight * 0.9; };
   const APP = window.W2TVApp || null;   // de tv-app: maakt van de aanwijzer echte vingertikken
   // vanzelf: de knop is niet door de kijker gekozen; komt er een hoofdknop bij ("Beginnen"), dan springt de keuze daarheen
   let vorige = null, plan = 0, vanzelf = false;
@@ -42,7 +45,7 @@
      Per spel: het bord (een kind van .wrap) en zijn breedte op een scherm van 540 hoog. */
   const BORDEN = {
     schaken: ['.boardwrap', 450], dammen: ['.boardwrap', 450], backgammon: ['.case', 342], halma: ['#board', 510], zeeslag: ['.sea', 450], slagveld: ['.board', 450], woordbord: ['.boardbox', 450],
-    sudoku: ['.raster', 474], moordoku: ['.plan', 474], mijnenveger: ['.veld', 474], tegeltje: ['.bord', 550], legioen: ['#route', 600], werelden: ['.blad', 590], schuiver: ['.kastje', 424], klaverjassen: ['.table', 560], slangen: ['#kuil', 590], vijfworp: ['.sc', 470]
+    sudoku: ['.raster', 474], moordoku: ['.plan', 474], mijnenveger: ['.veld', 474], tegeltje: ['.bord', 550], legioen: ['#route', 600], werelden: ['.blad', 590], schuiver: ['.kastje', 424], klaverjassen: ['.table', 560], slangen: ['#kuil', 590], vijfworp: ['.sc', 470], barricade: ['.bordvak', 360], pesten: ['.table', 420]
   };
   const bordVan = BORDEN[(location.pathname.match(/\/([a-z0-9]+)\/(?:index\.html)?$/) || [])[1]];
   if (bordVan) {
@@ -55,6 +58,7 @@
   const zichtbaar = el => { const r = el.getBoundingClientRect(); return !el.disabled && r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]'); };
   function laag() {
     for (const s of LAGEN) for (const el of [...document.querySelectorAll(s)].reverse()) if ([...el.querySelectorAll(KIES)].some(zichtbaar)) return el;
+    for (const el of [...document.querySelectorAll(VOL)].reverse()) if (bedekt(el) && [...el.querySelectorAll(KIES)].some(zichtbaar)) return el;
     return document.body;
   }
   const knoppen = () => [...laag().querySelectorAll(KIES)].filter(zichtbaar);
@@ -72,9 +76,15 @@
     dampoe: { loopt: () => zicht('game'), een: ['Enter', ''], twee: ['e', ''] },
     pressure: { loopt: () => zicht('game'), een: [' ', ''] },
     duel: { loopt: () => { const c = document.getElementById('cv'); return !!c && c.dataset.spel !== 'ijshockey'; }, een: [' ', 'ArrowUp'], twee: ['', ''] },
-    kunstkamer: { loopt: () => zicht('play') && kunst(), een: [' ', ''] }
+    kunstkamer: { loopt: () => zicht('play') && kunst(), een: [' ', ''] },
+    kasteelkeuken: { loopt: () => !!(window.keukenLoopt && window.keukenLoopt()), een: ['Enter', ''], twee: ['e', ''] },
+    // hoffeest: tot vier controllers, elk los naar de pagina (ook half ingedrukte sticks)
+    hoffeest: { loopt: () => !!(window.hoffeestLoopt && window.hoffeestLoopt()), los: (nr, i) => window.hoffeestPad(nr, i) }
   };
   /** Speelt er een spel met toetsen zonder open blad, dan zijn de pijltjes van het spel. */
+  /** Rondlopen met de linkerstick (kasteel): de pagina zet daarvoor zelf W2Loop neer. */
+  const loper = () => (window.W2Loop && laag() === document.body ? window.W2Loop : null);
+  let loopt = false;
   const spelBezig = () => { const t = TOETSEN[MAP]; return !!t && t.loopt() && laag() === document.body; };
 
   const TERUGKNOP = el => el.matches('.back,#back,[data-a=exit],[data-a=terug],[data-a=home],[aria-label=Terug],[aria-label=Menu]') || !!el.closest('.top') || /^(opgeven|stoppen|zet terug|ranglijst)/i.test(el.textContent.trim());
@@ -89,7 +99,8 @@
   function herstel() {
     plan = 0;
     if (wijs.aan) return;
-    if (spelBezig()) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return; }
+    if (loopt && !loper()) loopt = false;
+    if (loopt || spelBezig()) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return; }
     const l = knoppen(), nu = document.activeElement;
     const hoofd = l.find(el => el.matches('[data-tv-eerst]')) || l.find(el => el.matches('.btn:not(.quiet)'));
     if (!l.length || (l.includes(nu) && !(vanzelf && hoofd))) return;
@@ -203,10 +214,18 @@
   function lees(p, nr, dt, t) {
     const m = pads[p.index] = pads[p.index] || { was: [], toets: new Set(), herhaal: 0 };
     const in_ = i => !!(p.buttons[i] && p.buttons[i].pressed), net = i => in_(i) && !m.was[i], af = i => !in_(i) && m.was[i];
-    const lx = dood(p.axes[0]), ly = dood(p.axes[1]), rx = dood(p.axes[2]), ry = dood(p.axes[3]), spel = spelBezig(), cf = TOETSEN[MAP];
+    const lx = dood(p.axes[0]), ly = dood(p.axes[1]), rx = dood(p.axes[2]), ry = dood(p.axes[3]), spel = spelBezig(), cf = TOETSEN[MAP], wandel = !wijs.neer && loper();
     if (m.eerste === undefined) { m.eerste = false; m.was = p.buttons.map(b => b.pressed); return; }   // wat bij het openen nog ingedrukt was telt niet
     if (net(1) || net(9)) { houd(m, new Set()); achteruit(); m.was = p.buttons.map(b => b.pressed); return; }
-    const wx = spel ? rx : lx || rx, wy = spel ? ry : ly || ry;
+    if (spel && cf.los) {
+      if (wijs.aan) wijsAan(false);
+      houd(m, new Set()); cf.los(nr, { x: in_(15) - in_(14) || lx, y: in_(13) - in_(12) || ly, a: in_(0) }); m.was = p.buttons.map(b => b.pressed); return;
+    }
+    if (wandel && (lx || ly)) {
+      if (!loopt || wijs.aan) { loopt = true; if (wijs.aan) wijsAan(false); herstel(); }
+      if (t > m.herhaal) { m.herhaal = t + 120; wandel.stap(lx, ly); }
+    }
+    const wx = spel || wandel ? rx : lx || rx, wy = spel || wandel ? ry : ly || ry;
     if (wx || wy) schuif(wx * Math.abs(wx) * 0.85 * dt, wy * Math.abs(wy) * 0.85 * dt);
     if (spel && (lx || ly || in_(12) || in_(13) || in_(14) || in_(15)) && wijs.aan && !wijs.neer) wijsAan(false);
     if (spel && !wijs.aan) {
@@ -218,9 +237,9 @@
       houd(m, n);
     } else {
       houd(m, new Set());
-      if (wijs.aan) { if (net(0)) tik(0); if (af(0) && wijs.neer) tik(1); } else if (net(0)) druk();
+      if (wijs.aan) { if (net(0)) tik(0); if (af(0) && wijs.neer) tik(1); } else if (net(0)) { if (loopt && wandel) wandel.doe(); else druk(); }
       const r = in_(12) ? [0, -1] : in_(13) ? [0, 1] : in_(14) ? [-1, 0] : in_(15) ? [1, 0] : null;
-      if (r) { const eerst = [12, 13, 14, 15].some(net); if (eerst || t > m.herhaal) { m.herhaal = t + (eerst ? 380 : 120); if (wijs.aan && !wijs.neer) wijsAan(false); loop(r[0], r[1]); } }
+      if (r) { loopt = false; const eerst = [12, 13, 14, 15].some(net); if (eerst || t > m.herhaal) { m.herhaal = t + (eerst ? 380 : 120); if (wijs.aan && !wijs.neer) wijsAan(false); loop(r[0], r[1]); } }
       const s = (p.buttons[7] ? p.buttons[7].value : 0) - (p.buttons[6] ? p.buttons[6].value : 0); if (Math.abs(s) > 0.1) scroll(s * dt * 1.1);
       if (net(5)) scroll(innerHeight * 0.8); if (net(4)) scroll(-innerHeight * 0.8);
     }
@@ -258,7 +277,7 @@
 
   /** Wachtkamer van een spel met telefoons: code en QR rechts in beeld (de Pubquiz heeft een eigen scherm). */
   function meedoen() {
-    const N = window.W2 && window.W2.net, code = MAP && MAP !== 'pubquiz' && N && N.code && document.querySelector('[data-w2net="code"]') ? N.code() : '', el = document.getElementById('tv-mee');
+    const N = window.W2 && window.W2.net, code = MAP && !/^(pubquiz|tvavond|huisscherm)$/.test(MAP) && N && N.code && document.querySelector('[data-w2net="code"]') ? N.code() : '', el = document.getElementById('tv-mee');
     document.documentElement.classList.toggle('tv-mee', !!code);
     if (!code) { if (el) el.remove(); return; }
     if (el && el.dataset.c === code) return;

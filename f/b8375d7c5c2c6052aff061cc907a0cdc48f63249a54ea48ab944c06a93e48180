@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Barricade</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2game.css">
+<link rel="stylesheet" href="../w2tafel.css">
+<style>
+/* Barricade: een kasteelhelling in de schemering. Zandstenen treden, houten hekken met ijzerbeslag, en bovenaan de kroon. */
+:root{
+  --room:#1a1626; --room-2:#262036; --panel:#322a47; --line:#4b4066;
+  --steen:#e6d6b4; --steen-r:#a98f63; --pad:#6d5a45; --wal:#3a2f4c; --hout:#8a4b22; --ijzer:#2a1a10; --goud:#ffcf4a;
+  --accent:#ffcf4a; --accent-ink:#2a1c00; --text:#f7f1e3; --muted:#b5a9c9; --good:#6fd68c; --warn:#ff8a6b;
+  color-scheme:dark;
+}
+.bordvak{background:linear-gradient(#4a3a63,var(--wal) 45%,#2c243d);border:2px solid #5d4d7c;border-radius:20px;padding:6px 4px 4px;box-shadow:0 12px 28px #0008}
+.bordvak svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}   /* onder het bord, zodat de kroon in beeld blijft */
+.vakje{fill:var(--steen);stroke:var(--steen-r);stroke-width:.07}
+.onder .vakje{fill:#cdbb95}
+.tik{fill:transparent;cursor:pointer}
+g[role=button]:focus{outline:none}g[role=button]:focus .tik{stroke:#fff;stroke-width:.1}
+.doel{fill:none;stroke:var(--goud);stroke-width:.13;animation:puls 1s ease-in-out infinite}
+.doel.raak{stroke:#ff5a4d}
+.leg{fill:var(--hout);opacity:.55;animation:puls 1.2s ease-in-out infinite}
+.mag .ring{stroke:#fff;stroke-width:.12;animation:puls 1s ease-in-out infinite}
+.gekozen .ring{stroke:var(--goud);stroke-width:.17;animation:none}
+@keyframes puls{50%{opacity:.35}}
+.huisnaam{font:700 .52px "Figtree",system-ui,sans-serif;fill:var(--text);text-anchor:middle}
+.gooi{display:flex;align-items:center;gap:14px;min-height:72px}
+.steen{width:64px;height:64px;flex:none}
+.steen.rol{animation:rol .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes rol{0%{transform:translateY(-22px) rotate(-220deg) scale(.8)}65%{transform:translateY(3px) rotate(18deg)}100%{transform:none}}
+.gooi .zeg{flex:1;min-width:0;font-weight:700;line-height:1.25}
+.gooi .zeg small{display:block;font-weight:500;color:var(--muted);font-size:14px}
+.gooi .btn{flex:1.2;font-size:19px;min-height:64px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../inet.js"></script>
+<script src="../inet-ronde.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../spelhulp.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="../w2groep.js"></script>
+<script src="../w2beurt.js"></script>
+<script src="../w2tafel.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

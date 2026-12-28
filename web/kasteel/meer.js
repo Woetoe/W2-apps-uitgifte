@@ -532,9 +532,10 @@
       if (d && d.duur) setTimeout(() => { if (S.emote && S.emote.id === id && Date.now() - S.emote.at >= d.duur * 1000 - 50) { S.emote = null; ctx.ikBijwerken(); ctx.zegWaar(); } }, d.duur * 1000);
     },
     emoteBlad(kern) {
-      const { esc, U, W, zetEmote } = kern;
-      const html = `<div class="waren" style="grid-template-columns:repeat(4,1fr)">${Object.entries(W.EMOTE).filter(([, d]) => d.menu !== false).map(([id, d]) => `<button class="waar" type="button" data-e="${id}" style="cursor:pointer;color:var(--text)"><div style="font-size:34px">${d.e}</div><small>${esc(d.naam)}</small></button>`).join('')}</div>
-        <p class="muted small" style="margin:0">Iedereen in de zaal ziet het (en hoort een scheetje, als zijn geluid aan staat). Dansen, zitten en slapen duren tot je weer gaat lopen.</p>`;
+      const { esc, T, U, W, zetEmote } = kern;
+      const ik = T.ik(), bij = new Set(String((ik && ik.z) || '').split(','));
+      const html = `<div class="waren" style="grid-template-columns:repeat(4,1fr)">${Object.entries(W.EMOTE).filter(([, d]) => d.menu !== false && (!d.spul || bij.has(d.spul))).map(([id, d]) => `<button class="waar" type="button" data-e="${id}" style="cursor:pointer;color:var(--text)"><div style="font-size:34px">${d.e}</div><small>${esc(d.naam)}</small></button>`).join('')}</div>
+        <p class="muted small" style="margin:0">Iedereen in de zaal ziet het (en hoort een scheetje${bij.has('zweep') ? ' of je zweep' : ''}, als zijn geluid aan staat). Dansen, zitten en slapen duren tot je weer gaat lopen.</p>`;
       const b = U.sheet('😀 Doe iets', html, [{ label: 'Sluiten', value: null, kind: 'q' }]);
       b.el.addEventListener('click', e => { const k = e.target.closest('[data-e]'); if (!k) return; b.close(); zetEmote(k.dataset.e); });
     },

@@ -38,10 +38,67 @@
     if (em.id === 'zwaai') { ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.save(); ctx.translate(sx + 11, voet - 34); ctx.rotate(-2.6 + zw / 20); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); }
     else for (const k of [-1, 1]) { ctx.save(); ctx.translate(sx + k * 11, voet - 34); ctx.rotate(k * (em.id === 'klap' ? 2.4 + zw / 30 : 2.7 + zw / 15)); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.restore(); }
   }
+  /** Alleen de achterste arm, langs het lijf. */
+  function armAchter(ctx, { huid, r, sx, voet }) { const ax = sx - r * 11; ctx.fillRect(ax - 2.5, voet - 34, 5, 15); ctx.fillStyle = huid; ctx.fillRect(ax - 2.5, voet - 20, 5, 4); }
   function armenLangsLijf(ctx, z) {
     const { huid, loop, sx, voet } = z;
     ctx.fillRect(sx - 14, voet - 34 - loop, 5, 15); ctx.fillRect(sx + 9, voet - 34 + loop, 5, 15);
     ctx.fillStyle = huid; ctx.fillRect(sx - 14, voet - 20 - loop, 5, 4); ctx.fillRect(sx + 9, voet - 20 + loop, 5, 4);
+  }
+
+  // ---------------- zweep
+  // Eén slag duurt SLAG seconden (twee per emote), de knal valt op KNAL. Het geluid (muziek.js) heeft dezelfde tijden.
+  const SLAG = 1.5, KNAL = .9;
+  /** Stand van de zweep op t seconden: arm = hoek (0 = hangt, 1 = recht vooruit, 2 = omhoog), uit = 0 (achter je) tot 1 (gestrekt), knal = 0 tot 1. */
+  function zweepStand(t) {
+    const f = t % SLAG, haal = Math.min(1, f / .6), sla = Math.max(0, Math.min(1, (f - .7) / (KNAL - .7))), terug = Math.max(0, Math.min(1, (f - 1.15) / (SLAG - 1.15)));
+    return { arm: (haal * 1.8 - sla * .8) * (1 - terug), uit: sla * (1 - terug), haal: haal * (1 - terug), knal: f >= KNAL && f < KNAL + .25 ? 1 - (f - KNAL) / .25 : 0 };
+  }
+  /** Het leer: een kromme van dik naar dun, met een los puntje. */
+  function leer(ctx, p) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#3b2110'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[2], p[3], p[4], p[5], p[6], p[7]); ctx.stroke();
+    ctx.strokeStyle = '#9a5b2c'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[2], p[3], p[4], p[5], p[6], p[7]); ctx.stroke();
+    ctx.restore();
+  }
+  /** Opgerold in je hand als je loopt of staat. */
+  function zweepRol(ctx, x, y) {
+    ctx.save();
+    for (const [kl, d] of [['#3b2110', 3.2], ['#9a5b2c', 1.6]]) { ctx.strokeStyle = kl; ctx.lineWidth = d; ctx.beginPath(); ctx.ellipse(x, y + 7, 6, 8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + 1.5, y + 8, 4, 6, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = '#3b2110'; ctx.fillRect(x - 2, y - 9, 4, 11); ctx.fillStyle = '#f2c230'; ctx.fillRect(x - 2.5, y - 10, 5, 2.5);
+    ctx.restore();
+  }
+  /** Plaatje van de zweep voor de winkel en je spullen (data-URL, één keer gemaakt per maat). */
+  const plaatjes = new Map();
+  function zweepPlaatje(px) {
+    if (!plaatjes.has(px)) {
+      const cv = root.document.createElement('canvas'); cv.width = cv.height = px * 2;
+      const x = cv.getContext('2d'); x.scale(px / 18, px / 18); zweepRol(x, 17, 14);
+      try { plaatjes.set(px, cv.toDataURL('image/png')); } catch (e) { plaatjes.set(px, ''); }
+    }
+    return plaatjes.get(px);
+  }
+  /** Arm en zweep tijdens het knallen: ophalen, slaan, knal vooruit in de lucht. */
+  function zweepSlag(ctx, z) {
+    const { em, huid, kk, r, sx, voet } = z, st = zweepStand(em.t);
+    const a = st.arm * Math.PI / 2, ox = sx + r * 11, oy = voet - 33;
+    const hx = ox + r * Math.sin(a) * 16, hy = oy + Math.cos(a) * 16;
+    const m = (van, tot) => van + (tot - van) * st.uit, h = st.haal;
+    // punt: van slap langs je been, via achter je hoofd, naar gestrekt voor je
+    const px = m(hx - r * 46 * h, sx + r * 74), py = m(hy + 18 - 10 * h, voet - 36);
+    leer(ctx, [hx, hy, m(hx - r * 12 * h, hx + r * 16), m(hy - 26 * h + 6, hy - 10), m(hx - r * 40 * h, hx + r * 32), m(hy - 22 * h + 12, hy + 6), px, py]);
+    ctx.save(); ctx.translate(ox, oy); ctx.rotate(-r * a); ctx.fillStyle = tint(kk, -.15); ctx.fillRect(-2.5, 0, 5, 15); ctx.fillStyle = huid; ctx.fillRect(-2.5, 13, 5, 4); ctx.fillStyle = '#3b2110'; ctx.fillRect(-2, 16, 4, 8); ctx.restore();
+    if (st.knal) {
+      ctx.save(); ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 2; ctx.globalAlpha = st.knal; ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, d = 5 + (1 - st.knal) * 6; ctx.moveTo(px + Math.cos(w) * d, py + Math.sin(w) * d); ctx.lineTo(px + Math.cos(w) * (d + 6), py + Math.sin(w) * (d + 6)); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+  /** Boven je hoofd: "KNAL!" vlak na elke klap. */
+  function zweepTekst(ctx, { em, r, sx, top }) {
+    const f = em.t % SLAG; if (f < KNAL) return;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - (f - KNAL) / (SLAG - KNAL)); ctx.font = '900 13px Figtree, system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(13,8,32,.9)'; ctx.fillStyle = '#ffd23f';
+    ctx.strokeText('KNAL!', sx + r * 46, top + 14); ctx.fillText('KNAL!', sx + r * 46, top + 14); ctx.restore();
   }
 
   // ---------------- emote boven het hoofd
@@ -58,7 +115,7 @@
     ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(sx - w / 2, y - 10, w, 16, 8); else ctx.rect(sx - w / 2, y - 10, w, 16); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffd23f'; ctx.fillText(t, sx, y - 2);
   }
-  const EMOTE_TEKEN = new Map([['slaap', slaapZ], ['hart', opstijgen], ['kus', opstijgen], ['klap', opstijgen], ['scheet', scheetje], ['speel', speelBordje]]);
+  const EMOTE_TEKEN = new Map([['slaap', slaapZ], ['hart', opstijgen], ['kus', opstijgen], ['klap', opstijgen], ['scheet', scheetje], ['speel', speelBordje], ['zweep', zweepTekst]]);
   /** Het teken van de emote naast je hoofd (na het shotje: 🥴). */
   function emoteTeken(ctx, z) {
     const { em, sx, top } = z;
@@ -162,18 +219,21 @@
       ctx.fillStyle = tint(kk, -.15);
       if (id === 'boks' || (id === 'shot' && em.t < 2.4)) armStoot(ctx, z);
       else if (id === 'zwaai' || id === 'dans' || id === 'klap') armenOp(ctx, z);
+      else if (id === 'zweep') armAchter(ctx, z);   // de voorste arm hoort bij de zweep (in de hand)
       else armenLangsLijf(ctx, z);
       return {  };
     },
       // in de hand
     poppetjeInDeHand(cs, z) {
       const { ctx } = cs;
-      const { loop, r, spul, sx, voet } = z;
+      const { em, loop, r, spul, sx, voet } = z;
       const hand = r > 0 ? [sx + 11, voet - 18 + loop] : [sx - 11, voet - 18 - loop];
       if (spul.has('zwaard')) { ctx.fillStyle = '#dfe6ee'; ctx.fillRect(hand[0] - 1.5, hand[1] - 26, 3, 24); ctx.fillStyle = '#f2c230'; ctx.fillRect(hand[0] - 5, hand[1] - 3, 10, 3); }
       if (spul.has('toverstaf')) { ctx.fillStyle = '#5c3a1e'; ctx.fillRect(hand[0] - 1, hand[1] - 18, 2, 18); ctx.fillStyle = '#fff6a0'; ctx.beginPath(); ctx.arc(hand[0], hand[1] - 19, 3 + Math.sin(performance.now() / 200), 0, 7); ctx.fill(); }
       if (spul.has('paraplu')) { ctx.strokeStyle = '#333'; ctx.beginPath(); ctx.moveTo(hand[0], hand[1]); ctx.lineTo(hand[0], hand[1] - 50); ctx.stroke(); ctx.fillStyle = '#3c78c8'; ctx.beginPath(); ctx.arc(hand[0], hand[1] - 50, 20, Math.PI, 0); ctx.fill(); }
       if (spul.has('ballon')) { const bx = hand[0] + 6, by = hand[1] - 66 + Math.sin(performance.now() / 500) * 3; ctx.strokeStyle = '#ddd'; ctx.beginPath(); ctx.moveTo(hand[0], hand[1]); ctx.lineTo(bx, by + 10); ctx.stroke(); ctx.fillStyle = '#ff4fa3'; ctx.beginPath(); ctx.ellipse(bx, by, 9, 11, 0, 0, 7); ctx.fill(); }
+      if (em && em.id === 'zweep') zweepSlag(ctx, z);
+      else if (spul.has('zweep')) zweepRol(ctx, hand[0], hand[1]);
       if (spul.has('schild')) { const ox = r > 0 ? sx - 15 : sx + 15; ctx.fillStyle = '#3c78c8'; ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox - 7, voet - 34); ctx.lineTo(ox + 7, voet - 34); ctx.lineTo(ox + 7, voet - 24); ctx.lineTo(ox, voet - 16); ctx.lineTo(ox - 7, voet - 24); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       return {  };
     },
@@ -235,7 +295,7 @@
       // armen: bij zwaaien, dansen en klappen omhoog
       poppetjeArmenBijZwaaien({ em, huid, kk, loop, r, sx, voet });
       // in de hand
-      poppetjeInDeHand({ loop, r, spul, sx, voet });
+      poppetjeInDeHand({ em, huid, kk, loop, r, spul, sx, voet });
       // hoofd = de avatar (gezicht zit in het plaatje op 50,57 met straal 29 van 100)
       const { top } = poppetjeHoofdDeAvatar({ huid, r, s, spul, sx, voet });
       // emote boven het hoofd
@@ -246,4 +306,6 @@
   };
 
   root.W2KasteelPoppetje = function (t) { tint = t; return POPPETJE; };
+  root.W2KasteelPoppetje.zweepStand = zweepStand;
+  root.W2KasteelPoppetje.zweepPlaatje = zweepPlaatje;
 })(typeof window !== 'undefined' ? window : globalThis);

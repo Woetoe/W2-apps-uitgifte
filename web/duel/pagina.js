@@ -240,7 +240,7 @@
   function open() {
     view = 'spel'; clearTimeout(wacht);
     app.innerHTML = `<div class="spel"><div class="boven"><div class="sp" id="sp0"></div><div class="sp" id="sp1"></div><button class="kn" data-a="menu" aria-label="Menu">☰</button></div>
-      <div class="podium"><canvas id="cv"></canvas><div class="over" id="over"></div></div>
+      <div class="podium"><canvas id="cv" data-spel="${R.spel}"></canvas><div class="over" id="over"></div></div>
       ${R.spel === 'blokken' ? '<div class="tast">' + [['l', '◀', 'links'], ['r', '▶', 'rechts'], ['a', '⟳', 'draai'], ['d', '▼', 'sneller'], ['b', '⤓', 'val']].map(([k, t, n]) => `<button data-t="${k}" aria-label="${n}">${t}<small>${n}</small></button>`).join('') + '</div>' : ''}</div><div id="blad"></div>`;
     maat(); beginRonde(); vingers(); hud(); toonBlad(); if (window.W2) W2.awake(true);
     cancelAnimationFrame(raf); vorigT = performance.now(); raf = requestAnimationFrame(lus); if (R.fase !== 'speel') naPunt();

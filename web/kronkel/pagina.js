@@ -285,6 +285,16 @@ pointers.set(e.pointerId, +b.dataset.dir); ptrUpdate();
 app.addEventListener('contextmenu', e => { if (e.target.closest('[data-dir]')) e.preventDefault(); });
 const keyDirs = { ArrowLeft: -1, ArrowRight: 1, a: -1, d: 1, A: -1, D: 1 };
 const keysDown = new Set();
+// Op de tv sturen controller 1 (pijltjes) en 2 (a en d) elk hun eigen slang.
+const tvNeer = new Set(), TV_TOETS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], a: [1, -1], d: [1, 1] };
+function tvStuur(e, neer) {
+  const t = TV_TOETS[e.key]; if (!window.W2TV || !t || view !== 'game' || role !== 'host' || !G || !sim) return;
+  if (neer) tvNeer.add(e.key); else tvNeer.delete(e.key);
+  const i = G.players.findIndex(p => p.tok === 'tv-' + t[0]); if (i < 0) return;
+  let d = 0; for (const k of tvNeer) if (TV_TOETS[k][0] === t[0]) d += TV_TOETS[k][1];
+  sim.setInput(i, d); e.preventDefault();
+}
+window.addEventListener('keydown', e => tvStuur(e, true)); window.addEventListener('keyup', e => tvStuur(e, false));
 window.addEventListener('keydown', e => {
 if (!(e.key in keyDirs) || view !== 'game' || e.target.tagName === 'INPUT') return;
 keysDown.add(e.key); input.keys = [...keysDown].reduce((a, k) => a + keyDirs[k], 0); pushInput(); e.preventDefault();
@@ -351,9 +361,10 @@ return `<div class="field"><label class="label" for="nm">Jouw naam</label><input
 }
 function plRow(p, i, editable) {
 const col = COLORS[i % 8];
-const tag = p.tok === TOK ? 'Jij' : p.kind === 'cpu' ? 'Computer' : i === 0 ? 'Maakt het spel' : 'Telefoon';
+const tag = p.tok === TOK ? 'Jij' : /^tv-/.test(p.tok || '') ? 'Op de tv' : p.kind === 'cpu' ? 'Computer' : i === 0 ? 'Maakt het spel' : 'Telefoon';
 let acts = '';
-if (editable && p.kind === 'cpu') acts = `<button class="pill" data-a="botlevel" data-i="${i}">${LEVEL_NAME[p.level]}</button><button class="xbtn" data-a="botdel" data-i="${i}" aria-label="Computer weghalen">${IC.x}</button>`;
+if (editable && /^tv-/.test(p.tok || '')) acts = `<button class="xbtn" data-a="botdel" data-i="${i}" aria-label="${esc(p.name)} weghalen">${IC.x}</button>`;
+else if (editable && p.kind === 'cpu') acts = `<button class="pill" data-a="botlevel" data-i="${i}">${LEVEL_NAME[p.level]}</button><button class="xbtn" data-a="botdel" data-i="${i}" aria-label="Computer weghalen">${IC.x}</button>`;
 else if (p.kind === 'cpu') acts = `<span class="note">${LEVEL_NAME[p.level]}</span>`;
 return `<div class="pl"><span class="dot" style="background:${col};color:${col}"></span><span class="nm">${esc(p.name)}<small>${CNAMES[i % 8]} · ${tag}</small></span><span class="acts">${acts}</span></div>`;
 }
@@ -379,6 +390,7 @@ return `<div class="wrap">
     <div class="field"><div class="label">Spelers <small>${n} van ${MAXP}</small></div>
       <div class="players">${L.players.map((p, i) => plRow(p, i, true)).join('')}</div>
       ${n < MAXP ? `<button class="btn quiet" data-a="botadd">+ Computer</button>` : ''}
+      ${window.W2TV && n < MAXP ? [0, 1].filter(i => !L.players.some(p => p.tok === 'tv-' + i)).map(i => `<button class="btn quiet" data-a="tvspeler" data-i="${i}">+ Controller ${i + 1}</button>`).join('') : ''}
     </div>
     <div class="field"><div class="label">Rand van het veld</div>
       <div class="seg"><button data-a="walls" data-v="deadly" aria-pressed="${L.walls === 'deadly'}">Dodelijk</button><button data-a="walls" data-v="wrap" aria-pressed="${L.walls === 'wrap'}">Doorlopen</button></div>
@@ -550,6 +562,8 @@ const KNOP = Object.assign(window.W2Spel.arcadeKnoppen({ ui, net, naar: v => { v
     if (L.players.length < MAXP) { const c = L.players.filter(p => p.kind === 'cpu').length; L.players.push({ name: 'Computer ' + (c + 1), kind: 'cpu', level: S.botLevel }); renumberBots(); lobbyChanged(); }
     return [];
   },
+  /** Tv: een speler met een controller erbij (0 = pijltjes, 1 = tweede controller). */
+  tvspeler({ el }) { const nr = +el.dataset.i; if (L.players.length < MAXP) { L.players.unshift({ name: 'Controller ' + (nr + 1), kind: 'human', tok: 'tv-' + nr, ep: null }); lobbyChanged(); } return []; },
   botdel({ el }) { L.players.splice(+el.dataset.i, 1); renumberBots(); lobbyChanged(); return []; },
   botlevel({ el }) {
     const p = L.players[+el.dataset.i];

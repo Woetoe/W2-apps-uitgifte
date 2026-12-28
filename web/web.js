@@ -6,6 +6,18 @@
 (function () {
   window.W2WEB = 1;
   var here = document.currentScript && document.currentScript.src;
+  // QR-code van de tv gescand (?mee=CODE, &twee=1 bij een spel voor twee): een kaartje waarmee het spel zelf verbindt (w2.js, lobbyTicket).
+  try {
+    var mee = /[?&]mee=([A-HJ-NP-Z2-9]{6})(&|$)/.exec(location.search), spel = (location.pathname.match(/\/([a-z0-9]+)\/(index\.html)?$/) || [])[1];
+    if (mee && spel) { localStorage.setItem('w2-lobby', JSON.stringify({ spel: spel, rol: 'join', code: mee[1], multi: !/[?&]twee=1/.test(location.search), at: Date.now() })); localStorage.setItem('w2-inet-join', mee[1]);
+      // Groepsspellen wachten op een tik: meteen naar Meedoen, en met een bekende naam ook zoeken.
+      if (spel !== 'pubquiz') addEventListener('load', function () { setTimeout(function () {
+        var knop = function (s) { var b = document.querySelector(s); if (b && b.getBoundingClientRect().width) b.click(); };
+        if (!document.querySelector('[data-w2net="code"],.gp-pulse')) knop('[data-a="join"]');
+        if ((localStorage.getItem('w2-name') || '').trim()) setTimeout(function () { knop('[data-gp="search"],[data-a="search"]'); }, 400);
+      }, 1900); });
+    }
+  } catch (e) { /* zonder opslag typ je de code zelf */ }
   // Geopend vanaf tv.html (de tv-app): bediening met de afstandsbediening erbij, nog vóór het spel zelf begint.
   try { if (here && sessionStorage.getItem('w2-tv') === '1') document.write('<script src="' + new URL('tv.js', here).href + '"><\/script>'); } catch (e) { /* geen opslag: gewone webversie */ }
   if ('serviceWorker' in navigator && here) {

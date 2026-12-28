@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>W2 op tv</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../w2ui.css">
+<style>
+:root{--acc:#ff8fd0;--acc-ink:#3b0f2c}
+.code{font:800 30px/1.2 var(--f-display);letter-spacing:.1em;text-align:center;text-transform:uppercase;width:100%}
+ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<div class="top"><a class="ib" id="back" href="../index.html" aria-label="Terug"></a><h1>W2 op tv</h1></div>
+<main class="page" id="app"></main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../w2data.js"></script>
+<script src="../w2ui.js"></script>
+<script src="../account.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

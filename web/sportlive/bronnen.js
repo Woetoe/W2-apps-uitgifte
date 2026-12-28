@@ -1,7 +1,7 @@
 /* Sport live — waar de standen vandaan komen. Elke bron is openbaar en zonder sleutel; er gaat niets van de gebruiker mee.
-   Voetbal en F1-volgorde: ESPN. Judo: IJF. Darts: Wikipedia. F1: Jolpica. Schaatsen: de ISU laat webpagina's niet toe,
-   daarom staat daar een knop naar hun eigen site. Gebruikt S (instellingen), kiesComp (keuzeknoppen) en schemaHtml uit pagina.js. */
-/* global S, kiesComp, schemaHtml */
+   Voetbal en F1-volgorde: ESPN. Judo: IJF. Darts: Wikipedia. F1: Jolpica. Schaatsen: Nederlandse Wikipedia
+   (podium per afstand) en NOS (koppen). Gebruikt S (instellingen), kiesComp (keuzeknoppen) en schemaHtml uit pagina.js. */
+/* global S, kiesComp, schemaHtml, W2, W2Schaats */
 'use strict';
 const {esc,nl,bekerRonde,dartsLees,f1stat}=window.W2Sport;
 const dag=t=>new Date(t).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -83,8 +83,43 @@ async function voetbal(){
   return{titel:mis.length?'Niet gelukt: '+mis.join(', '):'',live,groepen};
 }
 
+/* Schaatsen: podium per afstand uit de Nederlandse Wikipedia (vrijwilligers zetten het er tijdens het toernooi op) en in de
+   app de koppen van NOS Schaatsen. De ISU en de KNSB laten hun live-standen niet door apps ophalen: daarvoor een knop. */
+const nlwiki=p=>'https://nl.wikipedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',redirects:1,prop:'revisions',rvslots:'main',...p});
+const schaatsPag={};
+async function schaatsUitslagen(){
+  const n=new Date(),alle=W2Schaats.paginas(n.getFullYear(),n.getMonth()+1);
+  const v=(await haal(nlwiki({titles:alle.join('|'),rvprop:'ids'}))).query.pages.filter(p=>p.revisions);
+  const nieuw=v.filter(p=>!schaatsPag[p.title]||schaatsPag[p.title].id!==p.revisions[0].revid).map(p=>p.title);
+  if(nieuw.length)(await haal(nlwiki({titles:nieuw.join('|'),rvprop:'ids|timestamp|content'}))).query.pages.forEach(p=>{
+    if(!p.revisions)return;const r=p.revisions[0],b=r.slots.main.content;
+    schaatsPag[p.title]={id:r.revid,titel:p.title,tijd:Date.parse(r.timestamp),...W2Schaats.toernooi(p.title,b),u:W2Schaats.uitslagen(p.title,b)};
+  });
+  return v.map(p=>schaatsPag[p.title]).filter(p=>p&&p.u.length).sort((a,b)=>b.dag-a.dag);
+}
+async function schaatsKoppen(){
+  if(!W2.schaats.available())return null;
+  const r=await W2.get('https://feeds.nos.nl/nossportschaatsen');
+  return r.status===200?W2Schaats.koppen(r.body).slice(0,6):null;
+}
+function schaatsMelden(){
+  if(!(window.W2&&W2.inApp))return'';
+  if(!W2.schaats.available())return'<div class="rij"><b>Meldingen bij elke uitslag</b><div class="k">Installeer eerst de nieuwe app-versie, dan kun je ze hier aanzetten.</div></div>';
+  const s=W2.schaats.status(),mag=W2.notify.status()==='ok';
+  const uitleg=!s.aan?'Je krijgt een melding zodra er een uitslag bij komt.':!mag?'Je telefoon houdt meldingen van W2 Apps nu tegen. Zet ze uit en weer aan om ze toe te staan.':'Je telefoon kijkt ongeveer elk kwartier.'+(s.laatst?' Laatst gekeken: '+dag(s.laatst)+'.':'')+(s.fout?' De laatste keer lukte niet alles.':'');
+  return`<div class="rij"><label class="aanuit"><b>Meldingen bij elke uitslag</b><input type="checkbox" id="schaatsmeld" ${s.aan?'checked':''}></label><div class="k">${esc(uitleg)}</div></div>`;
+}
 async function schaatsen(){
-  return{titel:'',live:false,traag:true,groepen:[],html:'<div class="empty"><b>Schaatsen</b>De schaatsbond laat apps de standen niet ophalen. Op hun eigen site zie je ritten, rondetijden en de tussenstand live.<br><button type="button" class="btn" data-link="https://live.isuresults.eu/home">Open de live-site</button></div>'};
+  const[u,k]=await Promise.allSettled([schaatsUitslagen(),schaatsKoppen()]);
+  if(u.status==='rejected'&&!(k.value&&k.value.length))throw u.reason;
+  const plek=x=>`<div class="r"><span>${x.plek===1?'<strong>':''}${x.plek}. ${esc(x.naam)}${x.plek===1?'</strong>':''} <span class="k">${esc(x.land||x.ploeg)}</span></span><b>${esc(x.tijd)}</b></div>`;
+  const groepen=(u.value||[]).map((p,i)=>({kop:p.kort+(p.plaats?', '+p.plaats:'')+(p.dag?', t/m '+datum(p.dag):''),dicht:i>0,
+    items:p.u.map(x=>({id:p.titel+x.sleutel,sig:'',html:`<div class="kopje">${esc(x.naam[0].toUpperCase()+x.naam.slice(1))}</div>`+x.top.map(plek).join('')}))}));
+  const nos=k.value&&k.value.length?`<div class="kop">Laatste nieuws, NOS Schaatsen</div>`+k.value.map(x=>`<button type="button" class="rij" data-link="${esc(x.link)}">${esc(x.kop)}<span class="k"> NOS, ${esc(dag(x.t))}</span></button>`).join(''):'';
+  const l=(u.value||[])[0];
+  return{titel:'',live:false,groepen,html:schaatsMelden()+nos+(groepen.length?'<div class="kop">Uitslagen per toernooi</div>':`<p class="k">${u.status==='rejected'?'De uitslagen van Wikipedia laden nu niet.':'Dit seizoen staan er nog geen uitslagen op Wikipedia.'}</p>`),
+    na:'<div class="kop">Live, met alle ritten en rondetijden</div><div class="keuze"><button type="button" data-link="https://liveresults.schaatsen.nl/">NK en Nederland</button><button type="button" data-link="https://live.isuresults.eu/home">Wereldbeker, EK en WK</button></div>',
+    bronLink:l?'https://nl.wikipedia.org/wiki/'+encodeURIComponent(l.titel.replace(/ /g,'_')):'https://nl.wikipedia.org/wiki/Langebaanschaatsen',bijgewerkt:l?dag(l.tijd):'onbekend'};
 }
 
 const ijf=p=>'https://data.ijf.org/api/get_json?'+Object.entries(p).map(([k,v])=>encodeURIComponent('params['+k+']')+'='+encodeURIComponent(v)).join('&');

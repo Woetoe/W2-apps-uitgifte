@@ -72,6 +72,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
 .loep{position:absolute;z-index:4;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:50px;height:50px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(14,20,14,.78);font-size:21px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .golfinfo{position:absolute;z-index:4;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);max-width:min(290px,72vw);border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(14,20,14,.82);color:var(--text);padding:8px 12px;font-weight:800;font-size:15px;line-height:1.45;text-align:right;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .golfinfo i{display:inline-block;width:12px}
+.golfinfo .sym{width:16px;height:16px;margin-left:3px}
 .golfinfo b{display:block;font-size:12.5px;line-height:1.3;color:#ffcf6a;margin-top:3px}
 .golfinfo.let-op{border-color:#ffb03a}
 .pauzebord{position:absolute;z-index:6;left:50%;top:calc(env(safe-area-inset-top,0px) + 104px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;background:rgba(10,14,10,.88);border:1px solid var(--goud);border-radius:16px;padding:8px 8px 8px 14px;font-size:14px}
@@ -117,13 +118,38 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
 .balk{height:7px;border-radius:4px;background:rgba(255,255,255,.12);margin:6px 0 3px;overflow:hidden}
 .balk i{display:block;height:100%;background:linear-gradient(90deg,#e7a92e,#ffd866);border-radius:4px}
 .pad.meester .kop span:first-child{color:#ffd866}
+/* vaste symbolen: vliegend, verborgen, baas, pantser (symbolen.js) */
+.sym{display:inline-block;width:18px;height:18px;vertical-align:-3px;border-radius:50%;background:#0e1210;border:1px solid currentColor;padding:1.5px;box-sizing:border-box;flex:none}
+.sym path{fill:currentColor}
+.sym.vliegt{color:#8fd8ff}.sym.verborgen{color:#d3b0ff}.sym.baas{color:#ffd054}.sym.pantser{color:#dde3ee}
+.sym+.sym{margin-left:2px}
+.winkel button .sym{position:absolute;width:15px;height:15px;margin:0;padding:1px}
+.winkel button>span{margin-bottom:4px}
+.winkel button .sym.vliegt,.winkel button .sym.verborgen{left:3px}.winkel button .sym.baas,.winkel button .sym.pantser{right:3px}
+.winkel button .sym.vliegt,.winkel button .sym.baas{top:3px}.winkel button .sym.verborgen,.winkel button .sym.pantser{top:19px}
+.kan{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.kan span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--text);background:rgba(0,0,0,.25);border-radius:10px;padding:5px 2px}
+.kan span .sym{width:22px;height:22px}
+.kan .niet{color:var(--muted);opacity:.5}
+.kan .niet .sym{color:var(--muted);border-style:dashed}
+.leren{display:block;margin-top:3px}
+.winkel.vijanden{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.winkel.vijanden button{min-height:80px;font-size:12px}
+.winkel.vijanden button>span{font-size:30px}
+.blad h3{font-size:16px;margin-top:4px}
+.advies b.pad0,.advies b.pad1,.advies b.pad2{display:inline;font-size:13px}
+.pad0{color:#ff8a4a!important}.pad1{color:#4ad0ff!important}.pad2{color:#b48aff!important}
+.advies i{font-style:normal;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:4px;background:#0005;color:var(--muted)}
+.advies i.r3{background:var(--good);color:#0f2a0a}.advies i.r2{background:var(--goud);color:var(--accent-ink)}
+.legenda{display:grid;gap:5px;font-size:13px}
+.legenda>span{display:flex;gap:8px;align-items:center}
 /* pop-up: bouwen of een toren sterker maken */
 .pop{position:absolute;z-index:8;background:rgba(24,33,25,.94);border:1px solid rgba(255,255,255,.16);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.6);padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:pop-in .18s ease-out}
 @keyframes pop-in{from{opacity:0;transform:scale(.94)}}
 @media (orientation:landscape){
   .pop{top:calc(env(safe-area-inset-top,0px) + 50px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:340px;gap:6px;padding:8px 10px}
   .pop h3{font-size:16px}
-  .pop .winkel button{min-height:50px}
+  .pop .winkel button{min-height:64px}
   .pop .keuze{padding:6px 8px}
   .pop .keuze .e{font-size:28px;width:36px}
   .pop .hint{display:none}
@@ -136,7 +162,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
 }
 .pop h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .pop .winkel{grid-template-columns:repeat(4,1fr)}
-.pop .winkel button{min-height:56px;overflow:hidden}
+.pop .winkel button{min-height:66px;overflow:hidden}
 .pop .winkel button,.la .winkel button{font-size:10.5px}
 .pop .winkel{flex:1 1 auto;min-height:112px;overflow-y:auto;overscroll-behavior:contain}   /* de torens scrollen, de keuze en de bouwknop blijven staan */
 .pop .keuze,.pop h3,.pop .hint{flex:none}
@@ -185,6 +211,8 @@ h1,h2,h3{font-family:var(--f-display);font-weight:800;margin:0}
 <script src="torens.js"></script>
 <script src="treffer.js"></script>
 <script src="engine.js"></script>
+<script src="symbolen.js"></script>
+<script src="advies.js"></script>
 <script src="tekenen.js"></script>
 <script src="figuren.js"></script>
 <script src="pagina.js"></script>

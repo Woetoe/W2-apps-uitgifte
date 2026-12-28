@@ -12,7 +12,8 @@
 function openHost() {
 role = 'host'; view = 'host'; net.err = ''; net.peers.clear();
 advertise();
-const me = { name: myName() || 'Jij', kind: 'human', tok: TOK, ep: null };
+// Op de tv speelt het toestel zelf niet mee: spelers komen met hun telefoon, of met een controller (tvspeler in KNOP).
+const me = window.W2TV ? { name: 'Controller 1', kind: 'human', tok: 'tv-0', ep: null } : { name: myName() || 'Jij', kind: 'human', tok: TOK, ep: null };
 L = { players: [me, ...S.bots.slice(0, MAXP - 1).map((b, i) => ({ name: 'Computer ' + (i + 1), kind: 'cpu', level: b.level }))], walls: S.walls, powers: S.powers.slice() };
 }
 function advertise() { NG.advertise(); }

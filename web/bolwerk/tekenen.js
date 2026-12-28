@@ -1,6 +1,6 @@
 // bolwerk: het speelveld tekenen (landschap, kogels, effecten, deeltjes; torens en vijanden staan in figuren.js). Laad dit vóór pagina.js.
 'use strict';
-/* global B, bereikOp, bereikRing, blad, bouwStand, effecten, gekozen, kies, pauze, plek, richtToren, S, schaal: writable, sleepBeeld, snel, tekenToren, verplaatsToren,
+/* global B, bereikOp, bereikRing, blad, bouwStand, effecten, gekozen, kies, pauze, plek, richtToren, S, schaal: writable, sleepBeeld, snel, SYM, tekenToren, verplaatsToren,
    tekenVijand -- namen uit pagina.js en figuren.js */
 /* exported camZet, camZoom, deeltje, inzoom, scherpStraks, golfBanner, keuze, koppelCanvas, maatVeld, ox, oy, PADKL, SLIJM, staand, sw, teken, tekenSprite, tint, veldLeeg,
    vonken, wolk */
@@ -540,6 +540,19 @@ function verslagen(v) {
   const baas = B.VIJANDEN[v.v].baas;
   wolk(v.x, v.y, baas ? 18 : 6, 'rgba(230,230,230,1)', baas ? 80 : 40); vonken(v.x, v.y, 4, '#ffd866', 70);
 }
+/** Hoe breed een symbool op het veld is: op een klein scherm iets groter, zodat je het nog ziet. */
+const symMaat = () => Math.max(9, Math.min(20, 11 / schaal));
+/** De symbolen boven een vijand: vliegend, verborgen, baas, pantser. */
+function vijandSymbolen(c, e, tt) {
+  const V = B.VIJANDEN[e.v], l = SYM.vanVijand(e.v), d = symMaat();
+  const boven = V.baas ? 22 : V.vliegt ? 20 - Math.sin(tt * 8 + e.id) * 3 : 11;   // boven de levensbalk (en de naam van een baas); vliegers deinen
+  if (l.length) SYM.teken(c, l, e.x, e.y - V.r - boven - d / 2, d, schaal * dpr);
+}
+/** De symbolen bij je torens: tussen de golven en tijdens het bouwen, en altijd bij de gekozen toren. Bovenaan het veld eronder, anders vallen ze achter de knoppen. */
+function torenSymbolen(z) {
+  const d = symMaat();
+  for (const t of S.torens) if (t.st && (S.fase === 'bouw' || bouwStand || t === z.sel)) SYM.teken(z.c, SYM.vanToren(t.soort, t.st), t.x, t.y < 70 ? t.y + 24 + d / 2 : t.y - 20 - d / 2, d, schaal * dpr);
+}
 /** Vijanden van achter naar voor; verborgen vijanden half doorzichtig. */
 function tekenVijanden(z) {
   const { c, tt } = z;
@@ -548,6 +561,7 @@ function tekenVijanden(z) {
     if (verborgen) c.globalAlpha = 0.42 + Math.sin(tt * 3 + e.id) * 0.08;   // verborgen vijanden zijn half doorzichtig
     tekenVijand(c, e, vorige.get(e.id), tt);
     c.globalAlpha = 1;
+    vijandSymbolen(c, e, tt);
   }
 }
 /** Luchtschepen. */
@@ -815,6 +829,7 @@ function teken(dt) {
   tekenVallen(z);
   // torens (van achter naar voor)
   for (const t of S.torens.slice().sort((a, b) => a.y - b.y)) tekenToren(c, t, tt);
+  torenSymbolen(z);
   tekenBouwVoorbeeld(z);
   volgVijanden(z);
   tekenVijanden(z);

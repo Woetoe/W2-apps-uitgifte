@@ -2,7 +2,7 @@
 'use strict';
 /* global cam, camZet, camZoom, golfBanner, inzoom, scherpStraks, keuze: writable, koppelCanvas, maatVeld, ox, oy, PADKL, staand, sw, teken, veldLeeg, vonken, wolk -- namen uit tekenen.js */
 /* exported bereikOp, bouwStand, blad, effecten, gekozen, kies, pauze, plek, richtToren, schaal, sleepBeeld, snel, verplaatsToren */
-const B = window.Bolwerk, app = document.getElementById('app');
+const B = window.Bolwerk, SYM = window.BolwerkSymbolen, ADVIES = window.BolwerkAdvies.ADVIES, app = document.getElementById('app');
 // oudere telefoons (iOS 15) kennen roundRect nog niet
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(+r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this; };
 const KEY = 'w2-bolwerk';
@@ -56,6 +56,8 @@ function vMenu() {
     <div class="blok uitleg"><b style="color:var(--text)">Zo werkt het</b><ul style="padding-left:18px;margin:6px 0 0">
       <li>Je begint elk spel met acht torens: Boogschutter, Kanon, IJskristal, Vuurpot, Ballista, het Griffioennest (vliegt, en mag ook op rotsen en tussen de bomen), de Woudloper en de Torenwacht. Op kaarten met water bouw je een Kraken óp het water (hij maakt vijanden nat, en dan raken je andere torens harder), op kaarten met lava een Vulkaan óp de lava.</li>
       <li>Op hoogte en in het bos: de Woudloper verstopt zich in een bosje, de Torenwacht staat op een rots, muur of dak. In de smidse speel je nog meer torens vrij: Raketwerper (jij kiest waar de raketten neerkomen), Repeteerboog (jij kiest de richting), Valstrikbouwer (klemmen op de weg), Magiër, Luchtschip en Tovenaar.</li>
+      <li>Vijanden met iets bijzonders dragen een symbool. Zie je hetzelfde symbool bij een toren, dan kan die toren er iets tegen:<div class="legenda" style="margin:6px 0">${legenda()}</div></li>
+      <li>🔍 Weet je niet wat je tegen een vijand moet doen? Tik erop: in de lijst <b>👺 Vijanden</b>, bij de golf die eraan komt, of op het veld. Je ziet welke torens en welke paden werken.</li>
       <li>👻 Verborgen vijanden (vanaf golf 21): daar mikken alleen torens op die ze zien (Woudloper, Boogschutter met Valkenoog, Torenwacht met Wachtvuur …). Een Vaandeldrager met Uitkijkpost laat alle torens om zich heen ze zien. Ontploffingen, klemmen, ijs en vuur raken ze wel.</li>
       <li>🔒 Op een paar latere kaarten mag je maar een deel van de torens gebruiken.</li>
       <li>Elke kaart heeft een eigen landschap, en de nieuwere kaarten hebben elk hun eigen draai: luchtaanvallen, mist, glad ijs, vijanden van drie kanten …</li>
@@ -110,12 +112,74 @@ function bladSmidse() {
     }).join('')}</div>
     <button class="btn quiet" data-a="dicht">Klaar</button></div></div>`;
 }
-function bladGids(soort) {
-  const lijst = soort === 't'
-    ? B.VOLGORDE.map(k => { const T = B.TORENS[k]; return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}${T.terrein === 'water' ? ' <i>(alleen op kaarten met water)</i>' : T.terrein === 'lava' ? ' <i>(alleen op kaarten met lava)</i>' : T.terrein === 'bos' ? ' <i>(alleen in een bosje)</i>' : T.terrein === 'hoog' ? ' <i>(alleen op een rots, muur of dak)</i>' : ''}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}</span></div></div>`; })
-    : Object.entries(B.VIJANDEN).map(([k, V]) => `<div class="item"><span class="e">${V.e || '🟢'}</span><div><b>${esc(V.naam)}</b>${esc(V.uitleg)}<br><span style="font-size:12px">${V.baas ? 'Golf 10, 30, 50 …'.replace('10, 30, 50', k === 'draak' ? '20, 40, 60' : '10, 30, 50') : 'Vanaf golf ' + (B.VANAF || { slijm: 1, rat: 3, goblin: 4, warg: 8, vleer: 10, slijmbal: 6, reuzenslijm: 13, ridder: 15, ork: 18, sjamaan: 22, golem: 28 }[k] || 1)}</span></div></div>`);
-  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${soort === 't' ? '🏹 Torens' : '👺 Vijanden'}</h2><div class="lijst">${lijst.join('')}</div><button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
+/** Wat de vier symbolen betekenen. */
+const legenda = () => SYM.LIJST.map(k => `<span>${SYM.svg(k)}<span><b>${SYM.SOORTEN[k].kort}</b>: de toren ${SYM.SOORTEN[k].doet}</span></span>`).join('');
+/** Wat een toren met een upgrade nog leert, met de naam van die upgrade erbij. */
+const lerenTekst = k => { const l = SYM.teLeren(k); return l.length ? `<span class="leren">Met upgrade: ${l.map(x => SYM.svg(x.k) + ' ' + esc(x.n)).join(' · ')}</span>` : ''; };
+const torenSym = k => SYM.vanToren(k, B.eigen({ soort: k, up: [0, 0, 0] }));
+/** Tegen welke vijanden deze toren heel goed is (gemeten, zie advies.js). */
+const goedTegen = k => { const l = Object.keys(B.VIJANDEN).filter(v => ADVIES[v].some(a => a[0] === k && a[4] === 3)); return l.length ? `<span class="leren">Heel goed tegen: ${l.map(v => vijandTeken(v) + ' ' + esc(B.VIJANDEN[v].naam)).join(' · ')}</span>` : ''; };
+const TERREIN_GIDS = { water: 'alleen op kaarten met water', lava: 'alleen op kaarten met lava', bos: 'alleen in een bosje', hoog: 'alleen op een rots, muur of dak' };
+function gidsToren(k) {
+  const T = B.TORENS[k];
+  return `<div class="item"><span class="e">${T.e}</span><div><b>${esc(T.naam)} · 🪙 ${T.prijs} ${SYM.rij(torenSym(k))}</b>${esc(T.uitleg)}${B.torenOpen(k, opslag.smidse) ? '' : ' <i>(vrijspelen in de smidse)</i>'}${TERREIN_GIDS[T.terrein] ? ` <i>(${TERREIN_GIDS[T.terrein]})</i>` : ''}<br><span style="font-size:12px">Paden: ${T.paden.map(p => esc(p.n)).join(' · ')}${lerenTekst(k)}${goedTegen(k)}</span></div></div>`;
 }
+/** Knop voor een vijand: een tik laat zien wat ertegen werkt. */
+const vijandKnop = (v, n) => `<button type="button" data-a="vijand" data-v="${v}"><span>${vijandTeken(v)}</span>${SYM.rij(SYM.vanVijand(v))}${esc(B.VIJANDEN[v].naam)}${n ? `<em>${n}×</em>` : ''}</button>`;
+function bladGids(soort) {
+  const inhoud = soort === 't' ? `<div class="lijst">${B.VOLGORDE.map(gidsToren).join('')}</div>`
+    : `<p class="klein">Tik op een vijand en zie welke torens en welke paden ertegen werken.</p><div class="winkel vijanden">${['draak', 'trol'].concat(Object.keys(B.VIJANDEN).filter(v => !B.VIJANDEN[v].baas)).map(v => vijandKnop(v)).join('')}</div>`;
+  return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>${soort === 't' ? '🏹 Torens' : '👺 Vijanden'}</h2>${inhoud}<div class="blok legenda">${legenda()}</div><button class="btn quiet" data-a="dicht">Sluiten</button></div></div>`;
+}
+
+// ------------------------------------------------------------------ wat werkt tegen deze vijand
+const vanafGolf = v => (v === 'draak' ? 'Komt op golf 20, 40, 60 enzovoort' : v === 'trol' ? 'Komt op golf 10, 30, 50 enzovoort' : 'Vanaf golf ' + (B.VANAF[v] || 1));
+const HOEGOED = { 3: 'heel goed', 2: 'goed', 1: 'redelijk' };
+/** De torens die hier echt iets doen, de beste eerst: wat je al kunt bouwen voorop, tijdens een spel alleen wat op deze kaart mag. */
+function goedeTorens(v) {
+  const l = ADVIES[v].filter(a => a[4] > 0 && (!S || B.kaartTorens(S.kaart).includes(a[0]))).slice(0, 8), open = a => B.torenOpen(a[0], S ? S.smidse : opslag.smidse);
+  return l.filter(open).slice(0, 5).concat(l.filter(a => !open(a)).slice(0, 3));
+}
+/** Eén toren met de paden die je volgt, de stap die je zeker nodig hebt en wat het samen kost. */
+function adviesRegel(v, a) {
+  const [k, p, s, q, r] = a, T = B.TORENS[k], pad = (i, n) => `<b class="pad${i}">${esc(T.paden[i].n)}</b> tot stap ${n} (${esc(T.paden[i].u[n - 1].n)})`;
+  const mist = SYM.vanVijand(v).filter(x => x !== 'baas' && !torenSym(k).includes(x)), nodig = SYM.teLeren(k).filter(x => mist.includes(x.k));
+  const kosten = T.prijs + [[p, s], [q, 2]].reduce((som, [i, n]) => som + (i < 0 ? 0 : T.paden[i].u.slice(0, n).reduce((x, u) => x + u.p, 0)), 0);
+  const heb = S ? S.torens.filter(t => t.soort === k).length : 0, dicht = !B.torenOpen(k, S ? S.smidse : opslag.smidse);
+  return `<div class="item advies"><span class="e">${T.e}</span><div><b>${esc(T.naam)} <i class="r${r}">${HOEGOED[r]}</i></b>
+      Pad ${pad(p, s)}${q >= 0 ? '<br>en ' + pad(q, 2) : ''}${nodig.length ? `<br>Nodig: ${nodig.map(x => SYM.svg(x.k) + ' ' + esc(x.n)).join(' en ')}` : ''}
+      <br><span class="klein">± 🪙 ${kosten.toLocaleString('nl-NL')} samen${TERREIN_GIDS[T.terrein] ? ' · ' + TERREIN_GIDS[T.terrein] : ''}${dicht ? ' · 🔒 vrijspelen in de smidse' : ''}${heb ? ` · ✅ je hebt er ${heb}` : ''}</span></div></div>`;
+}
+/** Tips die niet over schade gaan: afremmen, splitsen, genezen, en hulptorens die het ontbrekende symbool geven. */
+function adviesTips(v) {
+  const V = B.VIJANDEN[v], uit = [], mag = k => !S || B.kaartTorens(S.kaart).includes(k);
+  if (mag('ijs')) uit.push(V.ijsvast ? '❄️ IJs remt hem pas af met IJskristal › IJsmuur › Mammoetijs.' : V.baas ? '❄️ Een IJskristal remt hem een beetje af. Met IJsmuur › Mammoetijs veel meer.' : V.snel >= 60 || V.hp >= 40 ? '❄️ Zet er een IJskristal bij: dan loopt hij langzamer en schieten je torens langer.' : '');
+  if (V.splits) uit.push('🟢 Hij valt uit elkaar. Torens die een groepje raken, pakken ook de kleintjes.');
+  if (V.heelt) uit.push('🎯 Hij geneest de rest. Zet een sterke toren op Sterkste, dan gaat hij er eerder aan.');
+  if (V.baas) uit.push('🎯 Zet je sterkste torens op Sterkste: dan schieten ze op de baas en niet op de rest.');
+  if (!V.vliegt && mag('kraken')) uit.push('🐙 Een Kraken maakt hem nat: dan raken al je andere torens hem harder.');
+  for (const x of SYM.vanVijand(v)) for (const k of B.VOLGORDE.filter(t => B.TORENS[t].geenAanval && mag(t))) {
+    const l = SYM.teLeren(k).find(y => y.k === x); if (l) uit.push(`${B.TORENS[k].e} ${esc(B.TORENS[k].naam)} met ${esc(l.n)}: torens in de buurt krijgen ${SYM.svg(x)}.`);
+  }
+  return uit.filter(Boolean);
+}
+function bladVijand(v) {
+  const V = B.VIJANDEN[v], sym = SYM.vanVijand(v), goed = goedeTorens(v), tips = adviesTips(v);
+  const niets = B.VOLGORDE.filter(k => !B.TORENS[k].geenAanval && !ADVIES[v].some(a => a[0] === k) && (!S || B.kaartTorens(S.kaart).includes(k)));
+  return `<div class="scrim" data-a="vijand-dicht"><div class="blad" data-stop><h2>${vijandTeken(v)} ${esc(V.naam)} ${SYM.rij(sym)}</h2>
+    <p class="klein" style="font-size:14px">${esc(V.uitleg)} ${vanafGolf(v)}.</p>
+    ${sym.length ? `<div class="blok legenda">${sym.map(k => `<span>${SYM.svg(k)}<span>${NODIG[k]}</span></span>`).join('')}</div>` : ''}
+    <h3>✅ Dit werkt</h3><div class="lijst">${goed.map(a => adviesRegel(v, a)).join('')}</div>
+    ${tips.length ? `<h3>💡 Tips</h3><div class="blok uitleg"><ul style="padding-left:18px;margin:0">${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+    ${niets.length ? `<h3>❌ Raakt hem niet</h3><div class="blok klein" style="font-size:14px">${niets.map(k => B.TORENS[k].e + ' ' + esc(B.TORENS[k].naam)).join(' · ')}</div>` : ''}
+    <button class="btn quiet" data-a="vijand-dicht">Terug</button></div></div>`;
+}
+/** Wat je tegen een vijand met dit symbool nodig hebt. */
+const NODIG = { vliegt: 'Hij vliegt: alleen torens met dit symbool raken hem.', verborgen: 'Hij is verborgen: alleen torens met dit symbool mikken op hem.', baas: 'Elke toren die aanvalt kan een baas raken, maar met dit symbool doet hij veel meer schade.', pantser: 'Hij heeft pantser: zonder dit symbool ketsen pijlen af.' };
+/** Een vijand opzoeken; Terug gaat naar waar je vandaan kwam (de lijst, de golf of het veld). */
+let vijandVan = null, vijandOpen = false;
+function toonVijand(v) { vijandVan = blad; vijandOpen = true; blad = () => bladVijand(v); render(); const el = document.querySelector('.blad'); if (el) el.scrollTop = 0; }
+function vijandDicht() { blad = vijandVan; vijandVan = null; vijandOpen = false; render(); }
 
 // ------------------------------------------------------------------ spel starten en stoppen
 function opgeven() {
@@ -288,9 +352,9 @@ function golfSoorten(n) {
 }
 /** Komt er iets waar je nog geen enkele toren tegen hebt? */
 function golfWaarschuwing(soorten) {
-  const heeft = f => S.torens.some(t => !B.TORENS[t.soort].geenAanval && f(t.st)), is = k => soorten.some(x => B.VIJANDEN[x.v][k]);
-  if (is('vliegt') && !heeft(st => st.lucht)) return '🦇 Vliegers! Je hebt nog geen toren die de lucht raakt';
-  if (is('verborgen') && !heeft(st => st.ziet)) return '👻 Verborgen! Neem een Woudloper, of een Boogschutter met Valkenoog';
+  const heeft = k => S.torens.some(t => (t.st.schade > 0 || t.st.brandDps > 0) && SYM.vanToren(t.soort, t.st).includes(k)), is = k => soorten.some(x => B.VIJANDEN[x.v][k]);
+  if (is('vliegt') && !heeft('vliegt')) return SYM.svg('vliegt') + ' Vliegers! Je hebt nog geen toren met dit symbool';
+  if (is('verborgen') && !heeft('verborgen')) return SYM.svg('verborgen') + ' Verborgen! Neem een toren met dit symbool, zoals de Woudloper';
   return '';
 }
 const vijandTeken = v => B.VIJANDEN[v].e || '🟢';
@@ -301,12 +365,13 @@ function golfInfo() {
   if (el.hidden) return;
   const l = golfSoorten(S.golf + 1), w = golfWaarschuwing(l);
   el.classList.toggle('let-op', !!w);
-  el.innerHTML = `<span>${l.map(x => `${vijandTeken(x.v)} ${x.n}`).join('<i></i>')}</span>${w ? `<b>${w}</b>` : ''}`;
+  el.innerHTML = `<span>${l.map(x => `${vijandTeken(x.v)} ${x.n}${SYM.rij(SYM.vanVijand(x.v))}`).join('<i></i>')}</span>${w ? `<b>${w}</b>` : ''}`;
 }
 function bladGolf() {
   const n = S.golf + 1, l = golfSoorten(n), w = golfWaarschuwing(l);
   return `<div class="scrim" data-a="dicht"><div class="blad" data-stop><h2>🌊 Golf ${n}</h2>${w ? `<div class="blok" style="padding:10px 12px"><b>${w}.</b></div>` : ''}
-    <div class="lijst">${l.map(x => { const V = B.VIJANDEN[x.v]; return `<div class="item"><span class="e">${vijandTeken(x.v)}</span><div><b>${x.n}× ${esc(V.naam)}</b>${esc(V.uitleg)}</div></div>`; }).join('')}</div>
+    <p class="klein">Tik op een vijand en zie welke torens en welke paden ertegen werken.</p>
+    <div class="winkel vijanden">${l.map(x => vijandKnop(x.v, x.n)).join('')}</div>
     <button class="btn quiet" data-a="dicht">Terug naar het veld</button></div></div>`;
 }
 /** Waarom torensoort k niet op deze plek kan ('' = kan wel). */
@@ -329,7 +394,7 @@ function winkelKnoppen(data, gekozenSoort, ter) {
 function winkelRij(l, data, gekozenSoort, ter) {
   return l.map(k => {
     const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), nee = nietHier(k, ter);
-    return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${nee ? 'nee' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${esc(T.naam)}<em>${!open ? 'smidse' : nee || '🪙 ' + p}</em></button>`;
+    return `<button type="button" ${data}="${k}" class="${open ? '' : 'dicht'} ${S.geld < p ? 'duur' : ''} ${nee ? 'nee' : ''} ${gekozenSoort === k ? 'gekozen' : ''}"><span>${open ? T.e : '🔒'}</span>${SYM.rij(torenSym(k))}${esc(T.naam)}<em>${!open ? 'smidse' : nee || '🪙 ' + p}</em></button>`;
   }).join('');
 }
 /** Beste keuze voor een plek: wat je al had als het past, anders wat bij het terrein hoort. */
@@ -369,7 +434,7 @@ function hulpInfo(st) {
   return (st.korting ? ` · ${Math.round(st.korting * 100)}% korting in de buurt` : '') + (st.buffTempo > 1 ? ` · torens ${Math.round((st.buffTempo - 1) * 100)}% sneller` : '') + (st.buffBereik ? ` · +${Math.round(st.buffBereik * 100)}% bereik` : '') + (st.buffSchade ? ` · +${st.buffSchade} schade` : '');
 }
 function aanvalInfo(st) {
-  return `💥 ${+st.schade.toFixed(1)} · ⏱ ${(+st.tempo).toFixed(1)}/s · 📏 ${st.bereik > 1000 ? 'overal' : Math.round(st.bereik)}${st.door > 1 && !st.golf ? ' · ↣ ' + st.door : ''}${st.lucht ? ' · 🦇' : ''}${st.pantser ? ' · 🛡️' : ''}`;
+  return `💥 ${+st.schade.toFixed(1)} · ⏱ ${(+st.tempo).toFixed(1)}/s · 📏 ${st.bereik > 1000 ? 'overal' : Math.round(st.bereik)}${st.door > 1 && !st.golf ? ' · ↣ ' + st.door : ''}`;
 }
 /** Pop-up van een gekozen toren: info, drie upgradepaden, meester, richten, doel en verkopen. */
 function torenPop(t) {
@@ -377,12 +442,19 @@ function torenPop(t) {
   const info = torenInfo(t);
   return `<h3><span>${T.e} ${esc(T.naam)}</span><button class="kn2" data-a="los" aria-label="Sluiten">✕</button></h3>
       <div class="klein">${info}${T.geenAanval ? '' : `<br>Schade gedaan: ${Math.round(t.schade || 0)}`}</div>
+      ${kanBlok(t)}
       ${T.paden.map((p, i) => padBlok(t, p, i)).join('')}
       ${T.meester ? meesterBlok(t) : ''}
       ${richtKnop(st)}
       <div class="rij">${heeftDoel(t) ? `<button class="kn2" data-a="doel">🎯 ${DOEL[t.doel]}</button>` : ''}<button class="kn2" data-a="verplaats">✋ Verplaatsen</button></div>
       <div class="rij"><button class="kn2 rood" data-a="verkoop">${verkoopZeker === t ? 'Zeker weten? Tik nog eens' : 'Verkoop'} 🪙 ${B.verkoopWaarde(S, t)}</button></div>
       <div class="klein" style="text-align:center">Tip: houd de toren op het veld vast en sleep hem naar een andere plek.</div>`;
+}
+/** De vier symbolen van een gebouwde toren: helder = kan hij (ook dankzij een hulptoren), grijs = kan hij niet. Eronder wat hij de buren geeft. */
+function kanBlok(t) {
+  const kan = SYM.vanToren(t.soort, t.st), geeft = SYM.geeft(t.st);
+  return (B.TORENS[t.soort].geenAanval ? '' : `<div class="kan">${SYM.LIJST.map(k => `<span class="${kan.includes(k) ? '' : 'niet'}">${SYM.svg(k)}${SYM.SOORTEN[k].kort}</span>`).join('')}</div>`)
+    + (geeft.length ? `<div class="klein">Geeft torens in de buurt: ${SYM.rij(geeft)}</div>` : '');
 }
 /** Eén upgradepad in de pop-up: naam, stapjes en de knop voor de volgende stap. */
 function padBlok(t, p, i) {
@@ -392,7 +464,7 @@ function padBlok(t, p, i) {
 }
 function padKnop(t, v, i) {
   if (v.reden === 'Pad dicht') return `<button disabled>Pad dicht<small>Je koos al twee andere paden${t.up[i] >= 2 ? ' (dit pad mag tot 2)' : ''}</small></button>`;
-  return `<button data-up="${i}" ${v.ok ? '' : 'disabled'}>${esc(v.u.n)} · 🪙 ${v.prijs}<small>${esc(v.u.t)}</small></button>`;
+  return `<button data-up="${i}" ${v.ok ? '' : 'disabled'}>${esc(v.u.n)} · 🪙 ${v.prijs} ${SYM.rij(SYM.erbij(t, i))}<small>${esc(v.u.t)}</small></button>`;
 }
 /** De meesterupgrade: dicht tot je genoeg vijanden met deze soort hebt verslagen (over al je potjes). */
 function meesterBlok(t) {
@@ -400,7 +472,7 @@ function meesterBlok(t) {
   const knop = t.meester ? '<button disabled>Meester ✓</button>'
     : v.dicht ? `<button disabled>🔒 Nog ${Math.max(0, M.drempel - n).toLocaleString('nl-NL')} vijanden verslaan<small>met ${esc(T.naam)} (${n.toLocaleString('nl-NL')} van ${M.drempel.toLocaleString('nl-NL')}, over al je potjes)</small></button>`
     : v.reden === 'Eerst één pad helemaal af' ? `<button disabled>${esc(M.n)}<small>Eerst één pad helemaal af (stap 5)</small></button>`
-    : `<button data-meester="1" ${v.ok ? '' : 'disabled'}>${esc(M.n)} · 🪙 ${v.prijs}<small>${esc(M.t)}</small></button>`;
+    : `<button data-meester="1" ${v.ok ? '' : 'disabled'}>${esc(M.n)} · 🪙 ${v.prijs} ${SYM.rij(SYM.erbij(t, -1))}<small>${esc(M.t)}</small></button>`;
   return `<div class="pad meester"><div class="kop"><span>🎖️ Meester</span></div>${knop}</div>`;
 }
 function richtKnop(st) {
@@ -424,7 +496,7 @@ function bouwPop() {
 /** De gekozen toren als voorbeeld (met bereik) en de bouwknop. */
 function bouwKeuze(k, ter) {
   const T = B.TORENS[k], open = B.torenOpen(k, S.smidse), p = B.torenPrijs(S, k), st = B.eigen({ soort: k, up: [0, 0, 0] });
-  return `<div class="keuze"><span class="e">${open ? T.e : '🔒'}</span><div><b>${esc(T.naam)}</b>${esc(T.uitleg)}${st && !T.geenAanval ? `<br>📏 bereik ${st.bereik > 1000 ? 'overal' : bereikOp(st)}` : ''}</div></div>
+  return `<div class="keuze"><span class="e">${open ? T.e : '🔒'}</span><div><b>${esc(T.naam)} ${SYM.rij(torenSym(k))}</b>${esc(T.uitleg)}${lerenTekst(k)}${st && !T.geenAanval ? `📏 bereik ${st.bereik > 1000 ? 'overal' : bereikOp(st)}` : ''}</div></div>
         ${bouwKnop(k, open, nietHier(k, ter), p)}`;
 }
 /** De bouwknop: dicht (nog niet vrijgespeeld, verkeerde grond, te weinig goud) of Bouwen. */
@@ -611,6 +683,12 @@ function verplaatsKlaar(t, beeld) {
   wolk(t.x, t.y + 6, 8, 'rgba(210,200,180,1)', 40);
   verplaatsToren = null; gekozen = null; paneelOud = ''; paneel(true); bewaarSpel(); melding('✋ Verplaatst');
 }
+/** De vijand onder je vinger (op een klein scherm mag je er wat naast tikken). */
+function vijandBij(p) {
+  let raak = null, rd = Math.max(20, Math.min(40, 20 / schaal)) ** 2;
+  for (const e of S.vijanden) { const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2 - (B.VIJANDEN[e.v].baas ? 600 : 0); if (d < rd) { rd = d; raak = e; } }
+  return raak;
+}
 function tikVeld(p) {
   if (verplaatsToren) { const t = verplaatsToren, x = Math.round(p.x), y = Math.round(p.y); verplaatsKlaar(t, { x, y, ok: magVerplaatsen(t, x, y) }); return; }
   if (richtToren && S.torens.includes(richtToren)) {
@@ -624,6 +702,8 @@ function tikVeld(p) {
   for (const t of S.torens) { const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2; if (d < rd) { rd = d; raak = t; } }
   if (raak) { gekozen = raak; plek = null; kies = null; keuze = null; paneel(); return; }
   if (S.fase === 'gewonnen' || S.fase === 'verloren') return;
+  const vijand = !bouwStand && vijandBij(p);
+  if (vijand) { toonVijand(vijand.v); return; }   // tik op een vijand: het spel staat stil en je ziet wat ertegen werkt
   if (!bouwStand) { if (gekozen) { gekozen = null; paneel(); } return; }   // tik op het veld bouwt niets: eerst 🔨 Bouwen
   if (kies && !B.magHier(S, p.x, p.y, kies)) { const ter = B.terrein(S.kaart, p.x, p.y); melding(B.TORENS[kies].naam + ' kan hier niet staan' + (nietHier(kies, ter) && nietHier(kies, ter) !== 'niet hier' ? ': die hoort ' + nietHier(kies, ter) : '') + '. Kies een groene plek.', 2600); return; }
   if (B.magHier(S, p.x, p.y)) {
@@ -663,6 +743,8 @@ const KNOP = {
   'gids-t'() { blad = () => bladGids('t'); render(); },
   'gids-v'() { blad = () => bladGids('v'); render(); },
   dicht() { blad = null; render(); },
+  vijand(a) { toonVijand(a.dataset.v); },
+  'vijand-dicht'() { vijandDicht(); },
   menu() { naarMenu(); },
   opnieuw() { const k2 = S.kaart, m2 = S.moeilijk; blad = null; start(k2, m2); },
   vrijspel() { S.vrij = true; S.fase = 'bouw'; gemeld = true; blad = null; bewaarSpel(); render(); laatst = performance.now(); raf = requestAnimationFrame(lus); },
@@ -711,14 +793,15 @@ app.addEventListener('click', e => {
   if (up && gekozen) { upKlik(up); return; }
   const a = e.target.closest('[data-a]');
   if (!a) return;
-  if (a.dataset.a === 'dicht' && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
+  if (/dicht$/.test(a.dataset.a) && e.target.closest('[data-stop]') && !e.target.closest('button')) return;
   const doe = KNOP[a.dataset.a]; if (doe) doe(a, e);
 });
 let rsT = 0;
 window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (view === 'spel' && S) { paneelOud = ''; paneel(true); maatVeld(); paneel(true); teken(0); } }, 120); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && view === 'spel' && S && S.fase === 'golf') { pauze = true; hudOud = ''; } });
 window.__w2back = function () {
-  if (blad && view === 'menu') { blad = null; render(); return true; }
+  if (blad && vijandOpen) { vijandDicht(); return true; }
+  if (blad && (view === 'menu' || blad === bladGolf)) { blad = null; render(); return true; }
   if (view === 'spel') { if (verplaatsToren) { gekozen = verplaatsToren; verplaatsToren = null; paneel(true); return true; } if (richtToren) { richtToren = null; return true; } if (gekozen || plek || kies) { sluitPop(); return true; } if (bouwStand) { stopBouw(); return true; } naarMenu(); return true; }
   return false;
 };

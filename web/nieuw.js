@@ -5,6 +5,21 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-28', titel: 'Al je spellen op tv, met controllers, en schaatsen, snooker en biljart',
+      punten: [
+        ['📺', 'Alles op je tv', 'Op W2 TV staan nu alle spellen, Samen en je persoonlijke onderdelen. Installeer W2 TV opnieuw voor de nieuwste versie.'],
+        ['🔑', 'Inloggen op je tv', 'Ga op je telefoon naar Instellingen › W2 op tv en typ de code die op je tv staat. Je lijsten en je voortgang in spellen gaan mee, versleuteld. Je Kluis blijft op je telefoon.'],
+        ['🎮', 'Spelen met controllers', 'Koppel een PS5- of Xbox-controller aan je Chromecast. In Dampoe Wars en Kronkel speel je met twee controllers tegen elkaar. In andere spellen beweeg je er een aanwijzer mee.'],
+        ['📱', 'Samen voor de tv', 'Kronkel, Teken & Raad en Weerwolven: de tv is het grote scherm. Scan de code en je doet mee met je telefoon.'],
+        ['⛸️', 'Sport live: schaatsen', 'Je ziet nu per afstand wie er op het podium staat, met de tijden. Dat komt van Wikipedia, waar vrijwilligers het tijdens het toernooi bijhouden. In de Android-app staan ook de laatste schaatskoppen van de NOS erbij.'],
+        ['🔔', 'Melding bij elke uitslag', 'Zet hem aan bij Sport live, tabblad Schaatsen. Je telefoon kijkt ongeveer elk kwartier of er een uitslag bij is. Alleen op Android, en installeer eerst de nieuwe app-versie.'],
+        ['🎱', 'Sport live: snooker', 'De hele kalender van het seizoen, met wat nu bezig is, wat eraan komt en wie er won. Tik op een toernooi voor het schema.'],
+        ['🟡', 'Sport live: biljart', 'Driebanden met beurten, moyenne en hoogste serie, en ook kader, artistiek, pool en Engels biljart. Het zijn uitslagen, niet live. Een knop brengt je naar de live standen.'],
+        ['🔍', 'Bolwerk: wat werkt tegen wie?', 'Tik op een vijand (in de lijst Vijanden, bij de volgende golf of op het veld) en je ziet welke torens goed tegen hem zijn, en welk pad je tot welke stap volgt.'],
+        ['👑', 'Bolwerk: symbolen', 'Vliegende, verborgen en gepantserde vijanden en bazen dragen nu een symbool. Zie je hetzelfde symbool bij een toren, dan kan die er iets tegen. Bij een upgrade zie je welk symbool erbij komt.']
+      ]
+    },
+    {
       datum: '2026-12-27', titel: 'W2 op je tv, een dorp bij het kasteel en drie nieuwe kaartspellen',
       punten: [
         ['📱', 'Eerst even bijwerken', 'Installeer de nieuwe app-versie voor de verjaardagen in de widget. De app is ook een stuk kleiner: ongeveer 46 in plaats van 63 MB.'],

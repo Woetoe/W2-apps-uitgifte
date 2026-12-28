@@ -17,7 +17,9 @@ const sGong = () => { tone(110, 1.8, 'sine', 0.14); tone(220, 1.2, 'triangle', 0
 
 // voorlezen (alleen op de telefoon die het spel maakte, als de app vertelt)
 let stem = null;
+const TV = !!window.W2TV;
 function zeg(tekst) {
+  if (S.spraak && tekst && TV && window.W2TVApp && W2TVApp.zeg) { W2TVApp.zeg(tekst); return; }   // de tv heeft een eigen stem
   if (!S.spraak || !window.speechSynthesis || !tekst) return;
   try {
     if (!stem) { const vs = speechSynthesis.getVoices(); stem = vs.find(v => /^nl/i.test(v.lang)) || null; }
@@ -48,12 +50,14 @@ const G = window.W2Groep(GAME, {
   onBack(p) { const sp = spelerVan(p); if (M && sp >= 0) { M.s.spelers[sp].weg = false; M.seq++; } },
   onState(st) { ontvang(st); }
 });
+/** Kijkt mee zonder te spelen (de tv): ziet alleen wat iedereen mag zien, nooit een rol van iemand die leeft. */
+const KIJKER = -2;
 /** Groep-plek → speler in de stand (de spelleider speelt niet mee). */
 function spelerVan(plek) { if (!M) return -1; return M.plekken.indexOf(plek); }
 function kijkVoor(plek) {
   const sp = spelerVan(plek);
-  const k = W.kijk(M.s, sp);
-  return { gid: M.gid, seq: M.seq, leider: M.leider, ik: sp, s: k, tot: M.tot ? M.tot - Date.now() : null };
+  const k = W.kijk(M.s, sp < 0 ? KIJKER : sp);
+  return { gid: M.gid, seq: M.seq, leider: M.leider, ik: sp < 0 ? KIJKER : sp, s: k, tot: M.tot ? M.tot - Date.now() : null };
 }
 function commit() {
   M.seq++;
@@ -99,6 +103,7 @@ setInterval(() => {
   tik();
 }, 500);
 function hostStart() {
+  if (TV) S.verteller = 'app';   // de tv vertelt en laat nooit rollen zien
   const zelfSpeelt = S.verteller === 'app';
   const plekken = G.seats.map((x, i) => i).filter(i => zelfSpeelt || !G.seats[i].host);
   if (plekken.length < W.MIN) { toast('Minstens ' + W.MIN + ' spelers nodig'); return; }
@@ -208,14 +213,15 @@ function vHome() {
 function segBtns(key, opts) { return `<div class="seg">${opts.map(([v, l]) => `<button data-a="set" data-k="${key}" data-v="${v}" aria-pressed="${String(S[key]) === String(v)}">${l}</button>`).join('')}</div>`; }
 function tog(key, title, d) { return `<div class="row"><div><b>${title}</b>${d ? `<div class="d">${d}</div>` : ''}</div><button class="toggle" data-a="tog" data-k="${key}" aria-pressed="${!!S[key]}" aria-label="${title}"></button></div>`; }
 function instellingenHTML() {
-  return `<div class="group"><span class="t">Wie vertelt?</span>${segBtns('verteller', [['app', 'De app'], ['speler', 'Ik (spelleider)']])}
-      <p class="note">${S.verteller === 'app' ? 'De app leidt het spel en leest voor op de telefoon die het hof opent. Jij speelt zelf ook mee.' : 'Jouw telefoon wordt het draaiboek: je ziet alle rollen en leest zelf voor. Je speelt niet mee.'}</p></div>
+  return `${TV ? '' : `<div class="group"><span class="t">Wie vertelt?</span>${segBtns('verteller', [['app', 'De app'], ['speler', 'Ik (spelleider)']])}
+      <p class="note">${S.verteller === 'app' ? 'De app leidt het spel en leest voor op de telefoon die het hof opent. Jij speelt zelf ook mee.' : 'Jouw telefoon wordt het draaiboek: je ziet alle rollen en leest zelf voor. Je speelt niet mee.'}</p></div>`}
     <div class="group"><span class="t">Bijzondere rollen</span>${W.BIJZONDER.map(r => `<div class="row"><div class="rolinfo"><i style="background:${R[r].kleur}"></i><div><b>${R[r].naam}</b><div class="d">${R[r].kort}</div></div></div><button class="toggle" data-a="rol" data-r="${r}" aria-pressed="${S.extra.includes(r)}" aria-label="${R[r].naam}"></button></div>`).join('')}</div>
     <div class="group">${tog('kroon', 'De Kroon', 'Op dag 1 kiest het hof een koning(in): dubbele stem en beslist bij gelijke stand')}</div>
     <div class="group"><span class="t">Tijd om te praten</span>${segBtns('praat', [[120, '2 min'], [180, '3 min'], [300, '5 min'], [0, 'Geen klok']])}</div>
     <div class="group">${tog('spraak', 'Voorlezen', 'De telefoon die het hof opent leest voor')}${tog('sound', 'Geluid')}${tog('vibrate', 'Trillen')}</div>`;
 }
 function vHost() {
+  if (TV) S.verteller = 'app';
   const n = G.seats.length - (S.verteller === 'app' ? 0 : 1);
   const w = W.wolvenVoor(Math.max(n, W.MIN));
   return `<div class="wrap"><div class="top"><button class="back" data-a="home">${IC.back} Weerwolven</button></div><h1 style="font-size:32px">Het hof gaat open</h1>
@@ -289,6 +295,13 @@ function vSpeler() {
   const hoofd = hoofdFase(s, taak);
   const lijst = s.fase !== 'rollen' && !(s.fase === 'nacht' || s.fase === 'nacht2') || !taak ? `<details class="card"><summary style="font-weight:700">Het hof (${W.levend(s).length} in leven)</summary><div class="pl" style="margin-top:8px">${s.spelers.map((x, i) => speler(i)).join('')}</div></details>` : '';
   return `${dood}${hoofd}${jouwRol(s, me, ik)}${lijst}`;
+}
+
+/** De tv: groot het nieuws, de klok en wie er nog leeft. */
+function vTv() {
+  const s = K.s; if (s.fase === 'einde') return hoofdEinde(s);
+  const nacht = s.fase === 'nacht' || s.fase === 'nacht2' ? '<div class="big"><h2>Het is nacht</h2><p class="muted">Kijk allemaal op je eigen telefoon en houd je scherm verborgen.</p></div>' : '';
+  return `${nacht || hoofdFase(s, null)}${s.fase === 'rollen' ? '' : `<div class="pl">${s.spelers.map((x, i) => speler(i)).join('')}</div>`}`;
 }
 
 /** Einde van het potje: wie er won, iedereens rol en (voor de host) een nieuw potje. */
@@ -367,7 +380,7 @@ function vLeider() {
     ${s.fase === 'einde' ? '<button class="btn" data-a="opnieuw">Nog een potje</button>' : `<button class="btn" data-a="volgende" ${wacht.length ? 'disabled' : ''}>Volgende</button>${wacht.length ? `<button class="btn quiet" data-a="forceer">Niet wachten op ${wacht.map(i => esc(s.spelers[i].naam)).join(', ')}</button>` : ''}`}`;
 }
 function vGame() {
-  return `<div class="wrap">${bar()}${K.leider && K.ik === -1 ? vLeider() : vSpeler()}</div>`;
+  return `<div class="wrap">${bar()}${K.leider && K.ik === -1 ? vLeider() : K.ik === KIJKER ? vTv() : vSpeler()}</div>`;
 }
 const close = l => `<button class="btn quiet sm" data-a="close">${l}</button>`;
 function sheetSettings() { return `<div class="sheet-head"><h2>Instellingen</h2>${close('Klaar')}</div>${instellingenHTML()}`; }
@@ -435,7 +448,7 @@ const KNOP = {
   rol({ el }) { const r = el.dataset.r, i = S.extra.indexOf(r); if (i >= 0) S.extra.splice(i, 1); else S.extra.push(r); saveS(); },
   host() {
     view = 'host';
-    G.openHost({ name: G.myName() || 'Jij' });
+    G.openHost(TV ? null : { name: G.myName() || 'Jij' });
     try { speechSynthesis.getVoices(); } catch (err) { /* spraak kan niet op dit toestel: niet erg */ }
     return [];
   },

@@ -192,7 +192,7 @@ function ontvang(s) {
     Op één telefoon telt het als gespeeld. Hetzelfde spel (gid) telt één keer. */
 function telPotje() {
   if (!window.W2Potje || !/^[a-z0-9]{8,24}$/.test(L.gid || '')) return;
-  const u = L.mode === 'local' ? 'g' : L.spelers.length >= 2 ? T.uitslag(L.punten, mijnPlek()) : null;
+  const u = L.mode === 'local' ? 'g' : L.spelers.length >= 2 && mijnPlek() >= 0 ? T.uitslag(L.punten, mijnPlek()) : null;
   if (u) W2Potje.klaar('tekenen', u, { id: L.gid });
 }
 function zetDeadline() {
@@ -514,7 +514,7 @@ function chatBlok() {
 }
 /** Het vak om te raden. */
 function guessBlok(ikRaad) {
-  return ikRaad ? `<form class="guess" data-form="gok"><input id="gok" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Wat is het?" enterkeyhint="send"><button class="btn" type="submit">Raad</button></form>` : '';
+  return ikRaad && !window.W2TV ? `<form class="guess" data-form="gok"><input id="gok" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Wat is het?" enterkeyhint="send"><button class="btn" type="submit">Raad</button></form>` : '';
 }
 /** Op één telefoon: wie raadde het als eerste? */
 function localBlok(r) {
@@ -695,7 +695,7 @@ const KNOP = {
   host() {
     if (woordenPot().length < 6) { ui.sheet = 'settings'; toast('Kies eerst woorden'); return; }
     view = 'host';
-    G.openHost({ name: G.myName() || 'Jij' });
+    G.openHost(window.W2TV ? null : { name: G.myName() || 'Jij' });   // de tv is het grote doek en raadt niet mee
     return [];
   },
   join() { view = 'join'; G.openJoin(); return []; },

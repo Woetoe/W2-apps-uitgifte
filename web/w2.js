@@ -518,6 +518,8 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       mode: () => via || pref(multi),
       /** De spelcode van het spel dat dit apparaat via internet heeft klaargezet, of ''. */
       code() { const i = via === 'inet' ? INET.info() : null; return i && i.role === 'host' && i.live ? i.code : ''; },
+      /** Hoort daar een groep bij (meer dan twee apparaten)? */
+      groep: () => !!multi,
       /** Uitleg tonen als de database-regels nog ontbreken. */
       showRules: showRulesSheet,
       can: () => ({ near: !!native, inet: inetOK() }),
@@ -781,6 +783,12 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
         const r = await ask('page', 45000, id => native.pageGet(id, url, !!binary));
         return r || { status: 0, fout: 'geen antwoord' };
       }
+    },
+    // Melding bij elke nieuwe schaatsuitslag (native 33, alleen op Sport live). zet() geeft 'ok', 'off' of een foutcode.
+    schaats: {
+      available: () => !!(native && native.schaatsMeld),
+      zet(aan) { try { return native.schaatsMeld(!!aan); } catch (e) { return 'n/a'; } },
+      status() { try { return JSON.parse(native.schaatsStatus()); } catch (e) { return {}; } }
     },
     // Een gewone website openen in de browser van de telefoon (of een nieuw tabblad).
     openLink(url) {

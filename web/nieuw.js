@@ -5,8 +5,10 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-29', titel: 'Eenhoorn kleurboek voor kinderen, en Wereldprik tot op straatniveau',
+      datum: '2026-12-29', titel: 'Eenhoorn kleurboek, Wereldprik op straatniveau en een updateknop op tv',
       punten: [
+        ['🎪', 'W2 TV: gerepareerd', 'Hoffeest stond op sommige tv\'s te groot in beeld, en bij Barricade lag er een wit vlak over het bord. Allebei opgelost, en alle spellen op de tv zijn nagekeken.'],
+        ['📺', 'W2 TV: knop Update', 'Voortaan werk je W2 TV bij met één druk op de knop, rechtsboven op het startscherm. Installeer hem daarvoor nog één keer zelf via Downloader.'],
         ['🦄', 'Nieuw: Eenhoorn kleurboek', 'Een kleurspel voor peuters en kleuters. Kies een verftube en tik op het vlak dat erbij hoort. Het begint met kleuren en gaat via tellen, cijfers en letters naar sommetjes. Je telefoon leest alles voor. Je vindt het bij Spellen, Voor jezelf.'],
         ['🌍', 'Wereldprik: veel meer detail', 'Zoom in en de kaart wordt steeds preciezer: kust, meren, bos, steden, wegen en uiteindelijk straten en huizen. De kaart komt van OpenStreetMap. Zonder internet speel je gewoon door met de kaart die je had.'],
         ['📍', 'Wereldprik: namen na je prik', 'Heb je geprikt, dan verschijnen de namen van plaatsen, wateren en straten. Zo zie je precies waar je zat.'],

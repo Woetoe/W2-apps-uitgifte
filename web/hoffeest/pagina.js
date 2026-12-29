@@ -145,7 +145,8 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) KNOP[b.dataset.a](b); });
   addEventListener('blur', () => { if (window.hoffeestLoopt()) stop(); }); addEventListener('gamepaddisconnected', () => { if (window.hoffeestLoopt()) stop('Een controller is weg'); });
   setInterval(() => { const p = $('pads'); if (p) { const t = padTekst(); if (p.textContent !== t) p.textContent = t; } }, 700);
-  const pas = () => { const k = Math.min(innerWidth / 960, innerHeight / 540); $('podium').style.transform = `scale(${k}) translate(-50%,-50%)`; }; addEventListener('resize', pas); pas();
+  // het podium is 960 × 540 en vult het scherm. Niet innerWidth: in de tv-app telt die mee wat buiten beeld steekt, en dan wordt alles te groot
+  const pas = () => { const d = document.documentElement, b = d.clientWidth, h = d.clientHeight, k = Math.min(b / 960, h / 540); $('podium').style.transform = `translate(${(b - 960 * k) / 2}px,${(h - 540 * k) / 2}px) scale(${k})`; }; addEventListener('resize', pas); pas();
   window.__w2back = () => { if (view === 'spel') { if (pauze) KNOP.door(); else stop(); return true; } if (view === 'menu') return false; if ($('blad').innerHTML && view !== 'klaar') blad(''); else menu(); return true; };
   window.__hoffeest = { S: () => S, M: () => M, V, scene: () => scene, inv }; menu();
 })();

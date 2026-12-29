@@ -14,11 +14,12 @@
 html,body{margin:0;min-height:100%}
 body{background:radial-gradient(90% 90% at 85% 0,#5b2a63,transparent 65%) fixed,radial-gradient(70% 80% at 0 100%,#1c3f6e,transparent 70%) fixed,#110d18;color:#f6f3ff;font:16px/1.4 var(--f-body)}
 button,a{font:inherit;color:inherit;text-decoration:none;border:0;background:none;outline:0;text-align:left}
-header{display:flex;align-items:center;gap:10px;padding:24px 48px 14px}
-header b{font:800 24px var(--f-display);margin-right:14px}header time{font:800 22px var(--f-display);font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:24px 48px 14px}
+header b{font:800 24px var(--f-display);margin-right:6px}header time{font:800 22px var(--f-display);font-variant-numeric:tabular-nums}
 header .g{flex:1}
-.tab{padding:8px 18px;border-radius:99px;font-weight:700;font-size:17px;color:#cfc5e2}.tab.aan{background:#f6f3ff;color:#1c1428}
-.wie{padding:8px 16px;border-radius:99px;background:#ffffff1c;font-weight:700}
+.tab{padding:8px 14px;border-radius:99px;font-weight:700;font-size:17px;color:#cfc5e2}.tab.aan{background:#f6f3ff;color:#1c1428}
+.wie{max-width:9em;overflow:hidden;text-overflow:ellipsis;padding:8px 14px;border-radius:99px;background:#ffffff1c;font-weight:700;white-space:nowrap}.wie.nieuw{background:#ffc83d;color:#241800}
+.meter{height:14px;border-radius:99px;background:#ffffff1c;overflow:hidden;margin:16px 0 0}.meter i{display:block;height:100%;width:0;background:#ffc83d}.adres{font-weight:800;color:#ffc83d;overflow-wrap:anywhere}
 main{padding:0 0 40px}
 section{margin:0 0 18px}
 h2{font:800 19px var(--f-display);margin:0 0 4px;padding:0 48px}
@@ -37,7 +38,7 @@ h2{font:800 19px var(--f-display);margin:0 0 4px;padding:0 48px}
 </style>
 </head>
 <body>
-<header><b>W2 TV</b><button class="tab" id="tab-tv" data-tab="tv" type="button">Voor de tv</button><button class="tab" id="tab-spellen" data-tab="spellen" type="button">Alle spellen</button><button class="tab" id="tab-samen" data-tab="samen" type="button">Samen</button><button class="tab" id="tab-persoonlijk" data-tab="persoonlijk" type="button">Persoonlijk</button><span class="g"></span><button class="wie" id="wie" type="button"></button><time id="klok"></time></header>
+<header><b>W2 TV</b><button class="tab" id="tab-tv" data-tab="tv" type="button">Voor de tv</button><button class="tab" id="tab-spellen" data-tab="spellen" type="button">Alle spellen</button><button class="tab" id="tab-samen" data-tab="samen" type="button">Samen</button><button class="tab" id="tab-persoonlijk" data-tab="persoonlijk" type="button">Persoonlijk</button><span class="g"></span><button class="wie" id="upd" type="button" hidden>Update</button><button class="wie" id="wie" type="button"></button><time id="klok"></time></header>
 <main id="app"></main>
 <div id="blad"></div>
 <script>try { sessionStorage.setItem('w2-tv', '1'); } catch (e) { /* zonder opslag werkt alleen dit startscherm */ }</script>
@@ -103,7 +104,7 @@ h2{font:800 19px var(--f-display);margin:0 0 4px;padding:0 48px}
 
   // ---- inloggen en uitloggen
   const blad = h => { $('blad').innerHTML = h ? `<div class="scrim">${h}</div>` : ''; };
-  const dicht = () => { code = null; clearTimeout(uur); blad(''); };
+  const dicht = () => { code = null; bezigBij = false; clearTimeout(uur); blad(''); };
   async function inloggen() {
     blad('<div class="in"><h1>Inloggen</h1><p>Code ophalen…</p><button class="btn quiet" id="b-dicht" type="button">Annuleren</button></div>');
     try { code = await acc.vraagCode(); } catch (e) { blad('<div class="in"><h1>Dat lukte niet</h1><p>Controleer of de tv internet heeft.</p><button class="btn" id="login" type="button">Opnieuw</button> <button class="btn quiet" id="b-dicht" type="button">Annuleren</button></div>'); return; }
@@ -129,11 +130,63 @@ h2{font:800 19px var(--f-display);margin:0 0 4px;padding:0 48px}
   }
   function wis() { W2Account.wisTv(localStorage); if (window.indexedDB && indexedDB.databases) indexedDB.databases().then(l => l.forEach(d => indexedDB.deleteDatabase(d.name))).finally(() => location.reload()); else location.reload(); }
 
+  // ---- de knop Update: de app eromheen (Bijwerker.java) en daarna de spellen
+  const APP = window.W2TVApp, KAN = !!(APP && APP.bijwerken), BIJ = 'w2-tv-bij', GEZOCHT = 'w2-tv-gezocht', ISER = 'w2-tv-iser';
+  const DOWNLOAD = 'https://github.com/Woetoe/W2-apps-uitgifte/releases/latest/download/W2-TV.apk';
+  let bezigBij = false, vast = false;       // het blad van Update staat open (anders zoekt de app stil)
+  const sluit = t => `<button class="btn quiet" id="b-dicht" type="button">${t || 'Sluiten'}</button>`, opnieuw = '<button class="btn" id="b-upd" type="button">Opnieuw proberen</button> ' + sluit();
+  const bijBlad = (kop, tekst, knoppen) => { blad(`<div class="in" aria-live="polite"><h1>${kop}</h1><p>${tekst}</p>${knoppen || ''}</div>`); const k = $('blad').querySelector('.btn'); if (k) k.focus(); };
+  const FOUT = {
+    internet: 'Controleer of je tv internet heeft.', bijna: 'De nieuwe versie wordt net klaargezet. Probeer het over een paar minuten nog eens.',
+    handtekening: 'De update klopte niet en is niet gebruikt. Probeer het later nog eens.', hash: 'De download klopte niet en is weggegooid. Probeer het nog eens.',
+    ruimte: 'Er is te weinig ruimte op je tv. Verwijder een app die je niet gebruikt.', gestopt: 'Het installeren is gestopt.', server: 'De server geeft nu geen antwoord. Probeer het later nog eens.'
+  };
+  const STAAT = {
+    zoeken: () => bijBlad('Zoeken…', 'Even kijken of er iets nieuws is.', sluit()),
+    laden: m => { if (!$('meter')) bijBlad('Nieuwe versie ophalen', 'Dit duurt meestal minder dan een minuut.<span class="meter" style="display:block"><i id="meter"></i></span>'); $('meter').style.width = m.pct + '%'; },
+    installeren: () => bijBlad('Installeren…', 'W2 TV gaat zo vanzelf dicht. Open hem daarna opnieuw, dan ben je klaar. Je blijft ingelogd.'),
+    bevestigen: () => bijBlad('Kies Bijwerken', 'Je tv vraagt of je W2 TV wilt bijwerken. Kies <b>Bijwerken</b> of <b>Installeren</b> en open W2 TV daarna opnieuw.', opnieuw),
+    toestemming: () => bijBlad('Eén keer toestaan', 'Je tv wil weten of W2 TV zichzelf mag bijwerken. Kies hieronder Toestaan, zet <b>W2 TV</b> aan en druk op Terug. Daarna gaat het vanzelf verder en hoeft dit nooit meer.', '<button class="btn" id="b-toestaan" type="button">Toestaan</button> ' + sluit('Annuleren')),
+    nieuwste: () => { spellenBij(); },
+    fout: m => bijBlad('Bijwerken lukte niet', FOUT[m.code] || 'Er ging iets mis. Probeer het nog eens.', opnieuw)
+  };
+  /** Berichten van de app. Zonder open blad was het stil zoeken: dan kleurt alleen de knop. */
+  window.W2TVUpdate = m => {
+    if (m.staat === 'nieuw' || m.staat === 'nieuwste') { $('upd').classList.toggle('nieuw', m.staat === 'nieuw'); sessionStorage.setItem(ISER, m.staat === 'nieuw' ? '1' : ''); }
+    vast = m.staat === 'laden' || m.staat === 'installeren';
+    if (bezigBij && STAAT[m.staat]) STAAT[m.staat](m);
+  };
+  const klaarTekst = () => { bezigBij = false; bijBlad('Alles is bijgewerkt', `Je hebt de nieuwste W2 TV (${esc(APP.versie())}) en de nieuwste spellen.`, sluit()); };
+  /** Wachten tot nieuwe spelbestanden binnen zijn (w = de service worker die ze haalt, als die er is). */
+  const klaarMet = w => new Promise(k => { if (!w) { k(); return; } w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') k(); }); });
+  /** De spellen: nieuwe bestanden binnenhalen en het startscherm opnieuw openen. */
+  async function spellenBij() {
+    bijBlad('Spellen verversen…', 'Nog heel even.');
+    sessionStorage.setItem(BIJ, '1');
+    try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update().then(() => klaarMet(r.installing)), new Promise(k => setTimeout(k, 25000))]); } catch (e) { if (window.W2 && W2.stil) W2.stil(e, 'spellen verversen'); }
+    location.reload();
+  }
+  function bijwerken() {
+    if (!KAN) { bijBlad('Nog één keer zelf installeren', `Daarna doet deze knop het voortaan voor je. Open <b>Downloader</b> op je tv, vul dit adres in en kies Installeren:<br><span class="adres">${DOWNLOAD}</span>`, sluit()); return; }
+    bezigBij = true; STAAT.zoeken(); APP.bijwerken(true);
+  }
+  function stilZoeken() {
+    $('upd').hidden = !APP;
+    if (!APP) return;
+    if (!KAN) { $('upd').classList.add('nieuw'); return; }
+    if (sessionStorage.getItem(BIJ)) { sessionStorage.removeItem(BIJ); klaarTekst(); }
+    $('upd').classList.toggle('nieuw', sessionStorage.getItem(ISER) === '1');
+    if (Date.now() - (+sessionStorage.getItem(GEZOCHT) || 0) < 3 * 3600e3) return;
+    sessionStorage.setItem(GEZOCHT, Date.now()); APP.bijwerken(false);
+  }
+
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'upd' || b.id === 'b-upd') { bijwerken(); return; }
+    if (b.id === 'b-toestaan') { APP.toestemming(); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; sessionStorage.setItem('w2-tv-tab', tab); teken(); scrollTo(0, 0); } else if (b.id === 'wie') wieBlad(); else if (b.id === 'login') inloggen(); else if (b.id === 'b-dicht') dicht(); else if (b.id === 'b-uit') uitloggen();
   });
-  window.__w2back = () => { if ($('blad').innerHTML) { dicht(); return true; } if (tab !== 'tv') { tab = 'tv'; sessionStorage.setItem('w2-tv-tab', tab); teken(); return true; } return false; };
+  window.__w2back = () => { if (vast) return true; if ($('blad').innerHTML) { dicht(); return true; } if (tab !== 'tv') { tab = 'tv'; sessionStorage.setItem('w2-tv-tab', tab); teken(); return true; } return false; };
 
   // ---- bijwerken: bij openen, bij terugkomen en elke 20 seconden zolang dit scherm open staat
   let was = '';
@@ -158,6 +211,7 @@ h2{font:800 19px var(--f-display);margin:0 0 4px;padding:0 48px}
   addEventListener('pageshow', e => { if (e.persisted) { teken(); bij(); } });
   // terug uit een onderdeel: dezelfde tegel weer kiezen
   const laatst = sessionStorage.getItem('w2-tv-tegel'), el = laatst && $(laatst); (el || $('t-tvavond-quiz') || $('t-pubquiz-top') || $('login') || $('tab-' + tab)).focus();
+  stilZoeken();
   document.addEventListener('focusin', e => { if (e.target.classList.contains('t')) sessionStorage.setItem('w2-tv-tegel', e.target.id); });
 })();
 </script>

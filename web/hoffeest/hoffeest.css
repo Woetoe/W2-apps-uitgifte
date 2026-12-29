@@ -1,7 +1,7 @@
 /* Hoffeest: een feestavond in het paleis. Diep paars, goud en vier heldere spelerskleuren. Gemaakt voor een tv van 960 × 540. */
 :root{--panel:#33234f;--line:#5d4788;--accent:#ffc933;--accent-ink:#2a1a02;--muted:#cdbfe6;--f-display:"Bricolage Grotesque",system-ui,sans-serif;color-scheme:dark}
 body{background:radial-gradient(80% 90% at 85% 0,#7b2f73,transparent 70%) fixed,radial-gradient(70% 80% at 0 100%,#27407c,transparent 70%) fixed,#150e24;color:#fff9ee;font:17px/1.35 "Figtree",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;margin:0}
-#podium{position:absolute;left:50%;top:50%;width:960px;height:540px;transform-origin:0 0}#cv{position:absolute;inset:0;width:960px;height:540px}#app,#over,#blad{position:absolute;inset:0}#app:empty,#over,#blad:empty{pointer-events:none}
+html{overflow:hidden}#podium{position:fixed;left:0;top:0;width:960px;height:540px;transform-origin:0 0}#cv{position:absolute;inset:0;width:960px;height:540px}#app,#over,#blad{position:absolute;inset:0}#app:empty,#over,#blad:empty{pointer-events:none}
 h1,h2,h3{font:800 32px/1.1 var(--f-display);margin:0}p{margin:0}
 #app .vel{padding:22px 40px;display:flex;flex-direction:column;gap:11px;height:496px}header{display:flex;align-items:center;gap:16px}header h1{flex:1}.back{color:inherit;background:#0005;border:0;border-radius:12px;padding:9px 14px;font-weight:700}
 .kop{font:800 15px var(--f-display);color:var(--muted);margin-bottom:-6px}

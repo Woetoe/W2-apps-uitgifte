@@ -29,6 +29,7 @@
   st.textContent = `
     html.tv{scrollbar-width:none}html.tv ::-webkit-scrollbar{display:none}html.tv *{cursor:none}
     html.tv :focus{outline:4px solid #fff!important;outline-offset:3px}
+    html.tv svg :focus{outline:none!important}
     html.tv #boot .sla{visibility:hidden}
     html.tv .wrap,html.tv .page{max-width:860px!important}
     html.tv-wijs :focus{outline-color:transparent!important}
@@ -45,7 +46,7 @@
      Per spel: het bord (een kind van .wrap) en zijn breedte op een scherm van 540 hoog. */
   const BORDEN = {
     schaken: ['.boardwrap', 450], dammen: ['.boardwrap', 450], backgammon: ['.case', 342], halma: ['#board', 510], zeeslag: ['.sea', 450], slagveld: ['.board', 450], woordbord: ['.boardbox', 450],
-    sudoku: ['.raster', 474], moordoku: ['.plan', 474], mijnenveger: ['.veld', 474], tegeltje: ['.bord', 550], legioen: ['#route', 600], werelden: ['.blad', 590], schuiver: ['.kastje', 424], klaverjassen: ['.table', 560], slangen: ['#kuil', 590], vijfworp: ['.sc', 470], barricade: ['.bordvak', 360], pesten: ['.table', 420]
+    sudoku: ['.raster', 474], moordoku: ['.plan', 474], mijnenveger: ['.veld', 474], tegeltje: ['.bord', 490], legioen: ['#route', 600], werelden: ['.blad', 590], schuiver: ['.kastje', 424], klaverjassen: ['.table', 560], slangen: ['#kuil', 590], vijfworp: ['.sc', 470], barricade: ['.bordvak', 360], pesten: ['.table', 420]
   };
   const bordVan = BORDEN[(location.pathname.match(/\/([a-z0-9]+)\/(?:index\.html)?$/) || [])[1]];
   if (bordVan) {
@@ -180,6 +181,8 @@
   function loop(dx, dy) { const nu = document.activeElement; if (!knoppen().includes(nu)) { herstel(); return; } const b = buur(nu, dx, dy); if (b) { vanzelf = false; kies(b); } else scroll(dy * 120); }
   function druk() {
     const nu = document.activeElement; if (!knoppen().includes(nu)) { herstel(); return; }
+    // staat de keuze alleen op Terug omdat er even niets anders is (laden, zoeken), dan mag een druk te veel je er niet uit gooien
+    if (vanzelf && nu.matches('.back,#back,[data-a=exit],[data-a=terug],[data-a=home],[aria-label=Terug]')) { vanzelf = false; return; }
     vanzelf = false; vorige = merk(nu);
     if (APP && APP.tik && nu.matches('input,textarea,select')) { const r = nu.getBoundingClientRect(); wijs.x = r.left + r.width / 2; wijs.y = r.top + r.height / 2; tik(0); setTimeout(() => tik(1), 60); return; }   // opent het toetsenbord
     nu.click();

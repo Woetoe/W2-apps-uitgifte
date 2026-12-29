@@ -1,6 +1,6 @@
 // wereldprik: de draaibare wereldbol (projectie, tekenen, slepen) (uit pagina.js; wordt ervóór geladen, de functies zijn gewoon in de hele pagina te gebruiken).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global AARDE, AardeGL, G, WPKaart, LAND110 -- namen uit de andere scripts van deze pagina */
+/* global AARDE, AardeGL, G, WPKaart, WPOsm, LAND110 -- namen uit de andere scripts van deze pagina */
 /* exported Bol -- gebruikt door de andere scripts van deze pagina */
 'use strict';
 // ------------------------------------------------------------------ de wereldbol
@@ -47,7 +47,7 @@ function bolFoto(ctx, st) {
   };
 }
 // De bol zelf: gloed eromheen, dan de foto (of een eenvoudige kaart zolang de foto er nog niet is).
-function bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
+function bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde, osm }, R, cx, cy) {
   const land = LAND110, meren = window.WP_MEREN110;
   const chip = AardeGL.teken(canvas, st, R, cx, cy);      // de bol zelf staat dan op het doek erachter
   // gloed om de bol
@@ -56,7 +56,10 @@ function bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
     gl.addColorStop(0, '#3a74b855'); gl.addColorStop(1, '#3a74b800');
     ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); if (chip) ctx.arc(cx, cy, R, 0, 7, true); ctx.fill('evenodd');
   }
-  if (chip) WPKaart.teken(ctx, st, beweegt, R, cx, cy);
+  if (chip) {
+    // ingezoomd: de gedetailleerde kaart van OpenStreetMap; vult die het hele scherm, dan zijn de grove kust en rivieren niet meer nodig
+    if (!osm(R, cx, cy)) WPKaart.teken(ctx, st, beweegt, R, cx, cy);
+  }
   else if (AARDE) {
     // de aarde als kaart met reliëf: bos, woestijn, ijs en de diepte van de zee; geen grenzen
     tekenAarde(R, cx, cy, beweegt ? 0.5 : st.dpr, !beweegt);
@@ -70,17 +73,24 @@ function bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy) {
     if (meren) { ctx.fillStyle = '#1b5283'; ctx.beginPath(); path(meren); ctx.fill(); }
   }
 }
+function bolLanden({ ctx, path, lagen }) {
+  if (lagen.vlak) { ctx.fillStyle = '#f2c14e88'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); }
+  for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 2; ctx.stroke(); }
+}
 // Wat erop ligt: de landen na de gok, licht en rand, de lijn, de vlag en de speld.
 function bolLagen(b, R, cx, cy) {
   const { ctx, path, lagen } = b;
-  // na de gok: jouw land en het goede land (half doorzichtig, zodat de kaart zichtbaar blijft)
-  if (lagen.vlak) { ctx.fillStyle = '#f2c14e88'; ctx.beginPath(); path(lagen.vlak); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); }
-  for (const v of lagen.vlakken) { ctx.fillStyle = v.kleur; ctx.beginPath(); path(v.f); ctx.fill(); ctx.strokeStyle = v.rand; ctx.lineWidth = 2; ctx.stroke(); }
+  // na de gok: jouw land en het goede land (half doorzichtig, zodat de kaart zichtbaar blijft); van heel dichtbij niet meer
+  const sterk = Math.max(0, Math.min(1, (160 - b.st.zoom) / 120));
+  if (sterk) { ctx.save(); ctx.globalAlpha = sterk; bolLanden(b); ctx.restore(); }
   // licht en rand
-  const glans = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.5, 0, cx - R * 0.2, cy - R * 0.2, R * 1.2);
-  glans.addColorStop(0, '#ffffff14'); glans.addColorStop(0.5, '#ffffff00'); glans.addColorStop(1, '#00000033');
-  ctx.fillStyle = glans; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
-  ctx.strokeStyle = '#9cc4f055'; ctx.lineWidth = 1.2; ctx.beginPath(); path({ type: 'Sphere' }); ctx.stroke();
+  if (R < 6 * Math.max(b.st.w, b.st.h)) {
+    const glans = ctx.createRadialGradient(cx - R * 0.45, cy - R * 0.5, 0, cx - R * 0.2, cy - R * 0.2, R * 1.2);
+    glans.addColorStop(0, '#ffffff14'); glans.addColorStop(0.5, '#ffffff00'); glans.addColorStop(1, '#00000033');
+    ctx.fillStyle = glans; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
+    ctx.strokeStyle = '#9cc4f055'; ctx.lineWidth = 1.2; ctx.beginPath(); path({ type: 'Sphere' }); ctx.stroke();
+  }
+  if (b.namen) WPOsm.namen(ctx, b.st, R, cx, cy);
   // lijn tussen gok en antwoord
   if (lagen.lijn && lagen.gok && lagen.doel) {
     const ip = G.geoInterpolate([lagen.gok.lon, lagen.gok.lat], [lagen.doel.lon, lagen.doel.lat]);
@@ -185,9 +195,9 @@ function bolMaat(canvas, st) {
   st.R0 = Math.min(st.w, st.h) * 0.44;
 }
 // zoom waarbij een punt op hoek `a` (radialen) vanaf het midden nog netjes in beeld valt
-function bolPasZoom(st, a) {
+function bolPasZoom(st, a, max) {
   const s = Math.sin(Math.min(Math.PI / 2, Math.max(0.0005, a)));
-  return Math.max(1, Math.min(60, (Math.min(st.w, st.h - st.onder) * 0.40) / (st.R0 * s)));
+  return Math.max(1, Math.min(max || 60, (Math.min(st.w, st.h - st.onder) * 0.40) / (st.R0 * s)));
 }
 function Bol(canvas, opts) {
   const ctx = canvas.getContext('2d');
@@ -199,6 +209,11 @@ function Bol(canvas, opts) {
   const tekenAarde = bolFoto(ctx, st);
   const lagen = { gok: null, doel: null, lijn: false, vlak: null, vlakken: [] };
 
+  const osm = (R, cx, cy) => {
+    const vol = WPOsm.teken(st, R, cx, cy, teken);
+    if (opts.osm) opts.osm(WPOsm.zichtbaar);
+    return vol;
+  };
   function maat() { bolMaat(canvas, st); teken(); }
   function zet() { proj.scale(st.R0 * st.zoom).translate([st.w / 2, st.h / 2 + st.oy]).rotate([-st.lon, -st.lat]); }
   const zichtbaar = (lon, lat) => G.geoDistance([lon, lat], [st.lon, st.lat]) < Math.PI / 2 - 0.01;
@@ -208,8 +223,8 @@ function Bol(canvas, opts) {
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
     ctx.clearRect(0, 0, st.w, st.h);
     const R = st.R0 * st.zoom, cx = st.w / 2, cy = st.h / 2 + st.oy;
-    bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde }, R, cx, cy);
-    bolLagen({ ctx, path, proj, lagen, zichtbaar }, R, cx, cy);
+    bolKaart({ canvas, ctx, path, st, beweegt, tekenAarde, osm }, R, cx, cy);
+    bolLagen({ ctx, path, proj, lagen, zichtbaar, st, namen: !!opts.namen && opts.namen() }, R, cx, cy);
   }
   function teken() { if (!raf) raf = requestAnimationFrame(tekenNu); }
   function rust() { clearTimeout(rustTimer); rustTimer = setTimeout(() => { if (bw.vingers.size) { rust(); return; } beweegt = false; teken(); }, 140); }
@@ -219,7 +234,7 @@ function Bol(canvas, opts) {
     st.lat = Math.max(-89, Math.min(89, st.lat + dy * k));
     beweegt = true; rust(); teken();
   }
-  function zoomNaar(z) { st.zoom = Math.max(0.9, Math.min(140, z)); beweegt = true; rust(); teken(); }
+  function zoomNaar(z) { st.zoom = Math.max(0.9, Math.min(WPOsm.maxZoom(), z)); beweegt = true; rust(); teken(); }
   function stopAnim() { bw.anim = null; bw.traag = null; }
 
   bolAanraken(canvas, { st, bw, proj, opts, zet, zichtbaar, draai, zoomNaar, stopAnim, naar, lagen });
@@ -227,7 +242,7 @@ function Bol(canvas, opts) {
   // vloeiend naar een plek en zoom
   function naar(lon, lat, zoom, ms) {
     const van = { lon: st.lon, lat: st.lat, z: Math.log(st.zoom), oy: st.oy }, dl = ((lon - st.lon + 540) % 360) - 180, doelOy = -st.onder / 2;
-    const doelZ = Math.log(Math.max(0.9, Math.min(140, zoom))), t0 = performance.now(), duur = ms || 900;
+    const doelZ = Math.log(Math.max(0.9, Math.min(WPOsm.maxZoom(), zoom))), t0 = performance.now(), duur = ms || 900;
     const mijn = bw.anim = {};
     const stap = () => {
       if (bw.anim !== mijn) return;
@@ -244,7 +259,7 @@ function Bol(canvas, opts) {
   maat();
   return {
     st, lagen, teken, naar,
-    pasZoom: a => bolPasZoom(st, a),
+    pasZoom: (a, max) => bolPasZoom(st, a, max),
     onder(px) { st.onder = Math.max(0, px || 0); },
     zoom: f => { stopAnim(); naar(st.lon, st.lat, st.zoom * f, 260); },
     wis() { lagen.gok = lagen.doel = lagen.vlak = null; lagen.vlakken = []; lagen.lijn = false; teken(); },

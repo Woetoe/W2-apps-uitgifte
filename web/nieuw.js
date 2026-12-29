@@ -5,6 +5,14 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-29', titel: 'Wereldprik: zoom in tot op straatniveau',
+      punten: [
+        ['🌍', 'Wereldprik: veel meer detail', 'Zoom in en de kaart wordt steeds preciezer: kust, meren, bos, steden, wegen en uiteindelijk straten en huizen. De kaart komt van OpenStreetMap. Zonder internet speel je gewoon door met de kaart die je had.'],
+        ['📍', 'Wereldprik: namen na je prik', 'Heb je geprikt, dan verschijnen de namen van plaatsen, wateren en straten. Zo zie je precies waar je zat.'],
+        ['🌙', 'W2 TV: Huisscherm', 'Ook ’s nachts open je de instellingen nu gewoon met OK.']
+      ]
+    },
+    {
       datum: '2026-12-28', titel: 'Tv kijken, negen dingen speciaal voor de tv, en al je spellen op tv',
       punten: [
         ['🎤', 'Voor de tv: met een groep', 'W2 Quizavond, De Veiling, Wie van ons? en Proeverij. De tv is het grote scherm, je telefoon je geheime scherm. Eén keer de code scannen en je blijft de hele avond meedoen.'],

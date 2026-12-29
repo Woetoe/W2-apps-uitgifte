@@ -1,6 +1,6 @@
 // wereldprik: het script van de pagina (stond eerder in index.html).
 // Namen die in de andere scripts van deze pagina staan (zelfde pagina, gedeelde scope):
-/* global AardeGL, Bol, daagUit, laadStand, meldHs, nieuweUitdaging, openUitdaging, plaatsOpen, plakSheet, sluitSpel,
+/* global AardeGL, Bol, WPOsm, daagUit, laadStand, meldHs, nieuweUitdaging, openUitdaging, plaatsOpen, plakSheet, sluitSpel,
    tekenHs, tekenStand, titelVan, uitdagingLijst -- namen uit de andere scripts van deze pagina */
 /* exported LINK, ST, standBezig, standData, standTab -- gebruikt door de andere scripts van deze pagina */
 'use strict';
@@ -147,7 +147,7 @@ function thuis() {
     ${P.reizen.map(t => `<button class="trip" data-a="reis" data-id="${esc(t.id)}"><i class="stripe" style="background:${esc(t.kleur)}"></i><span class="tx"><b>${esc(t.naam)}</b><span>${esc(t.jaar)} · ${t.stops.length} stops</span>${S.beste['reis-' + t.id] != null ? `<em>Beste: ${S.beste['reis-' + t.id]} / ${t.stops.length * 100}</em>` : ''}</span></button>`).join('')}
     <div class="sec">Vrij oefenen</div>
     ${P.themas.map(t => `<button class="choice" data-a="oefen" data-id="${esc(t.id)}"><span class="ic">${ICON[t.id] || '🌍'}</span><span><b>${esc(t.naam)}</b><span>${esc(t.sub)}</span></span>${S.beste['oefen-' + t.id] != null ? `<em>${S.beste['oefen-' + t.id]}</em>` : ''}</button>`).join('')}
-    <p class="note" style="text-align:center">Aarde: NASA Blue Marble. Landen: Natural Earth. Beide publiek domein. Alles werkt zonder internet.</p>
+    <p class="note" style="text-align:center">Aarde: NASA Blue Marble. Landen: Natural Earth. Beide publiek domein. Ingezoomd: OpenStreetMap, via OpenFreeMap en OpenMapTiles. Zonder internet werkt alles ook, met een minder fijne kaart.</p>
   </div>`;
   aftellen();
   tekenStand(); laadStand();
@@ -206,7 +206,7 @@ function sheet(html, bind) {
 }
 function uitleg() {
   sheet(`<div class="sheet-head"><h2>Zo speel je</h2><button class="iconbtn" data-x aria-label="Sluiten">✕</button></div>
-    <p>Je krijgt een plek en het land. De wereldbol is een echte satellietfoto, zonder grenzen. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Twee keer snel tikken zoomt daar in. Staat de speld net verkeerd? <b>Sleep</b> hem naar de goede plek. Klopt je speld? Tik op <b>Prik hier</b>. Daarna zie je hoe ver je ernaast zat en of je in het goede land prikte.</p>
+    <p>Je krijgt een plek en het land. De wereldbol is een echte satellietfoto, zonder grenzen. Zoom je in, dan zie je steeds meer: steden, wegen en uiteindelijk straten. De namen verschijnen pas na je prik. <b>Draai de wereldbol</b> met één vinger, <b>zoom</b> met twee vingers (of de knoppen + en −) en <b>tik</b> waar je denkt dat hij ligt. Twee keer snel tikken zoomt daar in. Staat de speld net verkeerd? <b>Sleep</b> hem naar de goede plek. Klopt je speld? Tik op <b>Prik hier</b>. Daarna zie je hoe ver je ernaast zat en of je in het goede land prikte.</p>
     <p>Hoe dichterbij, hoe meer punten: binnen 25 km krijg je 100, op 250 km nog ruim 80, op 1000 km zo'n 50.</p>
     <p><b>Puzzel van de dag:</b> elke dag om middernacht vijf nieuwe plekken, voor iedereen dezelfde. Ronde 3 telt dubbel, ronde 4 en 5 driedubbel: maximaal 1000 punten. Speel je hem op de dag zelf, dan groeit je reeks 🔥.</p>
     <p>Na elke ronde lees je het verhaal achter de plek. Je uitslag kun je delen, zonder te verklappen waar de plekken liggen.</p>
@@ -322,6 +322,7 @@ function start(puz) {
     <div class="prompt" id="prompt"></div>
     <div class="stage" id="stage"><canvas id="bol" aria-label="Wereldbol"></canvas>
       <div class="zoom"><button data-a="in" aria-label="Inzoomen">+</button><button data-a="uit" aria-label="Uitzoomen">−</button></div>
+      <div class="bronosm" id="bronosm" hidden>OpenFreeMap © OpenMapTiles, gegevens van OpenStreetMap</div>
       <div class="hint" id="hint">Draai de bol en tik waar je denkt dat het ligt</div></div>
     <div class="gfoot"><button class="btn" id="prik" disabled>Prik hier</button></div>
   </div>`;
@@ -333,7 +334,9 @@ function start(puz) {
       $('hint').textContent = 'Niet goed? Sleep de speld of tik ergens anders';
       if (!sleept) buzz(8);
     },
-    speldLos: () => !klaar && !!gok }));
+    speldLos: () => !klaar && !!gok,
+    namen: () => klaar,                  // plaatsnamen pas na je prik, anders staat het antwoord op de kaart
+    osm: aan => { const b = $('bronosm'); if (b && b.hidden === aan) b.hidden = !aan; } }));
   laad50().catch(() => {});          // fijne kaart: ook nodig om te zien in welk land je klikte
   laadAarde();
 
@@ -406,14 +409,14 @@ function start(puz) {
       const c = G.geoCentroid(r.f), b = G.geoBounds(r.f);
       const hoek = Math.max(G.geoDistance(c, [gok.lon, gok.lat]), G.geoDistance(c, b[0]), G.geoDistance(c, b[1]));
       const mid = G.geoDistance(c, [gok.lon, gok.lat]) > hoek * 0.9 ? G.geoInterpolate(c, [gok.lon, gok.lat])(0.5) : c;
-      bol.naar(mid[0], mid[1], bol.pasZoom(Math.min(Math.PI / 2, hoek * (mid === c ? 1.05 : 0.6))), 900);
+      bol.naar(mid[0], mid[1], bol.pasZoom(Math.min(Math.PI / 2, hoek * (mid === c ? 1.05 : 0.6)), WPOsm.kan() ? 400 : 60), 900);
     } else {
       const a = [gok.lon, gok.lat], b = [r.lon, r.lat], d = G.geoDistance(a, b);
       const m = d > 3 ? b : G.geoInterpolate(a, b)(0.5);
       // fout land: ruim genoeg uitzoomen dat je beide landen ziet
       let hoek = d / 2 + 0.002;
       if (ok === false && klik.f) for (const f of [klik.f].concat(doel.fs)) { const bb = randVan(f); hoek = Math.max(hoek, Math.min(Math.PI / 2, Math.max(G.geoDistance(m, bb[0]), G.geoDistance(m, bb[1])) * 0.8)); }
-      bol.naar(m[0], m[1], Math.min(bol.pasZoom(hoek), puz.start ? Math.max(40, puz.start.zoom) : 30), 900);
+      bol.naar(m[0], m[1], WPOsm.kan() ? bol.pasZoom(hoek, 400) : Math.min(bol.pasZoom(hoek), puz.start ? Math.max(40, puz.start.zoom) : 30), 900);
     }
   }
   // het blad met de uitslag van deze ronde

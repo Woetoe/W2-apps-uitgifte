@@ -32,6 +32,12 @@ void main() {
   if (per < 0.7) c = mix(vloeiend(vec2(u, v), maat), c, smoothstep(0.4, 0.7, per));
   float dekt = clamp(rand + 0.5, 0.0, 1.0); kl = vec4(c * dekt, dekt);
 }`;
+  // De tegels van OpenStreetMap (pagina-osm.js): gewoon een plaatje op een raster dat al op de goede plek ligt.
+  const TEGEL_HOEK = `#version 300 es
+in vec2 p; in vec2 uv; out vec2 t; void main() { t = uv; gl_Position = vec4(p, 0.0, 1.0); }`;
+  const TEGEL_KLEUR = `#version 300 es
+precision highp float; uniform sampler2D kaart; in vec2 t; out vec4 kl; void main() { kl = texture(kaart, t); }`;
+  let bolPr = null, tegelPr = null, bolBuf = null, tegelBuf = null, foto = null, beurt = 0;
   let terug = null, cv = null, gl = null, plek = {}, klaar = false, kapot = false, naKapot = null, plaatje = null, wacht = 0;
 
   function shader(soort, bron) {
@@ -45,16 +51,21 @@ void main() {
     const i = gl.getExtension('WEBGL_debug_renderer_info');
     return !!i && /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(i.UNMASKED_RENDERER_WEBGL)));
   }
-  function programma() {
+  function bouw(hoek, kleur, plekken) {
     const pr = gl.createProgram();
-    gl.attachShader(pr, shader(gl.VERTEX_SHADER, HOEK)); gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, KLEUR));
-    gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+    gl.attachShader(pr, shader(gl.VERTEX_SHADER, hoek)); gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, kleur));
+    plekken.forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('programma');
-    gl.useProgram(pr); plek = {};
-    for (const n of ['midden', 'R', 'lon0', 'sf', 'cf']) plek[n] = gl.getUniformLocation(pr, n);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    return pr;
+  }
+  function programma() {
+    beurt++;
+    bolPr = bouw(HOEK, KLEUR, ['p']); tegelPr = bouw(TEGEL_HOEK, TEGEL_KLEUR, ['p', 'uv']); plek = {};
+    for (const n of ['midden', 'R', 'lon0', 'sf', 'cf']) plek[n] = gl.getUniformLocation(bolPr, n);
+    bolBuf = gl.createBuffer(); tegelBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bolBuf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   /** Kan dit toestel het (vlot genoeg)? De browsertest zet W2_GL_TEST aan, want daar is geen grafische chip. */
   function kan() {
@@ -88,7 +99,7 @@ void main() {
       if (w < im.naturalWidth) { bron = document.createElement('canvas'); bron.width = w; bron.height = h; bron.getContext('2d').drawImage(im, 0, 0, w, h); }
       else if (window.createImageBitmap) bron = await createImageBitmap(im).catch(() => im);
       if (kapot) return false;
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      foto = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, foto);
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bron);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -110,10 +121,35 @@ void main() {
     const w = boven.width, h = boven.height, q = st.dpr, f = st.lat * Math.PI / 180;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(bolPr); gl.bindTexture(gl.TEXTURE_2D, foto); gl.disable(gl.BLEND);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bolBuf); gl.disableVertexAttribArray(1); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(plek.midden, cx * q, h - cy * q); gl.uniform1f(plek.R, R * q); gl.uniform1f(plek.lon0, st.lon * Math.PI / 180);
     gl.uniform1f(plek.sf, Math.sin(f)); gl.uniform1f(plek.cf, Math.cos(f));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   }
-  return { kaart, teken, get klaar() { return klaar; } };
+  /** Een getekende tegel naar de grafische chip. */
+  function tegel(doek) {
+    if (!klaar || gl.isContextLost()) return null;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, doek);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    doek.width = doek.height = 0;               // geheugen meteen teruggeven
+    return t;
+  }
+  const tegelWeg = t => { if (gl) gl.deleteTexture(t); };
+  /** Tegels over de bol heen, na teken(). Per tegel: het plaatje en de driehoeken [x, y, u, v, …]. */
+  function tekenTegels(lijst) {
+    gl.useProgram(tegelPr); gl.enable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, tegelBuf); gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+    for (const { tex, punten } of lijst) {
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(punten), gl.STREAM_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, punten.length / 4);
+    }
+  }
+  return { kaart, teken, tegel, tegelWeg, tekenTegels, get klaar() { return klaar; }, get beurt() { return beurt; } };
 })();

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Eenhoorn kleurboek</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Eenhoorn kleurboek: roze kleurboek met wit papier. Andika (SIL, OFL) is een letter voor kinderen die leren lezen. */
+:root{--bg:#ff9cc6;--ink:#3b1233;--soft:#ffd3e6;--sun:#ffd21f;--line:#3b1233;color-scheme:light}
+@font-face{font-family:Andika;font-weight:700;src:url(../fonts/andika-latin-700-normal.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+svg{display:block}svg text{font-family:Andika,Figtree,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#home{max-width:980px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 40px)}
+#home header{display:grid;grid-template-columns:minmax(0,1fr) clamp(118px,30vw,240px);align-items:center;gap:12px}
+h1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(34px,8.6vw,60px);line-height:.95;font-weight:800;margin:0}
+#home p{margin:10px 0 0;max-width:34ch}
+#steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:20px 0 14px}
+#steps button{background:var(--soft);border-radius:18px;padding:8px 2px;min-height:78px;display:grid;justify-items:center;align-content:center;font-size:14px;line-height:1.15}
+#steps b{font:700 25px/1.25 Andika,sans-serif;white-space:nowrap}
+#steps button[aria-pressed=true]{background:var(--sun);color:var(--line)}
+@media(max-width:560px){#steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}
+#cards button{background:#fff;color:var(--line);border-radius:22px;padding:8px;box-shadow:0 5px 0 #3b123338;position:relative;transition:transform .15s}
+#cards button:active{transform:scale(.95)}
+#cards svg{width:100%;height:auto;pointer-events:none}
+#cards .ok{position:absolute;right:-4px;top:-6px;width:42px;height:42px}
+#info{min-height:1.4em}
+
+#play{height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 14px);gap:8px;max-width:900px;margin:auto}
+#bar{display:flex;gap:10px;align-items:center}
+#bar button{width:52px;height:52px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+#bar button svg{width:28px;height:28px}
+#say{flex:1;text-align:center;font-size:19px;line-height:1.15}
+#paper{display:grid;place-items:center;overflow:hidden}
+#paper>svg{width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+#tubes{display:flex;justify-content:center;gap:6px}
+#tubes button{flex:0 1 84px;height:112px;position:relative;transition:transform .18s cubic-bezier(.3,1.8,.5,1)}
+#tubes svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+@media(max-width:600px){#tubes.many{display:grid;grid-template-columns:repeat(4,72px);gap:14px 12px}#tubes.many button{height:92px}}
+#tubes button.on{transform:translateY(-14px) scale(1.1)}
+#tubes button.gone{opacity:.3}
+#tubes button.wig{animation:wig .5s 2}
+@keyframes wig{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.hint .lab{animation:pul .8s infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes pul{to{transform:scale(1.45)}}
+.no{animation:no .35s}@keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.party>svg{animation:par .6s 5 alternate ease-in-out}
+@keyframes par{from{transform:rotate(-2.5deg) scale(.96)}to{transform:rotate(2.5deg) scale(1)}}
+#done{display:flex;gap:12px;justify-content:center;align-items:center;min-height:112px;flex-wrap:wrap}
+#done button{background:var(--soft);border-radius:30px;min-height:64px;padding:8px 24px;font-size:20px;font-weight:800}
+#done #next{background:var(--sun);color:var(--line)}
+.drop{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:9}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;border-radius:14px;background:var(--soft);font-weight:800;margin-bottom:12px}
+#info{margin:0 0 12px;max-width:none}
+.ouders{font-size:14px;margin-top:18px!important;max-width:60ch!important}
+</style>
+</head>
+<body>
+<main id="home">
+ <button class="back" id="uit" data-a="exit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg> Spellen</button>
+ <header><div><h1>Eenhoorn kleurboek</h1><p>Pak een verftube en zoek het vlak dat erbij hoort.</p></div><div id="hero"></div></header>
+ <div id="steps"></div>
+ <p id="info"></p>
+ <div id="cards"></div>
+ <p class="ouders">Voor ouders: de leeftijden zijn een schatting, alle stappen zijn meteen open. Je kunt niet verliezen en er loopt geen tijd. Een plaat die af is, telt mee voor je kasteelpunten.</p>
+</main>
+<main id="play" hidden>
+ <div id="bar">
+  <button id="platen" aria-label="Terug naar de kleurplaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>
+  <div id="say" aria-live="polite"></div>
+  <button id="undo" aria-label="Laatste vlak weghalen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12H8"/></svg></button>
+  <button id="snd" aria-label="Geluid aan of uit" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="wave" d="M17 8q3 4 0 8M20 5q5 7 0 14"/></svg></button>
+ </div>
+ <div id="paper"></div>
+ <div id="tubes"></div>
+ <div id="done" hidden><button id="again">Nog een keer</button><button id="next">Volgende</button></div>
+</main>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script src="platen.js"></script>
+<script src="engine.js"></script>
+<script src="pagina.js"></script>
+</body>
+</html>

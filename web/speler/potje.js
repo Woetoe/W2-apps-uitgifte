@@ -28,7 +28,7 @@
   // Zelfde lijst als W2Kasteel.ZONDER_REEKS (een test bewaakt dat).
   // Ook de partyspellen: daar speel je niet tegen de computer en is een reeks onzin.
   const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
-    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'ontsnap', 'pubquiz', 'duel'];
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'kleurboek', 'ontsnap', 'pubquiz', 'duel'];
   // Hier speel je alleen, zonder tegenstander: dan heet de reeks "Op rij gewonnen".
   const ALLEEN = ['sudoku', 'mijnenveger', 'patience', 'spider', 'freecell', 'tripeaks', 'rovers', 'moordoku'];
   const reeksNaam = spel => (ALLEEN.includes(spel) ? 'Op rij gewonnen' : 'Winstreeks tegen de computer');
@@ -38,7 +38,7 @@
     kudde: 'Eenhoornkudde', werelden: 'Verloren Werelden', tegeltje: 'Tegeltje', slagveld: 'Slagveld', biljart: 'Biljart', mijnenveger: 'Mijnenveger',
     patience: 'Patience', sudoku: 'Sudoku', moordoku: 'Moordoku', molrat: 'Mollenoorlog', legioen: 'Legioen', bolwerk: 'Bolwerk', hofkaarten: 'Aetherium', kroonrijk: 'Kroonrijk', spider: 'Spider', freecell: 'FreeCell', tripeaks: 'TriPeaks', rovers: 'Veertig Rovers', raadhit: 'Raad de hit', jaarband: 'Jaarband', radio: 'Radio', kogels: 'Kroonkogels',
     slangen: 'Snakemunch', pressure: 'High Pressure', explosie: 'Explosie', infiltrant: 'Infiltrant', legtuit: "Leg 't Uit", tekenen: 'Teken & Raad',
-    weerwolven: 'Weerwolven der Royalen', vingerspel: 'Vingerspel', vrijetrap: 'Vrije Trap', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz', duel: 'Arcadeduel' };
+    weerwolven: 'Weerwolven der Royalen', vingerspel: 'Vingerspel', vrijetrap: 'Vrije Trap', kleurboek: 'Eenhoorn kleurboek', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz', duel: 'Arcadeduel' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const datum = t => { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Mokum bij Nacht</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="W2 Apps">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Mokum bij Nacht: rondrijden door Amsterdam-Oost op de echte kaart. Beeld: spel.js en bouw.js (three.js), rijden en kaart: stad.js. */
+:root{color-scheme:dark;--ink:#fff4e4;--nacht:#1a1030;--roze:#ff4f8b;--geel:#ffd23f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nacht);color:var(--ink);font:600 16px/1.35 Figtree,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--geel);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Het spel"></canvas>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 12px)}
+#hud button{pointer-events:auto}
+#klus{position:absolute;max-width:min(56vw,330px);text-shadow:0 2px 8px #000a}
+#klus b{display:block;font-size:17px;line-height:1.2}
+#klus span{display:flex;gap:12px;font:italic 900 30px/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin-top:4px;font-variant-numeric:tabular-nums}
+#klus .laat{color:#ff7a6b}
+#klus small{display:block;font-size:13px;color:var(--geel);margin-bottom:2px}
+#straat{display:inline-block;margin-top:6px;background:#12357e;color:#fff;border:2px solid #fff;padding:2px 10px;font-size:14px}
+#straat:empty{display:none}
+#hud.jacht{animation:jacht .8s infinite}
+@keyframes jacht{0%,49%{box-shadow:inset 0 0 70px #2a6affaa}50%,100%{box-shadow:inset 0 0 70px #ff2a3aaa}}
+@media(prefers-reduced-motion:reduce){#hud.jacht{animation:none;box-shadow:inset 0 0 70px #2a6affaa}}
+#kaart{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);width:112px;height:112px;border-radius:50%;background:#1a1030b8}
+#wijs{position:absolute;left:50%;top:21%;width:44px;height:44px;margin-left:-22px;filter:drop-shadow(0 2px 6px #000a)}
+#snel{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);text-align:center;text-shadow:0 2px 10px #000a;font:italic 900 46px/0.9 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#snel small{display:block;font:600 13px/1.4 Figtree,system-ui,sans-serif}
+#roep{position:absolute;left:0;right:0;top:44%;text-align:center;font:italic 900 min(12vw,60px)/1 "Bricolage Grotesque",system-ui,sans-serif;color:var(--geel);text-shadow:0 4px 0 #1a1030,0 0 30px #ff4f8b99;opacity:0;transition:opacity .25s}
+#roep.aan{opacity:1}
+#menu{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 134px);display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#menu button{min-height:44px;padding:0 14px;border-radius:22px;background:#1a1030b8;font-size:14px}
+#fps{font-size:13px;text-shadow:0 1px 4px #000}
+.duim{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);border-radius:50%;background:#1a103088;border:3px solid #fff4e455;display:grid;place-items:center;font-size:15px}
+#stuur{left:calc(env(safe-area-inset-left,0px) + 14px);width:136px;height:136px;pointer-events:auto}
+#stuur i{width:58px;height:58px;border-radius:50%;background:var(--ink);opacity:.9}
+#gas{right:calc(env(safe-area-inset-right,0px) + 14px);width:104px;height:104px;background:#ff4f8bcc!important;font-size:19px}
+#rem{right:calc(env(safe-area-inset-right,0px) + 124px);width:74px;height:74px}
+#bel{right:calc(env(safe-area-inset-right,0px) + 30px);bottom:calc(env(safe-area-inset-bottom,0px) + 142px)!important;width:66px;height:66px}
+.duim.in{filter:brightness(1.5)}
+@media(hover:none){#snel{left:32px;right:auto;transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 176px)}}
+@media(hover:hover) and (pointer:fine){.duim{display:none}}
+body.pad .duim{display:none}
+@media(max-height:480px){#menu{top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 134px);flex-direction:row;align-items:center}#kaart{width:96px;height:96px}#wijs{top:17%}}
+</style>
+<div id="hud" hidden>
+  <div id="klus"><small id="rang"></small><b id="wat"></b><span><i id="tijd"></i><i id="geld"></i></span><div id="straat"></div></div>
+  <canvas id="kaart" width="224" height="224" aria-label="Kaartje van de buurt"></canvas>
+  <svg id="wijs" viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3 37 38 22 30 7 38z" fill="#ffd23f" stroke="#1a1030" stroke-width="3" stroke-linejoin="round"/></svg>
+  <div id="menu"><button id="stop" type="button">Stoppen</button><button id="sfeer" type="button">Zonsondergang</button><button id="beeld" type="button">Beeld: vanzelf</button><button id="geluid" type="button">Geluid aan</button><span id="fps"></span></div>
+  <div id="roep" role="status"></div>
+  <div id="snel"><span id="kmu">0</span><small>km/u</small></div>
+  <button class="duim" id="stuur" type="button" aria-label="Sturen: sleep naar links of rechts"><i></i></button>
+  <button class="duim" id="rem" type="button">Rem</button>
+  <button class="duim" id="gas" type="button">Gas</button>
+  <button class="duim" id="bel" type="button">Toeter</button>
+</div>
+<style>
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:24px max(22px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 30px);background:linear-gradient(#1a103000 30%,#1a1030d9 78%)}
+#start h1{margin:0;font:italic 900 clamp(52px,15vw,120px)/.88 "Bricolage Grotesque",system-ui,sans-serif;color:var(--geel);text-shadow:0 5px 0 var(--roze),0 10px 0 var(--nacht)}
+#start p{margin:0;max-width:34em}
+#start button{align-self:flex-start;min-height:60px;padding:0 38px;border-radius:30px;background:var(--roze);font:italic 900 24px/1 "Bricolage Grotesque",system-ui,sans-serif}
+#keus{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:15px}#keus label{display:flex;gap:10px;align-items:center;min-height:44px}#keus input{width:24px;height:24px;accent-color:var(--roze)}#start #opnieuw{min-height:44px;padding:0 18px;background:#1a1030b8;font:600 15px/1 Figtree,system-ui,sans-serif}
+#start #back{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 14px);width:48px;min-height:48px;padding:0;border-radius:14px;background:#1a1030b8;font:600 28px/1 Figtree,system-ui,sans-serif}
+@media(max-height:620px){#start{gap:8px;padding-bottom:16px}#start h1{font-size:46px}#start button{min-height:48px;font-size:20px}#start small,#start p{font-size:14px;line-height:1.25}}
+#start small{font-size:14px;max-width:44em}
+</style>
+<section id="start">
+  <button id="back" type="button" aria-label="Terug">‹</button>
+  <h1>Mokum<br>bij Nacht</h1>
+  <p id="laad">De stad wordt gebouwd…</p>
+  <button id="rij" type="button" hidden>Rijden</button>
+  <div id="keus" hidden><label><input type="checkbox" id="onder" checked> Laatste level is de onderwereld (zet uit voor kinderen)</label><button id="opnieuw" type="button" hidden>Begin opnieuw bij level 1</button></div>
+  <small id="uitleg" hidden>Telefoon: links sturen, rechts gas en rem. Toetsenbord: pijltjes, spatie is de handrem, H is de toeter. Controller: stick, R2 gas, L2 rem, ✕ handrem, ○ toeter. Kaart: Kadaster (BAG) en luchtfoto via PDOK, straten en water © OpenStreetMap-bijdragers. Elke vijf bezorgingen en elk nieuw level leveren kasteelpunten op.</small>
+</section>
+<script src="../web.js"></script>
+<script src="../w2.js"></script>
+<script src="../w2eigen.js"></script>
+<script src="../speler/potje.js"></script>
+<script>
+window.mokumPunten = gewonnen => { try { W2Potje.klaar('mokum', gewonnen ? 'w' : 'v', {}); } catch (e) { W2.stil(e, 'mokum punten'); } };
+document.getElementById('back').onclick = document.getElementById('stop').onclick = () => W2.terug('../index.html#spellen');
+if (W2.draaien) W2.draaien(true);
+</script>
+<script type="module" src="spel.js"></script>
+</body>
+</html>

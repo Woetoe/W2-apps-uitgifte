@@ -269,7 +269,7 @@
   const PC = { gespeeld: 1, gespeeldPerDag: 5, winst: 3, winstPerDag: 10, moeilijk: 2 };
   /** Spellen waarin het om ver komen gaat, en de partyspellen: geen winstreeks (zelfde lijst als in speler/potje.js, een test bewaakt dat). */
   const ZONDER_REEKS = ['kroonrijk', 'bolwerk', 'kogels', 'legioen', 'molrat', 'slangen', 'pressure',
-    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'kleurboek', 'ontsnap', 'pubquiz', 'duel'];
+    'explosie', 'infiltrant', 'legtuit', 'tekenen', 'weerwolven', 'vingerspel', 'vrijetrap', 'kleurboek', 'mokum', 'ontsnap', 'pubquiz', 'duel'];
   /** Potjes tegen de computer van een speler (zoals ze in de database staan). */
   const pcLijst = (pid, alles) => Object.values(((alles && alles.pc) || {})[pid] || {});
   const opTijd = (a, b) => (+a.t || 0) - (+b.t || 0);

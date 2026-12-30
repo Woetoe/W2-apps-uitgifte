@@ -79,6 +79,8 @@
     duel: { loopt: () => { const c = document.getElementById('cv'); return !!c && c.dataset.spel !== 'ijshockey'; }, een: [' ', 'ArrowUp'], twee: ['', ''] },
     kunstkamer: { loopt: () => zicht('play') && kunst(), een: [' ', ''] },
     kasteelkeuken: { loopt: () => !!(window.keukenLoopt && window.keukenLoopt()), een: ['Enter', ''], twee: ['e', ''] },
+    // Mokum leest de controller zelf (sturen, gas, rem)
+    mokum: { loopt: () => !!(window.mokumLoopt && window.mokumLoopt()), los: () => {} },
     // hoffeest: tot vier controllers, elk los naar de pagina (ook half ingedrukte sticks)
     hoffeest: { loopt: () => !!(window.hoffeestLoopt && window.hoffeestLoopt()), los: (nr, i) => window.hoffeestPad(nr, i) }
   };

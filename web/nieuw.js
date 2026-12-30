@@ -5,8 +5,9 @@
   'use strict';
   const NIEUW = [
     {
-      datum: '2026-12-30', titel: 'Je hardlooproute op de kaart, recept naar lijst en een opgeknapt dorp',
+      datum: '2026-12-30', titel: 'Mokum bij Nacht, je hardlooproute op de kaart en recept naar lijst',
       punten: [
+        ['🛵', 'Nieuw spel: Mokum bij Nacht', 'Rij op je scooter door het echte Amsterdam-Oost: Dappermarkt, Oosterpark en Muiderpoort. Begin als krantenbezorger en werk je in vijf levels omhoog. Het laatste level is de onderwereld; dat zet je op het startscherm uit voor kinderen.'],
         ['🏘️', 'Kasteel: het dorp opgeknapt', 'Elke straat heeft nu zijn eigen bestrating en bomen, en onderaan een dwarsstraat met borden naar de straat ernaast. De knoppen staan bovenin, zodat er niets meer over de huizen ligt.'],
         ['🪧', 'Kies zelf je straatnaam', 'Woon je in een straat, dan mag je de naam veranderen. Tik bovenin op de straatnaam en dan op Naam van jouw straat veranderen.'],
         ['🚪', 'Een poort naar het dorp', 'In de Grote Hal zit nu een brede groene poort met Naar het dorp erop.'],

@@ -69,6 +69,7 @@
     kroonrijk: { g: 'solo', s: [1, 2], m: 'pn' },
     kogels: { g: 'solo', s: [1, 1], m: '' },
     vrijetrap: { g: 'solo', s: [1, 1], m: '' },
+    mokum: { g: 'solo', s: [1, 1], m: '' },
     kleurboek: { g: 'solo', s: [1, 1], m: '' },
     artis: { g: 'solo', s: [1, 1], m: '' },
 

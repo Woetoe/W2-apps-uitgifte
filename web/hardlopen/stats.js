@@ -99,10 +99,45 @@
     if (ix.length * r.reeks.s < 600) return null;
     const deel = lijst => {
       const m = som(lijst.map(i => r.reeks.m[i])), h = r.reeks.h ? lijst.map(i => r.reeks.h[i]).filter(Boolean) : [];
-      return { tempo: lijst.length * r.reeks.s / m * 1000, slag: h.length ? m / (lijst.length * r.reeks.s / 60 * gem(h)) : 0 };
+      return { tempo: lijst.length * r.reeks.s / m * 1000, hart: h.length ? gem(h) : 0, slag: h.length ? m / (lijst.length * r.reeks.s / 60 * gem(h)) : 0 };
     };
     const a = deel(ix.slice(0, ix.length >> 1)), b = deel(ix.slice(ix.length >> 1));
-    return { tempo1: a.tempo, tempo2: b.tempo, zakt: a.slag && b.slag ? (a.slag - b.slag) / a.slag * 100 : null };
+    return { tempo1: a.tempo, tempo2: b.tempo, hart1: a.hart, hart2: b.hart, slag1: a.slag, slag2: b.slag, zakt: a.slag && b.slag ? (a.slag - b.slag) / a.slag * 100 : null };
+  }
+
+  // ---------------------------------------------------------------- hartslag en snelheid samen
+  const heeftBeide = r => heeftVerloop(r) && !!r.reeks.h && r.reeks.h.some(Boolean);
+  /** Per stapje een gladgestreken waarde (over ± een minuut): 'tempo' (sec per km), 'hart' of 'slag' (meter per hartslag). null = stilstaan of niet gemeten. */
+  function langs(r, wat) {
+    const x = r.reeks || {}, n = (x.m || x.h || []).length, breed = Math.max(1, Math.round(30 / (x.s || 10)));
+    return Array.from({ length: n }, (_, i) => {
+      const a = Math.max(0, i - breed), b = i + breed + 1, m = x.m ? x.m.slice(a, b) : [], h = (x.h || []).slice(a, b).filter(Boolean);
+      const v = m.length ? som(m) / (m.length * x.s) : 0, hart = h.length ? gem(h) : 0;
+      if (wat === 'hart') return hart || null;
+      if (v < .8) return null;
+      return wat === 'slag' ? (hart ? v * 60 / hart : null) : 1000 / v;
+    });
+  }
+  /** Tijd en hartslag per tempo: { '330': { sec, slag } } met vakken van `vak` seconden per km. De eerste 3 minuten tellen
+      niet mee: dan moet je hart nog op gang komen. Wandelen (langzamer dan 10 min per km) ook niet. */
+  function perTempo(r, vak) {
+    const uit = {};
+    if (!heeftBeide(r)) return uit;
+    const t = langs(r, 'tempo'), h = langs(r, 'hart'), s = r.reeks.s;
+    t.forEach((x, i) => {
+      if (i * s < 180 || !x || x > 600 || !h[i] || !loopt(r, i)) return;
+      const k = Math.floor(x / vak) * vak, o = uit[k] = uit[k] || { sec: 0, slag: 0 };
+      o.sec += s; o.slag += h[i] * s;
+    });
+    return uit;
+  }
+  /** Hartslag bij elk tempo in deze run: [{ van, tot, sec, hart }], snelste eerst; een tempo telt vanaf een minuut. */
+  const hartBijTempo = r => Object.entries(perTempo(r, 15)).filter(([, o]) => o.sec >= 60).map(([k, o]) => ({ van: +k, tot: +k + 15, sec: o.sec, hart: o.slag / o.sec })).sort((a, b) => a.van - b.van);
+  /** Zelfde tempo, andere hartslag? Laatste 4 weken naast de 4 ervoor: [{ van, tot, nu, toen (0 = te weinig gelopen) }]. */
+  function zelfdeTempo(log, nu) {
+    const tel = runs => runs.reduce((a, r) => { Object.entries(perTempo(r, 30)).forEach(([k, o]) => { const x = a[k] = a[k] || { sec: 0, slag: 0 }; x.sec += o.sec; x.slag += o.slag; }); return a; }, {});
+    const a = tel(tussen(log, 0, 27, nu)), b = tel(tussen(log, 28, 55, nu)), goed = o => (o && o.sec >= 300 ? o.slag / o.sec : 0);
+    return Object.keys(a).filter(k => goed(a[k])).map(k => ({ van: +k, tot: +k + 30, nu: goed(a[k]), toen: goed(b[k]) })).sort((x, y) => x.van - y.van);
   }
 
   /** Eerdere runs die op deze lijken: afstand hooguit 15% anders. Nieuwste eerst. */
@@ -221,7 +256,7 @@
     return uit;
   }
 
-  const api = { mmss, ms, dagVan, opTijd, maakReeks, heeftVerloop, tempo, perSlag, cadans, paslengte, splits, beste, ZONES, zones, hoogsteHart, helften, lijkend, vorige, gemiddelde, records, weken, samen, maandVergelijk, belasting, voorspel, opvallend };
+  const api = { mmss, ms, dagVan, opTijd, maakReeks, heeftVerloop, tempo, perSlag, cadans, paslengte, splits, beste, ZONES, zones, hoogsteHart, heeftBeide, langs, hartBijTempo, zelfdeTempo, helften, lijkend, vorige, gemiddelde, records, weken, samen, maandVergelijk, belasting, voorspel, opvallend };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.W2RunStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);

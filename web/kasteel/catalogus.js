@@ -95,6 +95,10 @@
     // paard en wagen (dorp en kasteeltuin) en de spullen van de straat
     koets: { naam: 'Paard en wagen', vast: 1, f: [1, 3], v: [['o', .08, .25, .2, .2, K.hout2], ['o', .08, .25, .2, .07, K.goud], ['o', .08, 1.2, .2, .2, K.hout2], ['o', .08, 1.2, .2, .07, K.goud], ['b', .1, .05, .25, .8, 1.35, .14, K.hout2], ['b', .1, .05, .39, .8, .55, .75, K.rood], ['b', .05, 0, 1.14, .9, .68, .1, K.goud], ['b', .12, .6, .5, .02, .01, .01, K.goud], ['b', .15, .75, .39, .7, .3, .22, K.paars], ['b', .1, 1.25, .39, .8, .1, .2, K.rood], ['o', .94, .25, .2, .2, K.hout2], ['o', .94, .25, .2, .07, K.goud], ['o', .94, 1.2, .2, .2, K.hout2], ['o', .94, 1.2, .2, .07, K.goud],
       ['b', .3, 1.4, .42, .05, .5, .05, K.hout], ['b', .66, 1.4, .42, .05, .5, .05, K.hout], ['b', .34, 1.8, 0, .1, .1, .42, '#7a4a28'], ['b', .58, 1.8, 0, .1, .1, .42, '#7a4a28'], ['b', .47, 1.68, .35, .1, .08, .4, '#2b1a10'], ['b', .32, 1.75, .42, .38, .8, .36, '#8f5a32'], ['b', .34, 2.42, 0, .1, .1, .42, '#7a4a28'], ['b', .58, 2.42, 0, .1, .1, .42, '#7a4a28'], ['b', .32, 2.0, .78, .38, .22, .04, K.rood], ['b', .4, 2.4, .66, .22, .2, .5, '#8f5a32'], ['b', .46, 2.36, .74, .1, .08, .5, '#2b1a10'], ['b', .39, 2.5, 1.04, .24, .42, .22, '#8f5a32'], ['b', .41, 2.84, 1.04, .2, .09, .14, '#e8d3bd'], ['b', .41, 2.5, 1.26, .06, .06, .12, '#7a4a28'], ['b', .55, 2.5, 1.26, .06, .06, .12, '#7a4a28']] },
+    parkbank: { naam: 'Parkbank', vast: 1, f: [2, 1], zit: .4, v: [['b', .2, .3, 0, .1, .4, .34, K.zwart], ['b', 1.7, .3, 0, .1, .4, .34, K.zwart], ['b', .08, .26, .34, 1.84, .5, .07, K.hout], ['b', .2, .24, .41, .08, .05, .42, K.zwart], ['b', 1.72, .24, .41, .08, .05, .42, K.zwart], ['b', .08, .24, .52, 1.84, .06, .1, K.hout], ['b', .08, .24, .7, 1.84, .06, .1, K.hout]] },
+    straatboom: { naam: 'Linde', vast: 1, v: [['b', .4, .4, 0, .2, .2, .06, '#5a4a3a'], ['b', .46, .46, 0, .08, .08, .95, K.hout2], ['o', .5, .5, 1.25, .34, '#4c9a4a'], ['o', .36, .6, 1.12, .22, '#5fae54'], ['o', .62, .4, 1.5, .22, '#74bf60']] },
+    bloesem: { naam: 'Bloesemboom', vast: 1, v: [['b', .4, .4, 0, .2, .2, .06, '#5a4a3a'], ['b', .46, .46, 0, .08, .08, .95, K.hout2], ['o', .5, .5, 1.25, .34, '#f0a3c0'], ['o', .36, .6, 1.12, .22, '#f7bdd2'], ['o', .62, .4, 1.5, .22, '#fbd3e1']] },
+    beuk: { naam: 'Rode beuk', vast: 1, v: [['b', .4, .4, 0, .2, .2, .06, '#5a4a3a'], ['b', .46, .46, 0, .08, .08, .95, K.hout2], ['o', .5, .5, 1.25, .34, '#8e3f45'], ['o', .36, .6, 1.12, .22, '#a5505a'], ['o', .62, .4, 1.5, .22, '#b8646a']] },
     dorpsbord: { naam: 'Dorpsbord', vast: 1, v: [['b', .2, .4, 0, .08, .08, 1.2, K.hout2], ['b', .72, .4, 0, .08, .08, 1.2, K.hout2], ['b', .05, .38, .6, .9, .12, .75, '#1f4fa3'], ['b', .1, .5, .66, .8, .01, .63, K.wit], ['b', .16, .51, 1.1, .5, .01, .08, K.zwart], ['b', .16, .51, .94, .62, .01, .06, K.steen2], ['b', .16, .51, .8, .56, .01, .06, K.steen2], ['b', 0, .32, 1.35, 1, .24, .08, K.hout2]] },
     lantaarn: { naam: 'Straatlantaarn', vast: 1, v: [['b', .42, .42, 0, .16, .16, .1, K.zwart], ['b', .46, .46, .1, .08, .08, 1.5, K.zwart], ['o', .5, .5, 1.72, .15, '#ffe9a8'], ['g', .5, .5, 1.7, .9, 'rgba(255,230,150,.2)']] },
     kamerbord: { naam: 'Bord met alle kamers', vast: 1, v: [['b', .3, .4, 0, .08, .08, 1.0, K.hout2], ['b', .62, .4, 0, .08, .08, 1.0, K.hout2], ['b', .1, .38, .85, .8, .12, .75, K.hout], ['b', .16, .5, .92, .68, .01, .6, '#f1ede4'], ['b', .22, .51, 1.35, .3, .01, .06, K.rood], ['b', .22, .51, 1.2, .5, .01, .05, K.zwart], ['b', .22, .51, 1.08, .42, .01, .05, K.zwart], ['b', .22, .51, .98, .46, .01, .05, K.zwart]] },
@@ -288,13 +292,14 @@
   // ------------------------------------------------------------------ zalen
   // Plattegrond: '.' vloer, ' ' niets; hoofdletters zijn deuren (H = terug naar de Grote Hal).
   // L = lift (kies een verdieping). Speelzaal en Toren bereik je alleen met de lift. R = voordeur van iemands huis (dorp.js).
+  // Twee keer G naast elkaar = één brede poort (Grote Hal, naar het dorp).
   const DEUR = { T: 'troon', U: 'tuin', V: 'taverne', K: 'kerker', A: 'arcade', G: 'dorp', H: 'hal', L: 'lift', R: 'kamer' };
   /** Bordje boven een deur: icoon + waar hij heen gaat. */
-  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', A: '🕹️ Arcadehal', G: '🏘️ Dorp', H: '🏰 Grote Hal', L: '🛗 Lift' };
+  const BORD = { T: '👑 Troonzaal', U: '🌳 Tuin', V: '🍺 Taverne', K: '⛓️ Kerker', A: '🕹️ Arcadehal', G: '🏘️ Naar het dorp', H: '🏰 Grote Hal', L: '🛗 Lift' };
   const ZALEN = {
     hal: {
-      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L...V.G', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
-      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 8, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }], ['weerman', 8, 7, { actie: 'weer' }]],
+      naam: 'Grote Hal', vloer: 'steen', muur: '#5a4a6a', kaart: ['..T..L..V.GG', '............', '............', 'U...........', '............', '............', '............', 'K...........', '............', '............'],
+      vast: [['tapijt', 5, 4], ['tapijt', 5, 6], ['banier', 1, 0], ['banier', 4, 0], ['banier', 9, 0], ['kandelaar', 0, 1], ['kandelaar', 1, 9], ['standbeeld', 11, 9], ['plant', 11, 3], ['plant', 0, 9], ['harnas', 6, 0], ['harnas', 11, 6], ['weetjesbord', 3, 0, { actie: 'weetje' }], ['weerman', 8, 7, { actie: 'weer' }]],
       start: [6, 8]
     },
     troon: {

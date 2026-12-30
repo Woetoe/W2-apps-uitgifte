@@ -19,6 +19,7 @@
     if (g.hart) { r.hart = g.hart; r.hartMax = g.hartMax || g.hart; }
     ['stijg', 'stappen', 'kcal'].forEach(k => { if (g[k]) r[k] = g[k]; });
     if (g.bron) r.bron = g.bron;
+    if (g.gps) r.gps = 1;   // het horloge gaf ook een route door
     const reeks = S.maakReeks(g);
     if (reeks) r.reeks = reeks;
     return r;
@@ -35,14 +36,16 @@
     return !!r.min && !!v.min && scheelt(r.min, v.min) <= .15;
   }
 
-  /** Horloge-velden bij een bestaande run zetten; wat je zelf invulde blijft staan. */
-  function vulAan(r, v) {
+  /** Horloge-velden bij een bestaande run zetten; wat je zelf invulde blijft staan. oudKm = wat de app tot native 33 van deze run
+      maakte (te kort): staat dat er nog precies zo, dan komt de betere afstand ervoor in de plaats. */
+  function vulAan(r, v, oudKm) {
+    if (oudKm && r.km === oudKm && v.km) r.km = v.km;
     r.horloge = v.horloge;
     r.van = v.van;
     // Zonder eigen afstand ook de tijd van het horloge: anders klopt het tempo niet.
     if (!r.km && v.km) { r.km = v.km; if (v.min) r.min = v.min; }
     if (!r.min) r.min = v.min;
-    ['bron', 'hart', 'hartMax', 'stijg', 'stappen', 'kcal', 'reeks'].forEach(k => { if (v[k]) r[k] = v[k]; });
+    ['bron', 'hart', 'hartMax', 'stijg', 'stappen', 'kcal', 'reeks', 'gps'].forEach(k => { if (v[k]) r[k] = v[k]; });
     return r;
   }
 
@@ -60,7 +63,7 @@
       if (bestaand) {
         if (bestaand.bron !== v.bron) return;   // van horloge gewisseld: de run die er al stond telt
         const voor = JSON.stringify(bestaand);
-        vulAan(bestaand, v);
+        vulAan(bestaand, v, g.mOud > 0 ? rond(g.mOud / 1000) : 0);
         if (JSON.stringify(bestaand) !== voor) aangevuld++;
         return;
       }
@@ -75,8 +78,10 @@
     return { nieuw, aangevuld };
   }
 
-  /** Ids die niet opnieuw gelezen hoeven te worden: afstand, hartslag en verloop zijn er, of de run is ouder dan twee dagen. */
-  function bekend(log, gezien, nu) {
+  /** Ids die niet opnieuw gelezen hoeven te worden: afstand, hartslag en verloop zijn er, of de run is ouder dan twee dagen.
+      opnieuw = alles nog een keer lezen (de app telt beter, of je tikte zelf op Nu ophalen). */
+  function bekend(log, gezien, nu, opnieuw) {
+    if (opnieuw) return Object.keys(gezien).filter(id => !log.some(r => r.horloge === id));
     return Object.keys(gezien).filter(id => {
       const r = log.find(x => x.horloge === id);
       return !r || (r.km && r.hart && r.reeks) || gezien[id] < nu - 2 * DAG;

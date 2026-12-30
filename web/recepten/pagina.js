@@ -398,6 +398,7 @@ $('#menu').onclick = async () => {
   const s = sheet('Recepten', `<div class="list">
     <button class="row" data-m="import" type="button"><span class="ico">${icon('upload')}</span><span class="grow"><b>Word-bestanden importeren</b><span class="sub">.docx uit Drive of je telefoon</span></span></button>
     <button class="row" data-m="url" type="button"><span class="ico">${icon('link')}</span><span class="grow"><b>Recept van een website</b><span class="sub">Plak een link, bv. van Allerhande of Leukerecepten</span></span></button>
+    <button class="row" data-m="lijst" type="button"><span class="ico">🛒</span><span class="grow"><b>Recept naar lijst</b><span class="sub">Meer recepten, één boodschappenlijst</span></span></button>
     <button class="row" data-m="new" type="button"><span class="ico">${icon('edit')}</span><span class="grow"><b>Zelf een recept typen</b></span></button>
     ${books.length ? `<button class="row" data-m="delbook" type="button"><span class="ico">${icon('trash')}</span><span class="grow"><b>Een categorie weghalen</b><span class="sub">Bijvoorbeeld na een mislukte import</span></span></button>` : ''}
   </div>`, []);
@@ -408,6 +409,7 @@ $('#menu').onclick = async () => {
   const r = await s.done;
   if (r.value === 'import') $('#pick').click();
   if (r.value === 'new') edit(null);
+  if (r.value === 'lijst') location.href = 'lijst.html';
   if (r.value === 'url') urlSheet();
   if (r.value === 'delbook') {
     const c = await sheet('Categorie weghalen', `<label class="f">Welke?<select class="in" name="b">${books.map(b => `<option>${esc(b)}</option>`).join('')}</select></label>`, [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Weghalen', value: 'ok', kind: 'danger' }]).done;

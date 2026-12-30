@@ -5,6 +5,22 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2026-12-30', titel: 'Je hardlooproute op de kaart, recept naar lijst en een opgeknapt dorp',
+      punten: [
+        ['🏘️', 'Kasteel: het dorp opgeknapt', 'Elke straat heeft nu zijn eigen bestrating en bomen, en onderaan een dwarsstraat met borden naar de straat ernaast. De knoppen staan bovenin, zodat er niets meer over de huizen ligt.'],
+        ['🪧', 'Kies zelf je straatnaam', 'Woon je in een straat, dan mag je de naam veranderen. Tik bovenin op de straatnaam en dan op Naam van jouw straat veranderen.'],
+        ['🚪', 'Een poort naar het dorp', 'In de Grote Hal zit nu een brede groene poort met Naar het dorp erop.'],
+        ['🗺️', 'Hardlopen: je route op de kaart', 'Liep je met gps? Open een run en haal je route op. De lijn kleurt mee met je tempo, je hartslag of allebei samen, met een bolletje per kilometer. Tik op de kaart voor het hele scherm.'],
+        ['❤️', 'Hardlopen: hartslag en tempo samen', 'Zie welke hartslag bij welk tempo hoort, en of je hetzelfde tempo nu met een lagere hartslag loopt dan een maand geleden.'],
+        ['🏃', 'Hardlopen: je horloge beter gelezen', 'De app kon het eerste stukje van je run missen, en soms de hele hartslag. Dat is aangepast. Installeer daarvoor de nieuwe app-versie; je runs van de laatste 30 dagen worden dan nagekeken.'],
+        ['🏰', 'Oude speler terugzetten', 'Nieuwe of gewiste telefoon en geen back-up? Vraag Wouter om je spelercode en vul die in bij Jouw speler. Je kamer, spullen, punten en dieren in het kasteel zijn dan weer van jou.'],
+        ['🛒', 'Nieuw: Recept naar lijst', 'Plak een of meer receptlinks, of een heel WhatsApp-bericht. Je krijgt één boodschappenlijst voor alle recepten samen, voor het aantal personen dat je kiest. Je vindt het bij Samen, Eten & drinken.'],
+        ['🇺🇸', 'Ook Amerikaanse recepten', 'Cups, pounds en ounces worden gram en milliliter, en bekende ingrediënten staan er in het Nederlands.'],
+        ['👩‍🍳', 'Koken in stappen', 'Na de boodschappen zie je per recept een genummerd stappenplan dat je kunt afvinken.'],
+        ['📋', 'Boodschappenlijst plakken', 'Plak een heel lijstje in het invulveld van een lijst en elke regel wordt een eigen item.']
+      ]
+    },
+    {
       datum: '2026-12-29', titel: 'Eenhoorn kleurboek, Wereldprik op straatniveau en een updateknop op tv',
       punten: [
         ['🎪', 'W2 TV: gerepareerd', 'Hoffeest stond op sommige tv\'s te groot in beeld, en bij Barricade lag er een wit vlak over het bord. Allebei opgelost, en alle spellen op de tv zijn nagekeken.'],

@@ -349,12 +349,26 @@ function bouwLijst(l) {
   next = { wie: '', datum: '', herhaal: '' }; showDone = false;
   const ph = l.soort === 'boodschappen' ? 'Wat moet er in huis?' : l.soort === 'todo' ? 'Nieuwe taak' : 'Toevoegen';
   const mic = UI.spraak && UI.spraak.kan();
-  app.innerHTML = `<div class="add"><form id="addf" autocomplete="off"><input class="in" id="addin" placeholder="${ph}" enterkeyhint="done" maxlength="120" data-geen-spraak>${mic ? `<button class="btn q" type="button" id="addmic" aria-label="Inspreken">🎤</button>` : ''}<button class="btn" type="submit" aria-label="Toevoegen">${icon('plus')}</button></form><div class="chips" id="chips"></div></div>
+  app.innerHTML = `<div class="add"><form id="addf" autocomplete="off"><input class="in" id="addin" placeholder="${ph}" enterkeyhint="done" maxlength="120" data-geen-spraak>${mic ? `<button class="btn q" type="button" id="addmic" aria-label="Inspreken">🎤</button>` : ''}<button class="btn" type="submit" aria-label="Toevoegen">${icon('plus')}</button></form><div class="chips" id="chips"></div>${l.soort === 'boodschappen' ? `<a class="linkbtn" href="../recepten/lijst.html" style="text-decoration:none;align-self:flex-start">🍲 Boodschappen uit recepten halen</a>` : ''}</div>
       <div id="body"></div>`;
   $('#addf').onsubmit = e => { e.preventDefault(); addItem(l, $('#addin').value); };
   if (mic) $('#addmic').onclick = () => inspreekLijst(l);
   $('#addin').addEventListener('input', () => renderChips(l));
+  $('#addin').addEventListener('paste', e => plakLijst(l, e));
   $('#chips').addEventListener('click', e => onChip(l, e));
+}
+
+/** Een heel lijstje geplakt: elke regel een eigen item (anders plakt de telefoon alles achter elkaar). Links erin: naar Recept naar lijst. */
+function plakLijst(l, e) {
+  const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+  const regels = t.split(/\r?\n/).map(x => x.replace(/^\s*(?:[-–•*☐☑✅]|\[[ x]?\])\s*/i, '').trim()).filter(x => x && !/:$/.test(x));
+  if (regels.length < 2) return;
+  e.preventDefault();
+  const nieuw = regels.slice(0, 80).map(x => x.slice(0, 120));
+  if (l.soort === 'boodschappen') {
+    const uit = window.Boodschappen.addLines(l.id, nieuw);
+    toast(`${uit.added} erbij${uit.dup ? `, ${uit.dup} stond${uit.dup === 1 ? '' : 'en'} er al op` : ''}.`, 3500);
+  } else { nieuw.forEach(x => addItem(l, x)); toast(`${nieuw.length} erbij.`, 3000); }
 }
 
 /** Inspreken: boodschappen worden losse regels (met Claude als die aan staat, anders op komma's en "en"); bij andere lijsten één regel. */

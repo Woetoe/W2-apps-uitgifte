@@ -21,7 +21,7 @@ $('#back').innerHTML = icon('back');
 // Typ je een paar letters, dan zie je alleen de onderdelen die zo beginnen (v → Voorraadkast, Vingerspel …).
 const DELEN = [
   ['Algemeen', [['algemeen', 'De app in het algemeen'], ['overzicht', 'Overzicht (startscherm)'], ['instellingen', 'Instellingen, updates en back-up'], ['delen', 'Iets delen naar de app'], ['nieuw', 'Iets nieuws voor de app']]],
-  ['Samen', [['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['weekmenu', 'Weekmenu'], ['voorraad', 'Voorraadkast (koelkast, vriezer, berging)'], ['kosten', 'Kosten delen'],
+  ['Samen', [['samen', 'Samen: lijsten en to-do\'s'], ['reizen', 'Reizen en tickets'], ['recepten', 'Recepten'], ['receptlijst', 'Recept naar lijst'], ['weekmenu', 'Weekmenu'], ['voorraad', 'Voorraadkast (koelkast, vriezer, berging)'], ['kosten', 'Kosten delen'],
     ['bier', 'Bierkeuze'], ['wijn', 'Wijnkelder'], ['drank', 'Drankkast'], ['planten', 'Planten'], ['spullen', 'Spullen'], ['prikker', 'Prikker'], ['uiteten', 'Uit eten'], ['bonnen', 'Bonnetjes'], ['aftellen', 'Aftellen'], ['verzameling', 'Verzameling'], ['kasteel', 'Royal Lounge Castle']]],
   ['Persoonlijk', [['projecten', 'Projecten'], ['taken', 'Taken'], ['kluis', 'Kluis'], ['hardlopen', 'Hardlopen'], ['fitness', 'Fitness'], ['judo', 'Judo'], ['rai', 'RAI Quest'], ['abonnementen', 'Abonnementen'], ['huis', 'Huis'], ['jaar', 'Jouw jaar in W2'], ['film', 'Filmscore'], ['aandelen', 'Aandelen'], ['gereedschap', 'Gereedschap'], ['radio', 'Radio'], ['sportlive', 'Sport live']]],
   ['Spellen', [['backgammon', 'Backgammon'], ['schaken', 'Schaken'], ['halma', 'Chinees dammen'], ['dammen', 'Dammen'], ['woordbord', 'Woordbord'], ['kronkel', 'Kronkel'],

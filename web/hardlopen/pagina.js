@@ -38,13 +38,60 @@ function describe(w) { return w.n > 1 ? `${w.n}× ${dur(w.run)} hardlopen${w.wal
 function setView(v) { view = v; $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); history.replaceState(null, '', v === 'log' || v === 'stats' ? '#' + v : '#'); render(); }
 $('#seg').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); };
 function render() {
-  W2RunSchermen.schoon();
+  W2RunSchermen.schoon(); if (kaart) { kaart.stop(); kaart = null; }
   const r = view === 'run' && data.log.find(x => x.id === runId);
-  if (r) app.innerHTML = W2RunSchermen.run(data.log, r, runMet, hartMax());
+  if (r) { app.innerHTML = W2RunSchermen.run(data.log, r, runMet, hartMax()); kaartNeer(r); }
   else if (view === 'stats') app.innerHTML = W2RunSchermen.statistiek(data.log, trend, hartMax(), Date.now());
   else if (view === 'train') renderTrain();
   else renderLog();
 }
+// ---------------------------------------------------------------- de kaart met je route
+let kaart = null, kleur = 'tempo';
+function kaartNeer(r) {
+  const el = $('#kaart'); if (!el) return;
+  const kan = $$('#kaartseg [data-kleur]').map(b => b.dataset.kleur), soort = kan.includes(kleur) || !kan.length ? kleur : kan[0];
+  $$('#kaartseg [data-kleur]').forEach(b => b.classList.toggle('on', b.dataset.kleur === soort));
+  const route = W2RunRoute.lees(r.id), v = W2RunRoute.verf(r, route, soort);
+  kaart = W2RunKaart(el.querySelector('canvas'), { stukken: v.stukken, km: W2RunRoute.kilometers(route, r.km) });
+  $('#kaartleg').innerHTML = `${v.van ? `<div class="kleurleg"><span>${v.van}</span><i></i><span>${v.tot}</span></div>` : ''}<p class="muted small" style="margin:8px 0 0">${soort === 'slag' ? 'Samen = hoeveel meter je per hartslag aflegt. Rood kostte je de minste moeite per meter, blauw de meeste. ' : ''}Langs de gps-route gemeten: ongeveer <b>${(route.m / 1000).toFixed(2).replace('.', ',')} km</b>. Strava meet zo; je horloge kan anders tellen.</p>`;
+}
+/** De kaart schermvullend: slepen en met twee vingers zoomen. */
+function kaartGroot() {
+  const r = data.log.find(x => x.id === runId); if (!r || !W2RunRoute.heeft(r.id)) return;
+  const el = document.createElement('div'), soort = ($('#kaartseg .on') || { dataset: { kleur } }).dataset.kleur, route = W2RunRoute.lees(r.id);
+  el.className = 'kaartvol'; el.innerHTML = '<canvas aria-label="Kaart met je route"></canvas><button type="button" class="ib" aria-label="Sluiten">✕</button><small class="bron">© OpenMapTiles, © OpenStreetMap</small>';
+  document.body.appendChild(el);
+  const k = W2RunKaart(el.querySelector('canvas'), { stukken: W2RunRoute.verf(r, route, soort).stukken, km: W2RunRoute.kilometers(route, r.km), slepen: true });
+  const weg = () => { k.stop(); el.remove(); removeEventListener('keydown', toets); }, toets = e => { if (e.key === 'Escape') weg(); };
+  el.querySelector('button').onclick = weg; addEventListener('keydown', toets);
+}
+/** Eén route ophalen en bewaren. vragen = het toestemmingsscherm van Android mag open. */
+async function routeHalen(r, vragen) {
+  const uit = await W2.horloge.route(r.horloge, vragen);
+  if (uit.ok && W2RunRoute.bewaar(r.id, uit.punten, r.van)) return '';
+  return uit.ok ? 'geen' : uit.fout || 'fout';
+}
+async function routeKnop() {
+  const r = data.log.find(x => x.id === runId); if (!r) return;
+  const fout = await routeHalen(r, true);
+  if (fout) return toast({ nee: 'Geen toestemming gegeven. Je kunt het opnieuw proberen.', vraag: 'Geef W2 Apps in Health Connect toestemming voor trainingsroutes.', geen: 'Bij deze run zit geen route.', weg: 'Deze run staat niet meer in Health Connect.', vol: 'De opslag van de app is vol.', 'kan-niet': 'Installeer eerst de nieuwe app-versie (Instellingen › Updates).' }[fout] || 'Route ophalen lukte niet.');
+  if (view === 'run') render();
+  routesHalen();   // gaf je toestemming voor alles, dan meteen de rest
+}
+/** Met toestemming voor alle routes: de routes die nog ontbreken, één voor één. Stopt bij de eerste die niet mag. */
+let routesBezig = false;
+async function routesHalen() {
+  if (routesBezig || !horlogeKoppeld()) return;
+  routesBezig = true;
+  try {
+    for (const r of data.log.filter(x => x.horloge && x.gps && !W2RunRoute.heeft(x.id) && x.van > Date.now() - 30 * 864e5).sort((a, b) => b.van - a.van)) {
+      const fout = await routeHalen(r, false);
+      if (fout === 'vraag' || fout === 'kan-niet' || fout === 'vol') break;
+      if (!fout && view === 'run' && runId === r.id) render();
+    }
+  } finally { routesBezig = false; }
+}
+
 /** Zelf ingevuld, anders de hoogste die je horloge ooit mat. */
 const hartMax = () => data.hartMax || W2RunStats.hoogsteHart(data.log);
 function openRun(id) { runTerug = view === 'run' ? runTerug : view; runId = id; runMet = ''; view = 'run'; render(); scrollTo(0, 0); }
@@ -115,8 +162,9 @@ app.addEventListener('change', e => {
   data.vrij[k] = n; save();
 });
 app.addEventListener('click', async e => {
-  const t = e.target.closest('[data-act],[data-run],[data-trend]'); if (!t) return;
+  const t = e.target.closest('[data-act],[data-run],[data-trend],[data-kleur]'); if (!t) return;
   if (t.dataset.run) return openRun(t.dataset.run);
+  if (t.dataset.kleur) { kleur = t.dataset.kleur; if (kaart) kaart.stop(); kaartNeer(data.log.find(r => r.id === runId)); return; }
   if (t.dataset.trend) { trend = t.dataset.trend; const y = scrollY; render(); scrollTo(0, y); return; }
   const sc = SCHEMAS[data.schema];
   switch (t.dataset.act) {
@@ -143,6 +191,9 @@ app.addEventListener('click', async e => {
     case 'terug': return sluitRun();
     case 'wijzig': return runForm(data.log.find(r => r.id === runId));
     case 'hartmax': return vraagHartMax();
+    case 'route': return routeKnop();
+    case 'kaartgroot': return kaartGroot();
+    case 'horlogebeheer': return W2.horloge.beheer();
     case 'horloge': return horlogeAan();
     case 'horlogenu': return horlogeHalen(true);
     case 'horlogeuit': return horlogeUit();
@@ -164,13 +215,13 @@ function horlogeKaart() {
   const regel = horlogeBezig ? 'Bezig met ophalen…' : g.fout ? 'Ophalen lukte niet: ' + g.fout
     : g.leeg ? `Nog niets gevonden. Staat Health Connect aan in ${HORLOGES[g.merk].app}?`
       : 'Laatst gekeken: ' + new Date(g.op).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  return `<div class="card"><b>⌚ ${esc(g.merk)} gekoppeld</b><p class="muted small" style="margin:4px 0 12px">${esc(regel)}</p><div class="btns"><button class="btn q" data-act="horlogenu" type="button">Nu ophalen</button><button class="btn q" data-act="horlogeuit" type="button">Ontkoppelen</button></div></div>`;
+  return `<div class="card"><b>⌚ ${esc(g.merk)} gekoppeld</b><p class="muted small" style="margin:4px 0 12px">${esc(regel)}</p>${g.mag && !g.mag.hart ? '<p class="small" style="margin:0 0 12px">⚠️ Hartslag staat voor W2 Apps uit in Health Connect. Zet hem aan en tik op Nu ophalen.</p><button class="btn wide q" data-act="horlogebeheer" type="button" style="margin-bottom:10px">Health Connect openen</button>' : ''}<div class="btns"><button class="btn q" data-act="horlogenu" type="button">Nu ophalen</button><button class="btn q" data-act="horlogeuit" type="button">Ontkoppelen</button></div></div>`;
 }
 const HORLOGES = {
   Garmin: { app: 'Garmin Connect', waar: 'Open <b>Garmin Connect</b> en zet in de instellingen het delen met <b>Health Connect</b> aan.' },
   Fitbit: { app: 'de Fitbit-app', waar: 'Open de <b>Fitbit-app</b> (heet nu Google Health) en zet bij Connections › Partner apps het delen met <b>Health Connect</b> aan.' }
 };
-const HORLOGE_PRIVE = '<p class="muted small">W2 Apps leest alleen de hardlooprondes van het horloge dat je koppelt, van de laatste 30 dagen. Ze blijven op deze telefoon en komen alleen mee in je eigen back-up. De app schrijft niets terug.</p>';
+const HORLOGE_PRIVE = '<p class="muted small">W2 Apps leest alleen de hardlooprondes van het horloge dat je koppelt, van de laatste 30 dagen. Ze blijven op deze telefoon en komen alleen mee in je eigen back-up. Bekijk je een kaart, dan haalt de app dat stukje kaart op bij OpenFreeMap; je route zelf gaat er niet heen. De app schrijft niets terug.</p>';
 /** Eerst kiezen: het een of het ander. Geeft 'Garmin', 'Fitbit' of null. */
 async function kiesHorloge() {
   const s = sheet('Welk horloge heb je?', `<div class="list">${Object.keys(HORLOGES).map(m => `<button class="row" data-merk="${m}" type="button"><span class="ico">⌚</span><span class="grow"><b>${m}</b></span></button>`).join('')}</div>`, [{ label: 'Annuleren', value: null, kind: 'q' }]);
@@ -204,14 +255,15 @@ async function horlogeHalen(zelf) {
   const g = data.horloge;
   horlogeBezig = true;
   if (view === 'log') render();
-  const uit = await W2.horloge.runs(g.merk, W2Horloge.bekend(data.log, g.gezien, Date.now()));
+  const telt = W2.horloge.versie();   // telt de app voortaan beter (of tikte je op Nu ophalen), dan alle runs van de laatste 30 dagen opnieuw
+  const uit = await W2.horloge.runs(g.merk, W2Horloge.bekend(data.log, g.gezien, Date.now(), zelf || telt > (g.telt || 1)));
   horlogeBezig = false;
   g.fout = uit && uit.ok ? '' : (uit && uit.fout) || 'geen antwoord';
-  let nieuw = [];
+  let nieuw = [], aangevuld = 0;
   if (!g.fout) {
-    g.op = Date.now();
+    g.op = Date.now(); g.telt = telt; g.mag = uit.mag || null;
     g.leeg = !uit.aantal;
-    nieuw = W2Horloge.verwerk(data.log, g.gezien, uit.runs, D.uid).nieuw;
+    const klaar = W2Horloge.verwerk(data.log, g.gezien, uit.runs, D.uid); nieuw = klaar.nieuw; aangevuld = klaar.aangevuld;
     W2Horloge.opruimen(g.gezien, Date.now());
     // Kasteelpunten alleen voor runs vanaf de dag van het koppelen, niet voor de oude die in één keer binnenkomen.
     if (window.W2Doe) nieuw.filter(r => r.datum >= g.sinds).forEach(r => W2Doe.verdien('run', r.id));
@@ -219,7 +271,8 @@ async function horlogeHalen(zelf) {
   save();
   if (view === 'log' || (view === 'stats' && nieuw.length)) render();
   if (nieuw.length) toast(nieuw.length === 1 ? 'Nieuwe run van je horloge staat in het logboek. Tik erop voor je statistieken.' : `${nieuw.length} runs van je horloge staan in het logboek.`);
-  else if (zelf) toast(g.fout ? 'Ophalen lukte niet.' : 'Geen nieuwe runs.');
+  else if (zelf) toast(g.fout ? 'Ophalen lukte niet.' : aangevuld ? `${aangevuld} ${aangevuld === 1 ? 'run' : 'runs'} bijgewerkt.` : 'Geen nieuwe runs.');
+  if (!g.fout) routesHalen();
 }
 
 async function runForm(r, preset) {
@@ -229,13 +282,13 @@ async function runForm(r, preset) {
     <div class="grid2"><label class="f">Datum<input class="in" type="date" name="datum" value="${esc(r.datum)}"></label><label class="f">Afstand (km)<input class="in" name="km" type="text" inputmode="decimal" value="${r.km ? String(r.km).replace('.', ',') : ''}" placeholder="bv. 5,2"></label></div>
     <label class="f">Tijd (minuten)<input class="in" name="min" type="text" inputmode="decimal" value="${r.min ? String(Math.round(r.min * 10) / 10).replace('.', ',') : ''}"></label>
     <div><div class="muted small" style="font-weight:600;margin-bottom:6px">Hoe ging het?</div><div class="feel">${['😫', '😕', '🙂', '😄', '🤩'].map((f, i) => `<button type="button" data-g="${i + 1}" class="${r.gevoel === i + 1 ? 'on' : ''}">${f}</button>`).join('')}</div></div>
-    ${r.horloge ? `<p class="muted small">⌚ Van je ${esc(r.bron || 'horloge')}${r.hart ? ` · hartslag gemiddeld ${r.hart}, hoogste ${r.hartMax}` : ''}</p>` : ''}
+    ${r.horloge ? `<p class="muted small">⌚ Van je ${esc(r.bron || 'horloge')}${r.hart ? ` · hartslag gemiddeld ${r.hart}, hoogste ${r.hartMax}` : ''}. Zegt ${esc(r.bron || 'je horloge')} of Strava een andere afstand? Vul hier in wat klopt; dat blijft staan.</p>` : ''}
     <input type="hidden" name="gevoel" value="${r.gevoel || 0}">
     <label class="f">Notitie<input class="in" name="notitie" value="${esc(r.notitie || '')}" placeholder="Route, weer, hoe voelde het"></label>`,
   (isNew ? [{ label: preset ? 'Niet bewaren' : 'Annuleren', value: null, kind: 'q' }] : [{ label: icon('trash'), value: 'del', kind: 'danger' }]).concat([{ label: 'Bewaren', value: 'ok' }]));
   s.el.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; $$('[data-g]', s.el).forEach(x => x.classList.toggle('on', x === b)); $('[name=gevoel]', s.el).value = b.dataset.g; });
   const res = await s.done;
-  if (res.value === 'del') { if (await bevestig('Deze run verwijderen?', 'Verwijderen', true)) { data.log = data.log.filter(x => x !== r); save(); if (view === 'run') sluitRun(); else render(); } return; }
+  if (res.value === 'del') { if (await bevestig('Deze run verwijderen?', 'Verwijderen', true)) { data.log = data.log.filter(x => x !== r); W2RunRoute.weg(r.id); save(); if (view === 'run') sluitRun(); else render(); } return; }
   if (res.value !== 'ok') return;
   const f = res.form, num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
   Object.assign(r, { datum: f.datum || D.date.today(), km: num(f.km), min: num(f.min), gevoel: +f.gevoel || 0, notitie: f.notitie.trim() });

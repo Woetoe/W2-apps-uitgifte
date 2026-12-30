@@ -64,6 +64,17 @@
   /** Hoeveel straten er zijn: er is altijd minstens één vrije kavel. */
   const straten = nrs => straatVan(Math.max(0, ...Object.keys(nrs.wie).map(Number)) + 1);
   const straatNaam = n => STRATEN[n - 1] || STRATEN[(n - 1) % STRATEN.length] + ' ' + (Math.floor((n - 1) / STRATEN.length) + 1);
+  /** Zelf gekozen straatnaam opschonen: 2 tot 24 tekens, anders ''. */
+  const schoneNaam = t => { const s = String(t || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24).trim(); return s.length < 2 ? '' : s; };
+  /** De naam op het straatbord: wat de bewoners kozen (namen = { 'd-3': { n } } uit /kas/straat), anders de vaste naam. */
+  const naamVanStraat = (n, namen) => schoneNaam(((namen || {})['d-' + n] || {}).n) || straatNaam(n);
+  /** Elke straat zijn eigen bestrating en bomen: { steen, voeg, band, boom }. */
+  const STIJL = [
+    { steen: '#b5a596', band: '#d9d2c4', boom: 'straatboom' }, { steen: '#b98d78', band: '#e3d6c6', boom: 'bloesem' },
+    { steen: '#a3a6ad', band: '#dcdde0', boom: 'beuk' }, { steen: '#c2ab84', band: '#e8dfc9', boom: 'straatboom' },
+    { steen: '#a78f9c', band: '#ded3da', boom: 'bloesem' }, { steen: '#98a394', band: '#d6dccf', boom: 'beuk' }
+  ];
+  const stijl = n => STIJL[(Math.max(1, n) - 1) % STIJL.length];
   const straatId = s => { const m = /^d-([1-9][0-9]{0,2})$/.exec(String(s || '')); return m ? +m[1] : 0; };
   /** Wat er in straat n staat: zes plekken { nr, p (speler of null) }. */
   const straatHuizen = (nrs, n) => Array.from({ length: PER_STRAAT }, (_, i) => { const nr = (n - 1) * PER_STRAAT + i + 1; return { nr, p: nrs.wie[nr] || null }; });
@@ -74,20 +85,21 @@
   const MAAT = 23, BREED = 2, RIJ = 8, PAREN = 3;
   /** Plek i (0…5): x, y = tegel voor de voordeur; vx, vy = hoek van de kavel aan de straatkant. */
   const PLEK = Array.from({ length: PER_STRAAT }, (_, i) => { const links = i % 2 === 0, r = Math.floor(i / 2) * RIJ; return links ? { links, vx: r, vy: r + 3, x: r, y: r + 4 } : { links, vx: r + 3, vy: r, x: r + 4, y: r }; });
-  const VAST = [['koets', 10, 8, { actie: 'koets' }], ['dorpsbord', 6, 7, { actie: 'dorp' }], ['bank', 14, 14], ['lantaarn', 6, 8], ['lantaarn', 8, 6], ['lantaarn', 14, 16], ['lantaarn', 16, 14], ['bloembak', 0, 2], ['bloembak', 2, 0], ['bloembak', 15, 17], ['bloembak', 17, 15]];
+  const VAST = [['koets', 10, 8, { actie: 'koets' }], ['dorpsbord', 6, 7, { actie: 'dorp' }], ['parkbank', 13, 15], ['lantaarn', 6, 8], ['lantaarn', 8, 6], ['lantaarn', 14, 16], ['lantaarn', 16, 14], ['bloembak', 0, 2], ['bloembak', 2, 0], ['bloembak', 15, 17], ['bloembak', 17, 15]];
+  const BOMEN = [[3, 5], [5, 3], [11, 13], [13, 11]];
   /** Straat n. huizen: [{ nr, p, naam, g (code), ik, thuis, vr }], op volgorde van de plekken. */
-  function straatDef(n, huizen) {
+  function straatDef(n, huizen, namen) {
     const kaart = Array.from({ length: MAAT }, (_, y) => Array.from({ length: MAAT }, (_, x) => (Math.abs(x - y) <= BREED ? '.' : ' '))), l = [];
     PLEK.forEach((q, i) => {
       const h = (huizen || [])[i] || {}, nr = (n - 1) * PER_STRAAT + i + 1, p = isPid(h.p) ? h.p : null;
       if (p) for (let k = 0; k <= 1; k++) kaart[q.y + (q.links ? 0 : k)][q.x + (q.links ? k : 0)] = k ? '.' : 'R';   // tuinpad naar de straat
       l.push(Object.assign({ nr, p, naam: p ? String(h.naam || 'Iemand') : '', h: p ? huisLees(h.g, p) : null, ik: !!h.ik, thuis: !!h.thuis, vr: !!h.vr }, q));
     });
-    return { def: { naam: straatNaam(n), vloer: 'straat', muur: '#4b6b3a', kaart: kaart.map(r => r.join('')), start: [12, 12] },
-      meubels: VAST.map((v, i) => ({ i: v[0], x: v[1], y: v[2], r: 0, slot: 'v' + i, extra: v[3] || null })), huizen: l };
+    return { def: { naam: naamVanStraat(n, namen), vloer: 'straat', muur: '#4b6b3a', kaart: kaart.map(r => r.join('')), start: [12, 12] },
+      meubels: VAST.concat(BOMEN.map(([x, y]) => [stijl(n).boom, x, y])).map((v, i) => ({ i: v[0], x: v[1], y: v[2], r: 0, slot: 'v' + i, extra: v[3] || null })), huizen: l };
   }
 
-  const api = { PER_STRAAT, MAX_NR, STRATEN, HUIS, codeOk, codeVan, willekeurig, huisLees, zetKeuze, gevelKleur, nummers, straatVan, straten, straatNaam, straatId, straatHuizen, straatDef, PLEK, RIJ, PAREN, BREED };
+  const api = { PER_STRAAT, MAX_NR, STRATEN, HUIS, codeOk, codeVan, willekeurig, huisLees, zetKeuze, gevelKleur, nummers, straatVan, straten, straatNaam, schoneNaam, naamVanStraat, stijl, straatId, straatHuizen, straatDef, PLEK, RIJ, PAREN, BREED };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') root.W2KasteelDorp = api;
 })(typeof window !== 'undefined' ? window : globalThis);

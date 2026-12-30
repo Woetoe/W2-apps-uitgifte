@@ -8,7 +8,7 @@
     if (!instel.intro) return;
     if (id === 'hal' && !hk.naarWim && !instel.dorpNieuw) {
       instel.dorpNieuw = 1; bewaarInstel();
-      setTimeout(() => toast('🏘️ Nieuw: het dorp! Iedereen heeft een eigen huis, en jij bepaalt hoe het jouwe eruitziet. Ga door de deur Dorp.', 6000), 2500);
+      setTimeout(() => toast('🏘️ Nieuw: het dorp! Iedereen heeft een eigen huis, en jij bepaalt hoe het jouwe eruitziet. Ga door de groene poort Naar het dorp.', 6000), 2500);
     }
     if (id === 'hal' && !hk.naarWim && !instel.wimNieuw && root.W2Weer) {
       instel.wimNieuw = 1; bewaarInstel();

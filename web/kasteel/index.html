@@ -132,14 +132,18 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .welkom .art{font-size:76px;line-height:1}
 .laden{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:3;color:var(--muted);font-weight:700}
 .dorpbalk{position:fixed;z-index:4;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);display:flex;gap:6px;justify-content:center}
-.dorpbalk[hidden],.dorpknoppen[hidden],.rit[hidden]{display:none}
-.dorpbalk button,.dorpknoppen button{border:1px solid var(--line);background:rgba(29,32,44,.92);color:var(--text);border-radius:999px;min-height:44px;padding:0 14px;font:800 15px/1.1 var(--f-body,system-ui);cursor:pointer}
-.dorpbalk button:not(.nm){min-width:48px;font-size:24px;padding:0 0 3px}
+.dorpbalk[hidden],.rit[hidden]{display:none}
+.dorpbalk button{border:1px solid var(--line);background:rgba(29,32,44,.92);color:var(--text);border-radius:999px;min-height:44px;padding:0 14px;font:800 15px/1.1 var(--f-body,system-ui);cursor:pointer}
+.dorpbalk button:not(.nm):not(.kl){min-width:44px;font-size:24px;padding:0 0 3px}
+.dorpbalk .kl{flex:none;min-width:58px;padding:3px 7px 4px;border-radius:14px;font-size:17px}
+.dorpbalk .kl small{display:block;font-size:11px;font-weight:700;margin-top:1px}
 .dorpbalk button:disabled{opacity:.35}
-.dorpbalk .nm{flex:1;max-width:260px;white-space:nowrap}
+.dorpbalk .nm{flex:1;min-width:0;max-width:260px;padding:0 8px;white-space:nowrap}
+.dorpbalk .nm span{display:block;overflow:hidden;text-overflow:ellipsis}
+.dorpbalk .nm i{font-style:normal}
+@media (max-width:399px){.dorpbalk .nm i{display:none}.dorpbalk .nm{font-size:14px}}
 .dorpbalk .nm small{display:block;color:var(--muted);font-size:11px;font-weight:700}
-.dorpknoppen{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
-@media (max-height:520px) and (orientation:landscape){.dorpbalk{right:auto;width:260px}.dorpknoppen{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);flex-direction:column}}
+@media (max-height:520px) and (orientation:landscape){.dorpbalk{right:auto;width:250px;flex-wrap:wrap;justify-content:flex-start}.dorpbalk .nm{flex:1 0 130px}}
 .huisnr{flex:none;min-width:38px;height:34px;padding:0 6px;border-radius:8px;background:#1f4fa3;color:#fff;font:800 16px/34px var(--f-display);text-align:center}
 .huiskeus{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;min-height:150px;align-content:start}
 .huiskeus button{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:6px 10px;font:700 14px/1.15 var(--f-body,system-ui);text-align:left;cursor:pointer}
@@ -169,7 +173,6 @@ body{padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
 <div class="dorpbalk" id="dorpbalk" hidden></div>
 <div class="rit" id="rit" hidden></div>
 <div class="onder" id="onder">
-  <div class="dorpknoppen" id="dorpknoppen" hidden></div>
   <div class="dpad" id="dpad" hidden><button type="button" data-d="-1,0" aria-label="Naar linksboven">↖</button><button type="button" data-d="0,-1" aria-label="Naar rechtsboven">↗</button><button type="button" data-d="0,1" aria-label="Naar linksonder">↙</button><button type="button" data-d="1,0" aria-label="Naar rechtsonder">↘</button></div>
   <div class="log" id="log" hidden></div>
   <div class="inricht" id="inricht" hidden></div>

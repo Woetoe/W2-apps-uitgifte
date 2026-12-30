@@ -44,7 +44,9 @@
   });
   // niveau van een huisdier voor het tekenen (evolutie); onthouden tot er iets aan de dieren verandert
   const NIV = new Map();
-  const T = window.W2KasteelTeken.maak($('wereld'), { avatar: AV, dierNiveau: (eig, i) => {
+  /** Welk stuk van het scherm vrij is van balken en knoppen: [boven, onder] in pixels. Daarin moet de hele straat passen. */
+  function vrijeHoogte() { const a = $('dorpbalk').getBoundingClientRect(), b = $('onder').getBoundingClientRect(); return [a.height && a.width > window.innerWidth * .6 ? a.bottom : 64, b.height ? b.top : window.innerHeight]; }
+  const T = window.W2KasteelTeken.maak($('wereld'), { vrij: vrijeHoogte, avatar: AV, dierNiveau: (eig, i) => {
     const k = eig + '/' + i;
     if (!NIV.has(k)) { let n = 1; try { n = stand(eig, i).niveau || 1; } catch (e) { /* onbekende stand: niveau 1 houden */ } NIV.set(k, n); }
     return NIV.get(k);
@@ -195,7 +197,8 @@
   const ZAALEMOJI = { hal: '🏰', troon: '👑', tuin: '🌳', taverne: '🍺', kerker: '⛓️', arcade: '🕹️', speelzaal: '🎲', toren: '🗼', dorp: '🏘️' };
   /** Zaal met de aankleding van het thema van de week (Wist je dat?) en, op vrijdagavond, het feest. In een
       straat van het dorp de zes huizen met hun bewoners. */
-  const Z = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), huizen: W.DORP.straatId(id) ? Dorp.huizen(W.DORP.straatId(id)) : null,
+  const Z = (id, kamer) => { const z = zaalNu(id, kamer), st = W.DORP.straatId(id); return st ? Dorp.buren(z, st) : z; };
+  const zaalNu = (id, kamer) => W.zaal(id, kamer, { thema: W.themaVanDatum(new Date()).id, feest: W.feestNu(), huizen: W.DORP.straatId(id) ? Dorp.huizen(W.DORP.straatId(id)) : null, namen: S.alles && S.alles.straat,
     groot: String(id).startsWith('k-') && W.kamerGroot(bezVan(String(id).slice(2))) });
   const maxDingen = () => (W.kamerGroot(S.mijn) ? W.KAMER.maxGroot : W.KAMER.max);
   // het dorp: straten, dorpsbord, je huis veranderen en paard en wagen (app-dorp.js)
@@ -208,7 +211,7 @@
   }
   function zaalTitel(id, kamer) {
     id = String(id || ''); if (id === 'vleugel') id = 'dorp';
-    const st = W.DORP.straatId(id); if (st) return '🏘️ ' + W.DORP.straatNaam(st);
+    const st = W.DORP.straatId(id); if (st) return '🏘️ ' + Dorp.straatNaam(st);
     if (id === 'dorp') return '🏘️ Het dorp';
     if (!id.startsWith('k-')) return W.ZALEN[id] ? (ZAALEMOJI[id] || '🏰') + ' ' + W.ZALEN[id].naam : '🏰 Ergens in het kasteel';
     const pid = id.slice(2);
@@ -258,6 +261,7 @@
       if (S.zaalId !== id) return;
     }
     S.zaal = Z(id, S.kamer);
+    Dorp.balk();   // eerst de balk: de straat past zich aan de ruimte eronder aan
     T.zaal(S.zaal);
     const [x, y] = plekBij(S.zaal, van);
     T.speler(ik.id, Object.assign({ naam: ik.naam, av: ik.av, z: bijMe(), x, y, ik: true, dierWolk: wolkVan(ik.id, dierBij(bijMe())) }, M ? M.ikExtra() : {}));
@@ -440,6 +444,7 @@
     if (r.soort === 'speler') { spelerBlad(r.id); return; }
     if (r.soort === 'dier') { dierBlad(r.eig, r.i); return; }
     if (r.soort === 'huis') { tikHuis(r.b); return; }
+    if (r.soort === 'zijstraat') { gaNaar('d-' + r.n, S.zaalId); return; }
     if (r.soort === 'meubel') { tikMeubel(r.m); return; }
     if (r.soort === 'tegel') tikTegel(r);
   }

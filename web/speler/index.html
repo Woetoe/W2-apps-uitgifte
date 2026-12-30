@@ -22,6 +22,7 @@
 .f{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);font-weight:700}
 .err{color:var(--danger);font-weight:700;font-size:14px}
 .voet{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
+.oud{align-self:flex-start;background:none;border:0;padding:8px 0;color:var(--acc);font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer}
 .klaar{display:flex;align-items:center;gap:14px}
 .klaar b{font:800 22px/1.15 var(--f-display)}
 </style>
@@ -32,6 +33,7 @@
   <p class="uitleg" id="uitleg"><b>Doe mee met de dagelijkse challenges.</b> Kies een naam en maak je avatar, zo gek als je wilt. Daarmee kom je in de highscorelijsten en ziet iedereen elke dag wie er wint.</p>
   <p class="uitleg" style="font-size:13px">Je naam, avatar en dagscores zijn zichtbaar voor iedereen die meedoet. Een bijnaam mag dus ook.</p>
   <label class="f">Naam<input class="in" id="naam" maxlength="16" autocomplete="nickname" placeholder="Hoe heet je in de lijsten?"></label>
+  <button class="oud" id="oud" type="button">Nieuwe telefoon? Oude speler terugzetten</button>
   <div id="maker"></div>
   <div class="err" id="err" hidden></div>
   <div class="voet"><button class="btn wide" id="bewaar" type="button">Opslaan en meedoen</button></div>
@@ -66,6 +68,22 @@ document.getElementById('bewaar').onclick = async () => {
   SP.set({ naam: naam.value, av });
   try { if (window.UI && UI.toast) UI.toast(ik ? 'Bewaard' : 'Je doet mee! 🎉'); } catch (e) { /* melding tonen kan niet: niet erg */ }
   SC.inhalen().catch(() => {}).finally(() => setTimeout(() => { W2.terug(terug); }, 450));
+};
+
+// Telefoon gewist of nieuw, zonder back-up: met de spelercode (van Wouter) hoort dit toestel weer bij de oude speler.
+document.getElementById('oud').onclick = async () => {
+  const r = await UI.sheet('Oude speler terugzetten', `<p class="muted" style="margin:0">Heb je een back-up? Zet die dan terug bij Instellingen › Back-up, dan komt alles terug. Zonder back-up vraag je Wouter om je spelercode. Je krijgt je kamer, spullen, punten en dieren in het kasteel terug.</p>
+    <label class="f">Spelercode<input class="in" name="code" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="16 letters en cijfers"></label>`,
+  [{ label: 'Annuleren', value: null, kind: 'q' }, { label: 'Zoeken', value: 'ok' }], { focus: true }).done;
+  if (r.value !== 'ok') return;
+  try {
+    const oud = await SP.zoekOud(r.form.code), nu = SP.get();
+    const ja = await UI.confirm(`<div class="klaar">${AV.svg(oud.av, 72)}<b>${UI.esc(oud.naam)}</b></div><p style="margin:12px 0 0">Ben jij dit?${nu ? ` Dan stopt <b>${UI.esc(nu.naam)}</b> op dit toestel. Punten en spullen van die speler gaan niet mee.` : ''}</p>`, 'Ja, terugzetten');
+    if (!ja) return;
+    SP.terugzetten(oud);
+    UI.toast('Welkom terug, ' + oud.naam + '! 🎉');
+    setTimeout(() => { W2.terug(terug); }, 900);
+  } catch (e) { UI.toast(e.message, 6000); }
 };
 </script>
 </body>

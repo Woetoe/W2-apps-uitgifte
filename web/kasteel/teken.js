@@ -78,6 +78,14 @@
     if (Math.abs(py) > my) cam.y += (py - Math.sign(py) * my) / cam.s * Math.min(1, dt * 3);
   }
 
+  /** De hele straat, van de torens van het kasteel tot en met de dwarsstraat, tussen de balk bovenin en de knoppen onderin. */
+  function straatPassend(cs) {
+    const { cam } = cs, [van, tot] = root.W2KasteelDorpTeken.HOOG, hoog = tot - van;
+    const [a, b] = cs.opts.vrij ? cs.opts.vrij() : [110, cs.bh - 130], past = Math.min((cs.bw - 6) / 530, (b - a - 8) / hoog);
+    cam.s = Math.max(.44, Math.min(1.15, past)); cam.x = 0; cam.heel = past >= .44 ? cam.s : 0;
+    cam.y = (van + tot) / 2 - ((a + b) / 2 - cs.midY()) / cam.s;
+  }
+
   // ------------------------------------------------------------------ hulpjes bij de vloer en de dieren
   function vloerTegel(cs, z, kl, x, y) {
     const { P, poly } = cs;
@@ -215,6 +223,27 @@
     return null;
   }
 
+  /** Naar het dorp: een open poort met groene deuren, en erachter zie je de straat liggen (met de lucht van dit uur). */
+  function poortTeken(cs, Q) {
+    const { ctx, poly } = cs, lucht = buitenlucht(cs.opts.uur == null ? new Date().getHours() : cs.opts.uur), lijn = 'rgba(20,14,30,.5)';
+    const boog = (m, h) => { const l = [Q(m, 0)]; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; l.push(Q(.5 - Math.cos(a) * (.5 - m), h + Math.sin(a) * .4)); } l.push(Q(1 - m, 0)); return l; };
+    poly(boog(.04, 1.66), '#cbbf9f', lijn);
+    ctx.save(); poly(boog(.12, 1.56), lucht[1]); ctx.clip();
+    poly([Q(0, 1.1), Q(1, 1.1), Q(1, 2.2), Q(0, 2.2)], lucht[0]);
+    poly([Q(0, 0), Q(1, 0), Q(1, .85), Q(.5, 1), Q(0, .85)], '#7db75c');
+    poly([Q(.3, 0), Q(.7, 0), Q(.54, .95), Q(.46, .95)], '#cdbfae');
+    for (const [t, b, h, muur, dak] of [[.2, .17, .5, '#a4523c', '#5a4a48'], [.62, .17, .56, '#3f74c8', '#8a3f34']]) {
+      poly([Q(t, .55), Q(t + b, .55), Q(t + b, .55 + h), Q(t, .55 + h)], muur, lijn);
+      poly([Q(t - .02, .55 + h), Q(t + b + .02, .55 + h), Q(t + b / 2, .8 + h)], dak, lijn);
+      poly([Q(t + b * .35, .72), Q(t + b * .65, .72), Q(t + b * .65, .95), Q(t + b * .35, .95)], '#ffdc78');
+    }
+    ctx.restore();
+    for (const [a, b] of [[.12, .23], [.88, .77]]) {   // de deuren staan open
+      poly([Q(a, 0), Q(b, 0), Q(b, 1.72), Q(a, 1.56)], '#2f8f55', lijn);
+      poly([Q(a + (b - a) * .25, .2), Q(b - (b - a) * .25, .2), Q(b - (b - a) * .25, 1.4), Q(a + (b - a) * .25, 1.35)], '#3fa86a');
+    }
+  }
+
   /** spelers, bewegen, de zaal, poppetjes, dieren, weer en effecten tekenen (uit maak). Elke functie krijgt cs mee: de gedeelde stand van maak. */
   const TEKEN = {
     maat(cs) {
@@ -235,12 +264,13 @@
       cam.x = mx; cam.y = my - WANDH * W().HZ / 2 + 10;
       cam.heel = 0;
       if (z.huizen) {   // de hele straat in beeld; op een klein scherm schuift hij mee als je loopt
-        const past = Math.min((cs.bw - 6) / 530, (cs.bh - 334) / 775);
-        cam.s = Math.max(.48, Math.min(1.15, past)); cam.x = 0; cam.y = 232; if (past >= .48) cam.heel = cam.s;
+        straatPassend(cs);
       }
       cam.handmatig = 0;
       for (const s of T.spelers.values()) if (!s.ik) T.spelers.delete(s.id);
     },
+    /** Straat: opnieuw passend maken als de vrije ruimte verandert (chat open, pijltjes, telefoon gedraaid). */
+    pasStraat(cs) { if (cs.T.zaal && cs.T.zaal.huizen && !cs.cam.handmatig) straatPassend(cs); },
     /** Zelfde zaal, andere meubels (kamer ingericht): camera en spelers blijven staan. */
     vernieuw(cs, z) { const { T } = cs; T.zaal = z; T.raster = W().raster(z); },
     // ------------------------------------------------------------------ spelers
@@ -370,7 +400,8 @@
         if (z.cel(x, 0) === ' ') continue;
         const deur = z.cel(x, 0) !== '.';
         poly([P(x, 0, 0), P(x + 1, 0, 0), P(x + 1, 0, WANDH), P(x, 0, WANDH)], tint(c, -.12), 'rgba(0,0,0,.18)');
-        if (deur) deurTeken(z.cel(x, 0), t => P(x + t, 0, 0), (t, h) => P(x + t, 0, h));
+        const poort = z.cel(x, 0) === 'G' && z.cel(x + 1, 0) === 'G', tweede = z.cel(x, 0) === 'G' && z.cel(x - 1, 0) === 'G';   // brede poort: in één keer bij de tweede tegel
+        if (deur && !poort) deurTeken(z.cel(x, 0), t => P(x + t, 0, 0), tweede ? (t, h) => P(x - 1 + t * 2, 0, h) : (t, h) => P(x + t, 0, h));
         poly([P(x, 0, WANDH), P(x + 1, 0, WANDH), P(x + 1, -.18, WANDH), P(x, -.18, WANDH)], tint(c, .2));
       }
       for (let y = 0; y < z.h; y++) {
@@ -397,6 +428,7 @@
         poly([Q(.46, 2.25), Q(.54, 2.25), Q(.5, 2.14)], aan ? '#6a5a2a' : '#ffd84a');
         return;
       }
+      if (letter === 'G') { poortTeken(cs, Q); return; }
       if (letter === 'R') {
         poly([Q(.15, 0), Q(.85, 0), Q(.85, 1.6), Q(.5, 1.82), Q(.15, 1.6)], '#8a5a2e', 'rgba(255,214,90,.7)');
         poly([Q(.22, .1), Q(.78, .1), Q(.78, 1.5), Q(.5, 1.68), Q(.22, 1.5)], '#a06a36', 'rgba(0,0,0,.25)');
@@ -416,16 +448,17 @@
         const tekst = z.bord(x, y); if (!tekst) return;
         let [sx, sy] = P(wx, wy, WANDH - .12);
         if (hoger) sy -= 30 * f;   // om en om hoger, zodat bordjes van deuren vlak naast elkaar niet overlappen
-        let t = tekst; while (ctx.measureText(t).width > 92 * f && t.length > 4) t = t.slice(0, -2) + '…';
-        const b = ctx.measureText(t).width + 14 * f, h = 22 * f;
-        ctx.fillStyle = z.cel(x, y) === 'L' ? 'rgba(200,166,64,.95)' : 'rgba(20,22,31,.9)'; ctx.strokeStyle = 'rgba(255,214,90,.85)'; ctx.lineWidth = f;
+        let t = tekst; while (ctx.measureText(t).width > 130 * f && t.length > 4) t = t.slice(0, -2) + '…';
+        const b = ctx.measureText(t).width + 14 * f, h = 22 * f, half = cs.bw / 2 / cam.s - b / 2 - 4 * f;
+        if (Math.abs(sx - cam.x) < half + b) sx = Math.max(cam.x - half, Math.min(cam.x + half, sx));   // net over de rand: terug in beeld
+        ctx.fillStyle = z.cel(x, y) === 'L' ? 'rgba(200,166,64,.95)' : z.cel(x, y) === 'G' ? 'rgba(33,115,66,.97)' : 'rgba(20,22,31,.9)'; ctx.strokeStyle = 'rgba(255,214,90,.85)'; ctx.lineWidth = f;
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sx - b / 2, sy - h / 2, b, h, 7 * f) : ctx.rect(sx - b / 2, sy - h / 2, b, h); ctx.fill(); ctx.stroke();
         ctx.fillStyle = z.cel(x, y) === 'L' ? '#211a02' : '#fff'; ctx.fillText(t, sx, sy + 1);
       };
       const isDeur = c => c !== '.' && c !== ' ';
       // langs een muur ligt de volgende deur lager op het scherm: tel van achteren en zet om en om de voorgaande hoger
       let n = 0, vorige = 99;
-      for (let x = z.w - 1; x >= 0; x--) if (isDeur(z.cel(x, 0))) { n = vorige - x <= 3 ? n + 1 : 0; vorige = x; een(x, 0, x + .5, 0, n % 2 === 1); }
+      for (let x = z.w - 1; x >= 0; x--) if (isDeur(z.cel(x, 0)) && !(z.cel(x, 0) === 'G' && z.cel(x - 1, 0) === 'G')) { n = vorige - x <= 3 ? n + 1 : 0; vorige = x; een(x, 0, x + (z.cel(x + 1, 0) === 'G' ? 1 : .5), 0, n % 2 === 1); }
       n = 0; vorige = 99;
       for (let y = z.h - 1; y >= 1; y--) if (isDeur(z.cel(0, y))) { n = vorige - y <= 3 ? n + 1 : 0; vorige = y; een(0, y, 0, y + .5, n % 2 === 1); }
       ctx.restore();
@@ -694,7 +727,7 @@
       scharrel = via('scharrel'), effect = via('effect'), effectenTeken = via('effectenTeken'), naamkaartje = via('naamkaartje'),
       dierPraat = via('dierPraat'), ballonnen = via('ballonnen'), afbreken = via('afbreken'), bordjes = via('bordjes'), disco = via('disco'),
       weerTeken = via('weerTeken'), doelTegel = via('doelTegel'), teken = via('teken'), plekStippen = via('plekStippen'),
-      spookTeken = via('spookTeken'), naarWereld = via('naarWereld'), raak = via('raak');
+      pasStraat = via('pasStraat'), spookTeken = via('spookTeken'), naarWereld = via('naarWereld'), raak = via('raak');
     const cs = { afbreken, ballonnen, beweeg, get bh() { return bh; }, set bh(v) { bh = v; }, blok, bol, bordjes,
       get bw() { return bw; }, set bw(v) { bw = v; }, cam, canvas, ctx, deurBordjes, deurTeken, dier, dierPraat,
       disco, doelTegel, get dpr() { return dpr; }, set dpr(v) { dpr = v; }, druppels, effectenTeken, emote,
@@ -709,10 +742,10 @@
 
     const camera = maakCamera(cam, naarWereld);
     maat();
-    root.addEventListener('resize', () => { maat(); });
+    root.addEventListener('resize', () => { maat(); pasStraat(); });
     root.requestAnimationFrame(teken);
     return {
-      zaal, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
+      zaal, pasStraat, vernieuw, speler, loop, weg, zeg, camera, raak, maat, kamerDieren, effect,
       /** f(speler, emote) zodra iemand in de zaal een emote begint (voor het geluid van een scheetje). */
       bijEmote(f) { T.bijEmote = f; },
       /** Tegel onder een punt op het scherm (ook als er iets op staat). */

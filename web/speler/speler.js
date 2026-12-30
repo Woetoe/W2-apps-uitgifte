@@ -8,7 +8,7 @@
      /h/<spel>/<datum>/<speler-id> = { naam, av (korte avatar-code), s (score), x (korte uitleg), t (servertijd) }
    Alleen je eerste uitslag van een dag telt: de regels staan overschrijven niet toe.
 
-   window.W2Speler = { get, id, set, naamOk }
+   window.W2Speler = { get, id, set, naamOk, zoekOud, terugzetten }
    window.W2Scores = { SPELLEN, meld, inhalen, haal, week, mijn, regelsOntbreken }
    In node (tests): module.exports = { maak } met maak({ url, fetch, opslag }) → { speler, scores }. */
 (function (root) {
@@ -93,7 +93,11 @@
   }
 
   // ---------------------------------------------------------------- speler
-  function maakSpeler(O, avx) {
+  /** Spelercode uit wat iemand plakt (spaties en hoofdletters mogen), of '' als het er geen is. */
+  const codeUit = t => { const c = String(t || '').replace(/\s+/g, '').toLowerCase(); return /^[a-z0-9]{16}$/.test(c) ? c : ''; };
+  const ONLINE = 70000;   // zo lang na het laatste teken van leven telt iemand in het kasteel als online
+
+  function maakSpeler(O, avx, haal) {
     function ruw() { const s = O.get(SKEY, null); return s && typeof s === 'object' ? s : {}; }
     function id() {
       const s = ruw();
@@ -117,7 +121,27 @@
       try { localStorage.setItem('w2-name', s.naam); } catch (e) { stil(e, 'opslaan'); }   // zelfde naam als in de spellen
       return get();
     }
-    return { get, id, set, naamOk, naamSchoon };
+    /** Een oude speler opzoeken met zijn spelercode: { id, naam, av }. Er verandert nog niets op dit toestel. */
+    async function zoekOud(tekst) {
+      const code = codeUit(tekst);
+      if (!code) throw new Error('Een spelercode is 16 letters en cijfers.');
+      if (get() && id() === code) throw new Error('Dit is al jouw speler.');
+      let v;
+      try { const r = await haal('/kas/on/' + code + '.json'); if (!r.ok) throw new Error('Firebase (' + r.status + ')'); v = await r.json(); }
+      catch (e) { stil(e, 'oude speler'); throw new Error('Opzoeken lukte niet. Heb je internet?'); }
+      if (!v || !naamOk(v.n)) throw new Error('Geen speler gevonden met deze code. Kijk hem nog eens na.');
+      if (v.r && v.r !== 'weg' && Date.now() - (+v.t || 0) < ONLINE) throw new Error('Deze speler is nu online in het kasteel. Sluit W2 Apps op het andere toestel en probeer het over een minuut opnieuw.');
+      return { id: code, naam: naamSchoon(v.n), av: avx() ? avx().uitCode(v.a) : v.a };
+    }
+    /** Dit toestel hoort voortaan bij de oude speler (uit zoekOud). De geheime sleutel hoort bij de vorige: die gaat weg. */
+    function terugzetten(oud) {
+      if (!oud || codeUit(oud.id) !== oud.id || !naamOk(oud.naam)) throw new Error('Geen geldige speler.');
+      O.set(SKEY, { id: oud.id, naam: naamSchoon(oud.naam), av: avx() ? avx().fix(oud.av) : oud.av, sinds: Date.now() });
+      if (id() !== oud.id) throw new Error('Bewaren lukte niet. Is het geheugen van je telefoon vol?');
+      try { localStorage.setItem('w2-name', naamSchoon(oud.naam)); } catch (e) { stil(e, 'opslaan'); }
+      return get();
+    }
+    return { get, id, set, naamOk, naamSchoon, zoekOud, terugzetten };
   }
 
   // ---------------------------------------------------------------- scores
@@ -265,7 +289,7 @@
     const url = () => String(env.url || root.W2_SAMEN_URL || DEFAULT_URL).replace(/\/+$/, '');
     const F = (...a) => (env.fetch || root.fetch.bind(root))(...a);
 
-    const speler = maakSpeler(O, avx);
+    const speler = maakSpeler(O, avx, pad => F(url() + pad, { cache: 'no-store' }));
     const scores = maakScores({ env, O, F, url, avx, speler });
     // Meteen bij het openen claimen (als de inlog aan staat), niet pas bij het eerste opslaan: zo is je kasteel zo kort
     // mogelijk 'vrij'. W2Eigen.q() vangt zelf alle fouten op en doet niets zolang de inlog uit staat.

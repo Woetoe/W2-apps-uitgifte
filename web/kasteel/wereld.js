@@ -81,7 +81,7 @@
 
   /** Zaal als object: { id, naam, w, h, cel(x,y) → '.'|' '|deurletter, meubels: [{i, x, y, r, slot, extra}] }.
       opts: { thema (id van het weekthema: aankleding in de gedeelde zalen), feest (feestavond: discobal in de troonzaal),
-              huizen (dorp: wie er op de zes plekken van deze straat wonen, zie W2KasteelDorp.straatDef),
+              namen (dorp: zelf gekozen straatnamen), huizen (dorp: wie er op de zes plekken van deze straat wonen, zie W2KasteelDorp.straatDef),
               groot (kamer met de kameruitbreiding: 11×11 in plaats van 9×9) }.
       Extra: deurNaar(x, y) → speler van die kamerdeur; bord(x, y) → tekst op het bordje boven een deur. */
   /** Eigen kamer: vloer en muur naar keuze, meubels uit de database; groot = met de kameruitbreiding (11×11). */
@@ -103,7 +103,7 @@
     opts = opts || {};
     id = zaalId(id) || 'hal';
     const straat = id === 'dorp' ? 1 : DORP.straatId(id);
-    const { def, meubels, huizen } = straat ? DORP.straatDef(straat, opts.huizen) : id.startsWith('k-') ? kamerZaal(kamer, opts.groot) : vasteZaal(id, opts);
+    const { def, meubels, huizen } = straat ? DORP.straatDef(straat, opts.huizen, opts.namen) : id.startsWith('k-') ? kamerZaal(kamer, opts.groot) : vasteZaal(id, opts);
     const kaart = def.kaart, huisOp = (x, y) => (huizen || []).find(b => b.p && b.x === x && b.y === y);
     const h = kaart.length, w = kaart[0].length;
     const cel = (x, y) => (y >= 0 && y < h && x >= 0 && x < w ? kaart[y][x] : ' ');

@@ -58,6 +58,16 @@
 .zone i b{display:block;height:100%;border-radius:0 4px 4px 0}
 .zone .w{text-align:right;font-variant-numeric:tabular-nums}
 .link{background:none;border:0;padding:12px 0 0;min-height:44px;color:var(--muted);font-size:13px;text-align:left;text-decoration:underline;cursor:pointer}
+/* De kaart met je route */
+.kaart{position:relative;height:300px;border-radius:14px;overflow:hidden;background:#76835a}
+.kaart canvas,.kaartvol canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kaart .groot{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:12px;border:0;background:rgba(20,24,16,.82);color:#fff;font-size:20px;cursor:pointer}
+.bron{position:absolute;right:6px;bottom:4px;font-size:10px;color:#fff;background:rgba(0,0,0,.5);padding:1px 6px;border-radius:6px}
+.kaartvol{position:fixed;inset:0;z-index:45;background:#76835a;touch-action:none}
+.kaartvol .ib{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);background:rgba(20,24,16,.85);color:#fff}
+.kaartvol .bron{bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+.kleurleg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+.kleurleg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#2f6fdc,#27b0b8,#f0d23c,#f08a2c,#d92f2f)}
 /* Lopen: schermvullend */
 #run{position:fixed;inset:0;z-index:40;background:#0b1006;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);gap:14px;color:#fff}
 #run.on{display:flex}
@@ -107,6 +117,9 @@
 <script src="../speler/doe.js"></script>
 <script src="stats.js"></script>
 <script src="horloge.js"></script>
+<script src="route.js"></script>
+<script src="../wereldprik/pagina-osm.js"></script>
+<script src="kaart.js"></script>
 <script src="schermen.js"></script>
 <script src="pagina.js"></script>
 </body>

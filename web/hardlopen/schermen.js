@@ -130,6 +130,34 @@
     }).join('')}</div><button class="link" data-act="hartmax" type="button">Berekend met een maximale hartslag van ${max}. Aanpassen</button>`;
   }
 
+  // ---------------------------------------------------------------- de route, en hartslag en tempo samen
+  /** Plek voor de kaart; pagina.js tekent hem. Zonder route: wat je kunt doen. */
+  function kaartPlek(r) {
+    if (!r.horloge || (!r.gps && !root.W2RunRoute.heeft(r.id))) return '';
+    if (!root.W2RunRoute.heeft(r.id)) return `<h2>Route</h2><div class="card"><p class="small" style="margin:0 0 12px">Je ${esc(r.bron || 'horloge')} heeft een route bij deze run. Android vraagt daar apart toestemming voor. Kies <b>alle routes</b>, dan komt de kaart er voortaan vanzelf bij.</p><button class="btn wide" data-act="route" type="button">🗺️ Route ophalen</button></div>`;
+    const kan = [S.heeftVerloop(r) && ['tempo', 'Tempo'], r.reeks && r.reeks.h && ['hart', 'Hartslag'], S.heeftBeide(r) && ['slag', 'Samen']].filter(Boolean);
+    return `<h2>Route</h2><div class="card">${kan.length > 1 ? `<div class="seg" id="kaartseg" style="margin-bottom:12px">${kan.map(([k, n]) => `<button type="button" data-kleur="${k}">${n}</button>`).join('')}</div>` : ''}<div class="kaart" id="kaart"><canvas aria-label="Kaart met je route"></canvas><button type="button" class="groot" data-act="kaartgroot" aria-label="Kaart groot">⛶</button><small class="bron">© OpenMapTiles, © OpenStreetMap</small></div><div id="kaartleg"></div></div>`;
+  }
+  /** Hartslag en tempo samen: welke hartslag hoort bij welk tempo, en houd je dat vol? */
+  function samenBlok(r, b, naamB) {
+    if (!S.heeftBeide(r)) return '';
+    const punten = (x, kop) => S.hartBijTempo(x).map(v => ({ x: v.van + 7.5, y: v.hart, t: `${kop}: ${Math.round(v.hart)} slagen bij ${S.mmss(v.van)}–${S.mmss(v.tot)} /km` }));
+    const reeksen = [{ naam: 'Deze run', kleur: NU, punten: punten(r, 'Deze run') }];
+    if (b && b.reeks && S.heeftBeide(b)) reeksen.push({ naam: naamB, kleur: ANDER, punten: punten(b, naamB) });
+    const g = reeksen[0].punten.length > 1 ? lijnen(reeksen.filter(s => s.punten.length), { titel: 'Hartslag bij elk tempo', stip: true, y: v => Math.round(v), x: v => S.mmss(v) }) : '', d = S.helften(r);
+    if (!g && !(d && d.slag1 && d.slag2)) return '';
+    let h = '<h2>Hartslag en tempo samen</h2><div class="card">';
+    if (g) h += `<p class="muted small" style="margin:0 0 8px">Je hartslag bij elk tempo (min per km; links is sneller).${reeksen[1] && reeksen[1].punten.length ? ' Een lagere lijn betekent: hetzelfde tempo met minder moeite.' : ''}</p>${g}`;
+    if (d && d.slag1 && d.slag2) h += `<table class="vgl"><thead><tr><th></th><th scope="col">1e helft</th><th scope="col">2e helft</th></tr></thead><tbody><tr><th scope="row">Tempo per km</th><td>${S.mmss(d.tempo1)}</td><td>${S.mmss(d.tempo2)}</td></tr><tr><th scope="row">Hartslag</th><td>${Math.round(d.hart1)}</td><td>${Math.round(d.hart2)}</td></tr><tr><th scope="row">Meter per hartslag</th><td>${komma(d.slag1, 2)}</td><td>${komma(d.slag2, 2)}</td></tr></tbody></table>`;
+    return h + '</div>';
+  }
+  /** Over alle runs: is je hartslag bij hetzelfde tempo lager geworden? */
+  function zelfdeTempoBlok(log, nu) {
+    const l = S.zelfdeTempo(log, nu); if (!l.length) return '';
+    const rij = x => { const a = Math.round(x.nu), b = Math.round(x.toen), beter = x.toen && a < b; return `<tr><th scope="row">${S.mmss(x.van)}–${S.mmss(x.tot)}</th><td class="${beter ? 'goed' : ''}">${a}${beter ? ' ✓' : ''}</td><td>${x.toen ? b : '–'}</td></tr>`; };
+    return `<h2>Hartslag bij hetzelfde tempo</h2><div class="card"><table class="vgl"><thead><tr><th scope="col">Tempo per km</th><th scope="col">Laatste 4 weken</th><th scope="col">4 weken ervoor</th></tr></thead><tbody>${l.map(rij).join('')}</tbody></table><p class="muted small" style="margin:10px 0 0">Loop je hetzelfde tempo met een lagere hartslag, dan kan dat wijzen op een betere conditie. Warmte, heuvels en vermoeidheid tellen ook mee.</p></div>`;
+  }
+
   // ---------------------------------------------------------------- één run
   /** met = id van een run, 'gem' (gemiddelde van vergelijkbare runs) of '' (vanzelf kiezen). */
   function run(log, r, met, max) {
@@ -151,6 +179,7 @@
     let h = `<div class="btns"><button class="btn q" data-act="terug" type="button">Terug</button><button class="btn q" data-act="wijzig" type="button">Aanpassen</button></div>
       <h2>${esc(datum(S.ms(r.datum), { weekday: 'long', day: 'numeric', month: 'long' }))}<small>${esc(r.training || '')}</small></h2>
       ${r.notitie ? `<p class="muted" style="margin:0">${esc(r.notitie)}</p>` : ''}<div class="stat">${tegels.join('')}</div>`;
+    h += kaartPlek(r);
     if (valtOp.length) h += `<h2>Wat opvalt</h2><div class="card"><ul class="op">${valtOp.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     if (ander && t) {
       h += `<h2>Vergelijken</h2><div class="card"><label class="f">Met<select class="in" data-met>${net.length > 1 ? `<option value="gem"${met === 'gem' ? ' selected' : ''}>Gemiddelde van ${net.length} vergelijkbare runs</option>` : ''}${anderen.map(x => `<option value="${esc(x.id)}"${x.id === met ? ' selected' : ''}>${esc(naam(x))}${x === net[0] ? ' (vergelijkbaar)' : x === vorig ? ' (vorige)' : ''}</option>`).join('')}</select></label>${tabel(r, ander, 'Deze', met === 'gem' ? 'Gemiddeld' : datum(S.ms(ander.datum)))}</div>`;
@@ -158,11 +187,13 @@
     const gt = verloopGrafiek('tempo', r, ander, naamB), gh = verloopGrafiek('hart', r, ander, naamB);
     if (gt) h += `<h2>Tempo onderweg<small>hoger is sneller</small></h2><div class="card">${gt}</div>`;
     if (gh) h += `<h2>Hartslag onderweg</h2><div class="card">${gh}</div>`;
+    h += samenBlok(r, ander, naamB);
     if (sp.length > 1) {
       const heel = sp.filter(x => x.m >= 999), snel = Math.min(...heel.map(x => x.tempo)), traag = Math.max(...sp.map(x => x.tempo));
       h += `<h2>Per kilometer</h2><div class="card"><table class="vgl split"><thead><tr><th scope="col">Km</th><th scope="col">Tempo</th><th></th><th scope="col">Hartslag</th></tr></thead><tbody>${sp.map(x => `<tr><th scope="row">${x.m >= 999 ? x.km : komma((x.km - 1) + x.m / 1000, 1)}</th><td>${S.mmss(x.tempo)}${x.m >= 999 && x.tempo === snel ? ' ⚡' : ''}</td><td class="balk"><i style="width:${Math.round(Math.min(1, snel / x.tempo) * 100 - Math.max(0, (traag / snel - 1) * 10))}%"></i></td><td>${x.hart || ''}</td></tr>`).join('')}</tbody></table></div>`;
     }
     if (zs) h += `<h2>Hartslagzones</h2><div class="card">${zoneBlok(zs, max)}</div>`;
+    if (r.horloge && !r.hart) h += `<p class="muted small">Bij deze run gaf je ${esc(r.bron || 'horloge')} geen hartslag door. Kijk in Health Connect of ${esc(r.bron || 'je horloge')} hartslag mag delen en W2 Apps hem mag lezen, en tik daarna in je logboek op Nu ophalen.</p>`;
     if (!r.horloge && !r.reeks) h += '<p class="muted small">Kilometertijden, zones en grafieken staan er alleen bij runs van je horloge.</p>';
     return h;
   }
@@ -192,6 +223,7 @@
       const rij = (l, f, toon, minder) => { const a = f(mv.nu), b = f(mv.toen); if (!a || !b) return ''; const ta = toon(a), tb = toon(b), beter = minder != null && ta !== tb && (a < b) === minder; return `<tr><th scope="row">${l}</th><td class="${beter ? 'goed' : ''}">${ta}${beter ? ' ✓' : ''}</td><td>${tb}</td></tr>`; };
       h += `<h2>Laatste 4 weken</h2><div class="card"><table class="vgl"><thead><tr><th></th><th scope="col">Nu</th><th scope="col">4 weken ervoor</th></tr></thead><tbody>${rij('Runs', x => x.runs, v => v, null)}${rij('Afstand', x => x.km, v => komma(v, 1) + ' km', null)}${rij('Tijd', x => x.min, uren, null)}${rij('Tempo per km', x => x.tempo, S.mmss, true)}${rij('Hartslag', x => x.hart, Math.round, null)}${rij('Meter per hartslag', x => x.perSlag, v => komma(v, 2), false)}</tbody></table></div>`;
     }
+    h += zelfdeTempoBlok(log, nu);
     const recent = log.filter(r => S.ms(r.datum) >= nu - 28 * 864e5).map(r => S.zones(r, max)).filter(Boolean);
     if (recent.length) h += `<h2>Hartslagzones<small>laatste 4 weken</small></h2><div class="card">${zoneBlok(recent.reduce((a, z) => a.map((v, i) => v + z[i]), [0, 0, 0, 0, 0]), max)}</div>`;
     const afst = m => (m === 21097 ? 'Halve marathon' : m === 42195 ? 'Marathon' : m / 1000 + ' km');

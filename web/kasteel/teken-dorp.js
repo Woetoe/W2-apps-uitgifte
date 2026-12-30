@@ -161,6 +161,40 @@
     ctx.fillStyle = '#4b3a30'; ctx.beginPath(); ctx.arc(0, y - 8, 6, Math.PI, 0); ctx.lineTo(6, y); ctx.lineTo(-6, y); ctx.fill();
     const g = Math.sin(performance.now() / 420) * 1.5; ctx.strokeStyle = '#55586c'; ctx.lineWidth = Math.max(1, f); ctx.beginPath(); ctx.moveTo(0, y - 73); ctx.lineTo(0, y - 86); ctx.stroke(); ctx.fillStyle = '#ffc83d'; ctx.beginPath(); ctx.moveTo(0, y - 86); ctx.lineTo(12, y - 82 + g); ctx.lineTo(0, y - 78); ctx.fill();
   }
+  /** Van waar tot waar een straat loopt (schermhoogte in de wereld): torens van het kasteel tot onder de dwarsstraat. */
+  const HOOG = [-146, 716], DWARS = [642, 704];
+  /** Gras met plukjes en bloemen, en naast de huizen een rij bomen (te zien op een breed scherm). */
+  function groen(cs, x0, b, onder, gras) {
+    const { ctx } = cs;
+    for (let i = 0; i < 90; i++) {
+      const x = -640 + (i * 379) % 1280, y = -30 + (i * 211) % 830; if (x < x0 || x > x0 + b || y > onder) continue;
+      if (i % 4) { ctx.strokeStyle = tint(gras, -.18); ctx.lineWidth = 1.4; ctx.beginPath(); for (const d of [-3, 0, 3]) { ctx.moveTo(x + d, y); ctx.lineTo(x + d * 1.6, y - 5); } ctx.stroke(); }
+      else { ctx.fillStyle = ['#ffffff', '#ffe05a', '#ff9dbf'][i % 3]; for (const [dx, dy] of [[0, 0], [5, 2], [-4, 3]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, 1.6, 0, 7); ctx.fill(); } }
+    }
+    for (const kant of [-1, 1]) for (let i = 0; i < 8; i++) for (const rij of [0, 1]) {
+      const x = kant * (318 + rij * 96), y = 40 + i * 84 + rij * 36, r = 24 + (i * 7 + rij * 5) % 9;
+      if (x + r < x0 || x - r > x0 + b || Math.abs(y - (D().RIJ * 2 - .6) * W().TH) < 34 || y > DWARS[0] - 14) continue;
+      ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.ellipse(x, y, r * .9, r * .35, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#6e4c30'; ctx.fillRect(x - 3, y - 26, 6, 26);
+      for (const [dx, dy, s, k] of [[0, -40, 1, -.12], [-r * .35, -36, .62, .04], [r * .25, -52, .6, .16]]) { ctx.fillStyle = tint('#4f9d4c', k); ctx.beginPath(); ctx.arc(x + dx, y + dy, r * s, 0, 7); ctx.fill(); }
+    }
+  }
+  /** Straatborden op de dwarsstraat: tik en je loopt naar de straat hiervoor of hierna. */
+  function wegwijzers(cs) {
+    const { ctx, cam, T } = cs, z = T.zaal, f = 1 / cam.s, half = cs.bw / 2 * f, h = 26 * f, y = (DWARS[0] + DWARS[1]) / 2 - h / 2;
+    z.wijzers = [];
+    ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.font = `800 ${12.5 * f}px Figtree, system-ui, sans-serif`;
+    for (const [kant, s] of [[-1, z.vorige], [1, z.volgende]]) {
+      if (!s) continue;
+      const ruim = Math.min(half, 330) - 8 * f; let naam = s.naam; while (naam.length > 4 && ctx.measureText(naam).width > ruim - 34 * f) naam = naam.slice(0, -2) + '…';
+      const t = kant < 0 ? '‹ ' + naam : naam + ' ›', b = ctx.measureText(t).width + 18 * f, x = cam.x + (kant < 0 ? -ruim - 4 * f : ruim + 4 * f - b);
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, b, h, 5 * f) : ctx.rect(x, y, b, h);
+      ctx.fillStyle = '#1f4fa3'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6 * f; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillText(t, x + b / 2, y + h / 2 + f);
+      z.wijzers.push({ n: s.n, vak: [x - 6 * f, y - 9 * f, b + 12 * f, h + 18 * f] });
+    }
+    ctx.restore();
+  }
   function straat(cs) {
     const { ctx, P, cam, T } = cs, z = T.zaal, f = 1 / cam.s, R = D(), TW = W().TW, TH = W().TH;
     // gras tot aan de horizon, met een heuvelrand
@@ -172,22 +206,28 @@
     const beekY = (R.RIJ * 2 - .6) * TH + 6, golf = performance.now() / 900;
     ctx.fillStyle = '#9a8f7e'; ctx.fillRect(x0, beekY - 11, b, 22); ctx.fillStyle = '#5fb0d8'; ctx.fillRect(x0, beekY - 8, b, 16);
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let x = x0 - 40 + (golf * 12) % 40; x < x0 + b; x += 40) { ctx.moveTo(x, beekY - 2); ctx.lineTo(x + 14, beekY - 2); ctx.moveTo(x + 20, beekY + 4); ctx.lineTo(x + 30, beekY + 4); } ctx.stroke();
+    // tuinpaden eerst: de straat ligt eroverheen, dus ze houden netjes op bij de stoep
+    for (const h of z.huizen) if (h.p) pen(ctx, plek(P, h), f).vlak([[1.08, 0, 0], [1.62, 0, 0], [1.62, -2.3, 0], [1.08, -2.3, 0]], '#cfc6b4');
+    groen(cs, x0, b, onder, gras);
+    // de dwarsstraat onderaan, naar de straat hiervoor en hierna
+    const st = R.stijl(R.straatId(z.id)), [d1, d2] = DWARS;
+    ctx.fillStyle = st.band; ctx.fillRect(x0, d1 - 7, b, d2 - d1 + 14); ctx.fillStyle = st.steen; ctx.fillRect(x0, d1, b, d2 - d1);
     // de straat zelf: klinkers met een lichte stoeprand, van het kasteel tot onderaan
     const half = (R.BREED + .5) * TW / 2, boven = 14, pad = (v, vul) => { ctx.beginPath(); ctx.moveTo(-v * .3, hy); ctx.lineTo(v * .3, hy); ctx.lineTo(v, boven); ctx.lineTo(v, onder); ctx.lineTo(-v, onder); ctx.lineTo(-v, boven); ctx.closePath(); ctx.fillStyle = vul; ctx.fill(); };
-    pad(half + 7, '#d9d2c4'); pad(half, '#b5a596');
+    pad(half + 7, st.band); pad(half, st.steen); ctx.fillStyle = st.steen; ctx.fillRect(-half - 8, d1, half * 2 + 16, d2 - d1);
     ctx.save(); ctx.beginPath(); ctx.rect(-half, boven, half * 2, onder - boven); ctx.clip(); ctx.strokeStyle = 'rgba(70,50,40,.16)'; ctx.lineWidth = 1;
     ctx.beginPath(); for (let y = boven - 90; y < onder; y += 16) { ctx.moveTo(-half, y); ctx.lineTo(half, y + half); ctx.moveTo(half, y); ctx.lineTo(-half, y + half); } ctx.stroke(); ctx.restore();
     for (const v of [-half - 3, half + 3]) { ctx.strokeStyle = '#6b6f80'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(v, beekY - 15); ctx.lineTo(v, beekY + 15); ctx.stroke(); }   // brugleuningen
-    // tuinpaden en huizen, van achter naar voor
+    // huizen, van achter naar voor
     for (const h of z.huizen) {
-      const Q = plek(P, h), p = pen(ctx, Q, f);
-      if (h.p) p.vlak([[1.08, 0, 0], [1.62, 0, 0], [1.62, -2.3, 0], [1.08, -2.3, 0]], '#cfc6b4');
+      const Q = plek(P, h);
       if (h.h) huis(ctx, Q, h.h, f, h.thuis); else kavel(ctx, Q, f);
     }
   }
   const tekstBreed = (ctx, t) => ctx.measureText(t).width;
   /** Naambordjes: huisnummer en de hele naam, altijd even groot en nooit over elkaar heen. */
   function bordjes(cs) {
+    wegwijzers(cs);
     const { ctx, P, cam, T } = cs, z = T.zaal, f = 1 / cam.s, h = 23 * f, gezet = [];
     const links = cam.x - cs.bw / 2 * f + 4 * f, rechts = cam.x + cs.bw / 2 * f - 4 * f;
     ctx.save(); ctx.textBaseline = 'middle';
@@ -214,6 +254,8 @@
   /** Huis (of bordje) onder de vinger, voorste eerst. */
   function raakHuis(cs, wx, wy) {
     const { P, T } = cs, l = (T.zaal && T.zaal.huizen) || [];
+    const wijzer = ((T.zaal && T.zaal.wijzers) || []).find(({ vak: v }) => wx >= v[0] && wx <= v[0] + v[2] && wy >= v[1] && wy <= v[1] + v[3]);
+    if (wijzer) return { soort: 'zijstraat', n: wijzer.n };
     const bord = l.find(b => b.bord && wx >= b.bord[0] && wx <= b.bord[0] + b.bord[2] && wy >= b.bord[1] && wy <= b.bord[1] + b.bord[3]);
     if (bord) return { soort: 'huis', b: bord };
     for (const b of l.slice().sort((a, c) => (c.x + c.y) - (a.x + a.y))) {
@@ -236,5 +278,5 @@
     huis(x, (t, d, z) => P(t, -d, z), D().huisLees(code), 1, thuis);
   }
 
-  root.W2KasteelDorpTeken = { straat, bordjes, raakHuis, voorbeeld };
+  root.W2KasteelDorpTeken = { HOOG, straat, bordjes, raakHuis, voorbeeld };
 })(typeof window !== 'undefined' ? window : globalThis);

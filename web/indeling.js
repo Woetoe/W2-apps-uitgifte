@@ -25,7 +25,7 @@
   const OVERIG = { id: 'overig', naam: 'Overig' };
   /* Per onderdeel (map in www/) de groep; de volgorde hier is de volgorde op het scherm. */
   const ONDERDELEN = {
-    weekmenu: 'eten', recepten: 'eten', voorraad: 'eten', bak: 'eten', smaak: 'eten', bier: 'eten', wijn: 'eten', drank: 'eten', uiteten: 'eten',
+    weekmenu: 'eten', recepten: 'eten', receptlijst: 'eten', voorraad: 'eten', bak: 'eten', smaak: 'eten', bier: 'eten', wijn: 'eten', drank: 'eten', uiteten: 'eten',
     reizen: 'plan', aftellen: 'plan', kosten: 'plan', prikker: 'plan',
     planten: 'thuis', spullen: 'thuis', verzameling: 'thuis', bonnen: 'thuis',
     projecten: 'regel', taken: 'regel', huis: 'regel', kluis: 'regel', aandelen: 'regel', gereedschap: 'regel', radio: 'regel', abonnementen: 'regel',
@@ -36,6 +36,7 @@
   const PAD = {
     weekmenu: 'M8 2v3 M16 2v3 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M3 9h18 M8 13h.01 M12 13h.01 M16 13h.01 M8 17h.01 M12 17h.01 M16 17h.01',
     recepten: 'M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z',
+    receptlijst: 'M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z M6 17h12',
     voorraad: 'M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z M5 10h14 M15 7v6',
     bak: 'M16 13H3 M16 17H3 M7.2 7.9l-3.388 2.5A2 2 0 0 0 3 12.01V20a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8.654c0-2-2.44-6.026-6.44-8.026a1 1 0 0 0-1.082.057L10.4 5.6 M7 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
     smaak: 'M8 9a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M2 15a7 7 0 1 0 14 0a7 7 0 1 0 -14 0',

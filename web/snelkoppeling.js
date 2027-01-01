@@ -149,7 +149,7 @@
   }
   // Wat een nieuw icoon nodig heeft (een iPhone geeft het een eigen, lege opslag): eerst de koppelingen en je speler,
   // dan andere kleine instellingen. Geen grote of tijdelijke dingen (lijstinhoud komt vanzelf weer binnen via Samen).
-  const NODIG = /^(w2-name|w2-speler.*|w2d-samen-(cfg|naam|groepen|slot)(@.*)?|w2d-dash-samen|w2d-persoonlijk.*|w2d-speler.*|w2d-ai-.*|w2d-[a-z]+-ai|w2d-claude.*)$/;
+  const NODIG = /^(w2-name|w2-speler.*|w2-toegang|w2d-samen-(cfg|naam|groepen|slot)(@.*)?|w2d-dash-samen|w2d-persoonlijk.*|w2d-speler.*|w2d-ai-.*|w2d-[a-z]+-ai|w2d-claude.*)$/;
   const NIET = /^(w2-lobby|w2-snel.*|w2-upd-.*|w2-inet.*|w2-net-role|bg-net-role|w2-tab|w2d-samen-(data|queue|hist|seen|last|niet)(@.*)?)$/;
   const MAX_MEE = 30000;
   /** Alle [sleutel, waarde] uit de opslag, behalve wat niet mee hoeft (NIET). */

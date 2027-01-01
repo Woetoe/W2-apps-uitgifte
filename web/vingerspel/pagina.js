@@ -42,7 +42,12 @@
   window.addEventListener('resize', resize); resize();
 
   // ---------- game state ----------
-  const fingers = new Map();      // pointerId -> {x, y, color, born}
+  const fingers = new Map();      // pointerId -> {x, y, color, born, weg}
+  // Schuiven twee vingers over elkaar, dan ziet het scherm ze even als één: de ene vinger 'gaat los' en komt
+  // daarna terug met een nieuw nummer. Zo'n vinger blijft meedoen (weg = sinds wanneer hij onzichtbaar en alleen is).
+  const DICHTBIJ = 90;            // zo dicht bij een andere vinger telt loslaten als 'eroverheen'
+  const TERUG = 150;              // zo ver van zijn oude plek mag hij weer opduiken
+  const GEDULD = 400;             // ms wachten op een vinger die even wegvalt
   let state = 'idle';             // idle | count | result
   let countStart = 0, lastTick = -1;
   let result = null;              // {mode, at, items: Map, flood, endAt}
@@ -52,6 +57,27 @@
   function nextColor() {
     const used = new Set([...fingers.values()].map(f => f.color));
     return FINGER.find(c => !used.has(c)) || FINGER[rand(FINGER.length)];
+  }
+
+  const afstand = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const bedekt = f => [...fingers.values()].some(g => g !== f && g.weg == null && afstand(f, g) < DICHTBIJ);
+
+  // de verdwenen vinger die hier weer opduikt: geeft zijn nummer, of null
+  function terugVan(plek) {
+    let beste = null, d = TERUG;
+    for (const [id, f] of fingers) if (f.weg != null && afstand(f, plek) < d) { beste = id; d = afstand(f, plek); }
+    return beste;
+  }
+
+  // wie niet onder een andere vinger ligt en niet terugkomt, heeft echt losgelaten
+  function ruimOp(now) {
+    let echtLos = false;
+    for (const [id, f] of [...fingers]) {
+      if (f.weg == null) continue;
+      if (bedekt(f)) f.weg = now;
+      else if (now - f.weg > GEDULD) { fingers.delete(id); echtLos = true; }
+    }
+    if (echtLos) onChange();
   }
 
   function onChange() {
@@ -71,12 +97,13 @@
     const items = new Map();
     ids.forEach((id, i) => {
       const f = fingers.get(id);
-      const it = { x: f.x, y: f.y, from: f.color, color: f.color, lifted: false };
+      const it = { x: f.x, y: f.y, from: f.color, color: f.color, lifted: f.weg != null };
       if (mode === 'winner') it.win = i < settings.winners;
       if (mode === 'groups') { it.group = i % settings.groups; it.color = GROUP[it.group]; }
       if (mode === 'order') it.order = i + 1;
       items.set(id, it);
     });
+    for (const [id, f] of [...fingers]) if (f.weg != null) fingers.delete(id);
     let flood = null;
     if (mode === 'winner' && settings.winners === 1) flood = [...items.values()].find(i => i.win);
     result = { mode, at: now, items, flood, endAt: null };
@@ -92,18 +119,24 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     unlockAudio(); keepAwake();
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, color: nextColor(), born: performance.now() });
+    const oud = terugVan({ x: e.clientX, y: e.clientY });
+    if (oud != null) {
+      const f = fingers.get(oud);
+      fingers.delete(oud);
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, color: f.color, born: f.born });
+    } else fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, color: nextColor(), born: performance.now() });
     try { stage.setPointerCapture(e.pointerId); } catch (err) { /* oude WebView: niet erg */ }
+    if (oud != null) return;      // dezelfde vinger: het aftellen loopt gewoon door
     if (state !== 'result') buzz(12);
     onChange();
   });
   stage.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId); if (!f) return;
-    f.x = e.clientX; f.y = e.clientY;
-    if (result) { const it = result.items.get(e.pointerId); if (it && !it.lifted) { it.x = f.x; it.y = f.y; } }
+    f.x = e.clientX; f.y = e.clientY;   // de uitslag zelf blijft staan: een ander kan hem niet wegschuiven of overnemen
   });
   const lift = e => {
-    if (!fingers.has(e.pointerId)) return;
+    const f = fingers.get(e.pointerId); if (!f) return;
+    if (state === 'count' || (state === 'idle' && bedekt(f))) { f.weg = performance.now(); return; }
     fingers.delete(e.pointerId);
     if (result) { const it = result.items.get(e.pointerId); if (it) it.lifted = true; }
     onChange();
@@ -166,12 +199,13 @@
 
   function frame(now) {
     ctx.clearRect(0, 0, W, H);
+    ruimOp(now);
 
     if (state === 'count') {
       const el = (now - countStart) / 1000, d = settings.duration;
       const sec = Math.floor(el);
       if (sec !== lastTick && sec < d) { lastTick = sec; if (sec > 0) { tick(); buzz(10); } }
-      if (el >= d) decide(now);
+      if (el >= d && [...fingers.values()].every(f => f.weg == null || bedekt(f))) decide(now);
     }
 
     if (state === 'result' && result) {

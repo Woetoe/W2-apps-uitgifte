@@ -33,7 +33,27 @@
   }
 
   const listeners = new Set();
-  const deliver = ev => { listeners.forEach(fn => { try { fn(ev); } catch (e) { console.error(e); } }); };
+  // Praten met elkaar (praten.js) komt erbij zodra er via internet iemand verbonden is. De berichten ervan gaan niet naar het spel.
+  const MAP = (document.currentScript && document.currentScript.src || '').replace(/w2\.js(\?.*)?$/, '');
+  let praatRij = null;
+  function praten(ev) {
+    const eigen = ev.type === 'message' && typeof ev.data === 'string' && ev.data.startsWith('{"w2p":1');
+    if (via !== 'inet' && !(ev.type === 'stopped' && window.W2Praten)) return eigen;
+    if (!eigen && ev.type !== 'connected' && ev.type !== 'disconnected' && ev.type !== 'stopped' && ev.type !== 'hosting') return false;
+    if (window.W2Praten) { window.W2Praten.ev(ev); return eigen; }
+    if (!praatRij) {
+      if (!eigen && ev.type !== 'connected' || !MAP) return eigen;
+      praatRij = [];
+      const s = document.createElement('script');
+      s.src = MAP + 'praten.js';
+      s.onload = () => { const rij = praatRij; praatRij = []; if (window.W2Praten) rij.forEach(window.W2Praten.ev); };
+      s.onerror = () => { praatRij = null; };
+      document.head.appendChild(s);
+    }
+    praatRij.push(ev);
+    return eigen;
+  }
+  const deliver = ev => { if (praten(ev)) return; listeners.forEach(fn => { try { fn(ev); } catch (e) { console.error(e); } }); };
   // Gebeurtenissen van de verbinding dichtbij. Loopt het spel via internet, dan horen die er niet doorheen te komen.
   const NET_EVENTS = new Set(['hosting', 'searching', 'found', 'lost', 'connecting', 'connected', 'disconnected', 'stopped', 'error', 'message']);
   window.__w2native = function (json) {
@@ -65,7 +85,7 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
   }
 
   // ------------------------------------------------------------------ dichtbij of via internet
-  const GAME_NAMES = { tvavond: 'Tv-avond', huisscherm: 'Huisscherm', duel: 'Arcadeduel', barricade: 'Barricade', pesten: 'Pesten', dampoe: 'Dampoe Wars', pressure: 'High Pressure', schaken: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', biljart: 'Biljart', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz', kroonrijk: 'Kroonrijk', vijfworp: 'Vijfworp', kudde: 'Eenhoornkudde', tekenen: 'Teken & Raad', weerwolven: 'Weerwolven der Royalen', verbinding: 'Verbinding testen' };
+  const GAME_NAMES = { mokum: 'Mokum bij Nacht', tvavond: 'Tv-avond', huisscherm: 'Huisscherm', duel: 'Arcadeduel', barricade: 'Barricade', pesten: 'Pesten', dampoe: 'Dampoe Wars', pressure: 'High Pressure', schaken: 'Schaken', halma: 'Chinees dammen', backgammon: 'Backgammon', woordbord: 'Woordbord', kronkel: 'Kronkel', tegelrummy: 'Tegelrummy', dammen: 'Dammen', zeeslag: 'Zeeslag', klaverjassen: 'Klaverjassen', slagveld: 'Slagveld', biljart: 'Biljart', ontsnap: 'Ontsnap uit het kasteel', pubquiz: 'Pubquiz', kroonrijk: 'Kroonrijk', vijfworp: 'Vijfworp', kudde: 'Eenhoornkudde', tekenen: 'Teken & Raad', weerwolven: 'Weerwolven der Royalen', verbinding: 'Verbinding testen' };
   const pageDir = (function () { const p = location.pathname.split('/').filter(Boolean); if (p.length && !/\.html?$/.test(p[p.length - 1])) return p[p.length - 1]; return p.length > 1 ? p[p.length - 2] : ''; })();
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { stil(e, 'opslag lezen'); return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { stil(e, 'opslaan'); } };
@@ -518,6 +538,8 @@ const REGELS = "{\n  \"rules\": {\n    \".read\": false,\n    \".write\": false,
       mode: () => via || pref(multi),
       /** De spelcode van het spel dat dit apparaat via internet heeft klaargezet, of ''. */
       code() { const i = via === 'inet' ? INET.info() : null; return i && i.role === 'host' && i.live ? i.code : ''; },
+      /** 'host' (ik maakte het spel), 'join' of '' als er via internet niets loopt. */
+      rol() { const i = via === 'inet' ? INET.info() : null; return i && i.active ? i.role : ''; },
       /** Hoort daar een groep bij (meer dan twee apparaten)? */
       groep: () => !!multi,
       /** Uitleg tonen als de database-regels nog ontbreken. */

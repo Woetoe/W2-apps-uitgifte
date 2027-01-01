@@ -336,7 +336,17 @@
   setInterval(toonOnline, 15000);
 
   // ------------------------------------------------------------------ chat
+  // Toestel van een kind (toegang.js): geen berichten lezen en niets typen. Rondlopen, zwaaien en spelen kan gewoon.
+  const kind = () => !!(window.W2Toegang && W2Toegang.kind());
+  function chatStand() {
+    const uit = kind();
+    $('chatin').hidden = uit; $('logknop').hidden = uit;
+    $('chatform').querySelector('button[type="submit"]').hidden = uit;
+    if (uit) $('log').hidden = true;
+  }
+  chatStand();
   function chatBinnen(boom) {
+    if (kind()) { chatStand(); return; }
     const berichten = Object.entries(boom || {}).filter(([, b]) => b && typeof b.m === 'string' && /^[a-z0-9]{16}$/.test(b.p || '')).sort((a, b) => a[0] < b[0] ? -1 : 1);
     for (const [id, b] of berichten) {
       if (S.gezien.has(id)) continue;
@@ -377,7 +387,7 @@
   $('chatform').onsubmit = e => {
     e.preventDefault();
     const tekst = W.chatSchoon($('chatin').value);
-    if (!tekst) return;
+    if (!tekst || kind()) return;
     if (Date.now() - S.laatsteChat < 1200) { toast('Rustig aan 🙂'); return; }
     S.laatsteChat = Date.now();
     $('chatin').value = '';
@@ -549,7 +559,7 @@
     const ti = zelf ? (M ? M.ikExtra().ti : '') : (W.titelOk(o.ti) ? o.ti : '');
     const vriend = M && M.isVriend(pid), hier = !zelf && isOnline(o) && o.r === S.zaalId;
     const extra = M ? `<div class="tabs" style="margin-top:2px">${zelf ? '<button type="button" data-x="badges">🏅 Badges en titel</button><button type="button" data-x="emote">😀 Doe iets</button><button type="button" data-x="feedback">💬 Feedback</button>'
-      : `<button type="button" data-x="vriend" aria-pressed="${vriend}">${vriend ? '⭐ Vriend' : '☆ Maak vriend'}</button>${hier ? '<button type="button" data-x="fluister">🤫 Fluister</button>' : ''}<button type="button" data-x="badges">🏅 Badges</button>`}</div>` : '';
+      : `<button type="button" data-x="vriend" aria-pressed="${vriend}">${vriend ? '⭐ Vriend' : '☆ Maak vriend'}</button>${hier && !kind() ? '<button type="button" data-x="fluister">🤫 Fluister</button>' : ''}<button type="button" data-x="badges">🏅 Badges</button>`}</div>` : '';
     const sh = U.sheet(null, `<div class="groot">${avSvg(av, 84)}<div><b>${esc(naam)}${vriend ? ' ⭐' : ''}</b>${ti ? `<small style="color:var(--goud);font-style:italic">${esc(ti)}</small>` : ''}<small>${zelf ? 'Dat ben jij!' : esc(waar(pid))}</small>${spul ? `<div style="font-size:20px;margin-top:4px">${spul}</div>` : ''}${bez ? `<small>🪙 ${bez.punten} · ${Object.values(bez.spullen).reduce((a, b) => a + b, 0)} spullen · ${bez.ruilen} keer geruild</small>` : ''}</div></div>${extra}`, knoppen);
     sh.el.addEventListener('click', e => {
       const k = e.target.closest('button[data-x]'); if (!k || !M) return;

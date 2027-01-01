@@ -5,6 +5,41 @@
   'use strict';
   const NIEUW = [
     {
+      datum: '2027-01-01', titel: 'Praten tijdens het spelen, samen door Mokum, en je eigen account',
+      punten: [
+        ['🎙️', 'Praten terwijl je samen speelt', 'Speel je via internet met iemand, dan staat er een microfoon aan de rand van je scherm. Tik erop en jullie horen elkaar, in elk spel met een spelcode. Nog een tik zet je microfoon uit. Je kunt de knop verslepen. Op Android heb je hiervoor de nieuwe app-versie nodig.'],
+        ['🚗', 'Mokum: zelf autorijden', 'Ga naast een geparkeerde auto stilstaan en tik op Instappen. Er zijn vier soorten, van bestelbus tot sportsedan. Met de nieuwe lichtknop wissel je tussen dimlicht en groot licht.'],
+        ['💫', 'Mokum: voorbijgangers vallen om', 'Rijd je iemand aan, dan valt hij om, ziet sterretjes, staat op en moppert. Het kost je twee euro.'],
+        ['🏛️', 'Mokum: park Frankendael', 'Het grote huis met zijn stijltuin en trouwzaal, de kas, de kerk aan de Middenweg en de supermarkt aan de Nobelweg zijn nagebouwd. Het huis en de supermarkt kun je in.'],
+        ['👥', 'Mokum: samen rijden', 'Kies in het menu Samen rijden en deel je stad. Met hooguit zes koeriers rijden jullie door dezelfde straten, elk op je eigen telefoon. Race tegen elkaar door vijf poorten.'],
+        ['🏁', 'Mokum: nieuwe opdrachten', 'Race tegen Sem, breng iemand achterop weg zonder te hobbelen, haal de tassendief in of zoek een weggelopen hond. Je vindt ze in het menu bij Opdrachten.'],
+        ['🛠️', 'Mokum: sparen in de Garage', 'Koop met je verdiende geld een snellere motor, betere remmen, een kleur, een helm, een toeter of een eigen boot.'],
+        ['💨', 'Mokum: glijden met turbo', 'Houd gas en rem samen vast in de bocht en laat dan los: je schiet weg. Met bandensporen, een beter motorgeluid en een telefoon die meetrilt.'],
+        ['🚪', 'Mokum: naar binnen', 'Bij het groene bordje kun je naar binnen: praat met Sjaan in het café, bespeel het orgel in de Muiderkerk of bekijk je scooter in de zaak van Rijk.'],
+        ['🏘️', 'Mokum: gevels van Oost', 'De Dapperstraat heeft nu zijn witte erkers en balkons, de Javastraat zijn brede ramen, de Linnaeusstraat zijn deftige gevels, en het grote museum zijn twee torens.'],
+        ['🗣️', 'Mokum: mensen die praten', 'Je hoort de mensen nu ook praten. Voorbijgangers zwaaien, zitten op een bankje, laten hun hond uit en hebben overal iets over te zeggen.'],
+        ['🟡', 'Mokum: judobanden', 'Win twee partijtjes en je krijgt een nieuwe band, met een nieuwe worp erbij. Er zijn nu zes worpen, meer tegenstanders, en je kunt een houdgreep winnen.'],
+        ['✌️', 'Vingerspel', 'Over elkaar heen schuiven haalt niemand meer uit het spel. Iedereen blijft meedoen en het aftellen loopt door.'],
+        ['🪪', 'Je speler is je account', 'Heb je een naam en een avatar, dan ben je vanzelf aangemeld. Geen wachtwoord, geen e-mail. Alles blijft werken zoals je gewend bent.'],
+        ['🔒', '18+ gaat open via Wouter', 'Het pakket Pikant 18+ in Explosie werkt pas als Wouter dat voor jou heeft aangezet. Vraag het hem even.'],
+        ['🧒', 'Toestel van een kind', 'Speelt er een kind op dit toestel? Zet dat aan bij Jouw speler. Dan verdwijnt alles voor 18+ en gaat de chat in het kasteel uit.'],
+        ['🏺', 'Mokum: Ludo en zijn antiek', 'Rij naar de kop van het KNSM-eiland (kies op de kaart: Kop KNSM). Daar staat Ludo met een tafel vol oude spullen. Doe een potje van vijf vragen, of luister naar zijn speech.'],
+        ['🏢', 'Mokum: het KNSM-eiland in het echt', 'Het grote ronde gebouw op de kop, met de binnentuin waar je in kunt rijden en de witte huizen langs het water. Ook de andere bekende gebouwen hebben hun eigen gevel.'],
+        ['🧭', 'Mokum: kaart met navigatie', 'Tik op het kaartje, kies een plek of straat en tik op Navigeer. De pijl wijst de weg en je ziet waar je links- of rechtsaf moet. De tijd van je klus staat zolang stil.'],
+        ['🥋', 'Mokum: judo boven in het Oosterparkhuis', 'Ga naar binnen, neem de trap en stap de mat op bij Ed van Fuyiama. Oefen je worpen met Daan, of doe een partijtje: kijk wat hij doet en kies de worp die past.'],
+        ['🌳', 'Mokum: het Oosterpark', 'De bomen staan op hun echte plek, met hun echte hoogte en kroon. Met parkpaden, struiken, banken, gevallen blad, de fontein en hardlopers.'],
+        ['🚊', 'Mokum: pak de tram', 'Ga bij een halte staan, tik op Pak tram en kies waar je heen wilt, ook naar het KNSM-eiland. Je kijkt voorin mee.'],
+        ['🏝️', 'Mokum: Java-eiland en KNSM-eiland', 'Rij over de Panamalaan en de Verbindingsdam naar de eilanden, langs de schepen aan de kade. Je kunt er ook varen.'],
+        ['⛵', 'Mokum: varen over de grachten', 'Rij naar een blauw steigerbord en stap met scooter en al aan boord. Vaar over de Singelgracht, de Nieuwe Vaart en de Ringvaart, onder de bruggen door, en bezorg bij woonboten.'],
+        ['⛪', 'Mokum: Linnaeusstraat en Middenweg', 'Met de Muiderkerk, alle cafés met hun terras, de tramhaltes, het Linnaeushof en park Frankendael.'],
+        ['🚲', 'Mokum: echte Nederlandse straten', 'Rijbaan, rood fietspad en stoep met een stoeprand, precies zoals ze in Amsterdam-Oost liggen. Auto’s blijven op de rijbaan en fietsers op het fietspad. De stad is ook groter: van het OLVG en de Javastraat tot Oostpoort en de Watergraafsmeer.'],
+        ['📦', 'Mokum: een verhaal', 'De kaasmeisjes van de Dappermarkt geven je een doos mee, en die komt overal terecht behalve waar hij hoort. Praat met de buurt, kies zelf je antwoord en ontdek een van de twee eindes. Je komt ook langs Ed van judo Fuyiama, in het Oosterparkhuis.'],
+        ['🐟', 'Mokum: de echte markt', 'Vis op het Dapperplein, kaas op de hoek van de Commelinstraat, döner bij de Mauritskade. Elke kraam heeft zijn eigen waar, en er staat iemand achter.'],
+        ['🛵', 'Mokum: ronder en soepeler', 'De scooter, de auto’s en de tram zijn niet meer hoekig, het beeld is scherper en je haalt je spullen op bij winkels die er echt zitten. Je kijkt nergens meer door een huis heen.'],
+        ['🛍️', 'Mokum: winkelen in Oostpoort', 'Rij door de winkelstraatjes van Oostpoort, met etalages en lantaarns. De winkels zitten op hun echte plek.']
+      ]
+    },
+    {
       datum: '2026-12-30', titel: 'Mokum bij Nacht, je hardlooproute op de kaart en recept naar lijst',
       punten: [
         ['🛵', 'Nieuw spel: Mokum bij Nacht', 'Rij op je scooter door het echte Amsterdam-Oost: Dappermarkt, Oosterpark en Muiderpoort. Begin als krantenbezorger en werk je in vijf levels omhoog. Het laatste level is de onderwereld; dat zet je op het startscherm uit voor kinderen.'],

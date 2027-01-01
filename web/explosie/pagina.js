@@ -20,6 +20,20 @@ function defaults() {
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings || {}); return s; } } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslag lezen'); } return null; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { globalThis.W2 && W2.stil && W2.stil(e, 'opslaan'); } }
 let S = load() || defaults();
+/* 18+ staat alleen open als Wouter dat voor deze persoon heeft aangezet (toegang.js). */
+const T18 = () => window.W2Toegang || null;
+const mag18 = () => !!(T18() && T18().volw());
+const isKind = () => !!(T18() && T18().kind());
+/** Pakketten die niet (meer) mogen eruit; een lopend potje met 18+-vragen stopt dan ook. */
+function slot18() {
+  if (mag18()) return;
+  const mag = l => (l || []).filter(id => !(E.pakket(id) || {}).volw);
+  if (S.game && mag(S.game.pakketten).length !== (S.game.pakketten || []).length) { S.game = null; S.scherm = 'setup'; }
+  S.settings.pakketten = mag(S.settings.pakketten);
+  if (!S.settings.pakketten.length) S.settings.pakketten = ['vrienden'];
+  S.settings.volw = false;
+}
+slot18();
 const ui = { fout: '', stand: false, stop: false, volw: false, tel: null, gewezen: [], nieuweNaam: '' };
 
 /* ---------- Geluid en trillen ---------- */
@@ -233,7 +247,7 @@ function vSetup() {
     <span class="small">${st.stemwijze === 'geheim' ? 'De telefoon gaat rond en iedereen tikt stiekem een naam aan.' : 'Na 3, 2, 1 wijst iedereen tegelijk iemand aan.'}</span></section>` : ''}
 
   <section class="panel"><span class="label">Vragen</span>
-    <div class="chips">${P.map(p => `<button class="chip" data-a="pakket" data-v="${p.id}" aria-pressed="${st.pakketten.includes(p.id)}">${p.emoji} ${esc(p.naam)}</button>`).join('')}</div>
+    <div class="chips">${P.filter(p => !p.volw || !isKind()).map(p => `<button class="chip" data-a="pakket" data-v="${p.id}" aria-pressed="${st.pakketten.includes(p.id)}">${p.volw && !mag18() ? '🔒' : p.emoji} ${esc(p.naam)}</button>`).join('')}</div>
     <span class="small">${totaal('wie')} Wie zou…?-vragen en ${totaal('cat')} categorieën gekozen. Vragen komen pas terug als ze allemaal geweest zijn.</span>
   </section>
 
@@ -383,6 +397,8 @@ function overlays() {
   if (ui.stand && S.game) o += standBlad();
   if (ui.stop) o += `<div class="overlay"><div class="sheet"><h2>Spel stoppen?</h2><p class="small">De stand gaat verloren. Spelers en instellingen blijven bewaard.</p>
     <div class="btns"><button class="btn ghost" data-a="stopnee">Doorspelen</button><button class="btn" data-a="stopja">Stoppen</button></div></div></div>`;
+  if (ui.volw && !mag18()) return o + `<div class="overlay"><div class="sheet"><h2>🔒 Pikant 18+</h2><p>Dit pakket gaat open als Wouter 18+ voor jou heeft aangezet. ${T18() && T18().soort() !== 'geen' ? 'Je bent al aangemeld: vraag het hem even.' : 'Maak eerst je speler (naam en avatar), dan ben je aangemeld.'}</p>
+    <div class="btns"><button class="btn ghost" data-a="volwnee">Sluiten</button><a class="btn" style="text-align:center;text-decoration:none" href="../speler/index.html?terug=${encodeURIComponent('../explosie/index.html')}">Mijn account</a></div></div></div>`;
   if (ui.volw) o += `<div class="overlay"><div class="sheet"><h2>🌶️ Pikant 18+</h2><p>Ondeugende vragen en opdrachten, niets grofs. Alleen bedoeld als iedereen in de groep 18 jaar of ouder is.</p>
     <div class="btns"><button class="btn ghost" data-a="volwnee">Liever niet</button><button class="btn" data-a="volwja">Iedereen is 18+</button></div></div></div>`;
   return o;
@@ -411,8 +427,8 @@ const KNOP = {
   omhoog(knop) { const { st, i } = knop; if (i > 0) [st.namen[i - 1], st.namen[i]] = [st.namen[i], st.namen[i - 1]]; },
   modus(knop) { const { el, st } = knop; st.modus = el.dataset.v; ui.fout = ''; },
   stem(knop) { const { el, st } = knop; st.stemwijze = el.dataset.v; },
-  pakket(knop) { const { el, st } = knop; const v = el.dataset.v; if (st.pakketten.includes(v)) st.pakketten = st.pakketten.filter(x => x !== v); else if (E.pakket(v).volw && !st.volw) { ui.volw = true; return; } else st.pakketten.push(v); },
-  volwja(knop) { const { st } = knop; st.volw = true; ui.volw = false; if (!st.pakketten.includes('pikant')) st.pakketten.push('pikant'); },
+  pakket(knop) { const { el, st } = knop; const v = el.dataset.v; if (st.pakketten.includes(v)) st.pakketten = st.pakketten.filter(x => x !== v); else if (E.pakket(v).volw && (!st.volw || !mag18())) { ui.volw = true; return; } else st.pakketten.push(v); },
+  volwja(knop) { if (!mag18()) return; const { st } = knop; st.volw = true; ui.volw = false; if (!st.pakketten.includes('pikant')) st.pakketten.push('pikant'); },
   volwnee() { ui.volw = false; },
   lengte(knop) { const { el, st } = knop; st.lengte = +el.dataset.v; },
   lont(knop) { const { el, st } = knop; st.lont = el.dataset.v; },

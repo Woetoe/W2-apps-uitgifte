@@ -23,6 +23,9 @@
 .err{color:var(--danger);font-weight:700;font-size:14px}
 .voet{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
 .oud{align-self:flex-start;background:none;border:0;padding:8px 0;color:var(--acc);font-family:inherit;font-size:15px;font-weight:700;text-decoration:underline;cursor:pointer}
+.acc{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.acc b{font-size:16px}
+.acc .oud{padding:6px 0 0}
 .klaar{display:flex;align-items:center;gap:14px}
 .klaar b{font:800 22px/1.15 var(--f-display)}
 </style>
@@ -31,9 +34,10 @@
 <div class="top"><a class="ib" id="back" href="../index.html#spellen" aria-label="Terug"></a><h1>Jouw speler</h1></div>
 <main class="page">
   <p class="uitleg" id="uitleg"><b>Doe mee met de dagelijkse challenges.</b> Kies een naam en maak je avatar, zo gek als je wilt. Daarmee kom je in de highscorelijsten en ziet iedereen elke dag wie er wint.</p>
-  <p class="uitleg" style="font-size:13px">Je naam, avatar en dagscores zijn zichtbaar voor iedereen die meedoet. Een bijnaam mag dus ook.</p>
+  <p class="uitleg" style="font-size:13px">Je naam, avatar en dagscores zijn zichtbaar voor iedereen die meedoet. Een bijnaam mag dus ook. Je speler is ook je account: Wouter ziet dat je meedoet.</p>
   <label class="f">Naam<input class="in" id="naam" maxlength="16" autocomplete="nickname" placeholder="Hoe heet je in de lijsten?"></label>
   <button class="oud" id="oud" type="button">Nieuwe telefoon? Oude speler terugzetten</button>
+  <section class="acc" id="acc" aria-live="polite"></section>
   <div id="maker"></div>
   <div class="err" id="err" hidden></div>
   <div class="voet"><button class="btn wide" id="bewaar" type="button">Opslaan en meedoen</button></div>
@@ -45,6 +49,7 @@
 <script src="../w2ui.js"></script>
 <script src="avatar.js"></script>
 <script src="speler.js"></script>
+<script src="../toegang.js"></script>
 <script>
 'use strict';
 const AV = window.W2AVATAR, SP = window.W2Speler, SC = window.W2Scores;
@@ -67,8 +72,27 @@ document.getElementById('bewaar').onclick = async () => {
   if (!SP.naamOk(naam.value)) { err.textContent = 'Kies een naam van minstens 2 tekens.'; err.hidden = false; naam.focus(); return; }
   SP.set({ naam: naam.value, av });
   try { if (window.UI && UI.toast) UI.toast(ik ? 'Bewaard' : 'Je doet mee! 🎉'); } catch (e) { /* melding tonen kan niet: niet erg */ }
-  SC.inhalen().catch(() => {}).finally(() => setTimeout(() => { W2.terug(terug); }, 450));
+  const aanmelden = TG.lokaal ? Promise.resolve() : Promise.race([TG.meldAan(), new Promise(r => { setTimeout(r, 4000); })]);
+  Promise.allSettled([SC.inhalen(), aanmelden]).finally(() => setTimeout(() => { W2.terug(terug); }, 450));
 };
+
+// Je account: hoe je ervoor staat, en het kinderslot.
+const TG = window.W2Toegang;
+function tekenAccount() {
+  const s = TG.soort(), [kop, tekst] = TG.TEKST[s], c = TG.controle();
+  document.getElementById('acc').innerHTML = `<b>${UI.esc(kop)}</b><p class="uitleg" style="font-size:14px">${UI.esc(tekst)}</p>`
+    + (c ? `<p class="uitleg" style="font-size:13px">Controlecode: <b>${UI.esc(c)}</b>. Daaraan herkent Wouter jouw toestel.</p>` : '')
+    + (s === 'kind' ? '' : '<button class="oud" id="kind" type="button">Dit toestel is van een kind</button>');
+  const k = document.getElementById('kind');
+  if (k) k.onclick = async () => {
+    if (!(await UI.confirm('Zet je dit aan, dan verdwijnen onderdelen voor 18+ en gaat de chat in het kasteel uit. Alleen Wouter kan het weer uitzetten.', 'Aanzetten'))) return;
+    await TG.maakKind();
+    tekenAccount();
+    UI.toast('Dit toestel staat nu op kind.');
+  };
+}
+tekenAccount();
+if (!TG.lokaal && ik && TG.soort() !== 'geen') TG.ververs(true).then(tekenAccount).catch(e => W2.stil(e, 'account'));
 
 // Telefoon gewist of nieuw, zonder back-up: met de spelercode (van Wouter) hoort dit toestel weer bij de oude speler.
 document.getElementById('oud').onclick = async () => {
